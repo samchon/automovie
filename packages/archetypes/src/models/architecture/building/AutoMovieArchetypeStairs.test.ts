@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieModelPublication,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,7 +34,7 @@ function build(
 function site(
   stairs: IAutoMovieModelPublication.IRest,
   id: string,
-): IAutoMovieAffordance {
+): IAutoMovieModelPlace {
   const found = stairs.affordances.find((candidate) => candidate.id === id);
   assert.ok(found, id);
   return found;

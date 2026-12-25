@@ -1,6 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import type {
-  IAutoMovieAffordance, IAutoMovieModelLine, IAutoMovieModelPart,
+  IAutoMovieModelLine, IAutoMovieModelPart, IAutoMovieModelPlace,
   IAutoMovieModelReader, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -143,7 +143,7 @@ test("a span moves only its anchors and a full pose shares those same reads", ()
   let sites: number = 0;
   const pose = prepareLines(model.spans, model.parts, model.affordances)(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => { parts++; return part; },
-    (site: IAutoMovieAffordance): IAutoMovieAffordance => { sites++; return site; },
+    (site: IAutoMovieModelPlace): IAutoMovieModelPlace => { sites++; return site; },
   );
   for (let i: number = 0; i < 2; ++i) assert.ok(nclose(pose.span(model.spans[0]!).length, 5.25, 1e-12));
   assert.equal(parts, 1);

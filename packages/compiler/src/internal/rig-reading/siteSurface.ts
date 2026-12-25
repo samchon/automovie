@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieRigSurface,
   IAutoMovieRigSurfacePatch,
 } from "@automovie/interface";
@@ -12,7 +12,7 @@ import type {
  * A stated outline is a surface too. The other sizes of a contact shape nothing here.
  */
 export function siteSurface(
-  { extent, outline, surface }: IAutoMovieAffordance,
+  { extent, outline, surface }: IAutoMovieModelPlace,
 ): IAutoMovieRigSurface | null {
   if (surface !== undefined) {
     const { frame: _, ...form } = surface;

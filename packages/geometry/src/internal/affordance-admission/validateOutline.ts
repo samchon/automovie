@@ -1,5 +1,5 @@
 import {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
   type AutoMovieVector2Tuple,
   type IAutoMovieViolationAppendSink,
@@ -17,7 +17,7 @@ const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTupl
  * and no two non-adjacent edges meeting.
  */
 export function validateOutline(
-  affordance: IAutoMovieAffordance,
+  affordance: IAutoMovieModelPlace,
   outline: IAutoMovieVector3[],
   path: string,
   collector: IAutoMovieViolationAppendSink,

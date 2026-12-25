@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordanceCoupling } from "../../model/IAutoMovieAffordanceCoupling";
+import type { IAutoMovieModelTransmission } from "../../model/IAutoMovieModelTransmission";
 
 /**
  * A joint of one thing in a place that follows joints of others there, such as a landing
@@ -12,7 +12,7 @@ import type { IAutoMovieAffordanceCoupling } from "../../model/IAutoMovieAfforda
  */
 export interface IAutoMovieEnvironmentCoupling extends IAutoMovieEnvironmentCoupling.IJoint {
   /** What the joint follows. */
-  readonly follows: IAutoMovieAffordanceCoupling<IAutoMovieEnvironmentCoupling.IJoint>;
+  readonly follows: IAutoMovieModelTransmission<IAutoMovieEnvironmentCoupling.IJoint>;
 }
 export namespace IAutoMovieEnvironmentCoupling {
   /** A joint of a placed thing, or the way of a car. */

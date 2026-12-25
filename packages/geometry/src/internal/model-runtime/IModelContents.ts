@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieEntity,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import type { ContentDemand } from "./ContentDemand";
@@ -16,7 +16,7 @@ export interface IModelContents extends Record<ContentDemand["type"], object> {
   readonly drivenParts: IModelContents.IDrive;
   readonly jointMoment: Omit<IModelContents.IDrive, "joints"> & Pick<IModelRecord, "joints" | "moments">;
   readonly jointResistance: Omit<IModelContents["jointMoment"], "affordances"> & {
-    readonly affordances: readonly Pick<IAutoMovieAffordance, "follows" | "frame" | "id">[];
+    readonly affordances: readonly Pick<IAutoMovieModelPlace, "follows" | "frame" | "id">[];
   };
   readonly moment: Pick<IModelRecord, "moments">;
   readonly restExtent: { readonly parts: readonly Pick<IAutoMovieModelPart, "geometry" | "id" | "transform">[] };
@@ -29,7 +29,7 @@ export namespace IModelContents {
   /** What moves with what. */
   export interface IDrive extends Pick<IModelRecord, "links"> {
     readonly joints: readonly Pick<IModelRecord["joints"][number], "id" | "parent">[];
-    readonly affordances: readonly Pick<IAutoMovieAffordance, "follows" | "id">[];
+    readonly affordances: readonly Pick<IAutoMovieModelPlace, "follows" | "id">[];
     readonly partIds: readonly string[];
   }
 }

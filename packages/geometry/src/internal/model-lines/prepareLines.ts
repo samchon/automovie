@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieModelSpanSample,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -15,11 +15,11 @@ import { measureLine } from "./measureLine";
 export function prepareLines(
   lines: readonly IAutoMovieCompiledModel.ILine[],
   parts: IAutoMovieModelPart[],
-  affordances: IAutoMovieAffordance[],
+  affordances: IAutoMovieModelPlace[],
 ): (
   movePart: (part: IAutoMovieModelPart, index: number) => IAutoMovieModelPart,
-  moveSite: (site: IAutoMovieAffordance) => IAutoMovieAffordance,
-  workingSite?: (site: IAutoMovieAffordance) => IAutoMovieAffordance,
+  moveSite: (site: IAutoMovieModelPlace) => IAutoMovieModelPlace,
+  workingSite?: (site: IAutoMovieModelPlace) => IAutoMovieModelPlace,
 ) => ILinePose {
   type Line = IAutoMovieCompiledModel.ILine;
   const drawings: Map<string, Line> = new Map();
@@ -43,9 +43,9 @@ export function prepareLines(
   return (movePart, moveSite, workingSite): ILinePose => {
     const resolved: Map<string, IResolvedLine> = new Map();
     const carriers: IAutoMovieModelPart[] = [];
-    const contacts: IAutoMovieAffordance[] = [];
+    const contacts: IAutoMovieModelPlace[] = [];
     let drawing: IAutoMovieModelPart[] | undefined;
-    let frames: IAutoMovieAffordance[] | undefined;
+    let frames: IAutoMovieModelPlace[] | undefined;
     return {
       get parts(): IAutoMovieModelPart[] {
         drawing ??= parts.map((
@@ -57,15 +57,15 @@ export function prepareLines(
         });
         return drawing;
       },
-      get affordances(): IAutoMovieAffordance[] {
+      get affordances(): IAutoMovieModelPlace[] {
         frames ??= affordances.map((
-          site: IAutoMovieAffordance,
+          site: IAutoMovieModelPlace,
           i: number,
-        ): IAutoMovieAffordance => {
+        ): IAutoMovieModelPlace => {
           const line: Line | undefined = grips.get(site.id);
           // A line fastened to a joint uses its base. The working frame
           // exposed to the hand also travels relative to that base.
-          const raw: IAutoMovieAffordance = workingSite && site.parts ? workingSite(site) : contact(i);
+          const raw: IAutoMovieModelPlace = workingSite && site.parts ? workingSite(site) : contact(i);
           return line ? { ...raw, frame: read(line).frames.get(site.id)! } : raw;
         });
         return frames;
@@ -99,7 +99,7 @@ export function prepareLines(
       return carriers[index];
     }
 
-    function contact(index: number): IAutoMovieAffordance {
+    function contact(index: number): IAutoMovieModelPlace {
       contacts[index] ??= moveSite(affordances[index]!);
       return contacts[index];
     }

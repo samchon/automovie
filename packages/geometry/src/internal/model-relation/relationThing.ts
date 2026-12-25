@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieModelRelation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,7 +31,7 @@ export function relationThing(
     );
     if (index < 0)
       throw new RangeError(`A relation names a missing site ${thing.site}`);
-    const site: IAutoMovieAffordance = affordances[index]!;
+    const site: IAutoMovieModelPlace = affordances[index]!;
     const points: readonly IAutoMovieVector3[] = corners(site);
     return {
       name: thing.site,
@@ -88,7 +88,7 @@ export function relationThing(
  * between them lie at most `DRAWN_DEVIATION` within the circle. The radius beside a
  * length is that of a bar, and that of an endless joint its arm, so neither is a face.
  */
-function corners(site: IAutoMovieAffordance): readonly IAutoMovieVector3[] {
+function corners(site: IAutoMovieModelPlace): readonly IAutoMovieVector3[] {
   const place = preparePoint({
     position: site.frame.translation,
     rotation: site.frame.rotation,

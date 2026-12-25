@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieAffordance, IAutoMovieRigSolid } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,7 +10,7 @@ import { modelMaterials } from "./modelMaterials";
 
 const frame = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
-function contact(id: string, given: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
+function contact(id: string, given: Partial<IAutoMovieModelPlace>): IAutoMovieModelPlace {
   return { id, kind: "hinge", frame, extent: null, ...given };
 }
 

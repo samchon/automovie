@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubjectBox";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 
 /** What draws a model's joints and sites as inspection marks. */
 export namespace IAutoMovieMarkAffordances {
@@ -10,7 +10,7 @@ export namespace IAutoMovieMarkAffordances {
     path: string;
 
     /** The joints and sites, their frames in the model's space. */
-    affordances: readonly IAutoMovieAffordance[];
+    affordances: readonly IAutoMovieModelPlace[];
 
     /** The model's frame in the world, with unit scale; the origin when absent. */
     placement?: IAutoMovieTransform | undefined;

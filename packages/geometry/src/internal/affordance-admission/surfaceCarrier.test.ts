@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type { IAutoMovieModelPart, IAutoMovieModelPlace } from "@automovie/interface";
 
 import { surfaceCarrier } from "./surfaceCarrier";
 
-const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;
+const affordance = (value: object): IAutoMovieModelPlace => value as IAutoMovieModelPlace;
 const part = (id: string, over: object = {}): IAutoMovieModelPart =>
   ({ id, attachedBone: null, geometry: { type: "box" }, ...over }) as unknown as IAutoMovieModelPart;
 

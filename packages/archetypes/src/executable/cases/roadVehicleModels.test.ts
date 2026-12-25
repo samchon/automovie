@@ -2,7 +2,7 @@ import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieModelPublication } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelPublication } from "@automovie/interface";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -21,7 +21,7 @@ const near = (actual: number, expected: number, label: string): void =>
     `${label}: ${actual} is not ${expected}`,
   );
 
-const siteOf = ({ model }: IAutoMovieModelPublication, id: string): IAutoMovieAffordance => {
+const siteOf = ({ model }: IAutoMovieModelPublication, id: string): IAutoMovieModelPlace => {
   const site = model.affordances.find((one) => one.id === id);
   assert.ok(site, id);
   return site;

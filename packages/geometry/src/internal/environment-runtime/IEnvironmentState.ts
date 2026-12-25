@@ -1,6 +1,6 @@
 import type {
   IAutoMovieSpaceLayer,
-  IAutoMovieAffordanceCoupling,
+  IAutoMovieModelTransmission,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor,
@@ -57,7 +57,7 @@ export namespace IEnvironmentState {
   /** The joints of the things that couplings tie and of the cars, and what they follow. */
   export interface IMechanism {
     readonly joints: IJoint[];
-    readonly laws: { readonly id: string; readonly follows: IAutoMovieAffordanceCoupling }[];
+    readonly laws: { readonly id: string; readonly follows: IAutoMovieModelTransmission }[];
     readonly slides: ISlide[];
 
     /** The carriers and their stops, by which a state moves the cars. */

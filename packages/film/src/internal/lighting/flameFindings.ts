@@ -1,11 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind,
-  IAutoMovieAffordance,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -50,7 +50,7 @@ export function flameFindings(
     if (selected.length !== 1)
       fault(["node"], node, "One placed model", "Unknown or ambiguous placement.");
     else {
-      const sites: IAutoMovieAffordance[] = (selected[0]!.model.affordances ?? []).filter(
+      const sites: IAutoMovieModelPlace[] = (selected[0]!.model.affordances ?? []).filter(
         (site): boolean => site.id === emitter,
       );
       if (sites.length !== 1)

@@ -4,11 +4,11 @@ import type { IAutoMovieRigSurfacePatch } from "../rig/IAutoMovieRigSurfacePatch
 import type { IAutoMovieRigSurfacePoint } from "../rig/IAutoMovieRigSurfacePoint";
 
 /** The surface at which a place of a model touches, with where it lies in that place. */
-export type IAutoMovieAffordanceSurface =
-  | IAutoMovieAffordanceSurface.IPoint
-  | IAutoMovieAffordanceSurface.ILine
-  | IAutoMovieAffordanceSurface.IPatch;
-export namespace IAutoMovieAffordanceSurface {
+export type IAutoMovieModelPlaceSurface =
+  | IAutoMovieModelPlaceSurface.IPoint
+  | IAutoMovieModelPlaceSurface.ILine
+  | IAutoMovieModelPlaceSurface.IPatch;
+export namespace IAutoMovieModelPlaceSurface {
   /** Where a surface lies. */
   export interface ILaid {
     /**

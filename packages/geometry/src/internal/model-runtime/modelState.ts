@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieAffordanceCoupling,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMovieModelTransmission,
 } from "@automovie/interface";
 
 import { couplingLeaders } from "../articulated-rig/couplingLeaders";
@@ -23,7 +23,7 @@ import { lineTurn } from "./lineTurn";
 export function modelState(
   record: {
     readonly joints: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
-    readonly model: { readonly affordances: readonly { readonly id: string; readonly follows?: IAutoMovieAffordanceCoupling }[] };
+    readonly model: { readonly affordances: readonly { readonly id: string; readonly follows?: IAutoMovieModelTransmission }[] };
     readonly drives?: Readonly<Record<string, ILineDrive>>;
   },
 ): (
@@ -149,7 +149,7 @@ export function modelState(
 
 /** Read what one leader gives a follower, and back where a state may name the follower. */
 function prepareTerm(
-  follower: string, term: IAutoMovieAffordanceCoupling.ITerm, reversible: boolean, drive: ILineDrive | undefined,
+  follower: string, term: IAutoMovieModelTransmission.ITerm, reversible: boolean, drive: ILineDrive | undefined,
 ): ITerm {
   const { id, times } = term;
   const by = times === undefined ? {} : { times };

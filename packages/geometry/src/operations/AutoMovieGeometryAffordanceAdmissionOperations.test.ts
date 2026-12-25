@@ -1,14 +1,14 @@
 import { affordanceTravelRange } from "../internal/affordance-admission/affordanceTravelRange";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieModelJointKind, IAutoMovieAffordanceJoint } from "@automovie/interface";
+import type { AutoMovieModelJointKind, IAutoMovieModelPlaceJoint } from "@automovie/interface";
 
 describe("Affordance validation", (): void => {
   test("affordanceTravelRange is the range an articulation may travel", (): void => {
     function affordance(
       kind: AutoMovieModelJointKind,
-      extra: Partial<IAutoMovieAffordanceJoint> = {},
-    ): IAutoMovieAffordanceJoint {
+      extra: Partial<IAutoMovieModelPlaceJoint> = {},
+    ): IAutoMovieModelPlaceJoint {
       return {
         id: kind,
         kind,

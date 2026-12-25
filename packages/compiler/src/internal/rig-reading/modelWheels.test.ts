@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -26,7 +26,7 @@ const links = (solids: boolean): readonly IAutoMovieRigLink[] => ["root", ...Obj
     transform: { position: { x: 0.05, y: 0, z: 0 }, rotation: upright },
   }],
 }));
-const affordances: readonly IAutoMovieAffordance[] = joints.map(({ id, rest }) => ({
+const affordances: readonly IAutoMovieModelPlace[] = joints.map(({ id, rest }) => ({
   id, kind: "hinge", frame: rest, extent: null, rollingRadius: radii[id as keyof typeof radii],
 }));
 

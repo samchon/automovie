@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -16,7 +16,7 @@ function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {
 const run = (affordance: object, outline: IAutoMovieVector3[]): unknown[][] => {
   const out = sink();
   validateOutline(
-    affordance as IAutoMovieAffordance,
+    affordance as IAutoMovieModelPlace,
     outline,
     "$o",
     out as unknown as IAutoMovieViolationAppendSink,

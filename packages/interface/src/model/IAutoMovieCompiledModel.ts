@@ -6,11 +6,11 @@ import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMoviePhysicalHullFaces } from "../physics/IAutoMoviePhysicalHullFaces";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
 import type { IAutoMovieMeshGeometry } from "./IAutoMovieMeshGeometry";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
 import type { IAutoMovieModelFriction } from "./declaration/IAutoMovieModelFriction";
@@ -46,7 +46,7 @@ export interface IAutoMovieCompiledModel<
   cells: ReadonlyMap<string, IAutoMovieCompiledModel.ICell>;
 
   /** The joints, the nested models' joints and sites, then the sites, at rest. */
-  affordances: (IAutoMovieAffordance & { id: Id })[];
+  affordances: (IAutoMovieModelPlace & { id: Id })[];
 
   /**
    * The links, masses and sites available to motion laws.

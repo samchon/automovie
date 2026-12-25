@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMark,
+  IAutoMovieModelPlace,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ const BOUNDS: IAutoMovieSubjectBox = {
   max: { x: 1, y: 0, z: 0 },
 };
 
-function site(props: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
+function site(props: Partial<IAutoMovieModelPlace>): IAutoMovieModelPlace {
   return {
     id: "site",
    
@@ -27,7 +27,7 @@ function site(props: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
     },
     extent: null,
     ...props,
-  } as IAutoMovieAffordance;
+  } as IAutoMovieModelPlace;
 }
 
 function near(actual: readonly number[], expected: readonly number[]): void {

@@ -1,10 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompilerFinding,
   IAutoMovieExportOutcome,
   IAutoMovieModel,
+  IAutoMovieModelPlace,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,7 +26,7 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   if (!scene.success) assert.fail(JSON.stringify(scene.errors));
   const model: IAutoMovieModel = scene.value;
   const { affordances, dimensions } = built.value.model;
-  const wheels: readonly IAutoMovieAffordance[] = affordances.filter(
+  const wheels: readonly IAutoMovieModelPlace[] = affordances.filter(
     ({ rollingRadius }): boolean => rollingRadius !== undefined,
   );
   assert.equal(wheels.length, 4);

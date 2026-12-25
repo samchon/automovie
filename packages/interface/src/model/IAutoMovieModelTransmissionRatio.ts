@@ -3,7 +3,7 @@
  *
  * @template Id How a leader is named.
  */
-export interface IAutoMovieAffordanceCouplingRatio<Id = string> {
+export interface IAutoMovieModelTransmissionRatio<Id = string> {
   /** Discriminant of the ratio coupling. */
   type: "ratio";
 

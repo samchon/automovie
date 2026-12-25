@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieTransform,
+  IAutoMovieModelDeclaration, IAutoMovieModelPlace, IAutoMovieRigidTransform, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
@@ -147,7 +147,7 @@ test("a saddle goes with the back that it lies on through a clip", (): void => {
     const place = (id: string, site: string): IAutoMovieStagingBody => {
       const model = compiler.model.compile(id);
       assert.ok(model.success, JSON.stringify(model));
-      const { frame: { translation: position, rotation } } = model.value.model.affordances.find((one: IAutoMovieAffordance) => one.id === site)!;
+      const { frame: { translation: position, rotation } } = model.value.model.affordances.find((one: IAutoMovieModelPlace) => one.id === site)!;
       return {
         id, rig: { type: "reference", target: "model", id }, fixed: id === "horse",
         start: { in: TRIAL_WORLD, frame: site, place: { position, rotation } },

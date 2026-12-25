@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieModelPlace } from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
@@ -11,7 +11,7 @@ import type { IModelTree } from "./IModelTree";
  * contact with the id of a joint is that joint.
  */
 export function contactLink(
-  contact: IAutoMovieAffordance,
+  contact: IAutoMovieModelPlace,
   joints: IModelSource["joints"],
   tree: IModelTree,
 ): string {

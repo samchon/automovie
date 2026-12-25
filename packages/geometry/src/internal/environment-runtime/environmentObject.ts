@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieEnvironmentObject, IAutoMovieSpace } from "@automovie/interface";
+import type { IAutoMovieEnvironmentObject, IAutoMovieModelPlace, IAutoMovieSpace } from "@automovie/interface";
 
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
@@ -20,7 +20,7 @@ export function environmentObject(
   const model = builder.lookup(id, body.model);
   const owner: string = qualify([id]);
   const spaceId: string = body.space ? qualify([id, body.space.id]) : owner;
-  const siteOf = (name: string): IAutoMovieAffordance | undefined =>
+  const siteOf = (name: string): IAutoMovieModelPlace | undefined =>
     model.scene.affordances?.find((one) => one.id === name);
   // A way leads over the sites that it names, so those with an area are ground like the stated ones.
   const crossed: readonly string[] = (body.ways ?? []).flatMap(({ points }) => points.flatMap((point) => {

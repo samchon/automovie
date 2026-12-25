@@ -1,7 +1,7 @@
 import type {
   AutoMovieModelJointKind,
-  IAutoMovieAffordance,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import { ARTICULATION_KINDS } from "../internal/affordance-admission/ARTICULATION_KINDS";
@@ -37,8 +37,8 @@ export namespace AutoMovieGeometryAffordanceArticulation {
    * @returns The single carrier, or undefined for a missing or ambiguous one.
    */
   export function surfaceCarrier(
-    surface: IAutoMovieAffordance,
-    affordances: readonly IAutoMovieAffordance[] | null | undefined,
+    surface: IAutoMovieModelPlace,
+    affordances: readonly IAutoMovieModelPlace[] | null | undefined,
     parts: readonly IAutoMovieModelPart[] | undefined,
   ): IAutoMovieModelPart | undefined {
     return surfaceCarrierImplementation(surface, affordances, parts);

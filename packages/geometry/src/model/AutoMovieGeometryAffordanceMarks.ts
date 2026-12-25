@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMark,
   IAutoMovieMarkAffordances,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import { AFFORDANCE_MARK_COLORS } from "../internal/affordance-marks/AFFORDANCE_MARK_COLORS";
@@ -30,7 +30,7 @@ export namespace AutoMovieGeometryAffordanceMarks {
   }
 
   /** The sRGB colour, as `0xrrggbb`, of the marks of a kind. */
-  export function color(kind: IAutoMovieAffordance["kind"]): number {
+  export function color(kind: IAutoMovieModelPlace["kind"]): number {
     return AFFORDANCE_MARK_COLORS[kind ?? "site"];
   }
 }

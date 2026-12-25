@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordanceCoupling,
   IAutoMovieEnvironmentCoupling,
+  IAutoMovieModelTransmission,
   IAutoMovieRigCouplingSum,
   IAutoMovieStagingCoupling,
   IAutoMovieStagingCouplingMember,
@@ -18,7 +18,7 @@ export function followed(
   { thing, joint, follows }: IAutoMovieEnvironmentCoupling,
   as: (joint: Joint) => IAutoMovieStagingCouplingMember,
 ): IAutoMovieStagingCoupling["tie"] {
-  const terms: readonly IAutoMovieAffordanceCoupling.ITerm<Joint>[] =
+  const terms: readonly IAutoMovieModelTransmission.ITerm<Joint>[] =
     follows.type === "sum" ? follows.terms : [follows];
   return {
     type: "sum",

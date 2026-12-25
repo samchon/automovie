@@ -4,12 +4,12 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieAffordance,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieFlameCue,
+  IAutoMovieModelPlace,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -41,7 +41,7 @@ export function prepareFlames(
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {
   const prepared = cues.map((cue) => {
     const surface: IFlameSurface = prepareFlameSurface(cue);
-    const site: IAutoMovieAffordance = draws.find((draw): boolean => draw.placement === cue.node)!
+    const site: IAutoMovieModelPlace = draws.find((draw): boolean => draw.placement === cue.node)!
       .model.affordances!.find((item): boolean => item.id === cue.emitter)!;
     const light: IAutoMovieEnvironmentLightSet.IEmitter["light"] | null =
       lighting?.lights.find((item): boolean => item.light.id === cue.light)?.light ?? null;

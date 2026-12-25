@@ -5,13 +5,13 @@ import {
   AutoMovieGeometryTypography,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieConstraintError,
   IAutoMovieFilmOptics,
   IAutoMovieFont,
   IAutoMovieGeometryError,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieSurfaceGraphicLayerImage,
@@ -183,10 +183,10 @@ export async function prepare(
       const object: IAutoMovieRenderModelObject | undefined = props.resolveNode(
         track.node,
       );
-      const surface: IAutoMovieAffordance | undefined = (
+      const surface: IAutoMovieModelPlace | undefined = (
         model?.affordances ?? []
       ).find(
-        (entry: IAutoMovieAffordance): boolean => entry.id === track.surface,
+        (entry: IAutoMovieModelPlace): boolean => entry.id === track.surface,
       );
       if (model === undefined) {
         tell(

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieAffordanceContact } from "../IAutoMovieAffordanceContact";
-import type { IAutoMovieAffordanceSurface } from "../IAutoMovieAffordanceSurface";
+import type { IAutoMovieModelPlaceContact } from "../IAutoMovieModelPlaceContact";
+import type { IAutoMovieModelPlaceSurface } from "../IAutoMovieModelPlaceSurface";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
@@ -15,13 +15,13 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  */
 export interface IAutoMovieModelSite<
   Id extends string = string,
-> extends IAutoMovieAffordanceContact<Id> {
+> extends IAutoMovieModelPlaceContact<Id> {
   /**
    * The surface at which it touches, as the affordance takes it, or one whose
    * sizes parts give.
    */
   surface?:
-    | IAutoMovieAffordanceSurface
+    | IAutoMovieModelPlaceSurface
     | IAutoMovieModelSite.ISpan
     | IAutoMovieModelSite.IRectangle
     | IAutoMovieModelSite.IFacing;
@@ -113,7 +113,7 @@ export namespace IAutoMovieModelSite {
    * origin. It becomes a line of two points. A part gives its size along the axes
    * of the surface.
    */
-  export interface ISpan extends IAutoMovieAffordanceSurface.ILaid {
+  export interface ISpan extends IAutoMovieModelPlaceSurface.ILaid {
     /** The variant. */
     type: "span";
 
@@ -132,7 +132,7 @@ export namespace IAutoMovieModelSite {
    * becomes a patch of four corners. A part gives its size along the axes of the
    * surface.
    */
-  export interface IRectangle extends IAutoMovieAffordanceSurface.ILaid {
+  export interface IRectangle extends IAutoMovieModelPlaceSurface.ILaid {
     /** The variant. */
     type: "rectangle";
 

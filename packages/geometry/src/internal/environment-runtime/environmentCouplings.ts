@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieAffordanceCoupling,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCoupling,
+  IAutoMovieModelTransmission,
 } from "@automovie/interface";
 
 import { renameLeaders } from "../articulated-rig/renameLeaders";
@@ -60,15 +60,15 @@ export function environmentCouplings(
   }
 
   /** The same law with the outer rows of its tables kept to the ends of their leaders. */
-  function held(follows: IAutoMovieAffordanceCoupling): IAutoMovieAffordanceCoupling {
+  function held(follows: IAutoMovieModelTransmission): IAutoMovieModelTransmission {
     if (follows.type === "sum")
       return { ...follows, terms: follows.terms.map((term) => (term.type === "table" ? { ...term, table: reaching(term) } : term)) };
     return follows.type === "table" && !follows.reversible ? { ...follows, table: reaching(follows) } : follows;
   }
 
   function reaching(
-    { id, table }: { readonly id: string; readonly table: readonly IAutoMovieAffordanceCoupling.IPoint[] },
-  ): IAutoMovieAffordanceCoupling.IPoint[] {
+    { id, table }: { readonly id: string; readonly table: readonly IAutoMovieModelTransmission.IPoint[] },
+  ): IAutoMovieModelTransmission.IPoint[] {
     const range = known.get(id)!.axes[0]?.range;
     const [first, last] = [table[0], table.at(-1)];
     if (!range || !first || !last) return [...table];

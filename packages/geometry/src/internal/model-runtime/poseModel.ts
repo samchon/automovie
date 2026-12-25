@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieModelReader,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -57,13 +57,13 @@ export function poseModel(
     if (!deltas.size) return atRest;
     if (lines) return lines(movePart, moveBase, moveSite);
     let parts: IAutoMovieModelPart[] | undefined;
-    let affordances: IAutoMovieAffordance[] | undefined;
+    let affordances: IAutoMovieModelPlace[] | undefined;
     return {
       get parts(): IAutoMovieModelPart[] {
         parts ??= model.parts.map(movePart);
         return parts;
       },
-      get affordances(): IAutoMovieAffordance[] {
+      get affordances(): IAutoMovieModelPlace[] {
         affordances ??= model.affordances.map(moveSite);
         return affordances;
       },
@@ -79,14 +79,14 @@ export function poseModel(
         : part;
     }
 
-    function moveSite(site: IAutoMovieAffordance): IAutoMovieAffordance {
+    function moveSite(site: IAutoMovieModelPlace): IAutoMovieModelPlace {
       const delta = deltas.get(site.id);
       return delta
         ? { ...site, frame: compose(delta, site.frame) }
         : moveBase(site);
     }
 
-    function moveBase(site: IAutoMovieAffordance): IAutoMovieAffordance {
+    function moveBase(site: IAutoMovieModelPlace): IAutoMovieModelPlace {
       const delta = site.rides && deltas.get(site.rides);
       return delta ? { ...site, frame: compose(delta, site.frame) } : site;
     }

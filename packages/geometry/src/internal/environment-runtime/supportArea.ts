@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,7 +12,7 @@ import { prepareCompose } from "../rigid-transforms/rigidTransform";
  * The outline of a site on which a thing may stand, in the plane of the surface, and the
  * frame of that surface in the model with `+Y` outward. A site without an area has none.
  */
-export function supportArea(site: IAutoMovieAffordance): {
+export function supportArea(site: IAutoMovieModelPlace): {
   readonly frame: IAutoMovieRigidTransform;
   readonly outline: readonly IAutoMovieVector3[];
 } | null {

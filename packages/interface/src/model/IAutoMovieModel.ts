@@ -4,12 +4,12 @@ import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieModelFit } from "./IAutoMovieModelFit";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { IAutoMovieSkinRig } from "./IAutoMovieSkinRig";
 import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
 
@@ -54,10 +54,10 @@ export interface IAutoMovieModel {
 
   /**
    * Semantic contact points the object declares: stackable tops, handles,
-   * sockets and hooks ({@link IAutoMovieAffordance}). Absent or `null` declares
+   * sockets and hooks ({@link IAutoMovieModelPlace}). Absent or `null` declares
    * no contact points.
    */
-  affordances?: IAutoMovieAffordance[] | null;
+  affordances?: IAutoMovieModelPlace[] | null;
 
   /** Materials referenced by the parts. */
   materials: IAutoMovieMaterial[];

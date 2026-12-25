@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieRoutePlan, IAutoMovieSurface,
+  IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieModelPlace, IAutoMovieRoutePlan, IAutoMovieSurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -68,7 +68,7 @@ test("a deck carries only where its hinge has laid it down", (): void => {
   // The hinge at the near end raises the far one.
   const raised = (degrees: number) => {
     const half: number = -degrees * Math.PI / 360;
-    const site: IAutoMovieAffordance = { id: "deck", extent: null, width: 2, depth: 2, frame: {
+    const site: IAutoMovieModelPlace = { id: "deck", extent: null, width: 2, depth: 2, frame: {
       translation: { x: 0, y: Math.sin(-2 * half), z: Math.cos(-2 * half) },
       rotation: { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) }, scale: { x: 1, y: 1, z: 1 } } };
     // The area lies about the middle of the site.

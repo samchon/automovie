@@ -1,10 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieError,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelPlace,
   IAutoMovieModelPoseSample,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -69,7 +69,7 @@ export namespace prepareArchetypeModel {
     readonly dimensions: IAutoMovieCompiledModel["dimensions"];
     readonly properties: IAutoMovieCompiledModel["properties"];
     readonly provenance: IAutoMovieCompiledModel["provenance"];
-    affordances: IAutoMovieAffordance[];
+    affordances: IAutoMovieModelPlace[];
   }
 
   /** Every coordinate of each named joint, in the order of the joint's axes. */

@@ -1,6 +1,6 @@
 import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordanceCoupling,
+  IAutoMovieModelTransmission,
   IAutoMovieRigCoupling,
   IAutoMovieRigCouplingSum,
 } from "@automovie/interface";
@@ -44,7 +44,7 @@ export function modelCouplings(
     if (follows !== undefined) join(id, follows);
   return couplings;
 
-  function join(follower: string, law: IAutoMovieAffordanceCoupling): void {
+  function join(follower: string, law: IAutoMovieModelTransmission): void {
     const terms = couplingTerms(law);
     if (!single(follower, couplingLeaders(law))) return;
     const id: string = `${follower}#follows`;

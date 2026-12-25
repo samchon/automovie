@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompilerModelProvider,
+  IAutoMovieModelPlace,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -16,7 +16,7 @@ export function mountFrame(
   bones: readonly (({ bone: string } | { id: string }) & {
     parent: string | null; rest: IAutoMovieTransform;
   })[],
-  sites: readonly IAutoMovieAffordance[],
+  sites: readonly IAutoMovieModelPlace[],
   surface?: IAutoMovieCompilerModelProvider.ISite,
 ): IAutoMovieTransform {
   const local = rigid(frame);

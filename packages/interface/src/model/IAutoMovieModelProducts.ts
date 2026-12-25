@@ -21,7 +21,7 @@ import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
 import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
 import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
 import type { IAutoMovieSoftBodySurface } from "../soft";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
@@ -56,7 +56,7 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   readonly contacts: readonly IAutoMovieModelProducts.IContact[];
 
   /** Rest affordances in model space. */
-  readonly affordances: readonly IAutoMovieAffordance[];
+  readonly affordances: readonly IAutoMovieModelPlace[];
 
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];

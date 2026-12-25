@@ -1,7 +1,7 @@
 import type { IAutoMovieDirections } from "../staging/term/IAutoMovieDirections";
 
 /** What a place or a joint of a model bears and holds, declared or compiled. */
-export interface IAutoMovieAffordanceContact<Id extends string = string> {
+export interface IAutoMovieModelPlaceContact<Id extends string = string> {
   /** Stable id, unique within the model; action targets cite it by this. */
   id: Id;
 

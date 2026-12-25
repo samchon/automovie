@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
@@ -25,7 +25,7 @@ const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
  * The points of an `extent` have no order and span an area.
  */
 export function validateAffordance(
-  affordance: IAutoMovieAffordance,
+  affordance: IAutoMovieModelPlace,
   path: string,
   collector: IAutoMovieViolationAppendRotationSink,
 ): void {
@@ -36,7 +36,7 @@ export function validateAffordance(
     collector,
   });
 
-  const { travel, reverse }: IAutoMovieAffordance = affordance;
+  const { travel, reverse }: IAutoMovieModelPlace = affordance;
   const joint: boolean = affordance.kind !== undefined;
   if (
     joint &&

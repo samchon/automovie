@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieAffordanceJoint,
   IAutoMovieModelCouplingPickup,
+  IAutoMovieModelPlaceJoint,
   IAutoMovieModelProducts,
+  IAutoMovieModelTransmission,
 } from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
@@ -14,10 +14,10 @@ import type { placeModel } from "./placeModel";
 
 /** Rest until the leader arrives, then its own travel. Null while neither end of the pair is limited. */
 export function pickupRows(
-  spec: IAutoMovieModelCouplingPickup, leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
+  spec: IAutoMovieModelCouplingPickup, leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint,
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
   joints: ReadonlyMap<string, IAutoMovieModelProducts.IJoint>,
-): IAutoMovieAffordanceCoupling.IPoint[] | null {
+): IAutoMovieModelTransmission.IPoint[] | null {
   const carrier = (id: string): string | null | undefined => joints.get(
     id,
   )?.parent;
@@ -54,7 +54,7 @@ export function pickupRows(
   const full = follower.travel !== undefined && Math.abs(way - follower.travel) <= rounding
     ? follower.travel
     : way;
-  const rows: IAutoMovieAffordanceCoupling.IPoint[] = [];
+  const rows: IAutoMovieModelTransmission.IPoint[] = [];
   if (leader.reverse) rows.push({ leader: -leader.reverse, follower: 0 });
   rows.push({ leader: 0, follower: 0 });
   if (start > 0 && start < end) rows.push({ leader: start, follower: 0 });

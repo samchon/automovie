@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieAffordance, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStaging, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieModelPlace, IAutoMovieStaging, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 import { AutoMovieMotionAnimal, AutoMovieMotionLegs, AutoMovieMotionPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
@@ -53,7 +53,7 @@ export function test_sdk_motion_published(): void {
 /** How a model stands before anything happens. */
 interface IStood {
   /** What it has that is touched or moved. */
-  readonly affordances: readonly IAutoMovieAffordance[];
+  readonly affordances: readonly IAutoMovieModelPlace[];
 
   /** Its root with the axes of the world. */
   readonly trunk: IAutoMovieFrameReference;

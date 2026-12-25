@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordanceContact,
-  IAutoMovieAffordanceFace,
+  IAutoMovieModelPlaceContact,
+  IAutoMovieModelPlaceFace,
 } from "@automovie/interface";
 
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -9,8 +9,8 @@ import type { ModelField } from "./ModelField";
 
 /** What a joint and a site declare alike. */
 export const MODEL_AFFORDANCE_FIELD: ModelField.IRecord<Pick<
-  IAutoMovieAffordanceFace,
-  keyof IAutoMovieAffordanceContact | "surface"
+  IAutoMovieModelPlaceFace,
+  keyof IAutoMovieModelPlaceContact | "surface"
 >> = {
   fields: {
     id: MODEL_PLACE.word,

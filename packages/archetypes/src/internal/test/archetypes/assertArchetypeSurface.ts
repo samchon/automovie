@@ -4,10 +4,10 @@ import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryQuaternion, A
 import assert from "node:assert/strict";
 
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMesh,
   IAutoMovieMeshRayHit,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -42,8 +42,8 @@ export function assertArchetypeSurface(
     tables: ["mesh"], sites: [],
   }));
   const label: string = `${model.name} ${id}`;
-  const surface: IAutoMovieAffordance | undefined = model.affordances?.find(
-    (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
+  const surface: IAutoMovieModelPlace | undefined = model.affordances?.find(
+    (candidate: IAutoMovieModelPlace): boolean => candidate.id === id,
   );
   assert.ok(surface !== undefined, `${label} is listed`);
   assert.ok(

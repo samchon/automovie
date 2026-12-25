@@ -4,9 +4,9 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieModelLine,
+  IAutoMovieModelPlace,
   IAutoMovieQuaternion,
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseMatter,
@@ -221,7 +221,7 @@ export function modelCords(
   /** Where an end is made fast, or `null` where nothing rigid holds it. */
   function endOf(end: IAutoMovieCompiledModel.ILineEnd): ICordEnd | null {
     if (end.type === "affordance") {
-      const contact: IAutoMovieAffordance | undefined = source.affordances.find(
+      const contact: IAutoMovieModelPlace | undefined = source.affordances.find(
         (one) => one.id === end.affordance,
       );
       if (contact === undefined) return null;

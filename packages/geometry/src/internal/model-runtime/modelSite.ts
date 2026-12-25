@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordanceSite,
-  IAutoMovieAffordanceSurface,
+  IAutoMovieModelPlaceSite,
+  IAutoMovieModelPlaceSurface,
   IAutoMovieModelSite,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -35,7 +35,7 @@ import { siteThickness } from "./siteThickness";
 
 export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
-): IAutoMovieAffordanceSite {
+): IAutoMovieModelPlaceSite {
   const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, passes: _, surface, ...spec } = site;
   let limbLength: number | undefined;
   let limbAperture: number | undefined;
@@ -58,7 +58,7 @@ export function modelSite(
     frame =
       facing(scale(add(end, frame.translation), 0.5), normalize(cross(x, cross(y, x))), x);
   }
-  const result: IAutoMovieAffordanceSite = {
+  const result: IAutoMovieModelPlaceSite = {
     ...spec,
     frame,
     extent: extent ? [...extent] : null,
@@ -162,7 +162,7 @@ export function modelSite(
   /** The surface with its sizes as numbers, which parts give along its own axes. */
   function surfaceOf(
     stated: NonNullable<IAutoMovieModelSite["surface"]>,
-  ): IAutoMovieAffordanceSurface {
+  ): IAutoMovieModelPlaceSurface {
     if (stated.type === "facing") {
       const carrier = part === null ? undefined : layout.placed.get(part);
       if (!carrier || !at.part)

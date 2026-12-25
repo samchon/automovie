@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieModelProducts, IAutoMovieRigStrength } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigStrength } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -11,7 +11,7 @@ import { modelTree } from "./modelTree";
 const frame = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 const axis = (channel: string, x: number, y: number): IAutoMovieModelProducts.IAxis => ({ channel, direction: { x, y, z: 0 }, unit: "deg", range: null });
 const joint = (id: string, ...axes: readonly IAutoMovieModelProducts.IAxis[]): IAutoMovieModelProducts.IJoint => ({ id, kind: "hinge", parent: null, parts: [], rest: frame, axes });
-const contact = (id: string, strength?: IAutoMovieRigStrength): IAutoMovieAffordance => ({ id, kind: "hinge", frame, extent: null, ...(strength && { strength }) });
+const contact = (id: string, strength?: IAutoMovieRigStrength): IAutoMovieModelPlace => ({ id, kind: "hinge", frame, extent: null, ...(strength && { strength }) });
 const push = (raising: number, lowering: number = raising): IAutoMovieRigStrength => ({ raising: { most: raising }, lowering: { most: lowering } });
 
 const source = modelSource({

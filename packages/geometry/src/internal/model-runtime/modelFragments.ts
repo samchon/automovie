@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieModelFragment,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import type { IModelPiece } from "./IModelPiece";
@@ -13,7 +13,7 @@ import type { ModelIssues } from "./ModelIssues";
  */
 export function modelFragments(
   declarations: readonly IAutoMovieModelFragment[], pieces: readonly IModelPiece[],
-  sites: readonly IAutoMovieAffordance[], issues: ModelIssues, path: (
+  sites: readonly IAutoMovieModelPlace[], issues: ModelIssues, path: (
     node: object,
   ) => readonly (string | number)[],
 ): IAutoMovieCompiledModel.IFragment[] {

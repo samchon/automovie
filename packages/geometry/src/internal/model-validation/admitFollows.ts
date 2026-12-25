@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieAffordance,
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieAffordanceJoint,
-  IAutoMovieAffordanceTravelRange,
+  IAutoMovieModelPlace,
+  IAutoMovieModelPlaceJoint,
+  IAutoMovieModelTransmission,
+  IAutoMovieModelTravelRange,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -20,20 +20,20 @@ import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolat
  * Parameter collector: The caller's collector.
  */
 export function admitFollows(
-  follower: IAutoMovieAffordanceJoint,
-  byId: ReadonlyMap<string, IAutoMovieAffordance>,
+  follower: IAutoMovieModelPlaceJoint,
+  byId: ReadonlyMap<string, IAutoMovieModelPlace>,
   fp: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const follows: IAutoMovieAffordanceCoupling = follower.follows!;
+  const follows: IAutoMovieModelTransmission = follower.follows!;
   const summed: boolean = follows.type === "sum";
   const terms = couplingTerms(follows);
   if (terms.length === 0)
     collector.push("type", `${fp}.terms`, `the sum that "${follower.id}" follows names no joint`, terms);
   for (const [index, term] of terms.entries()) {
     const path: string = summed ? `${fp}.terms[${index}]` : fp;
-    const leader: IAutoMovieAffordanceJoint | null = named(term.id, `${path}.id`);
-    const by: IAutoMovieAffordanceJoint | null = term.times === undefined ? null : named(term.times, `${path}.times`);
+    const leader: IAutoMovieModelPlaceJoint | null = named(term.id, `${path}.id`);
+    const by: IAutoMovieModelPlaceJoint | null = term.times === undefined ? null : named(term.times, `${path}.times`);
     if (by) admitChain(by, follower.id, byId, `${path}.times`, collector);
     if (!leader) continue;
     if (follows.reversible === true && !invertible(term))
@@ -49,8 +49,8 @@ export function admitFollows(
   }
 
   /** The other joint that a term names, or null where there is none, which is told. */
-  function named(id: string, path: string): IAutoMovieAffordanceJoint | null {
-    const joint: IAutoMovieAffordance | undefined = byId.get(id);
+  function named(id: string, path: string): IAutoMovieModelPlaceJoint | null {
+    const joint: IAutoMovieModelPlace | undefined = byId.get(id);
     if (joint?.kind !== undefined && id !== follower.id) return joint;
     collector.push("type", path, `follows "${id}" does not resolve to another articulation of the model`, id);
     return null;
@@ -58,7 +58,7 @@ export function admitFollows(
 }
 
 /** Whether each travel of a follower comes from one travel of its leader. */
-function invertible(term: IAutoMovieAffordanceCoupling.ITerm): boolean {
+function invertible(term: IAutoMovieModelTransmission.ITerm): boolean {
   if (term.type === "ratio") return term.ratio !== 0;
   const steps: readonly number[] = term.table.slice(1).map((row, k) => Math.sign(row.follower - term.table[k]!.follower));
   return steps.length > 0 && steps[0] !== 0 && steps.every((step) => step === steps[0]);
@@ -70,11 +70,11 @@ function invertible(term: IAutoMovieAffordanceCoupling.ITerm): boolean {
  * @param bound The follower, whose range has to hold it all. `null`, its range is not asked.
  */
 function admitTerm(
-  term: IAutoMovieAffordanceCoupling.ITerm, leader: IAutoMovieAffordanceJoint, bound: IAutoMovieAffordanceJoint | null,
+  term: IAutoMovieModelTransmission.ITerm, leader: IAutoMovieModelPlaceJoint, bound: IAutoMovieModelPlaceJoint | null,
   follower: string, path: string, collector: IAutoMovieViolationAppendSink,
 ): void {
-  const lead: IAutoMovieAffordanceTravelRange.IResult = affordanceTravelRange(leader);
-  const own: IAutoMovieAffordanceTravelRange.IResult = bound === null ? { minimum: null, maximum: null } : affordanceTravelRange(bound);
+  const lead: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(leader);
+  const own: IAutoMovieModelTravelRange.IResult = bound === null ? { minimum: null, maximum: null } : affordanceTravelRange(bound);
   const outputs: number[] = [];
   if (term.type === "ratio") {
     // A ratio on an endless leader gives an endless travel unless it is zero.
@@ -160,14 +160,14 @@ function admitTerm(
 
 /** Tell a follower that its own leader follows in turn, with every joint of the ring. */
 function admitChain(
-  leader: IAutoMovieAffordanceJoint, follower: string, byId: ReadonlyMap<string, IAutoMovieAffordance>, path: string,
+  leader: IAutoMovieModelPlaceJoint, follower: string, byId: ReadonlyMap<string, IAutoMovieModelPlace>, path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
   /** Each joint of the chain with the one that follows it. */
   const behind: Map<string, string> = new Map([[leader.id, follower]]);
-  const stack: IAutoMovieAffordance[] = [leader];
+  const stack: IAutoMovieModelPlace[] = [leader];
   while (stack.length > 0) {
-    const at: IAutoMovieAffordance = stack.pop()!;
+    const at: IAutoMovieModelPlace = stack.pop()!;
     for (const id of at.follows === undefined ? [] : couplingLeaders(at.follows)) {
       if (id === follower) {
         const ring: string[] = [];
@@ -180,7 +180,7 @@ function admitChain(
         );
         return;
       }
-      const next: IAutoMovieAffordance | undefined = byId.get(id);
+      const next: IAutoMovieModelPlace | undefined = byId.get(id);
       if (next === undefined || behind.has(id)) continue;
       behind.set(id, at.id);
       stack.push(next);

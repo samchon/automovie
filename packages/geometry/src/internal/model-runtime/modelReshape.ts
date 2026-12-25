@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,7 +34,7 @@ const MEASURES = [
  */
 export function modelReshape(shapes: readonly IAutoMovieCompiledModel[]): {
   parts: IAutoMovieModelPart[];
-  at(place: number): { weights: number[]; affordances: IAutoMovieAffordance[] };
+  at(place: number): { weights: number[]; affordances: IAutoMovieModelPlace[] };
 } {
   const [first, ...later] = shapes;
   if (!first || !later.length)
@@ -78,12 +78,12 @@ export function modelReshape(shapes: readonly IAutoMovieCompiledModel[]): {
         k === leg ? share : k === leg - 1 ? 1 - share : 0,
       );
       const affordances = shapes[leg]!.affordances.map(
-        (site, i): IAutoMovieAffordance => {
+        (site, i): IAutoMovieModelPlace => {
           const next = shapes[leg + 1]!.affordances[i]!;
           const mix = (a: number, b: number): number => a * (1 - share) + b * share;
           const { translation: a } = site.frame;
           const { translation: b } = next.frame;
-          const result: IAutoMovieAffordance = {
+          const result: IAutoMovieModelPlace = {
             ...site,
             frame: of(
               { x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z) },

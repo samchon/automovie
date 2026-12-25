@@ -1,12 +1,12 @@
-import type { IAutoMovieAffordancePlace } from "./IAutoMovieAffordancePlace";
+import type { IAutoMovieModelPlaceFrame } from "./IAutoMovieModelPlaceFrame";
 
 /**
  * A place of a compiled model that others touch. It moves nothing of its own, so it has
- * none of what `IAutoMovieAffordanceJoint` states of a movement.
+ * none of what `IAutoMovieModelPlaceJoint` states of a movement.
  */
-export interface IAutoMovieAffordanceSite<
+export interface IAutoMovieModelPlaceSite<
   Id extends string = string,
-> extends IAutoMovieAffordancePlace<Id> {
+> extends IAutoMovieModelPlaceFrame<Id> {
   /** Only a joint has a kind of movement. */
   kind?: never;
 

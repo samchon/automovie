@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieRigSite } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieRigSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -14,9 +14,9 @@ const upright = { x: 0, y: 0, z: 0, w: 1 };
 const frame = { translation: { x: 0, y: 1, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } };
 
 function read(
-  contact: Partial<IAutoMovieAffordance>, given: Partial<IModelSource> = {}, report: IRigFinding[] = [],
+  contact: Partial<IAutoMovieModelPlace>, given: Partial<IModelSource> = {}, report: IRigFinding[] = [],
 ): readonly IAutoMovieRigSite[] {
-  const spot = { id: "spot", frame, extent: null, ...contact } as IAutoMovieAffordance;
+  const spot = { id: "spot", frame, extent: null, ...contact } as IAutoMovieModelPlace;
   const source = modelSource({ affordances: [spot], ...given });
   return modelSites(source, modelTree(source), report);
 }

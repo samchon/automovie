@@ -1,8 +1,8 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieAffordance,
   IAutoMovieCompilerFilm,
   IAutoMovieFilmView,
+  IAutoMovieModelPlace,
   IAutoMovieRigidTransform,
   IAutoMovieStagingBody,
   IAutoMovieVector3,
@@ -35,7 +35,7 @@ export namespace ISceneReader {
      * it. Null when the rig of the body does not know it.
      */
     carried(
-      site: Pick<IAutoMovieAffordance, "id" | "surface">,
+      site: Pick<IAutoMovieModelPlace, "id" | "surface">,
     ): IAutoMovieRigidTransform | null;
   }
 

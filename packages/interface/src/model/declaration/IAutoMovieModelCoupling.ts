@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordanceCoupling } from "../IAutoMovieAffordanceCoupling";
+import type { IAutoMovieModelTransmission } from "../IAutoMovieModelTransmission";
 import type { IAutoMovieModelCouplingLine } from "./IAutoMovieModelCouplingLine";
 import type { IAutoMovieModelCouplingLoop } from "./IAutoMovieModelCouplingLoop";
 import type { IAutoMovieModelCouplingPassing } from "./IAutoMovieModelCouplingPassing";
@@ -15,7 +15,7 @@ import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStr
  * range.
  */
 export type IAutoMovieModelCoupling =
-  | IAutoMovieAffordanceCoupling
+  | IAutoMovieModelTransmission
   | IAutoMovieModelCouplingLoop
   | IAutoMovieModelCouplingLine
   | IAutoMovieModelCouplingPassing

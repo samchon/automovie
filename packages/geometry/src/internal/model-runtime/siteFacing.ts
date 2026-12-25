@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordanceSurface,
+  IAutoMovieModelPlaceSurface,
   IAutoMovieModelSite,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -28,7 +28,7 @@ import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/
 export function siteFacing(
   { direction = { x: 0, y: 1, z: 0 }, within }: IAutoMovieModelSite.IFacing, site: IAutoMovieTransform,
   placement: IAutoMovieTransform, forms: readonly IModelForm[],
-): IAutoMovieAffordanceSurface.IPatch {
+): IAutoMovieModelPlaceSurface.IPatch {
   if (within <= 0 || within > 90)
     throw new RangeError("Expected an angle above 0 and at most 90 degrees");
   if (!length(direction)) throw new RangeError("Expected a direction of some length");

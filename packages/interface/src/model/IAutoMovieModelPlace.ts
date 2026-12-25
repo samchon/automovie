@@ -1,5 +1,5 @@
-import type { IAutoMovieAffordanceJoint } from "./IAutoMovieAffordanceJoint";
-import type { IAutoMovieAffordanceSite } from "./IAutoMovieAffordanceSite";
+import type { IAutoMovieModelPlaceJoint } from "./IAutoMovieModelPlaceJoint";
+import type { IAutoMovieModelPlaceSite } from "./IAutoMovieModelPlaceSite";
 
 /**
  * A place of a compiled model that others touch, or a joint that moves its parts and has
@@ -9,6 +9,6 @@ import type { IAutoMovieAffordanceSite } from "./IAutoMovieAffordanceSite";
  * how, is the matter of a motion, so any body whose own surface fits may use it: a
  * hand, a jaw, a hook or another object. A joint is the one with a `kind`.
  */
-export type IAutoMovieAffordance<Id extends string = string> =
-  | IAutoMovieAffordanceSite<Id>
-  | IAutoMovieAffordanceJoint<Id>;
+export type IAutoMovieModelPlace<Id extends string = string> =
+  | IAutoMovieModelPlaceSite<Id>
+  | IAutoMovieModelPlaceJoint<Id>;

@@ -1,15 +1,15 @@
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
-import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
-import type { IAutoMovieAffordanceDrive } from "./IAutoMovieAffordanceDrive";
-import type { IAutoMovieAffordancePlace } from "./IAutoMovieAffordancePlace";
+import type { IAutoMovieModelPlaceDrive } from "./IAutoMovieModelPlaceDrive";
+import type { IAutoMovieModelPlaceFrame } from "./IAutoMovieModelPlaceFrame";
+import type { IAutoMovieModelTransmission } from "./IAutoMovieModelTransmission";
 
 /**
  * A joint that moves parts of a compiled model. What others move it by touches it at its
  * own surface, as they touch any place.
  */
-export interface IAutoMovieAffordanceJoint<
+export interface IAutoMovieModelPlaceJoint<
   Id extends string = string,
-> extends IAutoMovieAffordancePlace<Id>, IAutoMovieAffordanceDrive {
+> extends IAutoMovieModelPlaceFrame<Id>, IAutoMovieModelPlaceDrive {
   /**
    * Largest movement about or along its `axis`, degrees for a `hinge` and metres for a
    * `slider`. Absent, it does not move this way, unless it is `endless`.
@@ -44,7 +44,7 @@ export interface IAutoMovieAffordanceJoint<
    * A state names the leader, or a follower whose coupling permits `reversible`
    * driving. Absent, the articulation is set on its own.
    */
-  follows?: IAutoMovieAffordanceCoupling;
+  follows?: IAutoMovieModelTransmission;
 
   /**
    * A `hinge`'s limb as a beam along its `+X`, which a sway travel bends in the

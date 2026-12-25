@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 /**
@@ -8,15 +8,15 @@ import type {
  * its `materialPart`, or else the articulation's sole driven part.
  */
 export function surfaceCarrier(
-  surface: IAutoMovieAffordance,
-  affordances: readonly IAutoMovieAffordance[] | null | undefined,
+  surface: IAutoMovieModelPlace,
+  affordances: readonly IAutoMovieModelPlace[] | null | undefined,
   parts: readonly IAutoMovieModelPart[] | undefined,
 ): IAutoMovieModelPart | undefined {
   if (surface.rides === undefined) return undefined;
-  const joints: IAutoMovieAffordance[] = (affordances ?? []).filter(
-    (candidate: IAutoMovieAffordance): boolean => candidate.id === surface.rides,
+  const joints: IAutoMovieModelPlace[] = (affordances ?? []).filter(
+    (candidate: IAutoMovieModelPlace): boolean => candidate.id === surface.rides,
   );
-  const joint: IAutoMovieAffordance | undefined = joints[0];
+  const joint: IAutoMovieModelPlace | undefined = joints[0];
   if (joints.length !== 1 || joint?.kind === undefined) return undefined;
   const mounted: readonly string[] = joint.parts ?? [];
   const chosen: string | undefined =

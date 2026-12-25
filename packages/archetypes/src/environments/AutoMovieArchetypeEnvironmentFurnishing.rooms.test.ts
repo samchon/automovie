@@ -8,10 +8,10 @@ import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentRoomSpaceSize,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelPlace,
   IAutoMoviePropBox,
   IAutoMoviePropPlacement,
   IAutoMovieRigidTransform,
@@ -100,7 +100,7 @@ function assertFits(
     assert.ok(b.min.y >= -1e-9, `${role} stands on the floor`);
     const model = placement(environment, role).model;
     assert.ok(model);
-    const sites: readonly IAutoMovieAffordance[] = requireArchetypeFixture(
+    const sites: readonly IAutoMovieModelPlace[] = requireArchetypeFixture(
       environmentCompiler.model.product(model, { type: "affordances" }),
     );
     for (const affordance of sites)

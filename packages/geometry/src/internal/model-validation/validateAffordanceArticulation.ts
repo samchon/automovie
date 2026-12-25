@@ -1,5 +1,5 @@
 import {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -22,17 +22,17 @@ import { admitFollows } from "./admitFollows";
  *   offending field.
  */
 export function validateAffordanceArticulation(
-  affordances: readonly IAutoMovieAffordance[],
+  affordances: readonly IAutoMovieModelPlace[],
   parts: ReadonlySet<string>,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const byId: Map<string, IAutoMovieAffordance> = new Map();
+  const byId: Map<string, IAutoMovieModelPlace> = new Map();
   for (const affordance of affordances)
     if (!byId.has(affordance.id)) byId.set(affordance.id, affordance);
   const claimed: Map<string, string> = new Map();
 
-  affordances.forEach((affordance: IAutoMovieAffordance, i: number): void => {
+  affordances.forEach((affordance: IAutoMovieModelPlace, i: number): void => {
     const ap: string = `${path}[${i}]`;
     if (
       affordance.materialPart !== undefined &&
@@ -71,7 +71,7 @@ export function validateAffordanceArticulation(
       admitFollows(affordance, byId, `${ap}.follows`, collector);
 
     if (affordance.gate !== undefined) {
-      const gate: IAutoMovieAffordance | undefined = byId.get(affordance.gate);
+      const gate: IAutoMovieModelPlace | undefined = byId.get(affordance.gate);
       if (gate?.kind === undefined)
         collector.push(
           "type",
@@ -83,7 +83,7 @@ export function validateAffordanceArticulation(
 
     // A carrier is another affordance that travels, reached without a cycle.
     if (affordance.rides === undefined) return;
-    const carrier: IAutoMovieAffordance | undefined = byId.get(
+    const carrier: IAutoMovieModelPlace | undefined = byId.get(
       affordance.rides,
     );
     if (carrier === undefined || affordance.rides === affordance.id) {
@@ -105,7 +105,7 @@ export function validateAffordanceArticulation(
       return;
     }
     const seen: Set<string> = new Set([affordance.id]);
-    let at: IAutoMovieAffordance | undefined = carrier;
+    let at: IAutoMovieModelPlace | undefined = carrier;
     while (at !== undefined) {
       if (seen.has(at.id)) {
         collector.push(

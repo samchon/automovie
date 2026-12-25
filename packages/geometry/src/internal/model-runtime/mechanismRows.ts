@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieAffordanceJoint,
-  IAutoMovieAffordanceTravelRange,
   IAutoMovieModelCoupling,
   IAutoMovieModelCouplingLoop,
   IAutoMovieModelCouplingPassing,
   IAutoMovieModelCouplingPickup,
   IAutoMovieModelCouplingStroke,
+  IAutoMovieModelPlaceJoint,
+  IAutoMovieModelTransmission,
+  IAutoMovieModelTravelRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,11 +32,11 @@ import { restsDead } from "./restsDead";
  */
 export function mechanismRows(
   spec: Exclude<IAutoMovieModelCoupling,
-    IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
-  leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint, layout: ReturnType<typeof placeModel>,
+    IAutoMovieModelTransmission | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
+  leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, layout: ReturnType<typeof placeModel>,
   owners: ReadonlyMap<string, string>, carrier: (joint: string) => string | null | undefined,
   drives: Map<string, ILineDrive>, tell: (reason: string) => void,
-): IAutoMovieAffordanceCoupling.IPoint[] {
+): IAutoMovieModelTransmission.IPoint[] {
   const { anchor } = layout;
   const moved = mechanismMoves(leader, follower, owners, carrier);
   if (spec.type === "loop") return loop(spec);
@@ -104,7 +104,7 @@ export function mechanismRows(
     throw new RangeError("A line that drives a joint must be tight at rest");
   return follow((lead, follow) => drawn(lead, follow) - rest, slack, LINE_ROUNDING * rest);
 
-  function loop({ point, against, along, within, id }: IAutoMovieModelCouplingLoop): IAutoMovieAffordanceCoupling.IPoint[] {
+  function loop({ point, against, along, within, id }: IAutoMovieModelCouplingLoop): IAutoMovieModelTransmission.IPoint[] {
     const [near, far] = [point, against].map((at) => ({ move: moved(at.part), at: anchor(at).translation }));
     if (!near!.move.follows)
       throw new RangeError(`${follower.id} must move the point that it keeps from ${id}`);
@@ -126,7 +126,7 @@ export function mechanismRows(
       ROUNDING * size);
   }
 
-  function passing({ point, plane, over, id }: IAutoMovieModelCouplingPassing): IAutoMovieAffordanceCoupling.IPoint[] {
+  function passing({ point, plane, over, id }: IAutoMovieModelCouplingPassing): IAutoMovieModelTransmission.IPoint[] {
     const { turns, way } = jointTraits(leader);
     if (turns) throw new RangeError(`A sliding leader is required at ${id}`);
     if (!moved(point.part).leads)
@@ -150,12 +150,12 @@ export function mechanismRows(
   /** Follow one of the two joints over the range of the other one, and give the rows by the leader. */
   function follow(
     miss: (leader: number, follower: number) => number, within: number, met: number,
-  ): IAutoMovieAffordanceCoupling.IPoint[] {
+  ): IAutoMovieModelTransmission.IPoint[] {
     // Several ribs lead one runner. The first one gives it a range, and it leads none of them at its dead centre.
     const leads: boolean = leader.travel !== undefined &&
       (follower.travel === undefined || !restsDead({ miss, met, probe: PROBE }));
     const [driver, followed] = leads ? [leader, follower] : [follower, leader];
-    const { minimum, maximum }: IAutoMovieAffordanceTravelRange.IResult = affordanceTravelRange(driver);
+    const { minimum, maximum }: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(driver);
     if (driver.travel === undefined || minimum === null || maximum === null)
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
     const turns: boolean = jointTraits(followed).turns;
@@ -171,7 +171,7 @@ export function mechanismRows(
       `${driver.id} cannot lead ${followed.id} beyond ${at}, where the two stand at a dead centre or out of reach`;
     if (rows.length < 2) throw new RangeError(dead(0));
     for (const at of stops) tell(dead(at));
-    const stated: IAutoMovieAffordanceTravelRange.IResult = affordanceTravelRange(followed);
+    const stated: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(followed);
     const points = rows.map(([a, b], i) => {
       // An end that the followed joint has already is met where it closes the loop as well as the end found here.
       const stop: number | undefined = (i === 0 || i === rows.length - 1) && followed.travel !== undefined
@@ -194,7 +194,7 @@ export function mechanismRows(
     let [from, to] = [rest, rest];
     while (from > 0 && rises(from)) --from;
     while (to < points.length - 1 && rises(to + 1)) ++to;
-    const kept: IAutoMovieAffordanceCoupling.IPoint[] = points.slice(from, to + 1);
+    const kept: IAutoMovieModelTransmission.IPoint[] = points.slice(from, to + 1);
     for (const at of [...(from > 0 ? [kept[0]!] : []), ...(to < points.length - 1 ? [kept.at(-1)!] : [])])
       tell(`${leader.id} turns back at ${at.leader}, so it leads ${follower.id} no farther than ${at.follower}, and ${follower.id} must lead`);
     return sense < 0 ? kept.reverse() : kept;

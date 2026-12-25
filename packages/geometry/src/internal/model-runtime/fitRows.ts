@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
+import type { IAutoMovieModelTransmission } from "@automovie/interface";
 
 import type { IFittedRows } from "./IFittedRows";
 
@@ -42,6 +42,6 @@ export function fitRows(table: IPoint[], leader: IRange | null, follower: IRange
   return { rows, faults };
 }
 
-type IPoint = IAutoMovieAffordanceCoupling.IPoint;
+type IPoint = IAutoMovieModelTransmission.IPoint;
 
 type IRange = readonly [least: number, greatest: number];

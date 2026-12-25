@@ -1,11 +1,11 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieAffordanceFace } from "./IAutoMovieAffordanceFace";
+import type { IAutoMovieModelPlaceFace } from "./IAutoMovieModelPlaceFace";
 
 /** Where a contact of a compiled model lies, and what carries it. */
-export interface IAutoMovieAffordancePlace<
+export interface IAutoMovieModelPlaceFrame<
   Id extends string = string,
-> extends IAutoMovieAffordanceFace<Id> {
+> extends IAutoMovieModelPlaceFace<Id> {
   /**
    * The contact frame in model-local space: `translation` is the contact point,
    * `rotation` orients it with `+Y` out of the face or the mouth.

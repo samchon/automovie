@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -16,7 +16,7 @@ export function relationMotion(
   pose: ILinePose,
 ): IAutoMovieTransform {
   if (carrier.type === "site") {
-    const site: IAutoMovieAffordance = pose.affordances[carrier.index]!;
+    const site: IAutoMovieModelPlace = pose.affordances[carrier.index]!;
     return site === carrier.rest
       ? identity()
       : compose(site.frame, invertFrame(carrier.rest.frame));

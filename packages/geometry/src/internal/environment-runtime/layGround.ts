@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
@@ -17,11 +17,11 @@ import { supportArea } from "./supportArea";
  */
 export function layGround(
   { entryId, spaceId, surface, site, walkable, depth }: IEnvironmentState.IGround,
-  frame: IAutoMovieRigidTransform, sites: readonly IAutoMovieAffordance[],
+  frame: IAutoMovieRigidTransform, sites: readonly IAutoMovieModelPlace[],
 ): IEnvironmentState.IPatch | null {
   let laid: IAutoMovieRigidTransform = frame;
   if (site !== undefined) {
-    const found: IAutoMovieAffordance | undefined = sites.find(({ id }) => id === site);
+    const found: IAutoMovieModelPlace | undefined = sites.find(({ id }) => id === site);
     const area = found ? supportArea(found) : null;
     if (area === null) return null;
     laid = prepareCompose(frame)(area.frame);

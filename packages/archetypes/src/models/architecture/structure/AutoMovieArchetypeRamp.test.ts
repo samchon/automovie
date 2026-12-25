@@ -1,6 +1,6 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieModelPublication,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,7 +31,7 @@ function build(params: AutoMovieArchetypeRamp.IParams = RAMP): Ramp {
   ).model;
 }
 
-function site(ramp: Ramp, id: string): IAutoMovieAffordance {
+function site(ramp: Ramp, id: string): IAutoMovieModelPlace {
   const found = ramp.affordances.find((candidate) => candidate.id === id);
   assert.ok(found, id);
   return found;

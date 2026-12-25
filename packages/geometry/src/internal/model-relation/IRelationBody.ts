@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,7 +11,7 @@ export interface IRelationBody {
   /** Where the pose lists what carries it. */
   readonly carrier:
     | { readonly type: "part"; readonly index: number; readonly rest: IAutoMovieModelPart }
-    | { readonly type: "site"; readonly index: number; readonly rest: IAutoMovieAffordance };
+    | { readonly type: "site"; readonly index: number; readonly rest: IAutoMovieModelPlace };
   /** The joints that move it, from the model's root. */
   readonly joints: readonly string[];
   /** Points whose convex hull, grown by the radius, is the solid. */

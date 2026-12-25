@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import { rotateVector } from "../rotation/quaternion";
  * its outward normal, or the points of a line or the point itself without one. `lift` is
  * how far the contact stands off them, such as a bar's radius.
  */
-export function affordanceContact(site: IAutoMovieAffordance): {
+export function affordanceContact(site: IAutoMovieModelPlace): {
   readonly points: readonly IAutoMovieVector3[];
   readonly normal: IAutoMovieVector3 | null;
   readonly lift: number;

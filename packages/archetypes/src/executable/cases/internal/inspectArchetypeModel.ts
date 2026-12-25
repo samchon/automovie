@@ -1,8 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieError,
+  IAutoMovieModelPlace,
   IAutoMovieModelPublication,
 } from "@automovie/interface";
 
@@ -63,7 +63,7 @@ export function inspectArchetypeModel(
 
 /** The axes along which the surface of a site has an extent, from what the site states. */
 function siteSpread(
-  { surface, extent, outline, width, depth, height, length, radius }: IAutoMovieAffordance,
+  { surface, extent, outline, width, depth, height, length, radius }: IAutoMovieModelPlace,
 ): { u: boolean; v: boolean } {
   const points: readonly { readonly x: number; readonly z: number }[] | undefined =
     surface === undefined

@@ -1,11 +1,11 @@
 import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordanceCoupling,
   IAutoMovieCompiledModel,
   IAutoMovieError,
   IAutoMovieModelBand,
   IAutoMovieModelProducts,
   IAutoMovieModelSource,
+  IAutoMovieModelTransmission,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -162,7 +162,7 @@ export namespace GalleryArchetype {
   }
 
   /** The names of the joints that set a follower, which are several where it adds up their travels. */
-  function leadersOf(follows: IAutoMovieAffordanceCoupling): string {
+  function leadersOf(follows: IAutoMovieModelTransmission): string {
     const ids: readonly string[] = follows.type === "sum"
       ? follows.terms.flatMap(({ id, times }): string[] => (times === undefined ? [id] : [id, times]))
       : [follows.id];

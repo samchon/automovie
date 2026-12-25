@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieAffordanceCouplingRatio,
-  IAutoMovieAffordanceJoint,
   IAutoMovieModelCouplingStroke,
+  IAutoMovieModelPlaceJoint,
   IAutoMovieModelProducts,
+  IAutoMovieModelTransmission,
+  IAutoMovieModelTransmissionRatio,
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
@@ -24,13 +24,13 @@ import type { placeModel } from "./placeModel";
  */
 export function modelCouplings(
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
-  joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieAffordanceJoint[],
+  joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieModelPlaceJoint[],
   drives: Map<string, ILineDrive>, left: ReadonlyMap<string, LeftOut["cause"]>, issues: ModelIssues,
 ): void {
   /** One end of a ratio. `owner` is the follower that states it. */
   interface IEdge {
     owner: string;
-    other: IAutoMovieAffordanceJoint;
+    other: IAutoMovieModelPlaceJoint;
     factor: number;
     inverse: boolean;
   }
@@ -39,10 +39,10 @@ export function modelCouplings(
   const parents = new Map(joints.map(({ id, parent }) => [id, parent]));
   const sources: Map<string, object> = new Map();
   const ratios = new Map<string, IEdge[]>();
-  const queue: IAutoMovieAffordanceJoint[] = [];
+  const queue: IAutoMovieModelPlaceJoint[] = [];
   /** The followers whose range waits for others. A step gives the joints whose range it found, or null to wait on. */
   const pending: {
-    follower: IAutoMovieAffordanceJoint; missing: string; step: () => readonly IAutoMovieAffordanceJoint[] | null;
+    follower: IAutoMovieModelPlaceJoint; missing: string; step: () => readonly IAutoMovieModelPlaceJoint[] | null;
   }[] = [];
   for (const source of layout.input.joints) {
     if (source.kind === "ball" || !source.follows || sources.has(source.id))
@@ -94,7 +94,7 @@ export function modelCouplings(
   let waiting = pending;
   while (waiting.length) {
     const open = waiting.filter(({ follower, step }): boolean => {
-      let known: readonly IAutoMovieAffordanceJoint[] | null = [];
+      let known: readonly IAutoMovieModelPlaceJoint[] | null = [];
       if (!trial(follower, () => { known = step(); })) return false;
       if (known) propagate([...known]);
       return !known;
@@ -109,8 +109,8 @@ export function modelCouplings(
   for (const joint of affordances) settle(joint, []);
 
   /** Check a follower against its leaders, and then those. Whoever closes a ring of them is told with its members. */
-  function settle(member: IAutoMovieAffordanceJoint, path: readonly string[]): void {
-    const edge: IAutoMovieAffordanceCoupling | undefined = member.follows;
+  function settle(member: IAutoMovieModelPlaceJoint, path: readonly string[]): void {
+    const edge: IAutoMovieModelTransmission | undefined = member.follows;
     if (!edge || done.has(member.id)) return;
     if (!trial(member, () => {
       const first = path.indexOf(member.id);
@@ -134,7 +134,7 @@ export function modelCouplings(
   }
 
   /** The joint that a follower names. */
-  function lead(id: string, follower: string): IAutoMovieAffordanceJoint {
+  function lead(id: string, follower: string): IAutoMovieModelPlaceJoint {
     const leader = byId.get(id);
     if (!leader && left.has(id)) throw new LeftOut("joint", id, left.get(id));
     if (!leader) throw new RangeError(`Missing leader ${id} of ${follower}`);
@@ -143,16 +143,16 @@ export function modelCouplings(
 
   /** Publish a sum once the range of each leader is known, and give its follower all that they reach together. */
   function combine(
-    spec: IAutoMovieAffordanceCoupling.ISum,
+    spec: IAutoMovieModelTransmission.ISum,
     terms: readonly {
-      readonly term: IAutoMovieAffordanceCoupling.ITerm; readonly leader: IAutoMovieAffordanceJoint; readonly by: IAutoMovieAffordanceJoint | null;
+      readonly term: IAutoMovieModelTransmission.ITerm; readonly leader: IAutoMovieModelPlaceJoint; readonly by: IAutoMovieModelPlaceJoint | null;
     }[],
-    follower: IAutoMovieAffordanceJoint,
-  ): readonly IAutoMovieAffordanceJoint[] | null {
+    follower: IAutoMovieModelPlaceJoint,
+  ): readonly IAutoMovieModelPlaceJoint[] | null {
     let min = 0;
     let max = 0;
     let endless = false;
-    const kept: IAutoMovieAffordanceCoupling.ITerm[] = [];
+    const kept: IAutoMovieModelTransmission.ITerm[] = [];
     for (const { term, leader, by } of terms) {
       let ways: readonly number[];
       if (term.type === "table") {
@@ -189,22 +189,22 @@ export function modelCouplings(
   }
 
   /** Both ends of a joint's way, none where it has no end, or null while it waits for others. */
-  function reach(joint: IAutoMovieAffordanceJoint): readonly number[] | null {
+  function reach(joint: IAutoMovieModelPlaceJoint): readonly number[] | null {
     if (joint.travel !== undefined) return [low(joint), joint.travel];
     return joint.endless && !waiting.some((other) => other.follower === joint) ? [] : null;
   }
 
-  function pathOf(follower: IAutoMovieAffordanceJoint): (string | number)[] {
+  function pathOf(follower: IAutoMovieModelPlaceJoint): (string | number)[] {
     return [...layout.path(sources.get(follower.id) ?? follower), "follows"];
   }
 
   /** Tell what a transmission does not give, and keep what it gives. */
-  function note(follower: IAutoMovieAffordanceJoint, reason: string): void {
+  function note(follower: IAutoMovieModelPlaceJoint, reason: string): void {
     issues.tell("model.assembly", "range", pathOf(follower), reason, follower.id);
   }
 
   /** Take one step for a follower. What stops it is told, and the follower is released. */
-  function trial(follower: IAutoMovieAffordanceJoint, step: () => void): boolean {
+  function trial(follower: IAutoMovieModelPlaceJoint, step: () => void): boolean {
     if (issues.attempt("model.assembly", pathOf(follower), () => { step(); return true; }))
       return true;
     delete follower.follows;
@@ -221,11 +221,11 @@ export function modelCouplings(
 
   /** Check a table and keep what its joints can follow of it. The range of the follower counts where it is bound to it. */
   function fit(
-    rows: IAutoMovieAffordanceCoupling.IPoint[], leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
-    bound: IAutoMovieAffordanceJoint | null, multiplied: boolean = false,
-  ): { table: IAutoMovieAffordanceCoupling.IPoint[]; whole: boolean } {
+    rows: IAutoMovieModelTransmission.IPoint[], leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint,
+    bound: IAutoMovieModelPlaceJoint | null, multiplied: boolean = false,
+  ): { table: IAutoMovieModelTransmission.IPoint[]; whole: boolean } {
     check(rows, follower, multiplied);
-    const range = (site: IAutoMovieAffordanceJoint | null) =>
+    const range = (site: IAutoMovieModelPlaceJoint | null) =>
       site?.travel === undefined ? null : [low(site), site.travel] as const;
     const { rows: table, faults } = fitRows(rows, range(leader), range(bound));
     for (const fault of faults) note(follower, fault === "leader"
@@ -236,8 +236,8 @@ export function modelCouplings(
 
   /** Publish a table as far as both joints can follow it, and give the ranges its rows span. */
   function transmit(
-    spec: { id: string; reversible?: boolean }, leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
-    rows: IAutoMovieAffordanceCoupling.IPoint[],
+    spec: { id: string; reversible?: boolean }, leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint,
+    rows: IAutoMovieModelTransmission.IPoint[],
   ): void {
     const { table, whole } = fit(rows, leader, follower, follower);
     // The exact answer of a line knows no stop.
@@ -259,7 +259,7 @@ export function modelCouplings(
   }
 
   /** Check that the leader's places rise from row to row and that both joints rest together, unless another joint sees to that. */
-  function check(table: readonly IAutoMovieAffordanceCoupling.IPoint[], follower: IAutoMovieAffordanceJoint, multiplied: boolean): void {
+  function check(table: readonly IAutoMovieModelTransmission.IPoint[], follower: IAutoMovieModelPlaceJoint, multiplied: boolean): void {
     const first = table[0];
     if (!first || table.length < 2)
       throw new RangeError(`Missing transmission intervals at ${follower.id}`);
@@ -278,7 +278,7 @@ export function modelCouplings(
   }
 
   /** Pass the ranges of these joints along every ratio they drive or are driven by. */
-  function propagate(known: IAutoMovieAffordanceJoint[]): void {
+  function propagate(known: IAutoMovieModelPlaceJoint[]): void {
     for (const joint of known) {
       for (
         const { owner, other, factor, inverse } of
@@ -296,9 +296,9 @@ export function modelCouplings(
   }
 
   function strokeRatio(
-    { id, travel, reversible }: IAutoMovieModelCouplingStroke, leader: IAutoMovieAffordanceJoint,
-    follower: IAutoMovieAffordanceJoint,
-  ): IAutoMovieAffordanceCouplingRatio {
+    { id, travel, reversible }: IAutoMovieModelCouplingStroke, leader: IAutoMovieModelPlaceJoint,
+    follower: IAutoMovieModelPlaceJoint,
+  ): IAutoMovieModelTransmissionRatio {
     const way: number | undefined = travel ?? follower.travel;
     if (!leader.travel || way === undefined)
       throw new RangeError(`The stroke of ${follower.id} needs the whole travel of ${id} and its own way`);
@@ -326,20 +326,20 @@ export function modelCouplings(
   }
 
   function connect(
-    owner: string, from: IAutoMovieAffordanceJoint, other: IAutoMovieAffordanceJoint, factor: number, inverse: boolean,
+    owner: string, from: IAutoMovieModelPlaceJoint, other: IAutoMovieModelPlaceJoint, factor: number, inverse: boolean,
   ): void {
     const edges = ratios.get(from.id) ?? [];
     edges.push({ owner, other, factor, inverse });
     ratios.set(from.id, edges);
   }
 
-  function low(site: IAutoMovieAffordanceJoint): number {
+  function low(site: IAutoMovieModelPlaceJoint): number {
     return affordanceTravelRange(site).minimum ?? 0;
   }
 
   /** Ask whether a joint can go this range. */
   function admit(
-    site: IAutoMovieAffordanceJoint,
+    site: IAutoMovieModelPlaceJoint,
     min: number,
     max: number,
     entire: boolean,
@@ -358,7 +358,7 @@ export function modelCouplings(
   }
 
   function assign(
-    site: IAutoMovieAffordanceJoint,
+    site: IAutoMovieModelPlaceJoint,
     min: number,
     max: number,
     entire: boolean,

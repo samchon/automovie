@@ -1,9 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelDeclaration,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieModelReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,9 +41,9 @@ function build(
 }
 
 function site(
-  affordances: readonly IAutoMovieAffordance[],
+  affordances: readonly IAutoMovieModelPlace[],
   id: string,
-): IAutoMovieAffordance {
+): IAutoMovieModelPlace {
   const found = affordances.find((candidate) => candidate.id === id);
   assert.ok(found, id);
   return found;

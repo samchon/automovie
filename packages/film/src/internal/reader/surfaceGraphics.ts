@@ -1,9 +1,9 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieAffordance,
   IAutoMovieCompilerEnvironment,
   IAutoMovieFilmView,
   IAutoMovieModel,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -46,15 +46,15 @@ export function surfaceGraphics(
     if (matches.length !== 1 || used.has(surface))
       return "Unknown placement or duplicate target.";
     const model: IAutoMovieModel = matches[0]!.model;
-    const faces: IAutoMovieAffordance[] = (model.affordances ?? []).filter(
+    const faces: IAutoMovieModelPlace[] = (model.affordances ?? []).filter(
       (item): boolean => item.id === surface,
     );
-    const face: IAutoMovieAffordance | undefined = faces[0];
+    const face: IAutoMovieModelPlace | undefined = faces[0];
     if (faces.length !== 1 || !face ||
       face.width === undefined || face.depth === undefined || face.width <= 0 || face.depth <= 0)
       return "The selected affordance has no unique positive surface.";
     if (face.rides === undefined) return null;
-    const drivers: IAutoMovieAffordance[] = model.affordances!.filter(
+    const drivers: IAutoMovieModelPlace[] = model.affordances!.filter(
       (item): boolean => item.id === face.rides,
     );
     const parts: string[] = drivers[0]?.parts ?? [];

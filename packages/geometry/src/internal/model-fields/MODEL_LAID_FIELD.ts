@@ -1,11 +1,11 @@
-import type { IAutoMovieAffordanceSurface } from "@automovie/interface";
+import type { IAutoMovieModelPlaceSurface } from "@automovie/interface";
 
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
 
 /** Where a surface lies in the frame of its contact. */
-export const MODEL_LAID_FIELD: ModelField.IRecord<IAutoMovieAffordanceSurface.ILaid> = {
+export const MODEL_LAID_FIELD: ModelField.IRecord<IAutoMovieModelPlaceSurface.ILaid> = {
   fields: {
     frame: {
       fields: {

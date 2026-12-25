@@ -1,6 +1,5 @@
 import type {
   AutoMovieModelMaterial,
-  IAutoMovieAffordance,
   IAutoMovieBody,
   IAutoMovieCompiledModel,
   IAutoMovieModel,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieModelLine,
   IAutoMovieModelOutput,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMovieModelShape,
   IAutoMovieModelSubstance,
@@ -303,7 +303,7 @@ export function assembleModel(
     if (!site.id || seen.has(site.id)) continue;
     seen.add(site.id);
     const path = layout.path(site);
-    let value: IAutoMovieAffordance;
+    let value: IAutoMovieModelPlace;
     let part: string | null;
     try {
       value = modelSite(site, layout, owners);

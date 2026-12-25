@@ -3,7 +3,7 @@ import type { IAutoMovieRigStrength } from "../rig/IAutoMovieRigStrength";
 import type { AutoMovieModelJointKind } from "./AutoMovieModelJointKind";
 
 /** How a joint of a model moves and what drives it, declared or compiled. */
-export interface IAutoMovieAffordanceDrive {
+export interface IAutoMovieModelPlaceDrive {
   /** Whether it turns or slides. */
   kind: AutoMovieModelJointKind;
 

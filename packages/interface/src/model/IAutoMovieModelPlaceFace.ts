@@ -1,18 +1,18 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieAffordanceContact } from "./IAutoMovieAffordanceContact";
-import type { IAutoMovieAffordanceSurface } from "./IAutoMovieAffordanceSurface";
+import type { IAutoMovieModelPlaceContact } from "./IAutoMovieModelPlaceContact";
+import type { IAutoMovieModelPlaceSurface } from "./IAutoMovieModelPlaceSurface";
 
 /** A contact with its surface and its sizes in its own frame. */
-export interface IAutoMovieAffordanceFace<
+export interface IAutoMovieModelPlaceFace<
   Id extends string = string,
-> extends IAutoMovieAffordanceContact<Id> {
+> extends IAutoMovieModelPlaceContact<Id> {
   /**
    * The surface at which it touches, `+Y` outward. The rig takes it as it is.
    * Absent, it is a patch of the stated corners or sizes, else the face that the
    * carrying part has in the plane of the contact, else a point; a warning names a
    * contact that comes to the last two.
    */
-  surface?: IAutoMovieAffordanceSurface;
+  surface?: IAutoMovieModelPlaceSurface;
 
   /**
    * Thickness along the frame's `Z` of what closes on it has to go round, metres,

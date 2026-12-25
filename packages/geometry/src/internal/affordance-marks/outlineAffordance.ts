@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import type { ISiteSurface } from "../affordance-admission/ISiteSurface";
@@ -17,7 +17,7 @@ import type { IAffordanceOutline } from "./IAffordanceOutline";
  * @returns `null` for a point contact.
  */
 export function outlineAffordance(
-  affordance: IAutoMovieAffordance,
+  affordance: IAutoMovieModelPlace,
 ): IAffordanceOutline | null {
   if (affordance.kind !== undefined) {
     const { travel, radius, endless } = affordance;

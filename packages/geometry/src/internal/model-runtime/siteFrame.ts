@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelDirectionRequest,
+  IAutoMovieModelPlace,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,7 +17,7 @@ import { add } from "../vectors/vector3";
  * surface, and without both the place is the origin of the site.
  */
 export function siteFrame(
-  site: IAutoMovieAffordance,
+  site: IAutoMovieModelPlace,
   { u, v, offset }: Omit<IAutoMovieModelDirectionRequest.ISite, "site">,
 ): IAutoMovieTransform {
   if (u === undefined && v === undefined && !offset) return site.frame;
@@ -35,7 +35,7 @@ export function siteFrame(
 }
 
 function placeOn(
-  site: IAutoMovieAffordance,
+  site: IAutoMovieModelPlace,
   u: number | undefined,
   v: number | undefined,
 ): IAutoMovieVector3 {

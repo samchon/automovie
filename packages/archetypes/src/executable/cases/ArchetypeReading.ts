@@ -99,7 +99,7 @@ export namespace ArchetypeReading {
     /** The joint's or site's id. */
     site: string;
 
-    /** The field of `IAutoMovieAffordance`. */
+    /** The field of `IAutoMovieModelPlace`. */
     of:
       | "aperture"
       | "depth"

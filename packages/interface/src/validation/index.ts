@@ -1,6 +1,5 @@
 export type * from "./AutoMovieTextureMediaType";
 export type * from "./AutoMovieViolationKind";
-export type * from "./IAutoMovieAffordanceTravelRange";
 export type * from "./IAutoMovieCameraInspection";
 export type * from "./IAutoMovieCameraInspectionMeasuredOcclusion";
 export type * from "./IAutoMovieCameraInspectionUngradedOcclusion";
@@ -11,6 +10,7 @@ export type * from "./IAutoMovieCollisionComparisonCounts";
 export type * from "./IAutoMovieConstraintValidation";
 export type * from "./IAutoMovieConstraintViolation";
 export type * from "./IAutoMovieMaterialTextureSlotsMaterialTextureSlot";
+export type * from "./IAutoMovieModelTravelRange";
 export type * from "./IAutoMoviePlacedContinuity";
 export type * from "./IAutoMoviePlacedContinuityCustodyProps";
 export type * from "./IAutoMoviePlacedContinuityMotionDelta";

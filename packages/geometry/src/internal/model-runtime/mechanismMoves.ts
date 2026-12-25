@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordanceJoint,
   IAutoMovieModelAnchor,
+  IAutoMovieModelPlaceJoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +16,7 @@ import { modelPartName } from "./modelPartName";
  * A part moves with every joint between it and the model, so one joint may ride the other.
  */
 export function mechanismMoves(
-  leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint, owners: ReadonlyMap<string, string>,
+  leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, owners: ReadonlyMap<string, string>,
   carrier: (joint: string) => string | null | undefined,
 ): (part: IAutoMovieModelAnchor["part"]) => IMechanismMove {
   const moves: ReadonlyMap<string, IMove> = new Map([[leader.id, moveOf(leader, 0)], [follower.id, moveOf(follower, 1)]]);
@@ -44,7 +44,7 @@ interface IMove {
   readonly along: (way: IAutoMovieVector3, travel: number) => IAutoMovieVector3;
 }
 
-function moveOf(joint: IAutoMovieAffordanceJoint, index: 0 | 1): IMove {
+function moveOf(joint: IAutoMovieModelPlaceJoint, index: 0 | 1): IMove {
   const { frame } = joint;
   const { turns, way } = jointTraits(joint);
   const direction: IAutoMovieVector3 = rotateVector(frame.rotation, way);

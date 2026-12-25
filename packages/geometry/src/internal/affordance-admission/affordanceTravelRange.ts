@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordanceJoint,
-  IAutoMovieAffordanceTravelRange,
+  IAutoMovieModelPlaceJoint,
+  IAutoMovieModelTravelRange,
 } from "@automovie/interface";
 
 /**
@@ -14,8 +14,8 @@ import type {
  * @returns The least and greatest travel; null for an end without a limit.
  */
 export function affordanceTravelRange(
-  { endless, travel, reverse }: Pick<IAutoMovieAffordanceJoint, "endless" | "travel" | "reverse">,
-): IAutoMovieAffordanceTravelRange.IResult {
+  { endless, travel, reverse }: Pick<IAutoMovieModelPlaceJoint, "endless" | "travel" | "reverse">,
+): IAutoMovieModelTravelRange.IResult {
   return endless && travel === undefined
     ? { minimum: null, maximum: null }
     : { minimum: 0 - (reverse ?? 0), maximum: travel ?? 0 };

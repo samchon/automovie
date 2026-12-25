@@ -11,7 +11,7 @@ import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentCarrier,
   IAutoMovieError,
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -66,7 +66,7 @@ function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieErr
   return requireDrawnFaults(result);
 }
 
-function carSites(): readonly IAutoMovieAffordance[] {
+function carSites(): readonly IAutoMovieModelPlace[] {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return requireArchetypeFixture(compiler.model.product(
@@ -250,7 +250,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     } finally {
       compiler.close();
     }
-    const sites: readonly IAutoMovieAffordance[] = carSites();
+    const sites: readonly IAutoMovieModelPlace[] = carSites();
     assert.ok(rest.min.y >= -1e-9, `the body stays above the track: ${rest.min.y}`);
     const site = (id: AutoMovieArchetypeEnvironmentRide.CarAffordance) =>
       sites.find((affordance) => affordance.id === id)!;
@@ -286,7 +286,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
       const rest: IAutoMovieModelProducts.IExtent = requireArchetypeFixture(compiler.model.product(car, { type: "restExtent" }));
       assert.ok(nclose(rest.min.y, 0, 1e-3), `the wheels stand on the rails: ${rest.min.y}`);
       assert.ok(nclose(rest.max.x - rest.min.x, 1.3, 1e-6), "the car is as wide as its author states");
-      const sites: readonly IAutoMovieAffordance[] = requireArchetypeFixture(compiler.model.product(car, { type: "affordances" }));
+      const sites: readonly IAutoMovieModelPlace[] = requireArchetypeFixture(compiler.model.product(car, { type: "affordances" }));
       assert.ok(sites.some(({ id }) => id === "restraintBar"), "the rider holds the lap bar");
     } finally {
       compiler.close();

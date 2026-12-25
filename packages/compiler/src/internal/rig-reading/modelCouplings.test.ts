@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieAffordanceCoupling } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelTransmission } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -11,11 +11,11 @@ import { modelTree } from "./modelTree";
 const place = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
 function read(
-  follows?: IAutoMovieAffordanceCoupling, held?: "key" | "bolt", statedRig: IModelSource["statedRig"] = null,
+  follows?: IAutoMovieModelTransmission, held?: "key" | "bolt", statedRig: IModelSource["statedRig"] = null,
 ): {
   couplings: ReturnType<typeof modelCouplings>; coordinates: readonly (readonly [string, object | null])[]; report: readonly IRigFinding[];
 } {
-  const slide = (id: string, own: Partial<IAutoMovieAffordance>): IAutoMovieAffordance =>
+  const slide = (id: string, own: Partial<IAutoMovieModelPlace>): IAutoMovieModelPlace =>
     ({ id, kind: "slider", frame: place, extent: null, ...own });
   const source: Pick<IModelSource, "affordances" | "entity" | "joints" | "statedRig"> = {
     statedRig,
@@ -76,7 +76,7 @@ describe("The couplings of a model", (): void => {
   });
 
   test("a joint that is held at 0 still binds the one that it is coupled with", (): void => {
-    const law: IAutoMovieAffordanceCoupling = { type: "ratio", id: "key", ratio: -0.4 };
+    const law: IAutoMovieModelTransmission = { type: "ratio", id: "key", ratio: -0.4 };
     for (const held of ["key", "bolt"] as const) {
       const { couplings, coordinates, report } = read(law, held);
       assert.deepEqual(couplings, read(law).couplings);
@@ -110,7 +110,7 @@ describe("The couplings of a model", (): void => {
 
   test("a follower that cannot drive its leader is held by its coupling", (): void => {
     const table = [{ leader: 0, follower: 0 }, { leader: 1, follower: 0.2 }];
-    const holdsOf = (law: IAutoMovieAffordanceCoupling): unknown => {
+    const holdsOf = (law: IAutoMovieModelTransmission): unknown => {
       const [row] = read(law).couplings;
       return row !== undefined && "holds" in row ? row.holds : undefined;
     };

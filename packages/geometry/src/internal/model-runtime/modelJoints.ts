@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieAffordance,
-  IAutoMovieAffordanceJoint,
   IAutoMovieModelAnchor,
   IAutoMovieModelJoint,
   IAutoMovieModelJointTravel,
+  IAutoMovieModelPlace,
+  IAutoMovieModelPlaceJoint,
   IAutoMovieModelProducts,
   IAutoMovieRigCoupling,
   IAutoMovieRigRange,
@@ -46,7 +46,7 @@ export function modelJoints(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[], issues: ModelIssues,
 ): {
   joints: IAutoMovieModelProducts.IJoint[];
-  affordances: IAutoMovieAffordance[];
+  affordances: IAutoMovieModelPlace[];
   frames: Map<string, IAutoMovieTransform>;
   owners: Map<string, string>;
   /** The joint that moves each joint or site which stands on no part that moves it. */
@@ -63,7 +63,7 @@ export function modelJoints(
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const active: Set<string> = new Set();
   const joints: IAutoMovieModelProducts.IJoint[] = [];
-  const affordances: IAutoMovieAffordanceJoint[] = [];
+  const affordances: IAutoMovieModelPlaceJoint[] = [];
   for (const joint of input.joints) {
     // Placement has told a second joint of one name.
     if (inputs.has(joint.id)) continue;

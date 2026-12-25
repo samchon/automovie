@@ -1,10 +1,10 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
+  IAutoMovieModelPlace,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -37,7 +37,7 @@ export function carryLights(
         placement &&
         moved.find((one): boolean => placementMatches(placement, one.placement));
       if (!placement || !body) return item;
-      const site: IAutoMovieAffordance | undefined = draws
+      const site: IAutoMovieModelPlace | undefined = draws
         .find((draw): boolean => draw.placement === placement.id)
         ?.model.affordances?.find(({ id }): boolean => id === practical!.affordanceId);
       const now: IAutoMovieRigidTransform | null = site

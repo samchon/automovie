@@ -1,18 +1,18 @@
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance, IAutoMovieAffordanceJoint } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelPlaceJoint } from "@automovie/interface";
 
 import { admitFollows } from "./admitFollows";
 
-const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;
+const affordance = (value: object): IAutoMovieModelPlace => value as IAutoMovieModelPlace;
 
 // A door in [0, 90]; the follower's range is [0, travel].
 const door = affordance({ id: "door", kind: "hinge", travel: 90 });
 
-const paths = (follows: object, own: object = {}, others: IAutoMovieAffordance[] = [door]): string[] => {
-  const follower = { id: "latch", kind: "hinge", travel: 45, follows, ...own } as unknown as IAutoMovieAffordanceJoint;
-  const byId = new Map<string, IAutoMovieAffordance>([...others, follower].map((a): [string, IAutoMovieAffordance] => [a.id, a]));
+const paths = (follows: object, own: object = {}, others: IAutoMovieModelPlace[] = [door]): string[] => {
+  const follower = { id: "latch", kind: "hinge", travel: 45, follows, ...own } as unknown as IAutoMovieModelPlaceJoint;
+  const byId = new Map<string, IAutoMovieModelPlace>([...others, follower].map((a): [string, IAutoMovieModelPlace] => [a.id, a]));
   const out = new AutoMovieGeometryViolationCollector();
   admitFollows(follower, byId, "$f", out);
   return out.items.map((item) => item.path);
@@ -78,7 +78,7 @@ describe("admitFollows", (): void => {
     assert.deepEqual(paths({ id: "door", type: "ratio", ratio: 0.5 }, {}, [loop]), ["$f.id"]);
     const out = new AutoMovieGeometryViolationCollector();
     const latch = affordance({ id: "latch", kind: "hinge", travel: 45, follows: { id: "door", type: "ratio", ratio: 0.5 } });
-    admitFollows(latch as IAutoMovieAffordanceJoint, new Map([["door", loop], ["latch", latch]]), "$f", out);
+    admitFollows(latch as IAutoMovieModelPlaceJoint, new Map([["door", loop], ["latch", latch]]), "$f", out);
     assert.match(JSON.stringify(out.items), /latch.*returns to itself through .*door/);
   });
 });

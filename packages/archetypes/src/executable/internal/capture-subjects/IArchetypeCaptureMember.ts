@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModel,
+  IAutoMovieModelPlace,
   IAutoMovieModelPoseSample,
   IAutoMovieModelPublication,
 } from "@automovie/interface";
@@ -12,5 +12,5 @@ export interface IArchetypeCaptureMember {
   readonly scene: IAutoMovieModel;
   readonly publication?: IAutoMovieModelPublication;
   readonly pose?: IAutoMovieModelPoseSample;
-  readonly affordances: readonly IAutoMovieAffordance[];
+  readonly affordances: readonly IAutoMovieModelPlace[];
 }

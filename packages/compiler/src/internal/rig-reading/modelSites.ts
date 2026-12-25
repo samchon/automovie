@@ -1,6 +1,6 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
   IAutoMovieRigSurface,
@@ -86,7 +86,7 @@ export function modelSites(
 
 /** The frame of the surface of a contact in the model, with its outward normal along `+Y`. */
 function frameOf(
-  { frame, surface }: IAutoMovieAffordance,
+  { frame, surface }: IAutoMovieModelPlace,
 ): IAutoMovieRigidTransform {
   const own: IAutoMovieRigidTransform = rigidFrame(frame);
   return surface?.frame === undefined

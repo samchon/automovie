@@ -2,7 +2,7 @@
  * Legal travel endpoints derived from an articulation's authored kind and
  * limits.
  */
-export namespace IAutoMovieAffordanceTravelRange {
+export namespace IAutoMovieModelTravelRange {
   /**
    * Fresh mutable inclusive interval from affordanceTravelRange. Rotary
    * hinge/knob/crank/wheel coordinates use degrees; slider/button/pedal/trigger

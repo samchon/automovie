@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieRigSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,7 +18,7 @@ import type {
  * surface lies beside that line, because half a turn would then bring another surface there.
  */
 export function siteTurns(
-  { symmetry, surface, aperture }: IAutoMovieAffordance,
+  { symmetry, surface, aperture }: IAutoMovieModelPlace,
 ): IAutoMovieRigSite.ITurns | null {
   if (symmetry !== "half") return null;
   const about: IAutoMovieVector3 = surface?.type === "line" || aperture !== undefined

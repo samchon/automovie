@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieRigSurfacePatch,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -17,7 +17,7 @@ import type { ISiteSurface } from "./ISiteSurface";
  * origin, an opening of a width and a height that stands on it, a span along `+X`, or a
  * disc across `+Y`. A site without a size touches at a point.
  */
-export function siteSurface(site: IAutoMovieAffordance): ISiteSurface {
+export function siteSurface(site: IAutoMovieModelPlace): ISiteSurface {
   const { surface, extent, outline, width, depth, height, length, radius, aperture } = site;
   if (surface !== undefined) {
     const { frame, ...form } = surface;

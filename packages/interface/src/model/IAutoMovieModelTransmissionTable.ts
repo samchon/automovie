@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
+import type { IAutoMovieModelTransmission } from "./IAutoMovieModelTransmission";
 
 /**
  * A follower whose travel is linearly interpolated from a table of leader
@@ -6,7 +6,7 @@ import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCouplin
  *
  * @template Id How a leader is named.
  */
-export interface IAutoMovieAffordanceCouplingTable<Id = string> {
+export interface IAutoMovieModelTransmissionTable<Id = string> {
   /** Discriminant of the table coupling. */
   type: "table";
 
@@ -17,7 +17,7 @@ export interface IAutoMovieAffordanceCouplingTable<Id = string> {
    * Travel points with `leader` strictly increasing over its whole range; each
    * value uses its articulation kind's travel unit.
    */
-  table: IAutoMovieAffordanceCoupling.IPoint[];
+  table: IAutoMovieModelTransmission.IPoint[];
 
   /** A table is not a ratio. */
   ratio?: never;

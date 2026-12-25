@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieEntity,
   IAutoMovieModel,
+  IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
@@ -36,7 +36,7 @@ export function suppliedModel(
   const used: Set<string> = new Set();
   const links: Map<string, string> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
-  const affordances: IAutoMovieAffordance[] = [...(scene.affordances ?? [])];
+  const affordances: IAutoMovieModelPlace[] = [...(scene.affordances ?? [])];
   for (const part of parts) {
     if (used.has(part.id))
       throw new RangeError(`Duplicate supplied part ${part.id}`);

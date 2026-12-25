@@ -1,6 +1,6 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieResolvedRig,
   IAutoMovieRigSite,
 } from "@automovie/interface";
@@ -21,7 +21,7 @@ import type { IStagedScene } from "./IStagedScene";
 export function carrySite(
   { motion, names }: Pick<IStagedScene, "motion" | "names">,
   body: number,
-  { id, surface }: Pick<IAutoMovieAffordance, "id" | "surface">,
+  { id, surface }: Pick<IAutoMovieModelPlace, "id" | "surface">,
 ): IAutoMovieResolvedRig.IFixed | null {
   const numbers: ReadonlyMap<string, number> = names.sites[body]!;
   const number: number | undefined =

@@ -1,13 +1,13 @@
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieModelPlace } from "@automovie/interface";
 
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
 
 const paths = (affordances: object[], parts: string[] = ["door", "frame", "lid"]): string[] => {
   const out = new AutoMovieGeometryViolationCollector();
-  validateAffordanceArticulation(affordances as IAutoMovieAffordance[], new Set(parts), "$a", out);
+  validateAffordanceArticulation(affordances as IAutoMovieModelPlace[], new Set(parts), "$a", out);
   return out.items.map((item) => item.path);
 };
 

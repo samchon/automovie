@@ -1,12 +1,12 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieAffordance,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
+  IAutoMovieModelPlace,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -222,7 +222,7 @@ export function prepareShot(
     (_, i): boolean => !faults.some(({ segments }): boolean => segments[1] === i),
   );
   for (const { id, node, emitter } of burning) {
-    const site: IAutoMovieAffordance = draws.find((draw): boolean => draw.placement === node)!
+    const site: IAutoMovieModelPlace = draws.find((draw): boolean => draw.placement === node)!
       .model.affordances!.find((item): boolean => item.id === emitter)!;
     const body: number | null = stagedBody(played, node);
     if (site.rides !== undefined && body !== null && !carrySite(played, body, site))

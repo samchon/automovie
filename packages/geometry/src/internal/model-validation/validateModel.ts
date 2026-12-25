@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieValidateModel,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -165,11 +165,11 @@ export function validateModel(
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 
-  const affordances: IAutoMovieAffordance[] | null = model.affordances ?? null;
+  const affordances: IAutoMovieModelPlace[] | null = model.affordances ?? null;
   if (affordances !== null) {
     validateUniqueValues(
       affordances.map(
-        (a: IAutoMovieAffordance, i: number): [string, string] => [
+        (a: IAutoMovieModelPlace, i: number): [string, string] => [
           a.id,
           `${path}.affordances[${i}].id`,
         ],
@@ -177,7 +177,7 @@ export function validateModel(
       "affordance id",
       collector,
     );
-    affordances.forEach((affordance: IAutoMovieAffordance, i: number): void =>
+    affordances.forEach((affordance: IAutoMovieModelPlace, i: number): void =>
       validateAffordance(affordance, `${path}.affordances[${i}]`, collector),
     );
     validateAffordanceArticulation(

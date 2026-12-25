@@ -1,5 +1,5 @@
-import type { IAutoMovieAffordanceCouplingRatio } from "./IAutoMovieAffordanceCouplingRatio";
-import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCouplingTable";
+import type { IAutoMovieModelTransmissionRatio } from "./IAutoMovieModelTransmissionRatio";
+import type { IAutoMovieModelTransmissionTable } from "./IAutoMovieModelTransmissionTable";
 
 /**
  * How a follower's travel is set from other joints' travel: a ratio or a table
@@ -20,13 +20,13 @@ import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCo
  * @template Id How a leader is named: the affordance id within a model, and a thing with
  *   its joint among the things of a place.
  */
-export type IAutoMovieAffordanceCoupling<Id = string> =
-  | IAutoMovieAffordanceCouplingRatio<Id>
-  | IAutoMovieAffordanceCouplingTable<Id>
-  | IAutoMovieAffordanceCoupling.ISum<Id>;
+export type IAutoMovieModelTransmission<Id = string> =
+  | IAutoMovieModelTransmissionRatio<Id>
+  | IAutoMovieModelTransmissionTable<Id>
+  | IAutoMovieModelTransmission.ISum<Id>;
 
 /** Travel points and sums of an affordance coupling. */
-export namespace IAutoMovieAffordanceCoupling {
+export namespace IAutoMovieModelTransmission {
   /** One leader and follower travel point in their respective kind units. */
   export interface IPoint {
     /** Travel of the leader articulation, in its kind's unit. */
@@ -64,8 +64,8 @@ export namespace IAutoMovieAffordanceCoupling {
   /** What one leader gives: its travel times a ratio, or the reading of a table. */
   export type ITerm<Id = string> =
     & (
-      | Omit<IAutoMovieAffordanceCouplingRatio<Id>, "reversible">
-      | Omit<IAutoMovieAffordanceCouplingTable<Id>, "reversible">
+      | Omit<IAutoMovieModelTransmissionRatio<Id>, "reversible">
+      | Omit<IAutoMovieModelTransmissionTable<Id>, "reversible">
     )
     & {
       /**

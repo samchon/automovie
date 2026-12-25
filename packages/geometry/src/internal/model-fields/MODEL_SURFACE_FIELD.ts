@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordanceSurface } from "@automovie/interface";
+import type { IAutoMovieModelPlaceSurface } from "@automovie/interface";
 
 import { MODEL_LAID_FIELD } from "./MODEL_LAID_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -6,7 +6,7 @@ import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
 
 /** The surface of a contact whose sizes are numbers. */
-export const MODEL_SURFACE_FIELD: ModelField.IUnion<IAutoMovieAffordanceSurface> = {
+export const MODEL_SURFACE_FIELD: ModelField.IUnion<IAutoMovieModelPlaceSurface> = {
   types: {
     point: { ...MODEL_LAID_FIELD.fields, type: MODEL_PLACE.fixed },
     line: {
