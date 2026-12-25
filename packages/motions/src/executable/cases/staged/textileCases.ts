@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
@@ -11,7 +10,6 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
@@ -20,12 +18,14 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import { hungLine } from "./hungLine";
 import { inHand } from "./inHand";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { stick } from "./stick";
 import { takesMatter } from "./takesMatter";
+import { thingStays } from "./thingStays";
 import { upright } from "./upright";
 import { workBench } from "./workBench";
 import { inclined } from "./inclined";
@@ -33,8 +33,8 @@ import { inclined } from "./inclined";
 /**
  * Hands that move cloth and cord: a towel is folded, a sheet is snapped, a flag is waved, a rope is drawn and a lace is crossed.
  *
- * A hand leads the points that it holds, and the rest of the matter goes by its weight. All
- * metres and seconds are chosen.
+ * A hand leads the points of a cloth or a lace that it holds, and the rest of the matter goes by its weight. The rope is a
+ * line between stated places. All metres and seconds are chosen.
  */
 export function textileCases(): readonly IStagedCase[] {
   return [foldsTowel(), snapsSheet(), wavesFlag(), drawsRope(), crossesLace()];
@@ -114,21 +114,30 @@ function wavesFlag(): IStagedCase {
   });
 }
 
-/** Two hands take a rope at two places and draw it back. The carton at its other end follows over the bench. */
+/** Two hands take a rope at two places and draw it back. The carton at its other end comes over the bench by the same way. */
 function drawsRope(): IStagedCase {
-  const [up, way, near, far] = [0.012, 0.16, 0.38, 0.56];
+  const [up, high, way, near, far, end] = [0.012, 0.05, 0.16, 0.38, 0.56, 0.7];
   const [box, size] = [onPart("box"), { width: 0.08, height: 0.06, depth: 0.08 }];
-  const place = (z: number): readonly IStop[] => [[0, 0.05, z, 0.3], [0, 0.05, z - way, 0.9], [0, 0.05, z - way, 0.3]];
+  const place = (z: number): readonly IStop[] => [[0, high, z, 0.3], [0, high, z - way, 0.9], [0, high, z - way, 0.3]];
+  const onBench = (z: number, above: number = up) => worldAt({ x: 0, y: TOP + above, z });
+  /** The free end lies on the bench before the nearer hand, and the carton where the rope from the farther one is tight. */
+  const [tail, carton] = [near - 0.07, far + Math.sqrt((end - far) ** 2 - (high - up) ** 2) + size.depth / 2];
+  const [taken, drawn] = [at("right draws/arrival1"), at("carton comes/arrival1")];
+  const lies = (stop: string, z: number) => propAct.joins(`${stop} lies`, STAGE_START, { a: onPart("rope", stop), b: onBench(z), hold: propAct.ANYHOW }, taken);
   const until: IAutoMovieInstantReference = at("right draws/arrival4", 0.1);
   return companyCase("textile-pull-rope", {
     seconds: 0.3 + REACHES + CLOSES + 1.5 + 0.5,
-    tables: [workBench()], boxes: [
-      softThing.cord({ id: "rope", matter: "rope", from: { x: 0, y: TOP + up, z: 0.3 }, to: { x: 0, y: TOP + up, z: 0.7 }, sites: { near: 0.2, far: 0.65, end: 1 } }),
-    ],
-    things: () => [inHand.lying(AutoMovieArchetypeBox.create({ location: here(), id: "box", ...size, mass: 0.05, load: 1.45 }, 1), { at: { x: 0, y: TOP, z: 0.7 + size.depth / 2 } })],
+    tables: [workBench()],
+    things: () => [hungLine({ id: "rope", matter: "rope", begins: "tail", stretches: [{ to: "near" }, { to: "far" }, { to: "end" }] }), inHand.lying(AutoMovieArchetypeBox.create({ location: here(), id: "box", ...size, mass: 0.05, load: 1.45 }, 1), { at: { x: 0, y: TOP, z: end + size.depth / 2 } })],
     does: () => [
-      AutoMovieMotionContact.hold({ id: "rope is tied", location: here(), from: STAGE_START, a: shifted(box, { y: up, z: -size.depth / 2 }), b: onPart("rope", "end"), hold: propAct.ANYHOW, lasts: null, stance: UNSTATED }),
+      propAct.joins("rope is tied", STAGE_START, { a: onPart("rope", "end"), b: shifted(box, { y: up, z: -size.depth / 2 }), hold: propAct.ANYHOW }, null),
+      lies("tail", tail), lies("near", near), lies("far", far), thingStays("box", taken),
+      propAct.leads("carton comes", taken, box, [[onBench(carton, 0), 0.3], [onBench(carton - way, 0), 0.9]]), propAct.joins("carton rests", drawn, { a: box, b: onBench(carton - way, 0), hold: propAct.SQUARE }, null),
+      propAct.leads("tail comes", taken, onPart("rope", "tail"), [[onBench(tail), 0.3], [onBench(tail - way), 0.9]], propAct.ANYHOW),
+      propAct.joins("tail rests", drawn, { a: onPart("rope", "tail"), b: onBench(tail - way), hold: propAct.ANYHOW }, null),
       ...takesAlong("right draws", "right", onPart("rope", "near"), BEGIN, place(near), until, inward("right")), ...takesAlong("left draws", "left", onPart("rope", "far"), BEGIN, place(far), until, inward("left")),
+      ...([["near", near], ["far", far]] as const).map(([stop, z]) => propAct.leads(`${stop} drops`, until, onPart("rope", stop), [[onBench(z - way), 0.12]], propAct.ANYHOW)),
+      ...([["near", near], ["far", far]] as const).map(([stop, z]) => propAct.joins(`${stop} rests`, at(`${stop} drops/arrival0`), { a: onPart("rope", stop), b: onBench(z - way), hold: propAct.ANYHOW }, null)),
       seen.moved(box, "right draws/arrival2", "right draws/arrival3", { least: way - 0.06 }, AXES.back), seen.apart(onPart("rope", "near"), onPart("rope", "far"), ["right draws/arrival2", "right draws/arrival4"], { least: 0.15, most: 0.19 }),
     ],
   });

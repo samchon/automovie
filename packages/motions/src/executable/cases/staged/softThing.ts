@@ -2,6 +2,7 @@ import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter,
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { AXES } from "./AXES";
 import { softMatter } from "./softMatter";
 import { WEIGHTLESS } from "./WEIGHTLESS";
 
@@ -29,9 +30,6 @@ export namespace softThing {
     /** Further sites by their ids: eighths of its width from the right and of its length from the near side. */
     readonly sites?: Readonly<Record<string, readonly [across: number, along: number]>>;
 
-    /** A cloth that is stretched in a rim, such as the bed of a trampoline: its border stays where it is. */
-    readonly rimmed?: boolean;
-
     /**
      * Where a point of it begins, metres from its middle, when it does not begin flat, such as a belt that is worn. It is
      * asked with the metres across the cloth from the right and along it from the near side.
@@ -40,16 +38,46 @@ export namespace softThing {
   }
 
   /** Its sites are `nearLeft`, `nearRight`, `farLeft`, `farRight` and those that are stated. */
-  export function cloth({ at, in: from = WORLD, sites = {}, rimmed = false, begins, ...size }: ILaid): IAutoMovieStagingBody {
+  export function cloth({ at, in: from = WORLD, sites = {}, begins, ...size }: ILaid): IAutoMovieStagingBody {
     const { width, length } = size;
     const flat = woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }));
-    const lies: ISheet = begins === undefined ? flat : { ...flat, begin: woven(size, begins).rest };
-    const sheet: ISheet = rimmed ? { ...lies, fixed: [{ link: ROOT, points: BORDER }] } : lies;
-    const laid: IAutoMovieStagingBody = free(size, from, at, [sheet], [
+    return free(size, from, at, [begins === undefined ? flat : { ...flat, begin: woven(size, begins).rest }], [
       spot("nearLeft", size, corner(1, 0)), spot("nearRight", size, corner(0, 0)), spot("farLeft", size, corner(1, 1)), spot("farRight", size, corner(0, 1)),
       ...Object.entries(sites).map(([id, [across, along]]) => spot(id, size, pointOf(across, along))),
     ]);
-    return rimmed ? { ...laid, fixed: true } : laid;
+  }
+
+  /** A level cloth that is stretched in a rim, such as the bed of a trampoline. */
+  export interface IRimmed extends ICloth {
+    /** Its middle. */
+    readonly at: IAutoMovieVector3;
+
+    /** Sites on its middle part by their ids: metres to the left of its middle. */
+    readonly sites: Readonly<Record<string, number>>;
+  }
+
+  /**
+   * Its border stays where it is. Its middle part goes down as far as the slider `sunk` states, in metres, and the cloth
+   * between both runs from the one to the other.
+   */
+  export function rimmed({ at, sites, ...size }: IRimmed): IAutoMovieStagingBody {
+    const { width, length } = size;
+    const sheet: ISheet = {
+      ...woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 })), lag: AT_ONCE, fixed: [{ link: ROOT, points: BORDER }, { link: SUNK, points: MIDDLE }],
+    };
+    const body: IAutoMovieStagingBody = free(size, WORLD, at, [sheet], Object.entries(sites).map(([id, x]) => ({
+      id, material: size.matter, surface: { type: "point" }, on: { type: "link", id: SUNK, frame: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } },
+    })));
+    const rig: IAutoMovieRig = rigOf(body);
+    return {
+      ...body, fixed: true, rig: {
+        ...rig, links: [...rig.links, { id: SUNK, mass: WEIGHTLESS, solids: [] }],
+        joints: [{
+          id: SUNK, parent: ROOT, child: SUNK, frame: { position: ORIGIN, rotation: turnedBy("y", 0) },
+          motion: { type: "axes", axes: [{ id: "down", motion: "slide", direction: AXES.down, range: { least: 0, most: Math.min(width, length) / 2 }, rest: 0 }] },
+        }],
+      },
+    };
   }
 
   /**
@@ -127,11 +155,6 @@ export namespace softThing {
      * @minItems 2
      */
     readonly begins?: readonly (readonly [share: number, place: IAutoMovieVector3])[];
-  }
-
-  /** A free cord. Its places are those of a frame, the world when absent. */
-  export function cord({ in: from = WORLD, ...size }: ICord & { readonly in?: IAutoMovieFrameReference }): IAutoMovieStagingBody {
-    return free(size, from, ORIGIN, [spun(size, [])], sitesOf(size));
   }
 
   /** A thing with a cord that is made fast to it at a share of the length. The places of the cord are those of the thing. */
@@ -252,6 +275,10 @@ function placesOf(points: readonly IAutoMovieVector3[]): Float64Array {
 
 /** Squares along each side of a cloth, and pieces of a cord. */
 const [CELLS, PIECES] = [8, 20] as const;
-const ROOT: string = "root";
+const [ROOT, SUNK] = ["root", "sunk"] as const;
+/** Seconds by which a cloth between two parts that carry it comes behind them: hardly any. */
+const AT_ONCE: number = 0.02;
+/** The points of a cloth on which somebody stands: a quarter of its width and length. */
+const MIDDLE: Uint32Array = Uint32Array.from([3, 4, 5].flatMap((row) => [3, 4, 5].map((column) => pointOf(column, row))));
 const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) ** 2 }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
 const WORLD: IAutoMovieFrameReference = { type: "world" };

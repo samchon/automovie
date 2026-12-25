@@ -38,6 +38,7 @@ import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
 import { stick } from "./stick";
+import { WEIGHTLESS } from "./WEIGHTLESS";
 
 /**
  * Work with a tool whose end follows a line, a vacuumed floor, a laid brick, a plank between two
@@ -45,7 +46,7 @@ import { stick } from "./stick";
  *
  * All metres and seconds are chosen, except the size of the brick.
  *
- * A bandage is a strip of cloth, and thread and yarn are cords that hang from their needles. What gives way to a tool is not
+ * A bandage is a strip of cloth, and thread and yarn are cords that are fast to their needles and hang from them. What gives way to a tool is not
  * among the bodies, since it would stop the tool: a needle parts the cloth, a hoe parts the soil, and one stitch is a loop of some
  * millimetres.
  */
@@ -166,19 +167,19 @@ function bandages(): IStagedCase {
   });
 }
 
-/** A cord that hangs down from a place, which a needle then draws to itself. */
-function hangs(id: "thread" | "yarn", from: IAutoMovieVector3): IAutoMovieStagingBody {
-  return softThing.cord({ id, matter: id, from, to: { ...from, y: from.y - 0.4 }, sites: { end: 0 } });
+/** A cord that is fast at one end to a knot, which weighs nothing. A needle carries the knot. */
+function hangs(id: "thread" | "yarn"): IAutoMovieStagingBody {
+  return softThing.tied({ id, rig: { type: "rig", id, links: [{ id: "knot", mass: WEIGHTLESS, solids: [] }] } }, { id, matter: id, from: ORIGIN, to: { x: 0, y: -0.4, z: 0 }, sites: {} }, 0);
 }
 function hung(id: string, on: IAutoMovieFrameReference): IAutoMovieStagingStatement {
-  return propAct.joins(`${id} hangs`, STAGE_START, { a: onPart(id, "end"), b: on, hold: propAct.ANYHOW, closes: 0.5 }, null);
+  return propAct.joins(`${id} hangs`, STAGE_START, { a: onPart(id), b: on, hold: propAct.SQUARE }, null);
 }
 
 /** The point goes through the cloth, under it, out of it again and draws the thread up. */
 function sews(): IStagedCase {
   const on = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.05, y: 1.15 + y, z: 0.3 + z }, AXES.up, { x: 0, y: -0.3, z: 1 });
   return lined("task-sew-stitch", {
-    things: () => [craftTool("needle", "needle")], boxes: [hangs("thread", { x: -0.2, y: 1, z: 0.2 })], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
+    things: () => [craftTool("needle", "needle")], boxes: [hangs("thread")], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
     stops: [[on(-0.003, 0.005), 0.3], [on(-0.006, 0.012), 0.3], [on(0, 0.02), 0.3], [on(0.06, 0.05), 0.4]],
     also: [seen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, AXES.up)],
   });
@@ -193,7 +194,7 @@ function knits(): IStagedCase {
     outAt({ x: tip.x + (side - along) * Math.SQRT1_2, y: tip.y + up, z: tip.z + (side + along) * Math.SQRT1_2 }, AXES.up, working);
   const [rests, works] = [onPart("resting", "tip"), onPart("needle", "tip")];
   return lined("task-knit-stitch", {
-    things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn", { x: 0.2, y: 1, z: 0.25 })],
+    things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn")],
     holds: () => [hung("yarn", onPart("resting", "stitch")), ...pinches("resting", "left"), ...pinches("needle"), propAct.keeps("keeps", BEGIN, propAct.comes(rests, outAt(tip, AXES.up, resting), 0.6, propAct.SQUARE))],
     end: works, first: about(0.02, 0.03, -0.04), stops: [[about(0, 0.005, -0.02), 0.3], [about(0.008, 0.01, -0.018), 0.3], [about(0, 0.02, -0.03), 0.3], [about(0, 0.04, 0.01), 0.3]],
     also: [seen.apart(works, rests, ["works/arrival0", "works/arrival1"], { most: 0.03 })],

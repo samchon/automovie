@@ -20,6 +20,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
@@ -37,10 +38,12 @@ import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
+import { digitBends } from "./digitBends";
 import { footing } from "./footing";
 import { gaitOf } from "./gaitOf";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { hungLine } from "./hungLine";
 import { gripOf } from "./gripOf";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
@@ -49,7 +52,6 @@ import { pivotsTo } from "./pivotsTo";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { softMatter } from "./softMatter";
-import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
 import { staysOn } from "./staysOn";
 import { tableAt } from "./tableAt";
@@ -248,36 +250,44 @@ function bears(part: string): ReturnType<typeof staysOn> {
 /**
  * Two take a rope from a narrow counter between them. `b` gains a little and then loses two steps, and both let go.
  *
- * The rope draws `b` along, since it keeps its length. Its ends hang over the counter from the beginning.
+ * The rope is a straight line that goes to and fro by stated metres, and the hands of both go with it. Let go, it slips off the
+ * counter to the side of `a` and falls to the ground.
  */
 function tugged(): IStagedCase {
   const [apart, high, reach] = [0.75, 1.05, 0.6];
-  const [middle, hips, { radius }] = [onPart("rope", "middle"), onPart("a"), softMatter.CORDS.hawser];
+  const [middle, { radius }] = [onPart("rope", "middle"), softMatter.CORDS.hawser];
+  /** Metres from the middle of the rope toward `b` at which each hand has it. */
+  const grips = { a: { left: -0.54, right: -0.36 }, b: { right: 0.36, left: 0.54 } } as const;
   const gait = { step: 0.2, seconds: 0.5, steps: 2 } as const;
   const lost: number = (gait.steps - 0.5) * gait.step;
-  const holds = (person: string, side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => {
+  const holds = (person: "a" | "b", side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => {
     // The `+X` of a place on the rope is turned to its own puller. Both thumbs lie toward the other one.
-    const on = shifted(onPart("rope", `${person} ${side}`), undefined, turnedBy("y", person === "a" ? 90 : -90));
+    const on = shifted(middle, { z: grips[person][side] }, turnedBy("y", person === "a" ? 90 : -90));
     const { a, b } = barGrip.join(side, { person, on, radius, turn: side === "left" ? 0 : 180, hold: "firm" });
-    return { grip: { a: b, b: a, hold: propAct.ANYHOW }, closes: graspOf({ person, side, on: "rope" }) };
+    return { grip: { a: b, b: a, hold: propAct.ANYHOW }, closes: null };
   };
-  /** The hips of `a` are some metres on the side of `b`, and the rope goes along. */
-  const drawn = (toward: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => comesTo(hips, shifted(held(hips, STAGE_START), { y: -0.03, z: toward }), arrives);
+  /** The middle of the rope is some metres on the side of `b`, just off the counter. */
+  const along = (z: number, y: number = high + radius + 0.01) => worldAt({ x: 0, y, z });
+  const drawn = (toward: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => propAct.comes(middle, along(toward), arrives, propAct.ANYHOW);
+  /** Where it lies at last, clear of the counter. */
+  const fallen: number = -lost - 0.4;
   return companyCase("collaboration-tug-of-war", {
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: 0, z: -apart }, moves: true }, { id: "b", at: { x: 0, y: 0, z: apart }, facing: 180, moves: true }],
-    tables: [tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1, kind: "counter" })], boxes: [{
-        ...softThing.cord({
-          id: "rope", matter: "hawser", from: { x: 0, y: high + radius, z: -reach }, to: { x: 0, y: high + radius, z: reach },
-          sites: { "a left": 0.05, "a right": 0.2, middle: 0.5, "b right": 0.8, "b left": 0.95 },
-        }), settles: true,
-      }],
+    tables: [tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1, kind: "counter" })], things: () => [hungLine({ id: "rope", matter: "hawser", begins: "a end", stretches: [{ to: "middle" }, { to: "b end" }] })],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("pulls/closed"))),
+      ...([["a end", -reach], ["b end", reach]] as const).map(([end, z]) => propAct.joins(`${end} goes along`, STAGE_START, { a: onPart("rope", end), b: shifted(middle, { z }), hold: propAct.ANYHOW }, null)),
+      propAct.joins("rope lies", STAGE_START, { a: middle, b: along(0, high + radius), hold: propAct.ANYHOW }, at("pulls/closed")),
+      ...["a", "b"].flatMap((person) => SIDES.map((side) => AutoMovieMotionPosture.show({
+        id: `${person} ${side} closes`, location: here(), from: BEGIN, bends: digitBends(person, side, "gripped"), arrives: at("pulls/closed"), lasts: at("pulls/leaves"),
+      }))),
       AutoMovieMotionCollaboration.tugOfWar({
         id: "pulls", location: here(), from: BEGIN, arrives: 0.8, loads: 0.2, stance: UNSTATED,
         holds: [holds("a", "left"), holds("a", "right"), holds("b", "left"), holds("b", "right")],
         heaves: [drawn(0.05, 0.4), drawn(-lost, gaitOf.lasts(gait) - 0.4)], steps: [gaitOf({ ...gait, person: "a", way: -1 }), gaitOf({ ...gait, person: "b" })], returns: [],
       }),
+      propAct.leads("rope falls", at("pulls/leaves"), middle, [[along(fallen), 0.25], [along(fallen, radius), 0.45]], propAct.ANYHOW),
+      propAct.joins("rope lies on the ground", at("rope falls/arrival1"), { a: middle, b: along(fallen, radius), hold: propAct.ANYHOW }, null),
       seen.moved(middle, STAGE_START.id, "pulls/leaves", { least: lost - 0.05 }, AXES.back),
     ],
   });

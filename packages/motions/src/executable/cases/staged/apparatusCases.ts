@@ -32,6 +32,7 @@ import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handAt } from "./handAt";
+import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { placeSitter } from "./placeSitter";
@@ -53,24 +54,30 @@ export function apparatusCases(): readonly IStagedCase[] {
   return [trampoline(), ropeSwing(), handOverHand(), doubleScull()];
 }
 
-/** Two jumps on a small trampoline, the second one higher. The bed follows the soles down and back up. */
+/** Two jumps on a small trampoline, the second one higher. The bed goes down and back up by stated metres, and the soles with it. */
 function trampoline(): IStagedCase {
   const [height, half, edge] = [0.4, 0.6, 0.04] as const;
   const [low, high] = [0.35, 0.6] as const;
   const flies = (apex: number): number => 2 * Math.sqrt((2 * apex) / STAGE_GRAVITY);
   const feet = (y: number): readonly IAutoMovieMotionPlacing[] => SIDES.map((side) => footRaised(side, { y }));
+  /** Metres by which the bed is down at a beat. It is level at all others. */
+  const depths = { sunk1: 0.12, sunk2: 0.2, sunk3: 0.2 } as const;
   /** Both soles with the bed so far down, and the hips lower by what the knees give. */
   const sunk = (bed: number, knees: number, sets: string) => ({ root: setCase.hipsAt({ y: -bed - knees, z: -0.6 * knees }), named: [setCase.chestAt({ z: 0.04 }), ...feet(-bed)], sets });
   const level = { named: feet(0) } as const;
   const onBed = (from: string, to: string | null): readonly IContact[] => SIDES.map((side) =>
-    ({ a: onPart("bed", `${side}Foot`), b: onPart("a", `${side}Sole`), lead: 0, hold: { ...tilted(25), x: ZERO, y: ZERO, z: ZERO }, from, to, sets: null }));
+    ({ a: onPart("bed", `${side}Foot`), b: onPart("a", `${side}Sole`), lead: 1, hold: { ...tilted(25), x: ZERO, y: ZERO, z: ZERO }, from, to, sets: null }));
   const board = (id: string, x: number, z: number) =>
     placeBox({ id, half: { x: x === 0 ? half + 2 * edge : edge, y: height / 2, z: z === 0 ? half : edge }, mass: null, at: { x, y: height / 2, z } });
   const beats = [
-    beat("still", 0.3), beat("sunk1", 0.5, sunk(0.12, 0.16, "still")), beat("leaves1", 0.25, level), beat("lands1", flies(low), level),
-    beat("sunk2", 0.22, sunk(0.2, 0.12, "lands1")), beat("leaves2", 0.22, level), beat("lands2", flies(high), level),
-    beat("sunk3", 0.22, sunk(0.2, 0.16, "lands2")), beat("risen", 0.35, { root: setCase.hipsAt({}), named: feet(0) }), beat("stood", 0.4, { root: setCase.hipsAt({}), named: feet(0) }),
+    beat("still", 0.3), beat("sunk1", 0.5, sunk(depths.sunk1, 0.16, "still")), beat("leaves1", 0.25, level), beat("lands1", flies(low), level),
+    beat("sunk2", 0.22, sunk(depths.sunk2, 0.12, "lands1")), beat("leaves2", 0.22, level), beat("lands2", flies(high), level),
+    beat("sunk3", 0.22, sunk(depths.sunk3, 0.16, "lands2")), beat("risen", 0.35, { root: setCase.hipsAt({}), named: feet(0) }), beat("stood", 0.4, { root: setCase.hipsAt({}), named: feet(0) }),
   ] as const;
+  const goesDown = (when: keyof typeof depths): readonly [string, number] => [when, depths[when]];
+  const bed: readonly (readonly [moment: string, down: number])[] = [
+    ["still", 0], goesDown("sunk1"), ["leaves1", 0], ["lands1", 0], goesDown("sunk2"), ["leaves2", 0], ["lands2", 0], goesDown("sunk3"), ["risen", 0],
+  ];
   const rises = (jump: 1 | 2, apex: number) => seen.moved(MASS, `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
   // Behind in a dip, and up with each push.
   const [back, up, down] = [armAt(-35, 10), armAt(150, 10), armAt(40, 15)];
@@ -78,13 +85,18 @@ function trampoline(): IStagedCase {
     seconds: 4, persons: [{ id: "a", at: { x: 0, y: height, z: 0 }, moves: true }],
     boxes: [
       board("left board", half + edge, 0), board("right board", -half - edge, 0), board("front board", 0, half + edge), board("rear board", 0, -half - edge),
-      softThing.cloth({ id: "bed", width: 2 * half, length: 2 * half, matter: "springBed", at: { x: 0, y: height, z: 0 }, sites: { leftFoot: [5, 4], rightFoot: [3, 4] }, rimmed: true }),
+      softThing.rimmed({ id: "bed", width: 2 * half, length: 2 * half, matter: "springBed", at: { x: 0, y: height, z: 0 }, sites: { leftFoot: 0.15, rightFoot: -0.15 } }),
     ],
     does: () => [
       AutoMovieMotionPassage.course({
         id: "jumps", location: here(), from: STAGE_START, beats, contacts: [...onBed("begin", "leaves1"), ...onBed("lands1", "leaves2"), ...onBed("lands2", null)],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "risen", to: null }],
       }),
+      AutoMovieMotionPosture.play({
+        id: "bed gives", location: here(), from: STAGE_START, body: "bed", pace: { type: "eased" },
+        keys: [{ when: 0, values: [{ of: "sunk", value: 0 }] }, ...bed.map(([moment, value]): AutoMovieMotionPosture.IPlay.IKey => ({ when: at(`jumps/${moment}`), values: [{ of: "sunk", value }] }))],
+      }),
+      jointKept("bed", "sunk", 0, { from: at("bed gives/end") }),
       ...SIDES.map((side) => {
         const swings = (place: handAt.IPlace, arrives: number) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, place), arrives, propAct.nearly(35));
         return propAct.passes(`${side} arm swings`, at("jumps/still"), [

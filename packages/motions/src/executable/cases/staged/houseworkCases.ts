@@ -53,7 +53,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  * All metres, degrees and seconds are chosen. What a hand holds free is before the chest of
  * whoever plays the case, and what stands in the room is where it is.
  *
- * A towel, a cover, a sheet and linen are cloth that the hands take and lead. The back of the jacket keeps its form, since the hanger
+ * A towel, a cover and a sheet are cloth that the hands take and lead. The linen on its board and the cloth on the mirror stay flat. The back of the jacket keeps its form, since the hanger
  * bears it by its shoulders, and its fronts and sleeves are limp. The mattress goes as one piece too, for only cloth and a pillow lie
  * on it. Water leaves the rose of the can while it is tipped, and ends at the soil.
  */
@@ -245,7 +245,7 @@ function irons(): IStagedCase {
   const first = shifted(on, { x: -0.03, z: 0.12 });
   const spot = outAt({ x: 0.42, y: board, z: 0.4 }, AXES.up, AXES.ahead);
   return companyCase("housework-iron", {
-    seconds: 0.3 + 0.9 + 0.15 + 0.8 + 2.1 + 0.9 + 0.2 + 0.6 + 0.2, boxes: [softThing.cloth({ id: "linen", width: 0.56, length: 0.4, matter: "linen", at: { x: 0.21, y: board + 0.001, z: 0.45 }, sites: { held: [7, 3] } })],
+    seconds: 0.3 + 0.9 + 0.15 + 0.8 + 2.1 + 0.9 + 0.2 + 0.6 + 0.2, boxes: [softThing.cloth({ id: "linen", width: 0.56, length: 0.4, matter: "linen", at: { x: 0.21, y: board + 0.001, z: 0.45 } })],
     things: () => [
       // The rest for the iron is at the right hand and the nose of the board at the left one.
       lying(AutoMovieArchetypeIroningSet.create({ location: here(), id: "board", kind: "ironingBoard", ...ironingBoard }), { at: { x: 0.3, y: 0, z }, facing: 90, fixed: true }),
@@ -263,7 +263,7 @@ function irons(): IStagedCase {
       }),
       propAct.drives({ id: "steams", from: at("irons/contact", 0.5), join: { a: button, b: facing(onPart("a", "rightThumbPad")), hold: nearly(60) }, joint: ["iron", "steamButton"], arrives: 0.3, values: [[press, 0.1], [press, 0.5], [0, 0.1]], lasts: 0.05 }),
       ...steadies("holds the cloth", "left", BEGIN, { a: spot, b: facing(onPart("a", "leftPalm")), hold: nearly(10) }, 0.9, "irons/end"),
-      propAct.joins("cloth is held", at("holds the cloth/contact"), { a: onPart("linen", "held"), b: spot, hold: ANYHOW }, at("irons/end")),
+      thingStays("linen"),
       propAct.puts({ id: "stands", from: at("irons/end"), thing: "iron", base: "heelRest", on: stand, arrives: 0.9, clear: 0.05, returns: { arrives: 0.6 } }),
       seen.past(sole, on, AXES.up, ["irons/contact", "irons/end"], { least: -0.003, most: 0.003 }), seen.past("leftPalm", sole, AXES.left, ["irons/contact", "irons/end"], { least: limbs.metre(0.15) }),
       seen.past(sole, onPart("iron", "heelRest"), AXES.up, ["stands/contact", "stands/end"], { least: 0.1 }),
@@ -418,9 +418,9 @@ function polishesMirror(): IStagedCase {
   const [palm, thick] = [onPart("a", "rightPalm"), 0.002];
   const round = (x: number, z: number): IAutoMovieFrameReference => onGlass(-0.05 - x, -0.15 - z, thick);
   return companyCase("housework-mirror", {
-    seconds: 0.3 + 0.9 + 3 * row + 2 * down + 0.3 + 0.4 + 0.2 + 1.8 + 0.3 + 0.3, things: () => [mirror(0.95, 0.55)], boxes: [softThing.cloth({ id: "cloth", width: 0.24, length: 0.24, matter: "terry", in: palm, at: { x: 0, y: thick, z: 0 }, sites: { middle: [4, 4] } })],
+    seconds: 0.3 + 0.9 + 3 * row + 2 * down + 0.3 + 0.4 + 0.2 + 1.8 + 0.3 + 0.3, things: () => [mirror(0.95, 0.55)], boxes: [softThing.cloth({ id: "cloth", width: 0.24, length: 0.24, matter: "terry", in: palm, at: { x: 0, y: thick, z: 0 } })],
     does: () => [
-      propAct.joins("cloth is held", STAGE_START, { a: onPart("cloth", "middle"), b: palm, hold: ANYHOW }, null), propAct.shapes("lies flat", STAGE_START, "right", FINGERS.flat, 0.2, null),
+      propAct.joins("cloth is held", STAGE_START, { a: onPart("cloth"), b: shifted(palm, { y: thick }), hold: propAct.SQUARE }, null), propAct.shapes("lies flat", STAGE_START, "right", FINGERS.flat, 0.2, null),
       propAct.slides({ id: "wipes", from: BEGIN, on: shifted(GLASS, { y: thick }), end: palm, arrives: 0.9, tilt: 3, points: [wiped(side, 0.2), wiped(-side, 0.2, row), wiped(-side, 0.1, down), wiped(side, 0.1, row), wiped(side, 0, down), wiped(-side, 0, row)] }),
       propAct.leads("crosses", at("wipes/end"), palm, [[onGlass(-side, 0, clear), 0.3], [onGlass(-0.05 - radius, -0.15, clear), 0.4], [round(radius, 0), 0.2]], nearly(8)),
       propAct.rounds({ id: "buffs", from: at("crosses/arrival2"), end: palm, places: propAct.circle(round, radius), count: 3, seconds: 0.6, hold: nearly(5) }), propAct.leads("leaves", at("buffs/end"), palm, [[onGlass(-0.05 - radius, -0.15, clear), 0.3]], nearly(12)),
