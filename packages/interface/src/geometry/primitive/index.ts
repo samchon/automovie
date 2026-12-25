@@ -21,6 +21,7 @@ export type * from "./IAutoMovieFormCheckPointFinding";
 export type * from "./IAutoMovieFormCheckSizeFinding";
 export type * from "./IAutoMovieFormExpectation";
 export type * from "./IAutoMovieGroundQueryPoint";
+export type * from "./IAutoMovieIntegrateRadialField";
 export type * from "./IAutoMovieMark";
 export type * from "./IAutoMovieMarkArrows";
 export type * from "./IAutoMovieMarkPoints";

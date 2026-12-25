@@ -428,6 +428,9 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryQuadraticProgramOperations: [
     "addCompensatedProduct",
   ],
+  AutoMovieGeometryRadialFieldOperations: [
+    "integrateRadialField",
+  ],
   AutoMovieGeometryRefusalOperations: [
     "SolverRefusal",
   ],

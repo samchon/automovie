@@ -65,6 +65,7 @@ export * as AutoMovieGeometryPrimitiveMeshingOperations from "./AutoMovieGeometr
 export * as AutoMovieGeometryPriorityQueueOperations from "./AutoMovieGeometryPriorityQueueOperations";
 export * as AutoMovieGeometryProductionModelOperations from "./AutoMovieGeometryProductionModelOperations";
 export * as AutoMovieGeometryQuadraticProgramOperations from "./AutoMovieGeometryQuadraticProgramOperations";
+export * as AutoMovieGeometryRadialFieldOperations from "./AutoMovieGeometryRadialFieldOperations";
 export * as AutoMovieGeometryRefusalOperations from "./AutoMovieGeometryRefusalOperations";
 export * as AutoMovieGeometryRenderIdEncodingOperations from "./AutoMovieGeometryRenderIdEncodingOperations";
 export * as AutoMovieGeometryRenderInventoryOperations from "./AutoMovieGeometryRenderInventoryOperations";
