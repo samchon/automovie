@@ -135,17 +135,28 @@ describe("pruneLoftComposition", () => {
     for (let node: number = 0; node < solid.nodes.length / 2; ++node)
       if (solid.nodes[2 * node + 1]! < 0) leaves.push(node);
     const allLeaves: Int32Array = Int32Array.from(leaves);
-    // Test a segment parallel to Y (dy === +0) whose fy lies exactly on a leaf's minY < maxY.
+    // Test segments parallel to Y (dy === +0) and subnormal dy whose fy lies on a leaf's minY < maxY.
+    let checkedInterior: number = 0;
     for (let i: number = 0; i < leaves.length; ++i) {
       const k6: number = 6 * leaves[i]!;
       const minY: number = solid.bounds[k6 + 1]!;
       const maxY: number = solid.bounds[k6 + 4]!;
       if (!(minY < maxY)) continue;
       const cz: number = 0.5 * (solid.bounds[k6 + 2]! + solid.bounds[k6 + 5]!);
-      const byBvh: number = crossLoftSolid(solid, 0, -20, minY, cz, 0, minY, cz);
-      const byLeaves: number = crossLoftSolid(solid, 0, -20, minY, cz, 0, minY, cz, allLeaves);
+      const byBvh: number = crossLoftSolid(solid, 0, 0, minY, cz, 20, minY, cz);
+      const byLeaves: number = crossLoftSolid(solid, 0, 0, minY, cz, 20, minY, cz, allLeaves);
       expect(byLeaves).toBe(byBvh);
+      if (minY * minY + cz * cz < 80) {
+        expect(byBvh).toBe(1);
+        expect(byLeaves).toBe(1);
+        // Subnormal dy (1 / dy === Infinity) must not clip out crossings.
+        const subDy: number = Number.MIN_VALUE;
+        expect(crossLoftSolid(solid, 0, 0, minY, cz, 20, minY + subDy, cz)).toBe(1);
+        expect(crossLoftSolid(solid, 0, 0, minY, cz, 20, minY + subDy, cz, allLeaves)).toBe(1);
+        ++checkedInterior;
+      }
     }
+    expect(checkedInterior).toBeGreaterThan(0);
     // Wide upper-octree prunes touching > 16 leaves must omit materialized leaf lists.
     const wide: ILoftComposition | null = pruneLoftComposition(part("ball", solid), 0, 0, 0, 20, 20);
     assert(wide !== null && wide.type === "part");

@@ -100,7 +100,7 @@ export function boneHeat(
   const barDx: Float64Array = new Float64Array(barCount);
   const barDy: Float64Array = new Float64Array(barCount);
   const barDz: Float64Array = new Float64Array(barCount);
-  const barInvLenSq: Float64Array = new Float64Array(barCount);
+  const barLenSq: Float64Array = new Float64Array(barCount);
   let barWrite: number = 0;
   for (let bone: number = 0; bone < boneCount; ++bone) {
     const bars = bones[bone]!;
@@ -118,7 +118,7 @@ export function boneHeat(
       barDx[barWrite] = dx;
       barDy[barWrite] = dy;
       barDz[barWrite] = dz;
-      barInvLenSq[barWrite] = sq > 0 ? 1 / sq : 0;
+      barLenSq[barWrite] = sq;
       ++barWrite;
     }
   }
@@ -162,12 +162,12 @@ export function boneHeat(
     let minBar: number = 0;
     for (let b: number = 0; b < barCount; ++b) {
       const fx: number = barFromX[b]!, fy: number = barFromY[b]!, fz: number = barFromZ[b]!;
-      const invSq: number = barInvLenSq[b]!;
+      const lenSq: number = barLenSq[b]!;
       let share: number = 0;
       let px: number = fx, py: number = fy, pz: number = fz;
-      if (invSq > 0) {
+      if (lenSq > 0) {
         const dx: number = barDx[b]!, dy: number = barDy[b]!, dz: number = barDz[b]!;
-        let t: number = ((vx - fx) * dx + (vy - fy) * dy + (vz - fz) * dz) * invSq;
+        let t: number = ((vx - fx) * dx + (vy - fy) * dy + (vz - fz) * dz) / lenSq;
         if (t < 0) t = 0;
         else if (t > 1) t = 1;
         share = t;

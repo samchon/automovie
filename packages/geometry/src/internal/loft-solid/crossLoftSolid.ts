@@ -40,15 +40,15 @@ export function crossLoftSolid(
   ];
   const [su, sv]: [number, number] = [along[u]! / long, along[v]! / long];
   const [ix, iy, iz]: [number, number, number] = [1 / dx, 1 / dy, 1 / dz];
-  const ixFinite: boolean = dx !== 0 && Number.isFinite(ix);
-  const iyFinite: boolean = dy !== 0 && Number.isFinite(iy);
-  const izFinite: boolean = dz !== 0 && Number.isFinite(iz);
+  const ixFinite: boolean = Number.isFinite(ix);
+  const iyFinite: boolean = Number.isFinite(iy);
+  const izFinite: boolean = Number.isFinite(iz);
   function hitsSlab(k6: number): boolean {
     let enter: number = 0;
     let leave: number = 1;
-    if (!ixFinite) {
+    if (dx === 0) {
       if (fx < bounds[k6]! || fx > bounds[k6 + 3]!) return false;
-    } else {
+    } else if (ixFinite) {
       const a: number = (bounds[k6]! - fx) * ix;
       const b: number = (bounds[k6 + 3]! - fx) * ix;
       const lo: number = a < b ? a : b;
@@ -56,9 +56,9 @@ export function crossLoftSolid(
       if (lo > enter) enter = lo;
       if (hi < leave) leave = hi;
     }
-    if (!iyFinite) {
+    if (dy === 0) {
       if (fy < bounds[k6 + 1]! || fy > bounds[k6 + 4]!) return false;
-    } else {
+    } else if (iyFinite) {
       const a: number = (bounds[k6 + 1]! - fy) * iy;
       const b: number = (bounds[k6 + 4]! - fy) * iy;
       const lo: number = a < b ? a : b;
@@ -66,9 +66,9 @@ export function crossLoftSolid(
       if (lo > enter) enter = lo;
       if (hi < leave) leave = hi;
     }
-    if (!izFinite) {
+    if (dz === 0) {
       if (fz < bounds[k6 + 2]! || fz > bounds[k6 + 5]!) return false;
-    } else {
+    } else if (izFinite) {
       const a: number = (bounds[k6 + 2]! - fz) * iz;
       const b: number = (bounds[k6 + 5]! - fz) * iz;
       const lo: number = a < b ? a : b;

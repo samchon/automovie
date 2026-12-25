@@ -145,7 +145,7 @@ export function prepareStretchLimit(
         let energy: number = 0;
         let prevEnergy: number = Infinity;
         let bestRestartEnergy: number = Infinity;
-        let adaptiveRestarts: number = 0;
+        let stalledRestarts: number = 0;
         let iteration: number = 0;
         for (let pass: number = 0;; ++pass) {
           violated = false;
@@ -179,26 +179,32 @@ export function prepareStretchLimit(
           if (pass === 0) {
             target = energy / Math.E;
             bestRestartEnergy = energy;
+            stalledRestarts = 0;
             prevEnergy = energy;
             iteration = 0;
           } else if (iteration === budget) {
             if (energy >= target) break;
+            if (energy < bestRestartEnergy * (1 - 1e-12)) {
+              bestRestartEnergy = energy;
+              stalledRestarts = 0;
+            }
             restart();
             target = energy / Math.E;
-            if (energy < bestRestartEnergy) bestRestartEnergy = energy;
             prevEnergy = energy;
             iteration = 0;
           } else if (iteration > 1 && energy > prevEnergy) {
             // O'Donoghue & Candes (2015) function-value adaptive restart:
             // drop Nesterov momentum immediately when objective overshoots.
-            // Only exit early when repeated restarts make no further progress;
+            // Exit early only after consecutive non-improving restarts;
             // monotonically decreasing solves keep the full budget.
-            if (adaptiveRestarts >= 2 && energy >= bestRestartEnergy * (1 - 1e-12))
+            if (energy < bestRestartEnergy * (1 - 1e-12)) {
+              bestRestartEnergy = energy;
+              stalledRestarts = 0;
+            } else if (++stalledRestarts >= 2) {
               break;
-            ++adaptiveRestarts;
+            }
             restart();
             target = energy / Math.E;
-            if (energy < bestRestartEnergy) bestRestartEnergy = energy;
             prevEnergy = energy;
             iteration = 0;
           } else {
