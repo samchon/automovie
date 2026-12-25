@@ -8,9 +8,9 @@ The result is decided by the finished movement, its loose runs and the starts an
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 1 literal tolerance or limit line with no comment that states origin, unit or scale, such as `packages/physics/src/internal/loose-simulation/readDampingRatio.ts:37`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Writes finished or draft movement layers together with loose runs and starts. Every internal numerical tolerance and limit in the call path states its origin, unit, and scale (`packages/physics/src/internal/loose-simulation/readDampingRatio.ts` `CRITICAL_BAND = 1e-12` documented in `f1ffbf62bd`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -62,9 +62,9 @@ The result is decided by the finished movement, its loose runs and the starts an
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 1 literal tolerance or limit line with no comment that states origin, unit or scale, such as `packages/physics/src/internal/loose-simulation/readDampingRatio.ts:37`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Measures tie/strut lengths across non-simulated intervals at staging moments and curve bends. Every internal numerical tolerance and limit in the call path states its origin, unit, and scale (`packages/physics/src/internal/loose-simulation/readDampingRatio.ts` `CRITICAL_BAND = 1e-12` documented in `f1ffbf62bd`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

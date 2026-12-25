@@ -8,9 +8,9 @@ The result is decided by the runs of loose matter and their requests (declaratio
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 1 literal tolerance or limit line with no comment that states origin, unit or scale, such as `packages/physics/src/internal/loose-simulation/readDampingRatio.ts:37`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Resolves loose-matter stopping states through the physics linear-dashpot and loose-simulation solver. Every internal numerical tolerance and limit in the call path states its origin, unit, and scale (`packages/physics/src/internal/loose-simulation/readDampingRatio.ts` `CRITICAL_BAND = 1e-12` documented in `f1ffbf62bd`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

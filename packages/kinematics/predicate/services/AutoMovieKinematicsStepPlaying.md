@@ -10,9 +10,7 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) and PICTURE (1/60 s, packages/physics/src/internal/free-flight/PICTURE.ts:2) where the clause wants spacing derived from the motion and its tolerance.
-
-The call path writes 100 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/root-carrying/rootUnderMass.ts:163`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:200`, `packages/kinematics/src/internal/pose-solve/warmPose.ts:205`, `packages/kinematics/src/internal/pose-solve/followBase.ts:69`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`. Repair: derive each from the declared tolerance or state its origin where it is written.
+It samples by an output frame rate: the call path reads `FRAME_STEP` (1/30 s, `packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19`) where the clause wants spacing derived from the motion and its tolerance. (`PICTURE` in `findPass.ts` was removed in `f1ffbf62bd`, and internal solver tolerances in `kinematics`/`geometry`/`physics` were documented in `904118e9b1`, `a89d772a9c`, `ee127a759f`, and `f1ffbf62bd`.)
 
 Repair for the rate: derive the spacing from the curves and the declared tolerance.
 
@@ -22,9 +20,7 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `meetTarget` (packages/kinematics/src/internal/contact-resting/meetTarget.ts). Repair: derive keys and checks from the motion and its tolerance.
-
-Work is derived from an output frame rate: PICTURE (1/60 s, packages/physics/src/internal/free-flight/PICTURE.ts:2) is read by `findPass` (packages/physics/src/internal/free-flight/findPass.ts). Repair: derive keys and checks from the motion and its tolerance.
+Work is derived from an output frame rate: `FRAME_STEP` (1/30 s, `packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19`) is read by `meetTarget` (`packages/kinematics/src/internal/contact-resting/meetTarget.ts`). (`PICTURE` in `packages/physics/src/internal/free-flight/findPass.ts` was replaced by motion-derived adaptive subdivision in `f1ffbf62bd`.) Repair: derive keys and checks from the motion and its tolerance.
 
 - satisfied: false
 
