@@ -14,6 +14,7 @@ import type {
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
+import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
@@ -90,10 +91,10 @@ export function installHumanParameters(
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
-      const ageYears: number | undefined = parameters.child("body")!.child("ageYears")?.value;
+      // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
+        ...parameters.child("body")!.value,
         anatomy: humanSkinMeasurements(withoutEstimatedLegs(anatomy.value, parameters.child("extremities")?.value)),
-        ...(ageYears === undefined ? {} : { ageYears }),
       };
       const stated: IParameters = {
         body: known,
@@ -118,7 +119,7 @@ export function installHumanParameters(
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
       return withHumanWarnings(anatomy.warnings, humanResult("human.skinPreparation", {
         success: true, value: admitted.value.parameters,
-        warnings: [...sexless, ...unread, ...findings, ...(admitted.success ? [] : admitted.errors)]
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(admitted.value.parameters), ...(admitted.success ? [] : admitted.errors)]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       }));
     },
