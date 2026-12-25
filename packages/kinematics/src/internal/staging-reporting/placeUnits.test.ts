@@ -100,7 +100,7 @@ function makeArticulatedArmRig(id: string): IAutoMovieRig {
         motion: {
           type: "axes",
           axes: [
-            { id: "yaw", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0 },
+            { id: "yaw", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: { least: -180, most: 180 } },
           ],
         },
       },
@@ -115,8 +115,8 @@ function makeArticulatedArmRig(id: string): IAutoMovieRig {
         motion: {
           type: "axes",
           axes: [
-            { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0 },
-            { id: "extend", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0 },
+            { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0, range: { least: -180, most: 180 } },
+            { id: "extend", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: { least: -2, most: 2 } },
           ],
         },
       },
@@ -131,7 +131,7 @@ function makeArticulatedArmRig(id: string): IAutoMovieRig {
         motion: {
           type: "axes",
           axes: [
-            { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0 },
+            { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0, range: { least: -180, most: 180 } },
           ],
         },
       },
@@ -261,6 +261,7 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
         from: { type: "instant", id: "start" },
         to: null,
       },
+      meet: "frames",
       a: { type: "body", body: "arm" },
       b: { type: "body", body: "payload" },
     };
