@@ -59,38 +59,40 @@ export function invertBlock(
     const sDet: number = s00 * c00 + s01 * c01 + s02 * c02;
     if (Math.abs(sDet) > 1e-12 && Number.isFinite(sDet)) {
       const inv: number = scale / sDet;
-      const o0: number = c00 * inv;
-      const o1: number = (s02 * s21 - s01 * s22) * inv;
-      const o2: number = (s01 * s12 - s02 * s11) * inv;
-      const o3: number = c01 * inv;
-      const o4: number = (s00 * s22 - s02 * s20) * inv;
-      const o5: number = (s02 * s10 - s00 * s12) * inv;
-      const o6: number = c02 * inv;
-      const o7: number = (s01 * s20 - s00 * s21) * inv;
-      const o8: number = (s00 * s11 - s01 * s10) * inv;
-      if (
-        Number.isFinite(o0) &&
-        Number.isFinite(o1) &&
-        Number.isFinite(o2) &&
-        Number.isFinite(o3) &&
-        Number.isFinite(o4) &&
-        Number.isFinite(o5) &&
-        Number.isFinite(o6) &&
-        Number.isFinite(o7) &&
-        Number.isFinite(o8)
-      ) {
-        values[at] = o0;
-        values[at + 1] = o1;
-        values[at + 2] = o2;
-        values[at + 3] = o3;
-        values[at + 4] = o4;
-        values[at + 5] = o5;
-        values[at + 6] = o6;
-        values[at + 7] = o7;
-        values[at + 8] = o8;
-        return true;
+      if (Number.isFinite(inv)) {
+        const o0: number = c00 * inv;
+        const o1: number = (s02 * s21 - s01 * s22) * inv;
+        const o2: number = (s01 * s12 - s02 * s11) * inv;
+        const o3: number = c01 * inv;
+        const o4: number = (s00 * s22 - s02 * s20) * inv;
+        const o5: number = (s02 * s10 - s00 * s12) * inv;
+        const o6: number = c02 * inv;
+        const o7: number = (s01 * s20 - s00 * s21) * inv;
+        const o8: number = (s00 * s11 - s01 * s10) * inv;
+        if (
+          Number.isFinite(o0) &&
+          Number.isFinite(o1) &&
+          Number.isFinite(o2) &&
+          Number.isFinite(o3) &&
+          Number.isFinite(o4) &&
+          Number.isFinite(o5) &&
+          Number.isFinite(o6) &&
+          Number.isFinite(o7) &&
+          Number.isFinite(o8)
+        ) {
+          values[at] = o0;
+          values[at + 1] = o1;
+          values[at + 2] = o2;
+          values[at + 3] = o3;
+          values[at + 4] = o4;
+          values[at + 5] = o5;
+          values[at + 6] = o6;
+          values[at + 7] = o7;
+          values[at + 8] = o8;
+          return true;
+        }
       }
-      return false;
+      // Fall through to partial-pivoted elimination on non-finite cofactor scaling.
     }
   }
   const wide: number = 2 * size;

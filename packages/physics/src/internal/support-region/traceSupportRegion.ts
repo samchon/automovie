@@ -81,10 +81,14 @@ export function traceSupportRegion(
 
   for (const [x, z] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const)
     take(reach(x, z));
+  // Bound hull-outline vertex simplification by half the side tolerance so no apex above tolerance is dropped;
+  // if cumulative splicing still leaves any finite side contradictory, retry once without simplification (0).
+  let simplify: number = Math.min(near, tolerance / 2);
   let sides: IRegionSide[] = [];
   for (let settled: boolean = false; !settled; ) {
     settled = true;
-    sides = boundRegion(places, open, near, lean);
+    let unresolvedFinite: boolean = false;
+    sides = boundRegion(places, open, simplify, lean);
     for (const { x, z, offset, way } of sides) {
       const sideKey: string = way === undefined ? `${x},${z},${offset}` : "";
       if (sideKey !== "" && certified.has(sideKey)) continue;
@@ -94,11 +98,21 @@ export function traceSupportRegion(
         settled = false;
       } else if (sideKey !== "" && !found.open && !exceeds) {
         certified.add(sideKey);
+      } else if (!found.open && exceeds) {
+        unresolvedFinite = true;
       }
     }
+    if (settled && unresolvedFinite && simplify > 0) {
+      simplify = 0;
+      certified.clear();
+      settled = false;
+    }
   }
-  // Where the two rims all but meet, a side may still have no end, and then it bounds nothing.
-  sides = sides.filter(({ x, z }) => !reach(x, z).open);
+  // Drop open sides and any finite side still contradicted beyond tolerance so no uncertified side is returned as proven.
+  sides = sides.filter(({ x, z, offset }) => {
+    const found: IRegionReach = reach(x, z);
+    return !found.open && x * found.x + z * found.z - offset <= tolerance;
+  });
 
   // Two sides meet in a corner, and a side without an end touches the region at one place.
   const corners: IRegionReach[] = [];

@@ -11,6 +11,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseWatch } from "./ILooseWatch";
 import { SAME as INSTANT } from "./SAME";
+import { SETTLED } from "./SETTLED";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
@@ -18,6 +19,7 @@ import { findLapCrossing } from "./findLapCrossing";
 import { findStrike } from "./findStrike";
 import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
+import { listLocked } from "./listLocked";
 import { listNearLaps } from "./listNearLaps";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
@@ -165,6 +167,9 @@ export function stepFrame(
   let passed: boolean = false;
   let begin: number = start;
   let splitInTurn: number = 0;
+  /** Index and duration of a TR-BDF2 first half-step awaiting its paired BDF-2 second half-step for momentum-exact load weighting. */
+  let startupHalfIndex: number = -1;
+  let startupHalfLength: number = 0;
   const flownRigids =
     !settles && one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
       ? flyIndependentRigids(one, span, state, start, end)
@@ -178,6 +183,7 @@ export function stepFrame(
       (one.rigids.length === 0 || flownRigids !== null) &&
       span.meshes !== null;
     let strikes: boolean = false;
+    let tookStartupHalf: boolean = false;
     let step: ILooseStep;
     if (skipStepLoose) {
       const places: Float64Array = one.ties.length > 0 ? state.places.slice() : state.places;
@@ -270,6 +276,7 @@ export function stepFrame(
           !half.laps.some((lap) => lap.strikes)
         ) {
           read = half;
+          tookStartupHalf = true;
           ++splitInTurn;
         }
       }
@@ -413,11 +420,45 @@ export function stepFrame(
     }
     tellGuesses(one, step);
     tellInside(one, step);
-    steps.push(
-      meshes
-        ? { ...step, state: slimState(step.state, step.parted.length > 0) }
-        : step,
-    );
+    // For 2-stage TR-BDF2 startup (stage 1: p1 - p0 = h1 * F1; stage 2 BDF-2: p2 - near*p1 - far*p0 = reach * F2),
+    // p2 - p0 = (near * h1) * F1 + reach * F2 (for equal halves: (4/3)h * F1 + (2/3)h * F2).
+    if (startupHalfIndex >= 0) {
+      let switchedLocks: boolean = false;
+      if (one.locks.length > 0) {
+        const nowLocked = listLocked(one, begin);
+        const prevLocked = listLocked(one, begin - before.step);
+        switchedLocks =
+          prevLocked.size !== nowLocked.size ||
+          [...nowLocked].some((coordinate) => !prevLocked.has(coordinate));
+      }
+      if (
+        !skipStepLoose &&
+        !switchedLocks &&
+        before.step > 0 &&
+        !step.state.jumped &&
+        step.length <= 2 * startupHalfLength * (1 + SETTLED)
+      ) {
+        const r: number = step.length / startupHalfLength;
+        const denom: number = 1 + 2 * r;
+        const nearWeight: number = ((1 + r) * (1 + r)) / denom;
+        const reachWeight: number = (step.length * (1 + r)) / denom;
+        steps[startupHalfIndex] = {
+          ...steps[startupHalfIndex]!,
+          loadLength: nearWeight * startupHalfLength,
+        };
+        step = { ...step, loadLength: reachWeight };
+      }
+      startupHalfIndex = -1;
+      startupHalfLength = 0;
+    }
+    const storedStep: ILooseStep = meshes
+      ? { ...step, state: slimState(step.state, step.parted.length > 0) }
+      : step;
+    steps.push(storedStep);
+    if (!skipStepLoose && tookStartupHalf) {
+      startupHalfIndex = steps.length - 1;
+      startupHalfLength = step.length;
+    }
     cases.push(one);
     const cut = settles
       ? null

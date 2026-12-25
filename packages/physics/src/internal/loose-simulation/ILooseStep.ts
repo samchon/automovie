@@ -68,4 +68,7 @@ export interface ILooseStep {
 
   /** Speed-bounded near-pair search horizon computed during `stepLoose`, metres. */
   readonly near?: number;
+
+  /** Effective impulse duration for continuous `loads` when multistep startup weighting differs from `length`. */
+  readonly loadLength?: number;
 }
