@@ -10,6 +10,9 @@ import { placePerson } from "../../internal/test/staging/placePerson";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionPistol } from "./AutoMovieMotionPistol";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** An act with a pistol of one person who fires it with the one hand and with the other. */
 function onBoth(act: (side: AutoMovieBodySide) => IAutoMovieStagingGroup) {

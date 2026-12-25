@@ -17,6 +17,9 @@ import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const tip = onPart("arm", "tip");
 const ARM = { bodies: ["arm"], only: [{ body: "arm", part: "far" }] };

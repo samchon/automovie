@@ -20,6 +20,9 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionGrappling } from "./AutoMovieMotionGrappling";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 type IPlayed = ReturnType<typeof playActs>;
 

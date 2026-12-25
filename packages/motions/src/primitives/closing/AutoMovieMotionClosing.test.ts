@@ -11,6 +11,9 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionClosing } from "./AutoMovieMotionClosing";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const SIDES = [{ id: "left", sign: 1 }, { id: "right", sign: -1 }] as const;

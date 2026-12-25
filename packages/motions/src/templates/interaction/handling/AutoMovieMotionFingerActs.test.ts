@@ -17,6 +17,9 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
 import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const STILL = turnedBy("y", 0);
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };

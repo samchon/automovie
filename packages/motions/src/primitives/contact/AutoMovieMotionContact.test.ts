@@ -14,6 +14,9 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };

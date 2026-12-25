@@ -12,6 +12,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionThrowing } from "./AutoMovieMotionThrowing";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const SMALL: IAutoMovieVector3 = { x: 0.03, y: 0.03, z: 0.03 };

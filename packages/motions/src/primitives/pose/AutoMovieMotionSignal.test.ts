@@ -8,6 +8,9 @@ import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionSignal } from "./AutoMovieMotionSignal";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** Degrees by which a joint may miss its value: the tolerance of the staging. */
 const ANGLE: number = 0.51;

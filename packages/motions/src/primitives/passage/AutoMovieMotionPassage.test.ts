@@ -16,6 +16,9 @@ import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../internal/test/staging/walkerSteps";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const HEIGHT: number = 0.52;

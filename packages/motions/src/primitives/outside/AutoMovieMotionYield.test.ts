@@ -7,6 +7,9 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionYield } from "./AutoMovieMotionYield";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const from = { ...STAGE_START, offset: 0.5 };
 

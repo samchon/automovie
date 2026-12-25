@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,7 +7,10 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
+
+useStageCompiler();
 
 /** Finds a nested statement by id along a chain of groups. */
 function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
@@ -65,22 +67,17 @@ test("sway lowers periodic beats to a cycle while keeping every beat and up mome
 });
 
 test("lowered sway cycle compiles and plays with zero missed statements", (): void => {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler });
-    const played = playActs({
-      bodies: [body], declarations: [declaration], compiler,
-      statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 4, aside: 0.04, sinks: 0.02 })],
-    });
-    const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
-    assert.deepEqual(missed, []);
-    assertNear(played.second("dances/beat1"), 0.6, "beat1");
-    assertNear(played.second("dances/up1"), 0.85, "up1");
-    assertNear(played.second("dances/beat2"), 1.1, "beat2");
-    assertNear(played.second("dances/stood"), 2.75, "stood");
-    assert.ok(played.frame("a", null, 0.6).position.x > 0.01, "hips sway left on beat1");
-    assert.ok(played.frame("a", null, 1.1).position.x < -0.01, "hips sway right on beat2");
-  } finally {
-    compiler.close();
-  }
+  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+  const played = playActs({
+    bodies: [body], declarations: [declaration],
+    statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 4, aside: 0.04, sinks: 0.02 })],
+  });
+  const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
+  assert.deepEqual(missed, []);
+  assertNear(played.second("dances/beat1"), 0.6, "beat1");
+  assertNear(played.second("dances/up1"), 0.85, "up1");
+  assertNear(played.second("dances/beat2"), 1.1, "beat2");
+  assertNear(played.second("dances/stood"), 2.75, "stood");
+  assert.ok(played.frame("a", null, 0.6).position.x > 0.01, "hips sway left on beat1");
+  assert.ok(played.frame("a", null, 1.1).position.x < -0.01, "hips sway right on beat2");
 });

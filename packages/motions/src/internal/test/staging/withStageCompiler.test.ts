@@ -23,4 +23,21 @@ describe("Scoped stage compiler session", (): void => {
     assert.equal(value, 42);
     assert.equal(withStageCompiler.current(), undefined);
   });
+
+  test("enter binds an owned session until released, supports nesting, and ignores repeated release", (): void => {
+    const outer = { tag: "outer" } as unknown as AutoMovieCompiler;
+    const inner = { tag: "inner" } as unknown as AutoMovieCompiler;
+
+    assert.equal(withStageCompiler.current(), undefined);
+    const leaveOuter = withStageCompiler.enter(outer);
+    assert.equal(withStageCompiler.current(), outer);
+    const leaveInner = withStageCompiler.enter(inner);
+    assert.equal(withStageCompiler.current(), inner);
+    leaveInner();
+    leaveInner();
+    assert.equal(withStageCompiler.current(), outer);
+    leaveOuter();
+    leaveOuter();
+    assert.equal(withStageCompiler.current(), undefined);
+  });
 });

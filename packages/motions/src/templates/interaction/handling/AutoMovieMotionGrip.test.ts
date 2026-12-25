@@ -12,6 +12,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionGrip } from "./AutoMovieMotionGrip";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** Degrees at which a joint counts as at the end of its range. */
 const RANGE_END = 0.01;

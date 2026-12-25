@@ -11,6 +11,9 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const lift = { body: "sign", of: "lift" };
 

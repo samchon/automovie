@@ -14,6 +14,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const ASIDE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const SMALL: IAutoMovieVector3 = { x: 0.03, y: 0.03, z: 0.03 };

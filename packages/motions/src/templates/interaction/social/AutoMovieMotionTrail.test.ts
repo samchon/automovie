@@ -11,6 +11,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionAttention } from "./AutoMovieMotionAttention";
 import { AutoMovieMotionTrail } from "./AutoMovieMotionTrail";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** Finds a nested statement by id along a chain of groups. */
 function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {

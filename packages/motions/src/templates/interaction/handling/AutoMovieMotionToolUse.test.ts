@@ -10,6 +10,9 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionToolUse } from "./AutoMovieMotionToolUse";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const RAISED: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.55 };
 const DOWN: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.6 };

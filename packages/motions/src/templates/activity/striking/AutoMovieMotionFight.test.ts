@@ -8,6 +8,9 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AutoMovieMotionFight } from "./AutoMovieMotionFight";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** An act of one person with the one foot ahead and with the other. */
 function onBoth(act: (lead: AutoMovieBodySide) => IAutoMovieStagingGroup) {

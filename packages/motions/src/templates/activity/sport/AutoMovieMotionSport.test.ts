@@ -12,6 +12,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionSport } from "./AutoMovieMotionSport";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const STANDS = { bearings: [], balanced: [], root: null, named: [], free: [] } as const;
 

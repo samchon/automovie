@@ -6,6 +6,9 @@ import { assertNear } from "../../internal/test/staging/assertNear";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionPosture } from "./AutoMovieMotionPosture";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const bodies = [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })];
 const lift = { body: "arm", of: "lift" };

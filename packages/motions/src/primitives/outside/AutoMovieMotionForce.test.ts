@@ -10,6 +10,9 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionForce } from "./AutoMovieMotionForce";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const at: IAutoMovieVector3 = { x: 0, y: 5, z: 0 };
 const world = { type: "world" } as const;
