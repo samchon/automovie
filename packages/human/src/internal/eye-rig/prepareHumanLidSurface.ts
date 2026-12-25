@@ -1,4 +1,7 @@
-import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHarmonicFieldOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -12,9 +15,9 @@ import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
-import { meetHumanLidMargins } from "./meetHumanLidMargins";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidExterior } from "./prepareHumanLidExterior";
+import { prepareHumanLidMarginMatcher } from "./prepareHumanLidMarginMatcher";
 import { prepareHumanLidSeam } from "./prepareHumanLidSeam";
 import { prepareHumanLidTurn } from "./prepareHumanLidTurn";
 import { turnHumanLidRay } from "./turnHumanLidRay";
@@ -136,18 +139,23 @@ export function prepareHumanLidSurface(
     first,
     last,
   );
+  const { cos, hypot, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   // PBRT 4e §6.8. Estimate the interval from the two affine row
   // products and one inverse linear product in the skin round trip.
   // The two margins of a closed eye stay that far apart.
   const nu: number = (4 + 3 + 4) * Number.EPSILON / 2;
-  const inset: number = (Math.hypot(...side.centre) +
+  const inset: number = (hypot(side.centre[0], side.centre[1], side.centre[2]) +
     side.equator) * nu /
     (1 -
     nu);
   // The blink brings the back edges together. The margins' skin before them
   // then takes what it still lacks to meet that of the other lid.
+  const matchMargins: ReturnType<typeof prepareHumanLidMarginMatcher> | null =
+    outside.size > 0
+      ? prepareHumanLidMarginMatcher(mesh, indices, outside)
+      : null;
   const meeting: Map<number, AutoMovieVector3Tuple> = new Map();
-  if (outside.size > 0) {
+  if (matchMargins !== null) {
     const samples: Map<number, IHumanLidSample> = new Map([...points.keys(), ...outside.keys()].map(
       (v: number): [number, IHumanLidSample] => {
         const point: AutoMovieVector3Tuple = [0, 1, 2].map((k) => positions[3 * v + k]! - side.centre[k]!) as AutoMovieVector3Tuple;
@@ -162,7 +170,7 @@ export function prepareHumanLidSurface(
     );
     for (
       const [v, shift] of
-      meetHumanLidMargins(mesh, indices, outside, closed, side.radius, blink)
+      matchMargins(outside, closed, side.radius, blink)
     )
       if (face.has(v)) meeting.set(v, shift);
   }
@@ -180,11 +188,11 @@ export function prepareHumanLidSurface(
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
       const [x, y, z]: AutoMovieVector3Tuple =
         turnHumanLidRay(point.rest, closure * point.turn[0], closure * point.turn[1], closure * point.turn[2]);
-      const size: number = Math.hypot(x, y, z);
+      const size: number = hypot(x, y, z);
       const angle: number = -common * turn(z / size);
-      const [cos, sin]: [number, number] = [Math.cos(angle) / size, Math.sin(angle) / size];
-      p[0] = cos * x - sin * y;
-      p[1] = sin * x + cos * y;
+      const [c, s]: [number, number] = [cos(angle) / size, sin(angle) / size];
+      p[0] = c * x - s * y;
+      p[1] = s * x + c * y;
       p[2] = z / size;
       const distance: number =
         radius(p[0], p[1], p[2]) + point.gap + close * point.lift;
@@ -227,18 +235,18 @@ export function prepareHumanLidSurface(
     // When gaze or carried cheek/squint shifts move the closed seam away from
     // the rest-blink line, meet the margins at the posed fully-closed seam
     // (closure = 1) instead of pulling back toward the un-squinted blink line.
-    if (close > 0 && outside.size > 0) {
+    if (close > 0 && matchMargins !== null) {
       let shifts: ReadonlyMap<number, AutoMovieVector3Tuple> = meeting;
       if (Math.abs(common) > 1e-6 || carried.size > 0) {
         const posedOutside: Map<number, IHumanLidPoint> = new Map();
         for (const [v, point] of outside) {
           const [rx, ry, rz] = point.rest;
-          const rSize: number = Math.hypot(rx, ry, rz);
+          const rSize: number = hypot(rx, ry, rz);
           const angle: number = rSize > 0 ? -common * turn(rz / rSize) : 0;
-          const [cos, sin]: [number, number] = [Math.cos(angle), Math.sin(angle)];
+          const [c, s]: [number, number] = [cos(angle), sin(angle)];
           const carriedShift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
-          const sx: number = cos * rx - sin * ry + (carriedShift?.[0] ?? 0);
-          const sy: number = sin * rx + cos * ry + (carriedShift?.[1] ?? 0);
+          const sx: number = c * rx - s * ry + (carriedShift?.[0] ?? 0);
+          const sy: number = s * rx + c * ry + (carriedShift?.[1] ?? 0);
           const sz: number = rz + (carriedShift?.[2] ?? 0);
           posedOutside.set(v, { ...point, rest: [sx, sy, sz] });
         }
@@ -283,7 +291,7 @@ export function prepareHumanLidSurface(
             posedClosed.set(v, sp !== undefined ? sp.point : point.rest);
           }
         }
-        shifts = meetHumanLidMargins(mesh, indices, posedOutside, posedClosed, radius, blink);
+        shifts = matchMargins(posedOutside, posedClosed, radius, blink);
       }
       for (const [v, shift] of shifts) {
         if (!face.has(v)) continue;

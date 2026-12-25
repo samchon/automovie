@@ -1,4 +1,7 @@
-import type { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryHarmonicFieldOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -144,6 +147,7 @@ export function prepareHumanLidExterior(
   const faceSize: Float64Array = new Float64Array(faceCount);
   const faceInW: Float64Array = new Float64Array(faceCount);
   const faceOutW: Float64Array = new Float64Array(faceCount);
+  const { hypot }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   let fIdx: number = 0;
   for (const [v, { rest }] of face) {
     const unk: number = field.row[v]!;
@@ -151,18 +155,25 @@ export function prepareHumanLidExterior(
     faceVerts[fIdx] = v;
     faceUnknown[fIdx] = unk;
     faceRest.push(rest);
-    faceSize[fIdx] = Math.hypot(...rest);
+    faceSize[fIdx] = hypot(rest[0], rest[1], rest[2]);
     faceInW[fIdx] = s * (3 - 2 * s);
     faceOutW[fIdx] = (1 - s) * (1 + 2 * s);
     ++fIdx;
   }
 
-  // Reusable per-call scratch buffers (safe for synchronous single-thread calls).
+  // Reusable per-call scratch buffers and last exact 4-channel CG solves
+  // (scoped strictly to this eye's prepared surface closure).
   const innerDelta: Float64Array = new Float64Array(4 * innerCount);
   const outerPresent: Uint8Array = new Uint8Array(outerCount);
   const outerDelta: Float64Array = new Float64Array(4 * outerCount);
   // The three parts of the turn and the distance of each row in turn.
   const load: Float64Array = new Float64Array(4 * nUnknowns);
+  const lastInnerLoad: Float64Array = new Float64Array(4 * nUnknowns);
+  const lastInnerSolution: Float64Array = new Float64Array(4 * nUnknowns);
+  let hasLastInner: boolean = false;
+  const lastOuterLoad: Float64Array = new Float64Array(4 * nUnknowns);
+  const lastOuterSolution: Float64Array = new Float64Array(4 * nUnknowns);
+  let hasLastOuter: boolean = false;
 
   /** Turn and distance that a vertex gained since rest. */
   function writeDelta(
@@ -172,13 +183,14 @@ export function prepareHumanLidExterior(
     out: Float64Array,
   ): void {
     out.set(measureHumanLidTurn(rest, place), 4 * slot);
-    out[4 * slot + 3] = Math.hypot(...place) - Math.hypot(...rest);
+    out[4 * slot + 3] =
+      hypot(place[0], place[1], place[2]) - hypot(rest[0], rest[1], rest[2]);
   }
 
   /** Unit direction of a face vertex under a turn. */
   function turned(idx: number, x: number, y: number, z: number): AutoMovieVector3Tuple {
     const ray: AutoMovieVector3Tuple = turnHumanLidRay(faceRest[idx]!, x, y, z);
-    const size: number = Math.hypot(...ray);
+    const size: number = hypot(ray[0], ray[1], ray[2]);
     return [ray[0] / size, ray[1] / size, ray[2] / size];
   }
 
@@ -190,7 +202,16 @@ export function prepareHumanLidExterior(
       const w: number = inEdgeWeight[e]!;
       for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * innerDelta[4 * slot + k]!;
     }
-    return field.solve(load, 4);
+    if (hasLastInner && sameLoad(load, lastInnerLoad)) return lastInnerSolution;
+    lastInnerLoad.set(load);
+    if (hasLastOuter && sameLoad(load, lastOuterLoad)) {
+      lastInnerSolution.set(lastOuterSolution);
+      hasLastInner = true;
+      return lastInnerSolution;
+    }
+    lastInnerSolution.set(field.solve(load, 4));
+    hasLastInner = true;
+    return lastInnerSolution;
   }
 
   function solveOuter(): Float64Array {
@@ -202,7 +223,16 @@ export function prepareHumanLidExterior(
       const w: number = outEdgeWeight[e]!;
       for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * outerDelta[4 * slot + k]!;
     }
-    return field.solve(load, 4);
+    if (hasLastOuter && sameLoad(load, lastOuterLoad)) return lastOuterSolution;
+    lastOuterLoad.set(load);
+    if (hasLastInner && sameLoad(load, lastInnerLoad)) {
+      lastOuterSolution.set(lastInnerSolution);
+      hasLastOuter = true;
+      return lastOuterSolution;
+    }
+    lastOuterSolution.set(field.solve(load, 4));
+    hasLastOuter = true;
+    return lastOuterSolution;
   }
 
   function project(
@@ -295,4 +325,11 @@ export function prepareHumanLidExterior(
   }
 
   return { project, extend };
+}
+
+/** Exact entrywise identity of two 4-channel CG load vectors, distinguishing +0 from -0. */
+function sameLoad(a: Float64Array, b: Float64Array): boolean {
+  for (let i: number = 0; i < a.length; ++i)
+    if (!Object.is(a[i]!, b[i]!)) return false;
+  return true;
 }
