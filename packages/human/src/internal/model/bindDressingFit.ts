@@ -11,11 +11,6 @@ import type {
   IAutoMovieSoftBounds,
 } from "@automovie/interface";
 
-import type { IGarmentTouch } from "../garment-follow/IGarmentTouch";
-import { prepareGarmentFollow } from "../garment-follow/prepareGarmentFollow";
-import { prepareGarmentSettle } from "../garment-follow/prepareGarmentSettle";
-import { prepareGarmentSheet } from "../garment-follow/prepareGarmentSheet";
-import { prepareGarmentTouch } from "../garment-follow/prepareGarmentTouch";
 import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { bounds } from "./bounds";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
@@ -27,7 +22,7 @@ import { separated } from "./separated";
 
 /**
  * Bind each supported patch once. The skin carries a sewn garment into a pose,
- * and there the garment settles on the skin and on those beneath it. Measure
+ * and there the solver settles it on the skin and on those beneath it. Measure
  * extension, separation and coverage after rounding to the requested draw
  * buffers, including for a translation. On request a solver also measures how
  * each garment lies on the skin and on those beneath it.
@@ -36,6 +31,7 @@ import { separated } from "./separated";
  * keeps none from being bound. Both are told beside the fit.
  *
  * @param declarations The declared layers, of which some may not be placed.
+ * @param solver Without one, a sewn garment is drawn only on a skin that moves as one piece.
  */
 export function bindDressingFit(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -120,31 +116,32 @@ export function bindDressingFit(
   // the skin hierarchy among all sewn layers, keeping the flat patch law
   // for a single rigid chart. The cloth follows all of the skin: `vertices`
   // only names what a tape reads, and sleeves lie beyond it.
-  let follow: ReturnType<typeof prepareGarmentFollow> | undefined;
-  let bearer: IGarmentTouch | undefined;
-  const surfaces: IGarmentTouch[] = [];
+  let carrier: ReturnType<IAutoMovieGarmentSolver["prepareCarrying"]> | undefined;
   const bindingErrors: string[][] = [];
-  const bindings: ReturnType<typeof garmentSurfaceBinding>[] = [];
-  function bind(index: number): ReturnType<typeof garmentSurfaceBinding> {
+  /** Writes a layer for a posed skin over the layers beneath it. */
+  type Binding = (
+    skin: ArrayLike<number>, output: Float32Array, under: readonly Float64Array[],
+  ) => boolean;
+  const bindings: (Binding | undefined)[] = [];
+  function bind(index: number): Binding | undefined {
     if (index in bindings) return bindings[index];
     const chart = charts[index]!;
     if (!limits[index]!.sewn) {
       bindings[index] = garmentSurfaceBinding(neutral, chart);
       return bindings[index];
     }
-    follow ??= prepareGarmentFollow(neutral);
-    if (!follow.success) {
-      bindingErrors[index] = follow.errors.map(({ reason }) => reason);
+    if (!solver) {
+      bindingErrors[index] = ["A sewn garment needs a solver to follow a skin that bends."];
       return undefined;
     }
-    const bound = follow.value(chart);
-    if (!bound.success) {
-      bindingErrors[index] = bound.errors.map(({ reason }) => reason);
+    carrier ??= solver.prepareCarrying(joinedSkin());
+    if (!carrier.success) {
+      bindingErrors[index] = carrier.errors.map(({ reason }) => reason);
       return undefined;
     }
     const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [], rims }, fastened, held } = limits[index]!;
-    const settle = prepareGarmentSettle({
-      chart: gather(chart, index), indices: indices[index]!,
+    const bound = carrier.value.bind({
+      positions: gather(chart, index), indices: indices[index]!, clearance,
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
       held: rims.flatMap((rim) => rim.particles.filter((_, i) => held.includes(rim.names[i]!))),
       ties: [
@@ -153,20 +150,17 @@ export function bindDressingFit(
         ) => [particles[left]!, particles[right]!] as const),
         ...overlays.flatMap(({ above, below }) => above.map((row, i) => [particles[row]!, particles[below[i]!]!] as const)),
       ],
-      under: [
-        { touch: skinTouch(), gap: clearance, solid: true },
-        ...limits.slice(0, index).map((lower, i) => ({
-          touch: surfaces[i] ??= prepareGarmentTouch(
-            prepareGarmentSheet(indices[i]!, lower.flat.masses.length), gather(charts[i]!, i)),
-          gap: (lower.thickness + thickness) / 2, solid: false,
-        })),
-      ],
+      under: limits.slice(0, index).map((lower, i) => ({
+        positions: gather(charts[i]!, i), indices: indices[i]!,
+        clearance: (lower.thickness + thickness) / 2,
+      })),
     });
-    const carried: Float64Array = new Float64Array(chart.length);
-    const apply = (skin: ArrayLike<number>, output: Float32Array): boolean => {
-      bound.value(skin, carried);
-      const settled: Float64Array = gather(carried, index);
-      settle(settled);
+    if (!bound.success) {
+      bindingErrors[index] = bound.errors.map(({ reason }) => reason);
+      return undefined;
+    }
+    const apply: Binding = (_, output, under) => {
+      const settled: Float64Array = bound.value(under);
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
@@ -175,17 +169,13 @@ export function bindDressingFit(
     bindings[index] = apply;
     return apply;
   }
-  /** The skin as a surface that cloth rests on. */
-  function skinTouch(): IGarmentTouch {
-    if (bearer) return bearer;
+  /** The neutral skin with the copies of a vertex along a seam named as one. */
+  function joinedSkin(): IAutoMovieGarmentSolver.ISurface {
     const shared: Uint32Array | undefined = garmentWearerRows(neutral);
-    const source: Uint32Array = Uint32Array.from(
-      neutral.indices,
-      (row) => shared?.[row] ?? row,
-    );
-    bearer =
-      prepareGarmentTouch(prepareGarmentSheet(source, rest.length / 3), rest);
-    return bearer;
+    return {
+      positions: rest,
+      indices: Uint32Array.from(neutral.indices, (row) => shared?.[row] ?? row),
+    };
   }
   /** The places of a layer's particles, of which every draw row on a seam has a copy. */
   function gather(rows: Float64Array, index: number): Float64Array {
@@ -276,7 +266,7 @@ export function bindDressingFit(
     if (!translation && !motion) {
       // Every layer reads its rest from the neutral surfaces, before any of them moves.
       for (const index of charts.keys()) bind(index);
-      bearer?.pose(skin);
+      if (carrier?.success) carrier.value.pose(skin);
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
     const boxes: IAutoMovieSoftBounds[] = [];
@@ -326,15 +316,16 @@ export function bindDressingFit(
       } else if (motion && limits[index]!.sewn) motion(chart, buffer);
       else {
         const binding = bind(index);
+        const beneath: Float64Array[] = [];
         if (binding && limits[index]!.sewn) {
           // The surfaces below settled before this layer, which rests on them.
           for (let i: number = 0; i < index; ++i) {
             const positions: Float64Array | null = welded(i);
             if (!positions) return tear(i);
-            surfaces[i]!.pose(positions);
+            beneath.push(positions);
           }
         }
-        if (!binding?.(skin, buffer))
+        if (!binding?.(skin, buffer, beneath))
           return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
       }
       const limit = limits[index]!;

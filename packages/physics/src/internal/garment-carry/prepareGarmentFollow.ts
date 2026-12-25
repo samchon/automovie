@@ -1,12 +1,11 @@
 import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieGarmentWearer,
+  IAutoMovieGarmentSolver,
   IAutoMovieGeometryError,
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import type { GarmentFollow } from "./GarmentFollow";
 import type { IGarmentBind } from "./IGarmentBind";
 import type { IGarmentPlace } from "./IGarmentPlace";
@@ -41,11 +40,12 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  *   Here it turns with the face, as the pins do there, because a posed skin comes without its
  *   joints. The skin of one limb is told from another here by the way over the surface
  *
+ * @param skin The neutral skin, whose copies of a row along a seam its indices name as one.
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot
  *   carry them.
  */
 export function prepareGarmentFollow(
-  wearer: IAutoMovieGarmentWearer,
+  skin: IAutoMovieGarmentSolver.ISurface,
 ): IAutoMovieResult<
   (
     points: ArrayLike<number>,
@@ -53,20 +53,17 @@ export function prepareGarmentFollow(
   IAutoMovieGeometryError,
   null
 > {
-  const { positions, indices, accepts } = wearer;
+  const { positions, indices } = skin;
   const count: number = positions.length / 3;
-  const shared: Uint32Array | undefined = garmentWearerRows(wearer, accepts);
-  const row = (vertex: number): number => shared?.[vertex] ?? vertex;
   const sides: Map<number, number> = new Map();
   const kept: number[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
     const [a, b, c] = [
-      row(indices[i]!),
-      row(indices[i + 1]!),
-      row(indices[i + 2]!),
+      indices[i]!,
+      indices[i + 1]!,
+      indices[i + 2]!,
     ];
     if (a === b || b === c || c === a) continue;
-    if (accepts && !(accepts(a) && accepts(b) && accepts(c))) continue;
     for (const rows of [
       [a, b],
       [b, c],
@@ -77,13 +74,13 @@ export function prepareGarmentFollow(
       const faces: number = (sides.get(side) ?? 0) + 1;
       if (faces > 2)
         return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
-          { path: "wearer.indices", value: i / 3 });
+          { path: "skin.indices", value: i / 3 });
       sides.set(side, faces);
     }
     kept.push(a, b, c);
   }
   if (!kept.length)
-    return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "wearer.indices" });
+    return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "skin.indices" });
   const sheet: IGarmentSheet = prepareGarmentSheet(kept, count);
   const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
     sheet,
@@ -145,7 +142,7 @@ export function prepareGarmentFollow(
           );
           if (!bound)
             return refuseGeometry("mesh", "The skin below the cloth has no area.",
-              { path: "wearer.positions", value: rows[0] });
+              { path: "skin.positions", value: rows[0] });
           id = corners.length;
           known.set(key, id);
           corners.push(bound);

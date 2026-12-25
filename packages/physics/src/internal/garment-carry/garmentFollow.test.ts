@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieGarmentWearer } from "@automovie/interface";
+import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -7,14 +7,13 @@ import type { GarmentFollow } from "./GarmentFollow";
 import { prepareGarmentFollow } from "./prepareGarmentFollow";
 
 /** Six equal triangles around the origin, outward along `+Z`. */
-const hexagon: IAutoMovieGarmentWearer = {
+const hexagon: IAutoMovieGarmentSolver.ISurface = {
   positions: [0, 0, 0, ...[0, 1, 2, 3, 4, 5].flatMap((i) =>
     [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3), 0])],
   indices: [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 1 + i, 1 + (i + 1) % 6]),
-  joints: {},
 };
 
-function follow(wearer: IAutoMovieGarmentWearer, points: readonly number[]): GarmentFollow {
+function follow(wearer: IAutoMovieGarmentSolver.ISurface, points: readonly number[]): GarmentFollow {
   const prepared = prepareGarmentFollow(wearer);
   assert.ok(prepared.success, JSON.stringify(prepared));
   const bound = prepared.value(points);
@@ -73,46 +72,37 @@ describe("garment follow", () => {
     const profile = [[-0.005, 0.06], [-0.005, 0.03], [-0.005, 0], [0.005, 0], [0.005, 0.03], [0.005, 0.06]] as const;
     const wall = (part: number): number[] => profile.flatMap(([x, z], i) =>
       [0, 0.05].flatMap((y) => [i > 2 ? x + part : x, y, z]));
-    const pit: IAutoMovieGarmentWearer = {
+    const pit: IAutoMovieGarmentSolver.ISurface = {
       positions: wall(0),
       indices: [0, 2, 4, 6, 8].flatMap((i) => [i, i + 2, i + 3, i, i + 3, i + 1]),
-      joints: {},
     };
     const out = move(wall(0.3), follow(pit, [-0.004, 0.025, 0.05, 0.004, 0.025, 0.05]), 2);
     assert.ok(nclose(out[0]!, -0.004, 1e-9), `${out[0]}`);
     assert.ok(nclose(out[3]!, 0.304, 1e-9), `${out[3]}`);
   });
-  it("joins the copies of a seam and passes over a refused part", () => {
-    const split: IAutoMovieGarmentWearer = {
+
+  it("carries cloth over a seam whose copies the indices name as one", () => {
+    const split: IAutoMovieGarmentSolver.ISurface = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
-      indices: [0, 1, 2, 3, 4, 5],
-      joints: {},
-      physicalVertices: {
-        vertices: [null, 0, 1, 0, null, 1],
-        sources: [{ domain: "skin", id: 0 }, { domain: "skin", id: 1 }],
-      },
+      // Rows 3 and 5 are copies of the rows 1 and 2.
+      indices: [0, 1, 2, 1, 4, 2],
     };
     // Lift the far corner: a point over the seam lies between both faces.
     const posed = Array.from(split.positions);
     posed[14] = 0.3;
-    const z = (wearer: IAutoMovieGarmentWearer): number =>
-      move(posed, follow(wearer, [0.5, 0.5, 0]), 1)[2]!;
-    assert.ok(z(split) >= 0 && z(split) < 0.3 * 0.022);
-    const beside = (wearer: IAutoMovieGarmentWearer): number =>
-      move(posed, follow(wearer, [0.6, 0.6, 0]), 1)[2]!;
-    assert.ok(beside(split) > 0);
-    assert.ok(nclose(beside({ ...split, accepts: (i) => i !== 4 }), 0, 1e-9));
+    const height = (at: number): number => move(posed, follow(split, [at, at, 0]), 1)[2]!;
+    assert.ok(height(0.5) >= 0 && height(0.5) < 0.3 * 0.022);
+    assert.ok(height(0.6) > 0);
   });
 
   it("refuses a folded-in third face and a face without area", () => {
     const third = prepareGarmentFollow({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1],
       indices: [0, 1, 2, 1, 0, 3, 0, 1, 4],
-      joints: {},
     });
     assert.ok(!third.success);
     const flat = prepareGarmentFollow({
-      positions: [0, 0, 0, 1, 0, 0, 2, 0, 0], indices: [0, 1, 2], joints: {},
+      positions: [0, 0, 0, 1, 0, 0, 2, 0, 0], indices: [0, 1, 2],
     });
     assert.ok(flat.success);
     assert.ok(!flat.value([0.2, 0, 0.1]).success);

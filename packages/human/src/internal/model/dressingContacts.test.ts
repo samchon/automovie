@@ -85,6 +85,23 @@ test("a layer that crosses the one beneath it is reported below zero", (): void 
   assert.equal(fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)], true).contacts!.length, 3);
 });
 
+test("the solver carries a sewn garment over a skin that bends, and without one this is told", (): void => {
+  const placed = placeDressingLayers(skin, layers.slice(0, 1), [cut], {});
+  assert.ok(placed.success);
+  // A garment of two pieces is sewn.
+  const sewn = placed.value.map((layer) => ({
+    ...layer, cut: { ...layer.cut, pattern: { ...layer.cut.pattern, panels: [{}, {}] as never } },
+  }));
+  const bent: number[] = Array.from(skin.positions, (value, i) => i === 2 ? value + 0.01 : value);
+  const update = (solver?: typeof AutoMoviePhysicsGarment): IAutoMovieGarmentStretchFit.IReport => {
+    const fit = bindDressingFit(skin, layers.slice(0, 1), sewn, undefined, undefined, undefined, solver);
+    assert.ok(fit.success);
+    return fit.value.update(bent, [new Float32Array(9)]);
+  };
+  assert.ok(update(AutoMoviePhysicsGarment).success);
+  assert.match(update().findings!.join(), /needs a solver/u);
+});
+
 test("without a solver nothing is measured", (): void => {
   const placed = placeDressingLayers(skin, layers.slice(0, 1), [cut], {});
   assert.ok(placed.success);
