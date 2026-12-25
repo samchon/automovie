@@ -8,7 +8,7 @@ import { releasesAt } from "./releasesAt";
  *
  * While the same joints are released it is one time, whichever changes release them. A link that came off in
  * an earlier motion and was still on its way has its joint released for all of the time. Joints that the
- * rig itself leaves to their mechanics are not among them. All times of a body are one loose part
+ * body simulates anyway are not among them. All times of a body are one loose part
  * behind those of its rig, so its number is the same in every reading.
  */
 export function releasedMembers({
@@ -17,10 +17,10 @@ export function releasedMembers({
 }: Pick<ITimed, "staging" | "schedule">): readonly ILooseRequest.IMember[] {
   const { phases, seconds } = schedule;
   return staging.bodies.flatMap(
-    ({ rig, from: begin, to: end }, body): readonly ILooseRequest.IMember[] => {
+    ({ rig, simulates = [], from: begin, to: end }, body): readonly ILooseRequest.IMember[] => {
       const { joints = [], loose = [] } = rig.rig;
       const own: ReadonlySet<string> = new Set(
-        loose.flatMap((one) => (one.type === "joints" ? one.joints : [])),
+        loose.flatMap((one, number) => (one.type === "joints" && simulates.includes(number) ? one.joints : [])),
       );
       const apart: ReadonlySet<string> = goingApart(staging, body);
       const times: {

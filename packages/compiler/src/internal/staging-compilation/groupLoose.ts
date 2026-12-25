@@ -18,8 +18,8 @@ import { boxesOfBodies } from "./boxesOfBodies";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { drawnReach } from "./drawnReach";
 import { findingsOf } from "./findingsOf";
-import { followsByLag } from "./followsByLag";
 import { freeSpans } from "./freeSpans";
+import { moverOfLoose } from "./moverOfLoose";
 import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
 import { overlapInTime } from "./overlapInTime";
@@ -28,6 +28,7 @@ import { releaseJoints } from "./releaseJoints";
 import { releasedMembers } from "./releasedMembers";
 import { rigidFrame } from "./rigidFrame";
 import { statementInterval } from "./statementInterval";
+import { tellFreed } from "./tellFreed";
 
 /**
  * Tell which loose things of a staging are run together, what each run waits for, and what waits
@@ -40,8 +41,10 @@ import { statementInterval } from "./statementInterval";
  * A part that follows by its lag pushes nothing, so it joins no run and is a request of its own. It is led by its body and
  * by what comes near it.
  *
+ * Loose joints that nobody asks to simulate are led with their body, so they are no part of any request.
+ *
  * What it leaves out or assumes is told where the runs read it. Here only what the grouping itself
- * finds is told.
+ * finds is told, and matter whose softness is not played although nothing carries it any more.
  *
  * @param movement The movement as far as it is worked out. Boxes around its ways count.
  */
@@ -60,8 +63,8 @@ export function groupLoose(
       })),
     ),
     ...releasedMembers(timed),
-  ];
-  const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => followsByLag(timed, part));
+  ].filter(({ part }) => moverOfLoose(timed, part) !== "pose");
+  const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => moverOfLoose(timed, part) === "lag");
   const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
   const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
   if (parts.length + spans.length === 0) return { success: true, value: [] };
@@ -231,7 +234,7 @@ export function groupLoose(
       together: [],
     })),
   ].filter(({ among }) => among.length > 0);
-  const findings: IPasses.IFinding[] = [];
+  const findings: IPasses.IFinding[] = [...tellFreed(timed, lagging)];
   const requests: readonly ILooseRequest[] = groupings.flatMap(({ among, ...held }) => {
     const grouped: IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> = AutoMoviePhysicsLooseGrouping.group({
       ...held,

@@ -7,13 +7,12 @@ const SHOWN: ReadonlySet<AutoMoviePhysicsLooseFollowing.IStated> = new Set([
   "immersed",
 ]);
 
-/** Tell what moves one loose part, and why it is simulated if it is. */
+/** Tell what moves one loose part, and by which wish of the author it is simulated if it is. */
 export function chooseMover(
-  { type, held, simulated, stated }: AutoMoviePhysicsLooseFollowing.IChoice,
+  { type, simulated, stated }: AutoMoviePhysicsLooseFollowing.IChoice,
 ): AutoMoviePhysicsLooseFollowing.IChosen {
   if (simulated) return { by: "simulation", because: "asked" };
-  if (type === "joints") return { by: "simulation", because: "joints" };
-  if (!held) return { by: "simulation", because: "unheld" };
+  if (type === "joints") return { by: "pose", because: null };
   return stated.every((one) => SHOWN.has(one))
     ? { by: "lag", because: null }
     : { by: "simulation", because: "stated" };

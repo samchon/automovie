@@ -36,7 +36,7 @@ export function joinCoordinates(
   const others: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one) => one !== first && one.body === body && one.interval.start < end && start < one.interval.end,
   );
-  const loose: ReadonlySet<number> = new Set(looseCoordinates(rig));
+  const loose: ReadonlySet<number> = new Set(looseCoordinates(staging.bodies[body]!));
   const coordinates: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
     (_, coordinate) => {
       if (loose.has(coordinate)) return null;

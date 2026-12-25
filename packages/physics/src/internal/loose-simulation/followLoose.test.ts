@@ -79,18 +79,26 @@ describe("Loose parts that follow what holds them", (): void => {
     for (const [found, wanted] of [[x, 11], [y, -1], [z, -5]]) assert.ok(Math.abs(found - wanted) < 1e-3, `${found} instead of ${wanted}`);
   });
 
-  test("a part that nothing holds is told", (): void => {
-    const read = AutoMoviePhysicsLooseFollowing.follow(hang([[0], [0], [0]], [0, 0, 0, 1], { fixed: [] }));
-    assert.deepEqual(read.success ? [] : read.errors.map(({ kind }) => kind), ["unsupported"]);
-    assert.ok(Math.abs(read.value.end[0].places[13] + 1) < 1e-3);
+  test("a part that nothing holds goes with the root of its body in the shape in which it is laid or handed on", (): void => {
+    // The root moves along x and stands turned by a quarter about z, which brings y to -x.
+    const half: number = Math.SQRT1_2;
+    const free = (more: Partial<IAutoMovieRigLooseCord>): IProps => hang([[0, 1], [0], [0]], [0, 0, half, half], { fixed: [], ...more });
+    const begin: Float64Array = Float64Array.from([0, 1, 2, 3, 4].flatMap((k) => [0, 0, k / 4]));
+    const places: Float64Array = Float64Array.from([0, 1, 2, 3, 4].flatMap((k) => [0, k / 4, 0]));
+    const handed: IProps = { ...free({}), start: [{ part: { body: 0, link: null, loose: 0 }, places, speeds: new Float64Array(15), rest: null, memory: new Float64Array(0) }] };
+    for (const [props, wanted] of [[free({}), [6, 0, 0]], [free({ begin }), [5, 0, 1]], [handed, [5, 1, 0]]] as const) {
+      assert.ok(AutoMoviePhysicsLooseFollowing.follow(props).success);
+      for (const [axis, found] of tipOf(props).entries()) assert.ok(Math.abs(found - wanted[axis]) < 1e-3, `axis ${axis}: ${found} instead of ${wanted[axis]}`);
+    }
   });
 
-  test("a held part follows until something is stated that only forces show", (): void => {
-    const held: AutoMoviePhysicsLooseFollowing.IChoice = { type: "cord", held: true, simulated: false, stated: [] };
-    const choose = (more: Partial<AutoMoviePhysicsLooseFollowing.IChoice>): string | null => AutoMoviePhysicsLooseFollowing.choose({ ...held, ...more }).because;
+  test("a part follows until its author asks for its forces, by name or by a statement that only they show", (): void => {
+    const plain: AutoMoviePhysicsLooseFollowing.IChoice = { type: "cord", simulated: false, stated: [] };
+    const choose = (more: Partial<AutoMoviePhysicsLooseFollowing.IChoice>): string | null => AutoMoviePhysicsLooseFollowing.choose({ ...plain, ...more }).because;
     assert.deepEqual([choose({}), choose({ type: "sheet", stated: ["met", "shaped", "immersed"] })], [null, null]);
     assert.deepEqual([choose({ stated: ["met", "pushed"] }), choose({ stated: ["cut"] }), choose({ stated: ["held"] })], ["stated", "stated", "stated"]);
-    assert.deepEqual([choose({ simulated: true }), choose({ type: "joints" }), choose({ held: false })], ["asked", "joints", "unheld"]);
+    assert.deepEqual([choose({ simulated: true }), choose({ type: "joints", simulated: true }), choose({ type: "joints" })], ["asked", "asked", null]);
+    assert.equal(AutoMoviePhysicsLooseFollowing.choose({ ...plain, type: "joints" }).by, "pose");
   });
 
   test("what is fixed goes exactly with its link", (): void => {

@@ -72,6 +72,14 @@ describe("Loose things over a time", (): void => {
     }
   });
 
+  test("a simulated part begins as its rig lays it, and comes to rest first only where its body asks", (): void => {
+    const level: IAutoMovieRig = { ...HANGER, loose: HANGER.loose!.map((part) => (part.type === "joints" ? part : { ...part, rest: Float64Array.of(0, -0.1, 0, 0.5, -0.1, 0, 1, -0.1, 0) })) };
+    for (const [settles, wanted] of [[undefined, [1, -0.1, 0]], [true, [0, -1.1, 0]]] as const) {
+      const cord = run({ ...placeBody("post", level, {}, true), simulates: ["line"], ...(settles === undefined ? {} : { settles }) }, (timed, pieces, request) => simulateLoose(timed, { pieces }, request, 1, null).value);
+      wanted.forEach((expected, axis) => near(cord.loose[0]!.parts[0]!.places[6 + axis]!, expected, 0.01, `axis ${axis} of the tip`));
+    }
+  });
+
   test("a body that is let go falls, and a run in two parts gives what one gives", (): void => {
     const body = placeBody("stone", BLOCK, { place: { position: { x: 0, y: 5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } });
     run(body, (timed, pieces, request) => {

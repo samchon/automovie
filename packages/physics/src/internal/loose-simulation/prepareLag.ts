@@ -16,20 +16,20 @@ import { readYield } from "./readYield";
  * A point swings back as a pendulum does that is as long as its way to the nearest held point, and faster where the matter
  * is stiff. Where the part states its own lag the farthest point has that one, as the mean delay of a spring that does not
  * swing over, and the nearer ones less, as pendulums of different lengths do. Of several links each carries it by the inverse square of its way there. A piece that hangs together with no
- * held point goes with the nearest one. A part of which nothing is held goes with the root of its body, which is told.
+ * held point goes with the nearest one. A part of which nothing is held stands on the root of its body.
  *
  * @reference Shepard, A two-dimensional interpolation function for irregularly-spaced data, ACM 1968: shares by the inverse
  *   square of the distance
  */
 export function prepareLag(one: ILooseCase): ILooseLag {
-  const { report, props, matters, movers, laws } = one;
+  const { props, matters, movers, laws } = one;
   const links: ILooseLag.ILink[] = [];
   const points: ILooseLag.IPoint[] = [];
   for (const [number, matter] of matters.entries()) {
     const yields = laws.some(({ law, matters: reached }) => law.type === "fluid" && reached.includes(number))
       ? readYield(one, number)
       : null;
-    const { index, part: { body, loose }, declared, first, count, mesh, rest } = matter;
+    const { index, part: { body }, declared, first, count, mesh, rest } = matter;
     const { rig } = props.bodies[index];
     const stands: readonly Float64Array[] = readLinkFrames(
       rig,
@@ -54,7 +54,6 @@ export function prepareLag(one: ILooseCase): ILooseLag {
       });
     }
     if (ways.length === 0) {
-      report.tell("unsupported", [body, loose!], "a held point", `Loose part "${declared.id}" of body ${body} is held by no link, so it has nothing that it could follow. It goes with the root of its body.`, "Fix some of its points, or let it be simulated.");
       const carrier: ILooseCarrier = findCarrier(props, [...movers], () => null, body, 0);
       const link: number = links.push({ mover: carrier.mover, root: leadRoot(stands[0], carrier.frame) }) - 1;
       for (let point: number = first; point < first + count; ++point)

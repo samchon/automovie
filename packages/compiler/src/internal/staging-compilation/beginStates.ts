@@ -71,7 +71,7 @@ export function beginStates(props: {
         },
       ];
     }
-    return [{ ...root, part, ...restOnRoot(loose.rest, pose.value) }];
+    return [{ ...root, part, ...restOnRoot(loose, pose.value) }];
   });
 
   function partedOf(

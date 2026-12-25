@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieRigLoose, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseFollowing } from "../../services/AutoMoviePhysicsLooseFollowing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
@@ -14,6 +14,7 @@ import type { ILooseState } from "./ILooseState";
 import { beginLag } from "./beginLag";
 import { carryMatter } from "./carryMatter";
 import { endBase } from "./endBase";
+import { isHeld } from "./isHeld";
 import { keepOut } from "./keepOut";
 import { lagFrame } from "./lagFrame";
 import { listFrames } from "./listFrames";
@@ -37,8 +38,13 @@ export function followLoose(
       const { body, rig, loose } = own;
       const joints: readonly number[] = loose.filter((part) => rig.rig.loose?.[part]?.type === "joints");
       if (joints.length > 0)
-        report.tell("unsupported", [body, ...joints], "loose parts that are made of points", `Loose parts ${joints.join(", ")} of body ${body} are made of joints, which swing by themselves and follow nothing. They are left out.`, "Let them be simulated.");
-      return { ...own, loose: loose.filter((part) => !joints.includes(part)), shape: [] };
+        report.tell("unsupported", [body, ...joints], "loose parts that are made of points", `Loose parts ${joints.join(", ")} of body ${body} are made of joints, which follow nothing. They are left out.`, "Let them be simulated.");
+      return {
+        ...own,
+        loose: loose.filter((part) => !joints.includes(part)),
+        shape: [],
+        rig: { ...rig, rig: { ...rig.rig, loose: rig.rig.loose?.map(standAsLaid) } },
+      };
     },
   );
   const one: ILooseCase = prepareLoose(
@@ -101,4 +107,11 @@ export function followLoose(
     },
     report.findings,
   );
+}
+
+/** Let a part that nothing holds stand in the shape in which its rig lays it. No strain counts in it. */
+function standAsLaid(part: IAutoMovieRigLoose): IAutoMovieRigLoose {
+  return part.type !== "joints" && part.begin?.length === part.rest.length && !isHeld(part)
+    ? { ...part, rest: part.begin }
+    : part;
 }

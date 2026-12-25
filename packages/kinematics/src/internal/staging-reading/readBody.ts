@@ -106,6 +106,7 @@ export function readBody(
     rig,
     fixed,
     ...(simulates === undefined ? {} : { simulates }),
+    ...(body.settles === undefined ? {} : { settles: body.settles }),
     ...(body.layers === undefined ? {} : { layers: readLayers(reading, reader, index, body.layers) }),
     start: begin,
     from,

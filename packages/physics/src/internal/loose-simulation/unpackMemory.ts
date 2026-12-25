@@ -12,11 +12,14 @@ import type { ILooseSwept } from "./ILooseSwept";
 import type { IMemoryReader } from "./IMemoryReader";
 import { MOMENTA } from "./MOMENTA";
 import { SPOTS } from "./SPOTS";
+import { carrySpeeds } from "./carrySpeeds";
 import { createMemoryReader } from "./createMemoryReader";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { namePart } from "./namePart";
 import { readHinge } from "./readHinge";
+import { readRootFrame } from "./readRootFrame";
+import { readSpeed } from "./readSpeed";
 import { readStartBases } from "./readStartBases";
 import { unpackLaps } from "./unpackLaps";
 import { unpackMesh } from "./unpackMesh";
@@ -33,7 +36,8 @@ const [SPOT, MARK, TIE]: readonly [number, number, number] = [12, 6, 4];
  *
  * A state without a memory, or with the mesh of a part alone, tells places and speeds alone. One with a memory goes on as if
  * there had been one request, and belongs to the same solids, holds and parts. When it does not,
- * only its places and speeds count. A part without a state that fits begins at its rest shape.
+ * only its places and speeds count. A part made of points without a state that fits begins as its rig lays it, with the
+ * speed of what holds it, or else of the root of its body.
  */
 export function unpackMemory(
   one: ILooseCase,
@@ -45,7 +49,7 @@ export function unpackMemory(
     ...groups.map(({ part, count }) => ({ part, places: 7 * count, speeds: 6 * count })),
   ];
   const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(
-    ({ part, places, speeds }) => {
+    ({ part, places, speeds }, number) => {
       const own = states.find(
         (state) => state.part.body === part.body && state.part.loose === part.loose && state.part.link === part.link,
       );
@@ -53,6 +57,8 @@ export function unpackMemory(
         ? [part.body]
         : [part.body, part.loose];
       if (!own) {
+        // The shape in which matter begins is stated by its rig. Where a body begins follows from nothing.
+        if (number < matters.length) return null;
         report.tell(
           "missing",
           name,
@@ -113,25 +119,7 @@ export function unpackMemory(
     );
   }
 
-  // Asked only for what has no state of its own.
-  const laid = given.includes(null)
-    ? layStart({ ...one, report: report.open() }, second)
-    : null;
-  const places: Float64Array = laid
-    ? laid.places.slice()
-    : new Float64Array(3 * masses.length);
-  const speeds: Float64Array = new Float64Array(3 * masses.length);
-  const shapes: Float64Array = one.rest.slice();
-  for (const [matter, { first }] of matters.entries()) {
-    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matter];
-    if (!own) continue;
-    places.set(own.places, 3 * first);
-    speeds.set(own.speeds, 3 * first);
-    if (own.rest) shapes.set(own.rest, 3 * first);
-  }
-  const rigids: Float64Array = laid
-    ? laid.rigids.slice()
-    : new Float64Array(STATE * bodies.length);
+  const rigids: Float64Array = new Float64Array(STATE * bodies.length);
   const radians: number = Math3.radians(1);
   for (const [group, { first, count, part }] of groups.entries()) {
     const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matters.length +
@@ -167,9 +155,38 @@ export function unpackMemory(
       );
     }
   }
+  // Asked only for what has no state of its own, on the free bodies that have one.
+  const laid = given.includes(null)
+    ? layStart({ ...one, report: report.open() }, second, { rigids, isKnown: (group) => given[matters.length + group] !== null })
+    : null;
+  if (laid)
+    for (const [group, { first, count }] of groups.entries())
+      if (given[matters.length + group] === null)
+        rigids.set(laid.rigids.subarray(STATE * first, STATE * (first + count)), STATE * first);
+  const places: Float64Array = laid
+    ? laid.places.slice()
+    : new Float64Array(3 * masses.length);
+  const speeds: Float64Array = new Float64Array(3 * masses.length);
+  const shapes: Float64Array = one.rest.slice();
+  for (const [matter, { first }] of matters.entries()) {
+    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matter];
+    if (!own) continue;
+    places.set(own.places, 3 * first);
+    speeds.set(own.speeds, 3 * first);
+    if (own.rest) shapes.set(own.rest, 3 * first);
+  }
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms, off } of joints)
     turns.set(off?.values ?? freedoms.map(({ rest }) => rest), first);
+  if (matters.some((_, number) => given[number] === null)) {
+    const { speeds: led, held } = carrySpeeds(one, createState(one, { places, speeds, rigids, turns }, second, one.rest), second);
+    for (const [number, { index, first, count }] of matters.entries()) {
+      if (given[number] !== null) continue;
+      const root: Float64Array | null = held.has(number) ? null : readRootFrame(one, index, rigids, second, "right");
+      for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
+        speeds.set(root ? readSpeed(root, places.subarray(at, at + 3)) : led.subarray(at, at + 3), at);
+    }
+  }
   /** Leave open the loops that opened before. */
   function open(state: ILooseState): ILooseState {
     for (const [hold, { loop }] of holds.entries())

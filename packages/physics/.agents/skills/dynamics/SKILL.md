@@ -31,14 +31,15 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 ## Loose parts that follow
 
 - Let hair, a tail or a hem follow what carries it by a lag, its own or else that of a pendulum of its length, and turn the way it hangs by weight, wind and water.
-- Simulate a loose part only in one of these cases: the author names it, a frame holds it or a force pushes it, it is cut, it consists of joints, or nothing holds it.
+- Simulate a loose part only where its author asks: by its name, or by a statement that holds it at a frame, pushes it by a force or cuts it.
+- Let every other part that nothing holds stand on the root of its body in the shape in which it rests, and let loose joints be led like all others. Report a part only where its body comes free of everything that carried it, because its softness is then seen.
 - Decide this from the statements and never from the movement, so that a part is moved in one way through all of its life.
 
 ## Simulation
 
 - Run a fixed number of small steps for each frame, and never halve one to reach an error. In each step find touches among all pairs that can meet within it. Keep a list for further steps only while its margin covers the way since. Report what a step passed over.
 - Evaluate a curved constraint and its gradient at the corrected position. Otherwise every pass projects onto the first tangent plane.
-- Settle a loose part once on its holders and supports, keep that shape with the asset and start each run from it, or the part jerks in the first frames.
+- Settle a loose part once on its holders and supports, keep that shape with the asset and start each run from it, or the part jerks in the first frames. Settle it anew for a run only where the author asks.
 - Advance coupled bodies, cloth and moving colliders in one deterministic step schedule. Report an unresolved contact or inverted element instead of clipping or damping it.
 - Solve the contacts, friction, joints and holds that act on one body together, because a repair of one alone breaks the next. Within one solve, the order of the parts may change the answer by no more than the tolerance.
 - When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.

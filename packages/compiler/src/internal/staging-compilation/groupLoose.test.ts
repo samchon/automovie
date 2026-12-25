@@ -64,6 +64,35 @@ describe("Loose things that are run together", (): void => {
     assert.deepEqual(thrown.value.map(({ members }) => members.map(({ part }) => part.loose)), [[null], [0]]);
   });
 
+  test("loose joints are run only where their body simulates them", (): void => {
+    const door: IAutoMovieRig = {
+      ...BLOCK,
+      links: ["frame", "leaf"].map((id) => ({ ...BLOCK.links[0]!, id, solids: [] })),
+      joints: [{
+        id: "hinge", parent: "frame", child: "leaf", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, stiffness: 0, damping: 0, friction: 0 }] },
+      }],
+      loose: [{ type: "joints", id: "swings", joints: ["hinge"] }],
+    };
+    const stands: IAutoMovieStagingBody = placeBody("door", door, {}, true);
+    assert.deepEqual([group([stands]).bodies, group([{ ...stands, simulates: ["swings"] }]).bodies], [[], [[0]]]);
+  });
+
+  test("matter that nothing holds is told where its body comes free of what carried it, unless it is simulated", (): void => {
+    const cloth: IAutoMovieRig = { ...HANGER, loose: HANGER.loose!.map((part) => (part.type === "joints" ? part : { ...part, fixed: [] })) };
+    const carries = (to: string | null): IAutoMovieStagingStatement => ({
+      type: "relation", id: "carries", location: TRIAL_LOCATION, meet: "frames", a: onBody("hand"), b: onBody("cloth"),
+      during: to === null ? spanOf(atMoment("begin")) : spanOf(atMoment("begin"), atMoment(to)),
+    });
+    const told = (more: Partial<IAutoMovieStagingBody>, statements: readonly IAutoMovieStagingStatement[]): readonly unknown[] => {
+      const { answer } = group([placeBody("hand", BLOCK, {}, true), { ...placeBody("cloth", cloth), ...more }], [momentAt("lets go", 1), ...statements]);
+      return [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])].map(({ segments }) => segments);
+    };
+    assert.deepEqual(told({}, [carries("lets go")]), [["bodies", 1, "simulates"]]);
+    for (const [more, statements] of [[{ simulates: ["line"] }, [carries("lets go")]], [{}, [carries(null)]], [{}, []]] as const)
+      assert.deepEqual(told(more, statements), []);
+  });
+
   test("a passage that is stated for all of the time parts what lies close", (): void => {
     const passes: IAutoMovieStagingStatement = {
       type: "meeting", id: "through", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), a: { bodies: ["one"] }, b: { bodies: ["other"] }, law: { type: "pass" },

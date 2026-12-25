@@ -35,6 +35,7 @@ A type checks nothing at runtime. The compiler validates these records through t
 These changes ask for an edit in code that was written against an earlier version:
 
 - The laws `ellipse-radius` and `ellipse-complement` of a model's draw are gone with `IAutoMovieModelEllipseRadius` and `IAutoMovieModelEllipseComplement`. State `{ type: "solve", measure, value, minimum, maximum }` at the open size, with the ellipse as the `outline` of `measure` and its perimeter as `value`. Any outline and any formula can be measured, not only an ellipse. A radius of a circle is its girth divided by 2π.
+- A loose part of a rig no longer moves by itself unless `simulates` of its body names it or a statement holds, pushes or cuts its matter. A held part follows its links with a lag, a free one stands on its body, and loose joints keep their stated values. A simulated part begins in the shape of its asset. State `settles` where it shall come to rest first.
 - A perimeter too short for the known semi-axis no longer leaves the size out. The nearest size is taken, and a finding names the length asked for and the one reached.
 
 ## Learn more

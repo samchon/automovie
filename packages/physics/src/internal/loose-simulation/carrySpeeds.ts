@@ -30,7 +30,7 @@ export function carrySpeeds(
   moving: ILooseCase,
   state: ILooseState,
   second: number,
-): Pick<ILooseState, "speeds" | "rigids"> {
+): ICarried {
   const { matters, cords, ties, holds, joints, movers, rigids: bodies, owners, rest } = moving;
   const rigids: Float64Array = state.rigids.slice();
   const led: Map<number, Float64Array> = new Map();
@@ -224,7 +224,12 @@ export function carrySpeeds(
     for (const { number } of found) known.add(number);
   }
   readTies(moving, second, "right", state.places, speeds);
-  return { speeds, rigids };
+  return { speeds, rigids, held: known };
+}
+
+interface ICarried extends Pick<ILooseState, "speeds" | "rigids"> {
+  /** Numbers of the loose parts that something holds. */
+  readonly held: ReadonlySet<number>;
 }
 
 /** What holds a loose part at some of its points. */

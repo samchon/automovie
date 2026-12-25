@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
+  IAutoMovieRigLooseMatter,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,16 +12,16 @@ import { WORLD } from "./WORLD";
 import { speedOfPoint } from "./speedOfPoint";
 
 /**
- * Place the points of a loose part in its rest shape on the root of its body.
+ * Place the points of a loose part on the root of its body in the shape in which its rig lets it begin.
  *
  * Each point turns with the body about its root, so a part that turns is not torn.
- *
- * @param rest Three numbers for each point, metres in the axes of the root.
+
  */
 export function restOnRoot(
-  rest: ArrayLike<number>,
+  { rest: shape, begin }: Pick<IAutoMovieRigLooseMatter, "rest" | "begin">,
   { root, velocity }: Pick<IAutoMovieResolvedPose.IBody, "root" | "velocity">,
 ): IRestOnRoot {
+  const rest: Float64Array = begin?.length === shape.length ? begin : shape;
   const places: Float64Array = new Float64Array(rest.length);
   const speeds: Float64Array = new Float64Array(rest.length);
   for (let at: number = 0; at < rest.length; at += 3) {

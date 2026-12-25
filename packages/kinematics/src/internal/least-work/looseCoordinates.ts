@@ -1,15 +1,15 @@
 import type {
+  IAutoMovieResolvedBody,
   IAutoMovieResolvedLink,
-  IAutoMovieResolvedRig,
 } from "@automovie/interface";
 
-/** Numbers of the coordinates of a rig that move by their own mechanics. */
+/** Numbers of the coordinates of a body that move by their own mechanics, because it simulates their joints. */
 export function looseCoordinates(
-  { rig, links }: IAutoMovieResolvedRig,
+  { rig: { rig, links }, simulates = [] }: Pick<IAutoMovieResolvedBody, "rig" | "simulates">,
 ): ReadonlySet<number> {
   const names: ReadonlySet<string> = new Set(
     (rig.loose ?? []).flatMap(
-      (part): readonly string[] => (part.type === "joints" ? part.joints : []),
+      (part, number: number): readonly string[] => (part.type === "joints" && simulates.includes(number) ? part.joints : []),
     ),
   );
   return new Set(

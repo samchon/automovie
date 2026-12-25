@@ -1,19 +1,23 @@
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseLag } from "./ILooseLag";
 import type { ILooseState } from "./ILooseState";
 import { courseOfLag } from "./courseOfLag";
 import { createState } from "./createState";
+import { isHeld } from "./isHeld";
 import { keepWays } from "./keepWays";
 import { layBases } from "./layBases";
 import { layStart } from "./layStart";
 import { readBase } from "./readBase";
+import { readRootFrame } from "./readRootFrame";
 import { unpackMemory } from "./unpackMemory";
 
 /**
  * Lay the state at the begin.
  *
- * What nobody gives a state hangs as if it had come to rest beside what carries it, and goes with that.
+ * What nobody gives a state hangs as if it had come to rest beside what carries it, and goes with that. A part that nothing
+ * holds keeps the shape of the state that it is given.
  *
  * @param length Seconds of the first frame, over which its first speed is read.
  * @returns The state, and whether it goes on from a request whose touches count.
@@ -26,7 +30,7 @@ export function beginLag(
 ): { readonly state: ILooseState; readonly goesOn: boolean } {
   if (start !== "settled") {
     const { state, begins } = unpackMemory(one, start);
-    return { state, goesOn: !begins };
+    return { state: begins ? { ...state, bases: keepShapes(one, state) } : state, goesOn: !begins };
   }
   const { start: second } = one.props.interval;
   const bases: Float64Array = layBases(one, second);
@@ -38,4 +42,17 @@ export function beginLag(
     state: { ...state, places, speeds, before: places, past: speeds, rest: places },
     goesOn: false,
   };
+}
+
+/** Take the places of what nothing holds as its shape from now on, in the axes of the root of its body. */
+function keepShapes(one: ILooseCase, { bases, places, rigids }: ILooseState): Float64Array {
+  const kept: Float64Array = bases.slice();
+  for (const { index, declared, first, count } of one.matters) {
+    if (isHeld(declared)) continue;
+    const root: Float64Array | null = readRootFrame(one, index, rigids, one.props.interval.start, "right");
+    if (root === null) continue;
+    for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
+      kept.set(turnInto(root, 0, places[at] - root[0], places[at + 1] - root[1], places[at + 2] - root[2]), at);
+  }
+  return kept;
 }

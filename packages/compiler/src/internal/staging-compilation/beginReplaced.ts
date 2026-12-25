@@ -160,7 +160,7 @@ export function beginReplaced(
   }
 }
 
-/** Write a pose as a motion hands it on, with every loose part in its rest shape on the root. */
+/** Write a pose as a motion hands it on, with every loose part on the root in the shape in which its rig lays it. */
 function sampleOf(
   rig: IAutoMovieResolvedRig,
   { root, velocity, values, rates }: IAutoMovieResolvedPose.IBody,
@@ -169,7 +169,7 @@ function sampleOf(
   const loose: readonly ReturnType<typeof restOnRoot>[] = (rig.rig.loose ?? []).map(
     // Loose joints have no points of their own. Their places are those of the links.
     (part) =>
-      restOnRoot(part.type === "joints" ? [] : part.rest, { root, velocity }),
+      restOnRoot(part.type === "joints" ? { rest: new Float64Array(0) } : part, { root, velocity }),
   );
   return {
     type: "present",

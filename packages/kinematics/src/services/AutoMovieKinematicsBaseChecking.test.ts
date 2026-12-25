@@ -447,7 +447,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
     bodies: [
-      { id: "ground", location, rig: GROUND_RIG, fixed: true, start }, { id: "rack", location, rig, start },
+      { id: "ground", location, rig: GROUND_RIG, fixed: true, start }, { id: "rack", location, rig, start, ...(rig.loose === undefined ? {} : { simulates: rig.loose.map(({ id }) => id) }) },
       ...(load === undefined ? [] : [{ id: "load", location, rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
     ],
     statements: [

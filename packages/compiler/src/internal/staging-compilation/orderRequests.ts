@@ -6,9 +6,9 @@ import type { IMovement } from "./IMovement";
 import type { IPassState } from "./IPassState";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
-import { followsByLag } from "./followsByLag";
 import { groupLoose } from "./groupLoose";
 import { leadsOfRolling } from "./leadsOfRolling";
+import { moverOfLoose } from "./moverOfLoose";
 
 /**
  * Tell which loose things run together, and give each run its place in the order of the steps.
@@ -30,10 +30,10 @@ export function orderRequests(
   if (requests.length === 0) return { success: true, value: timed };
   /** The runs that move a body which leads a lag, by the numbers that the order gives to runs. */
   const runsBefore = ({ members, leaders }: ILooseRequest): readonly number[] =>
-    members.some(({ part }) => !followsByLag(timed, part))
+    members.some(({ part }) => moverOfLoose(timed, part) !== "lag")
       ? []
       : requests.flatMap((other, number) =>
-          other.members.some(({ part }) => leaders.includes(part.body) && !followsByLag(timed, part))
+          other.members.some(({ part }) => leaders.includes(part.body) && moverOfLoose(timed, part) !== "lag")
             ? [staging.bodies.length + number]
             : []);
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({

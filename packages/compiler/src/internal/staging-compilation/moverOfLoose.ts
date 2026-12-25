@@ -10,31 +10,30 @@ import {
 import type { ITimed } from "./ITimed";
 
 /**
- * Whether a part only follows what carries it, a little late, so that nothing simulates it.
+ * Tell what moves a part: a simulation, the lag behind what carries it, or, for loose joints, the pose of its body.
  *
  * It is decided by what the author asks and states about a loose part, and by nothing of the
- * movement. So the part is moved in one way through all of its life. A whole body never follows
- * so, and neither do joints that a change releases.
+ * movement. So the part is moved in one way through all of its life. A whole body is always
+ * simulated here, and so are joints that a change releases.
  */
-export function followsByLag(
+export function moverOfLoose(
   { staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">,
   { body, loose }: AutoMoviePhysicsLooseSimulation.IPart,
-): boolean {
-  if (loose === null) return false;
+): AutoMoviePhysicsLooseFollowing.IChosen["by"] {
+  if (loose === null) return "simulation";
   const { rig, simulates = [], from, to } = staging.bodies[body]!;
   const part = rig.rig.loose?.[loose];
-  if (part === undefined) return false;
+  if (part === undefined) return "simulation";
   const { id } = part;
   return AutoMoviePhysicsLooseFollowing.choose({
     type: part.type,
-    held: part.type !== "joints" && part.fixed.some(({ points }) => points.length > 0),
     simulated: simulates.includes(loose),
     stated: staging.statements.flatMap((resolved) =>
       seconds[resolved.from]! <= seconds[to]! && seconds[from]! <= seconds[resolved.to]!
         ? statedBy(resolved)
         : [],
     ),
-  }).by === "lag";
+  }).by;
 
   /** What one statement does with the part. */
   function statedBy(

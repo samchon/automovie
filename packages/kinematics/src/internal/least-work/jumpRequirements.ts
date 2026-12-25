@@ -37,7 +37,7 @@ export function jumpRequirements(
     (one): readonly IAutoMovieMotionInterval[] =>
       one.bodies.includes(body) ? [schedule.phases[one.phase]!.interval] : [],
   );
-  const swings: ReadonlySet<number> = looseCoordinates(rig);
+  const swings: ReadonlySet<number> = looseCoordinates(staging.bodies[body]!);
   const own: readonly IAutoMovieResolvedPieces[] = pieces
     .filter((one: IAutoMovieResolvedPieces): boolean => one.body === body)
     .sort((a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): number => a.interval.start - b.interval.start);

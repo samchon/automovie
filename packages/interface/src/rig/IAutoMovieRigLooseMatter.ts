@@ -17,7 +17,10 @@ export interface IAutoMovieRigLooseMatter {
    */
   readonly begin?: Float64Array;
 
-  /** Points that stay fixed to a link. An empty list lets the part go free. */
+  /**
+   * Points that stay fixed to a link. With an empty list the part goes free where it is
+   * simulated, and with the root anywhere else.
+   */
   readonly fixed: readonly IAutoMovieRigLooseMatter.IFixed[];
 
   /** Id of a material of the rig. */

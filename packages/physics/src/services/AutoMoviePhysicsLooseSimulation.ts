@@ -69,8 +69,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * The state at the begin. `settled` lets everything come to rest first under
-     * what holds at the first second.
+     * The state at the begin. A part made of points without one begins as its rig lays it, at what holds
+     * it and with the speed of that. `settled` lets everything come to rest first under what holds at the
+     * first second, which is a search and belongs into the making of an asset.
      */
     readonly start: "settled" | readonly IState[];
 

@@ -17,10 +17,13 @@ export interface IAutoMovieResolvedBody {
   readonly fixed: boolean;
 
   /**
-   * Numbers of the loose parts that shall be simulated. Absent, what the statements ask of
-   * a part decides.
+   * Numbers of the loose parts that shall be simulated. One that is not among them is simulated
+   * only where a statement asks for its forces, and loose joints never. Absent, none is named.
    */
   readonly simulates?: readonly number[];
+
+  /** Whether its simulated parts come to rest before they begin. Absent, they do not. */
+  readonly settles?: boolean;
 
   /** Matter that lies over its links. Absent, there is none. */
   readonly layers?: readonly IAutoMovieResolvedLayer[];

@@ -47,7 +47,7 @@ export function cutSpans(
 
   /** The coordinates of joints that move by their mechanics. */
   const looseOf = (body: number): readonly number[] =>
-    looseCoordinates(staging.bodies[body]!.rig);
+    looseCoordinates(staging.bodies[body]!);
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
     const own: readonly IOpen[] = span.unknowns.flatMap(({ body }) => {

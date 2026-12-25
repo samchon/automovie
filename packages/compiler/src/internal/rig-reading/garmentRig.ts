@@ -90,7 +90,7 @@ export function garmentRig(
       expected: "Seams that are shut when it begins",
       reason: `Flat pieces do not close every seam. The widest one, at the piece "${laid.gap.piece}", begins ` +
         `${(100 * laid.gap.distance).toFixed(1)} cm apart and pulls itself shut.`,
-      fix: "Let it come to rest before it is seen, with a start that is settled.",
+      fix: "Name the cloth in `simulates` of its body and state `settles` there, so that it is shut before it is seen.",
     }));
   const rig: IMadeRig = {
     type: "rig",

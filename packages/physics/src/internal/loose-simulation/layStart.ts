@@ -34,18 +34,25 @@ import { spotEnd } from "./spotEnd";
  * A sheet or a volume lies in the same way. If what holds some of its points is elsewhere, all of it goes along by
  * the mean of what they miss, and only these points go the rest of their way. Last each sheet is laid outside of
  * those over which it is stated to lie.
+ *
+ * @param begun Free bodies whose states are known, by the number of their group. They are not laid. Absent, none is.
  */
 export function layStart(
   one: ILooseCase,
   second: number,
+  begun?: { readonly rigids: Float64Array; readonly isKnown: (group: number) => boolean },
 ): Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
   const { report, matters, cords, owners, ties, props: { bodies, gravity }, masses, holds, lengths, rest: shape, distance, groups, joints, coordinates } = one;
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms } of joints)
     turns.set(freedoms.map(({ rest }) => rest), first);
   const rigids: Float64Array = new Float64Array(STATE * one.rigids.length);
-  for (const { first, joints: hinges, part: { body } } of groups) {
+  for (const [group, { first, joints: hinges, part: { body } }] of groups.entries()) {
     if (hinges > 0) continue;
+    if (begun?.isKnown(group)) {
+      rigids.set(begun.rigids.subarray(STATE * first, STATE * (first + 1)), STATE * first);
+      continue;
+    }
     report.tell(
       "missing",
       body,

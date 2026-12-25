@@ -25,7 +25,6 @@ import { declareRigs } from "./declareRigs";
 import { drivesOfLoose } from "./drivesOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
 import { findingsOf } from "./findingsOf";
-import { followsByLag } from "./followsByLag";
 import { groupsOfMass } from "./groupsOfMass";
 import { handedState } from "./handedState";
 import { holdOf } from "./holdOf";
@@ -38,6 +37,7 @@ import { locksOfLoose } from "./locksOfLoose";
 import { loopsOpened } from "./loopsOpened";
 import { looseCoordinates } from "./looseCoordinates";
 import { massesOfFrame } from "./massesOfFrame";
+import { moverOfLoose } from "./moverOfLoose";
 import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
 import { movesOfLoose } from "./movesOfLoose";
@@ -55,7 +55,7 @@ type IPart = AutoMoviePhysicsLooseSimulation.IPart;
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
 type IState = AutoMoviePhysicsLooseSimulation.IState;
 
-/** Seconds that are run to find where things come to rest in a staging without a length. */
+/** Seconds that are run in a staging without a length. Only their begin is kept. */
 const FRAME_LENGTH: number = 1 / 60;
 
 /**
@@ -68,9 +68,9 @@ const FRAME_LENGTH: number = 1 / 60;
  *
  * A part that only follows by its lag gets one pass for each sixtieth of a second and no simulation.
  *
- * Everything settles before the first second, unless something is on its way then: a free body, a
- * loose joint that its body starts beside its rest, joints that a change releases, or a loose part that
- * goes on from an earlier motion.
+ * A part begins in the shape in which its rig lays it, at what holds it. Everything comes to rest before the
+ * first second only where a body asks for it, unless something is on its way then: a free body, a loose joint that
+ * its body starts beside its rest, joints that a change releases, or a loose part that goes on from an earlier motion.
  *
  * @param movement The movement. What leads the request is finished in it up to `until`.
  * @param until Second at which the run ends, if the request does not end before.
@@ -100,7 +100,7 @@ export function simulateLoose(
     end: seconds[request.to]!,
   };
   const isStill: boolean = life.start === life.end;
-  const lags: boolean = request.members.every(({ part }) => followsByLag(timed, part));
+  const lags: boolean = request.members.every(({ part }) => moverOfLoose(timed, part) === "lag");
   const begin: number = before?.interval.end ?? life.start;
   const interval: IAutoMovieMotionInterval = {
     start: begin,
@@ -205,26 +205,31 @@ export function simulateLoose(
       known,
       tell,
     });
-    const settles: boolean = known.length === 0 &&
+    /** Whether nothing went before a part made of points, so that its rig lays it. */
+    const isLaid = (part: IPart): boolean =>
+      part.loose !== null && rigs[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" &&
+      !known.some((one) => one.part.body === part.body && one.part.loose === part.loose) && handedState(heard, part, asked.start) === null;
+    const given: readonly IState[] = begun.filter(({ part }) => !isLaid(part));
+    const settling: readonly number[] = lags
+      ? []
+      : own.filter((body) => rigs[body]!.settles === true && members.some(({ part }) => part.body === body && isLaid(part)));
+    const settles: boolean = settling.length > 0 &&
+      known.length === 0 &&
       free.length === 0 &&
       !startsMoved(timed, members);
     if (!settles)
-      for (const { part } of members)
-        if (
-          part.loose !== null && rigs[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" &&
-          !known.some((one) => one.part.body === part.body && one.part.loose === part.loose) && handedState(heard, part, asked.start) === null
-        )
-          tell(
-            stagingFinding({
-              kind: "missing",
-              severity: "warning",
-              segments: ["bodies", part.body],
-              value: rigs[part.body]!.rig.rig.loose![part.loose]!.id,
-              expected: "A state of the part when it begins",
-              reason: `It begins at ${asked.start} s beside something that already moves, so not everything can come to rest first. It has the shape that its rig lays, and goes along with its body.`,
-              fix: "Lay it in the rig as it shall begin, or let it exist earlier.",
-            }),
-          );
+      for (const body of settling)
+        tell(
+          stagingFinding({
+            kind: "conflict",
+            severity: "warning",
+            segments: ["bodies", body, "settles"],
+            value: true,
+            expected: "Nothing that moves already when its parts begin",
+            reason: `Its parts begin at ${asked.start} s beside something that already moves, so not everything can come to rest first. They have the shape that their rig lays, and go along with what holds them.`,
+            fix: "Lay them in the rig as they shall begin, or let the body exist earlier.",
+          }),
+        );
 
     const ends: ReturnType<typeof endsOfLoose> = endsOfLoose({
       timed: heard,
@@ -317,9 +322,10 @@ export function simulateLoose(
       gravity,
       tolerance,
       interval: asked,
-      start: settles
+      // What follows by its lag hangs beside its carrier at once, which takes no search.
+      start: settles || (lags && given.length === 0)
         ? "settled" as const
-        : begun.map((state) => (goesOn || !known.includes(state)
+        : given.map((state) => (goesOn || !known.includes(state)
             ? state
             : AutoMoviePhysicsLooseHanding.hand({ state, continues: true }))),
     };
@@ -473,7 +479,7 @@ function startsMoved(
     const { rig, start } = staging.bodies[body]!;
     if (loose === null || start === null) return false;
     if (start.loose !== undefined) return true;
-    return looseCoordinates(rig, loose).some(
+    return looseCoordinates(staging.bodies[body]!, loose).some(
       (one) => start.values[one] !== rig.coordinates[one]!.rest || start.rates[one] !== 0,
     );
   });

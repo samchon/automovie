@@ -34,9 +34,6 @@ export namespace AutoMoviePhysicsLooseFollowing {
     /** Its kind of matter. */
     readonly type: IAutoMovieRigLoose["type"];
 
-    /** Whether some of its points are fixed to a link. */
-    readonly held: boolean;
-
     /** Whether the author asks for a simulation of it. */
     readonly simulated: boolean;
 
@@ -53,16 +50,16 @@ export namespace AutoMoviePhysicsLooseFollowing {
 
   /** What moves a loose part. */
   export type IChosen =
-    | { readonly by: "lag"; readonly because: null }
-    | { readonly by: "simulation"; readonly because: "asked" | "joints" | "unheld" | "stated" };
+    | { readonly by: "lag" | "pose"; readonly because: null }
+    | { readonly by: "simulation"; readonly because: "asked" | "stated" };
 
   /**
    * Tell what moves a loose part.
    *
-   * It follows what holds it, and a simulation is what the author asks for: by name, or by a statement whose effect only
+   * It follows what carries it, and a simulation is what the author asks for: by name, or by a statement whose effect only
    * forces show, such as a hand that draws at a rope or a cut. Wind and water only turn the way in which it hangs, so it still
-   * follows. A part that nothing holds and one of joints have nothing that
-   * they could follow, so they are simulated.
+   * follows. A part that nothing holds stands on the root of its body in the shape in which it rests. Joints belong to the
+   * pose of their body, which leads them as it leads all others.
    *
    * It reads what is stated and nothing of the movement, so one part is moved in one way through all of its life.
    */
@@ -86,7 +83,8 @@ export namespace AutoMoviePhysicsLooseFollowing {
    *
    * It does not tell friction, folds, a flutter or a swing that goes on, a lee, a touch between two parts, or what a carrier receives. Whoever
    * wants these asks for {@link AutoMoviePhysicsLooseSimulation}. The answer has the same form, so one can go on from the
-   * other. A part of joints and one that nothing holds follow nothing, which is told.
+   * other. A part that nothing holds goes with the root of its body in the shape in which it rests, or in that of the state
+   * from which it goes on. One of joints follows nothing, which is told.
    */
   export function follow(
     props: IProps,

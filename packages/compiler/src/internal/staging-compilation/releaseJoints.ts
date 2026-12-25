@@ -7,7 +7,7 @@ import type { ILooseRequest } from "./ILooseRequest";
 
 /**
  * Let the joints that members release move by their mechanics, as one more loose part behind
- * those that the rig of their body states.
+ * those that the rig of their body states. A release asks for the simulation of its joints.
  *
  * It is the staging as a run of loose things reads it while these members move by themselves.
  * Whoever else reads the staging finds the joints led as before.
@@ -33,6 +33,7 @@ export function releaseJoints<
       const { rig } = one;
       return {
         ...one,
+        simulates: [...(one.simulates ?? []), (rig.rig.loose ?? []).length],
         rig: {
           ...rig,
           // The joints go into what a record of a run is found by.
