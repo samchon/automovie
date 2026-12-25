@@ -7,15 +7,26 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import { TOILET_FLUSH } from "./TOILET_FLUSH";
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
 
-/** A wall-backed toilet with a hollow bowl, a seat ring to lift and a lid to lower. */
+/**
+ * A wall-backed toilet with a hollow bowl, a seat ring to lift, a lid to lower and a
+ * lever on the tank's front that a hand presses down.
+ */
 export function createToiletArchetype(
-  { open = 90, ...params }: AutoMovieArchetypeToilet.IParams,
+  { open = 90, flush: own, ...params }: AutoMovieArchetypeToilet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeToilet.Affordance, Dimension> {
   const colors = { ...SANITARY_COLORS, ...params.colors };
+  const flush: AutoMovieArchetypeToilet.IFlush = { ...TOILET_FLUSH, ...own };
+  // On the tank's front, so far along the lever from its pivot and out from the tank.
+  const lever = (along: number, out: number) => ({
+    part: "tank",
+    align: { x: "min", y: "max", z: "max" },
+    offset: { x: flush.aside + along, y: -flush.below, z: out },
+  }) as const;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const seatDepth = quantity<Dimension>("seatDepth");
@@ -35,7 +46,7 @@ export function createToiletArchetype(
     location: params.location,
     name: "toilet",
     draw: drawSanitary("toilet", params, seed),
-    relations: [{ type: "apart", things: ["lid"], from: ["tank"] }],
+    relations: [{ type: "apart", things: ["lid"], from: ["tank", "flush-stem", "flush-lever"] }],
     parts: [
       {
         id: "bowl",
@@ -116,6 +127,23 @@ export function createToiletArchetype(
         },
         color: colors.body,
       },
+      {
+        id: "flush-stem",
+        shape: { type: "strut", radius: flush.thick / 2, from: lever(0, 0), to: lever(0, flush.stand) },
+        color: colors.flush,
+        surface: "steel",
+      },
+      {
+        id: "flush-lever",
+        shape: {
+          type: "strut",
+          radius: flush.thick / 2,
+          from: lever(0, flush.stand),
+          to: lever(flush.length, flush.stand),
+        },
+        color: colors.flush,
+        surface: "steel",
+      },
     ],
     connections: [
       {
@@ -173,6 +201,18 @@ export function createToiletArchetype(
         travel: open,
         rides: null,
       },
+      {
+        // The free end goes down.
+        id: "flush",
+        kind: "hinge",
+        at: {
+          ...lever(0, flush.stand),
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        carries: ["flush-stem", "flush-lever"],
+        travel: flush.turn,
+        rides: null,
+      },
     ],
     rig: {
       couplings: [
@@ -195,6 +235,17 @@ export function createToiletArchetype(
         width,
         depth: seatDepth,
       }),
+      {
+        id: "flushGrip",
+        symmetry: "round",
+        at: {
+          part: "flush-lever",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        aperture: flush.thick,
+        length: flush.length,
+      },
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

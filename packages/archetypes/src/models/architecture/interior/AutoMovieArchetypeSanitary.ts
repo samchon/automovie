@@ -61,7 +61,8 @@ export namespace AutoMovieArchetypeSanitary {
    *   basin), `tap` (knob, the mixer's lever turned), `lift` (hinge, the lever
    *   lifted, riding `tap`), `mouth` (socket, the mixer's mouth facing down);
    * - Toilet: `seat` (seat, facing `+Z`), `lid` (hinge, lowering the lid from
-   *   open), `ring` (hinge, lifting the seat ring);
+   *   open), `ring` (hinge, lifting the seat ring), `flush` (hinge, the tank's
+   *   lever), `flushGrip` (bar, where a hand takes that lever);
    * - Bathtub: `edge` (ledge, the apron's top edge), `top` (surface, the apron's
    *   top face), `bottom` (surface, the well's floor), `seat` (seat, on the
    *   well's floor against its `-X` end, facing `+X`), `backrest` (surface,
@@ -80,6 +81,8 @@ export namespace AutoMovieArchetypeSanitary {
     | "seat"
     | "lid"
     | "ring"
+    | "flush"
+    | "flushGrip"
     | "bottom"
     | "threshold"
     | "entry"
@@ -196,10 +199,10 @@ export namespace AutoMovieArchetypeSanitary {
    *   tray and walls.
    * - `fittings`: a basin's mixer, and a shower's valve, head, arm and drain.
    * - `lever`: the mixer's lever.
-   * - `ring`, `lid`: a toilet's seat ring and its lid.
+   * - `ring`, `lid`, `flush`: a toilet's seat ring, its lid and its flush lever.
    * - `seat`: a shower's wall seat.
    */
-  export type Colored = "body" | "fittings" | "lever" | "ring" | "lid" | "seat";
+  export type Colored = "body" | "fittings" | "lever" | "ring" | "lid" | "flush" | "seat";
 
   /** The authored colors of a fixture whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = SANITARY_COLORS;

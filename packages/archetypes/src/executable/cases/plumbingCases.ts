@@ -702,6 +702,28 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "plumbing-toilet-flushed": {
+    create: () => AutoMovieArchetypeToilet.create({ ...SANITARY_INPUTS.toilet, flush: { length: 0.09, turn: 30 } }, 6),
+    state: { flush: 30 },
+    promises: [
+      {
+        name: "the lever's middle goes down as its free end is pressed",
+        read: {
+          type: "distance",
+          from: { site: "flush" },
+          to: { site: "flushGrip" },
+          along: "y",
+        },
+        equals: -0.045 * Math.sin(Math.PI / 6),
+        within: 1e-6,
+      },
+      {
+        name: "the pressed lever stays clear of the open lid",
+        read: { type: "gap", from: ["flush-lever"], to: ["lid"] },
+        least: 0.01,
+      },
+    ],
+  },
   "plumbing-toilet-seat-up": {
     create: () => toilet({}),
     state: { ring: 90 },

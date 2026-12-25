@@ -9,5 +9,6 @@ export const SANITARY_COLORS: Readonly<
   lever: "#b9bcc0",
   ring: "#eef0ee",
   lid: "#eef0ee",
+  flush: "#c9ccd1",
   seat: "#d8d4cc",
 };
