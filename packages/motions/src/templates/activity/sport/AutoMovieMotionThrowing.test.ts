@@ -1,7 +1,8 @@
-import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -110,28 +111,43 @@ describe("A thing that is thrown and caught", (): void => {
 
   test("catchObject covers goes course, finite lasts, closing members, gives: null, and stated stance", (): void => {
     const met: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.7 };
-    const speed: IAutoMovieVector3 = { x: 0, y: 2, z: -2 };
-    const flies = (second: number): IAutoMovieVector3 => {
-      const before: number = 0.6 - second;
-      return { x: 0, y: met.y - speed.y * before + (9.81 * (0.6 ** 2 - second ** 2)) / 2, z: met.z - speed.z * before };
+    const speed: IAutoMovieVector3 = { x: 0, y: 0, z: -0.3 };
+    const startBall: IAutoMovieVector3 = { x: met.x, y: met.y, z: met.z - speed.z * 0.6 };
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const jawRig: IAutoMovieRig = {
+      type: "rig", id: "jaw",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "bed", mass: null, solids: [] },
+        {
+          id: "finger", mass: { mass: 0.1, centre: origin, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: origin },
+          solids: [{ kind: "box", id: "hull", material: "steel", halfExtents: { x: 0.01, y: 0.05, z: 0.15 }, transform: { position: { x: 0.01, y: 0, z: 0 }, rotation: still } }],
+        },
+      ],
+      joints: [{
+        id: "slide", parent: "bed", child: "finger", frame: { position: origin, rotation: still },
+        motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 0.12 }, rest: 0.09 }] },
+      }],
     };
     const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
     const played = playActs({
-      seconds: 1.5,
+      seconds: 1.25, gravity: 0,
       bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
-        placeBox({ id: "ball", half: SMALL, mass: 0.2, at: flies(0), velocity: speed }),
+        placeReacher({ id: "arm", length: 0.5, at: origin }),
+        placeBox({ id: "ball", half: SMALL, mass: 0.2, at: startBall, velocity: speed }),
+        { id: "jaw", rig: jawRig, fixed: true, start: { in: { type: "world" }, place: { position: met, rotation: still } } },
       ],
       statements: [AutoMovieMotionThrowing.catchObject({
         id: "catches", from: STAGE_START,
         goes: { beats: [beat("steps", 0.4), beat("plants", 0.2)], contacts: [], balanced: [] },
         arrives: { type: "instant", id: "catches/goes/plants" }, loads: 0.1, lasts: 0.4,
-        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] },
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(origin) }] },
         holds: [{
-          grip: { a: onPart("arm", "tip"), b: middle, hold: OPEN },
+          grip: { a: shifted(onPart("arm", "tip"), { y: 0.06 }), b: middle, hold: OPEN },
           closes: {
-            on: { bodies: ["ball"] }, depth: 0.001, opens: [{ coordinate: { body: "arm", of: "bend" }, value: -80 }],
-            members: [{ solid: { body: "arm", part: "far" }, by: [{ body: "arm", of: "bend" }], later: 0, spread: 0.5 }],
+            on: { bodies: ["ball"] }, depth: 0.001, opens: [{ coordinate: { body: "jaw", of: "slide" }, value: 0.09, spread: 0.001 }],
+            members: [{ solid: { body: "jaw", part: "finger" }, by: [{ body: "jaw", of: "slide" }], later: 0, spread: 0.002 }],
             parts: null,
           },
         }],
@@ -140,9 +156,11 @@ describe("A thing that is thrown and caught", (): void => {
     });
     assertNear(played.second("catches/contact"), 0.6, "contact driven by goes beat");
     assertNear(played.second("catches/closed"), 0.7, "closed");
-    assertNear(played.second("catches/end"), 1.1, "finite lasts ends at closed + 0.4");
+    assertNear(played.second("catches/end"), 0.7, "end equals closed when gives is null");
+    assertNear(played.second("catches/leaves"), 1.1, "finite lasts leaves at closed + 0.4");
     for (const second of [0.6, 0.85, 1.05]) {
-      assertNear(distanceOf(played.frame("ball", "middle", second).position, played.frame("arm", "tip", second).position), 0, `held during finite lasts at ${second}`);
+      assertNear(distanceOf(played.frame("ball", "middle", second).position, played.frame("arm", "tip", second).position), 0.06, `held during finite lasts at ${second}`, 0.002);
     }
+    assertNear(played.value("jaw", "slide", 0.85), SMALL.x, "closing member meets ball surface", 0.003);
   });
 });

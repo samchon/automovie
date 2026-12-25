@@ -138,7 +138,10 @@ describe("Bodies that fight", (): void => {
   });
 
   test("blow covers held implement grips/holds and body goes course", (): void => {
-    const club = placeBox({ id: "club", half: SMALL, mass: 0.3, at: START });
+    const rad: number = (40 * Math.PI) / 180;
+    const clubAt: IAutoMovieVector3 = { x: START.x, y: START.y - 0.06 * Math.sin(rad), z: START.z + 0.06 * Math.cos(rad) };
+    const club = placeBox({ id: "club", half: SMALL, mass: 0.3, at: clubAt });
+    const tipClear = shifted(onPart("arm", "tip"), { y: 0.06 });
     const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
     const played = playActs({
       seconds: 2,
@@ -147,7 +150,10 @@ describe("Bodies that fight", (): void => {
         ...BLOW,
         end: onPart("club", "middle"),
         between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } },
-        grips: [{ a: onPart("arm", "tip"), b: onPart("club", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        grips: [{
+          a: tipClear, b: onPart("club", "middle"),
+          hold: { turnX: { type: "kept", at: STAGE_START }, turnY: { type: "kept", at: STAGE_START }, turnZ: { type: "kept", at: STAGE_START } },
+        }],
         holds: { type: "instant", id: "hits/finish" },
         goes: { beats: [beat("step", 0.6), beat("plant", 0.4)], contacts: [], balanced: [] },
         delivery: { type: "instant", id: "hits/goes/plant" },
@@ -155,7 +161,7 @@ describe("Bodies that fight", (): void => {
     });
     assertNear(played.second("hits/goes/plant"), 1, "goes beat");
     assertNear(played.second("hits/contact"), 1, "contact driven by goes");
-    assertNear(distanceOf(played.frame("arm", "tip", 1).position, played.frame("club", "middle", 1).position), 0, "club held in grip at contact");
+    assertNear(distanceOf(played.frame("arm", "tip", 1).position, played.frame("club", "middle", 1).position), 0.06, "club held in grip at contact", 0.002);
     assertNear(distanceOf(played.frame("club", "middle", 1).position, TARGET), 0, "club meets target");
   });
 

@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { onPart } from "../../internal/statement/onPart";
+import { shifted } from "../../internal/statement/shifted";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertMirrored } from "../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -73,7 +74,7 @@ describe("A pistol in both hands", (): void => {
   test("fire observes break, launch, kick, bullet shot, and return to mark", (): void => {
     const person = placePerson({ id: "a", person: "m-average", at: ORIGIN });
     const gun = placeModel({ declaration: AutoMovieArchetypeHandgun.create({ id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: 0.012 }, 1), at: ORIGIN });
-    const bullet = placeBox({ id: "bullet", half: { x: 0.004, y: 0.004, z: 0.008 }, mass: 0.008, at: ORIGIN });
+    const { start: _bulletStart, ...bullet } = placeBox({ id: "bullet", half: { x: 0.004, y: 0.004, z: 0.008 }, mass: 0.008, at: ORIGIN });
     const played = playActs({
       seconds: 2, gravity: 0,
       bodies: [{ ...person.body, fixed: true }, gun.body, bullet], declarations: [person.declaration, gun.declaration],
@@ -82,9 +83,13 @@ describe("A pistol in both hands", (): void => {
           ...START, id: "fires", side: "right", travel: 0.012, lock: 0.02, breaks: 0.3, recovers: 0.32, stays: 0.1,
           trigger: { meets: 0.1, releases: 0.15 }, kick: KICK,
           shots: [{
-            grip: { a: onPart("gun", "muzzle"), b: onPart("bullet", "middle"), lead: 1 },
+            grip: {
+              a: shifted(onPart("gun", "mouth"), { y: -0.008 }), b: onPart("bullet", "middle"), lead: 1,
+              hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+              end: { over: 0, speed: 20, speedTolerance: 0.5 },
+            },
             thing: onPart("bullet", "middle"),
-            leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 20 } }, speedTolerance: 0.5 },
+            leaves: null,
           }],
         }),
         AutoMovieMotionPosture.show({ id: "shut", from: STAGE_START, bends: [{ coordinate: { body: "gun", of: "slide" }, value: 0 }], arrives: 0, lasts: null }),
