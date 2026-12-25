@@ -32,12 +32,16 @@ export function validateLayerOutline(
   const target: string = path.join(root, outline);
   if (!fs.existsSync(target))
     throw new Error(`${target}: ${layer.name} outline is required.`);
-  const files: Map<string, string> = new Map(
-    selectFiles(root, layer.files).map((file: string): [string, string] => [
-      layerEntryAnchor(file),
-      file,
-    ]),
-  );
+  const files: Map<string, string> = new Map();
+  for (const file of selectFiles(root, layer.files)) {
+    const anchor: string = layerEntryAnchor(file);
+    const existing: string | undefined = files.get(anchor);
+    if (existing !== undefined)
+      throw new Error(
+        `${target}: ${existing} and ${file} share the outline anchor #${anchor}; rename one so every file has a unique anchor.`,
+      );
+    files.set(anchor, file);
+  }
   const listed: string[] = readEntries(target).map(
     (entry: IMarkdownHeading): string => {
       const file: string | undefined = files.get(entry.anchor ?? "");

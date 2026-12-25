@@ -20,6 +20,6 @@ The type is unchanged since `v0.5.1`.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. Equal results for `complete` and `disabled` are tested on `createEvidenceConfiguration` (src/internal/configuration/createEvidenceConfiguration.test.ts:127). Through `create`, a test passes only `engineering: "disabled"` (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38). Two limits are not in the type's comment: a route refuses `complete` but not `disabled` for a layer it does not author (src/internal/manuscript/createRouteStory.ts:78), and `engineering`, `research` and development stages treat any unknown value from plain JavaScript as disabled, while layers refuse it. Repair: state the first in the comment, refuse unknown values everywhere, and test each stage through `create`.
+src/narrative/AutoMovieEvidenceProductionStage.ts now documents that named narrative routes refuse `"evidence"` and `"complete"` on layers outside the route, and `assertRootStages` in src/internal/configuration/createEvidenceConfiguration.ts refuses unknown runtime stage values on `engineering`, `research`, and `development.{entities,behaviors,composition,catalog}` matching route and layer validation. src/config/AutoMovieEvidenceConfig.public.test.ts tests `"disabled"`, `"evidence"`, `"complete"`, out-of-route refusals, and unknown stage refusals across every stage property through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

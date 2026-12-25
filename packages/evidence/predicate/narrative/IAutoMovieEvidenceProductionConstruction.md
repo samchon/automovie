@@ -20,6 +20,6 @@ The declaration is unchanged since `v0.5.1`.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. Refused stages and the fallback of `index` to `settings` are tested on internal builders (src/internal/configuration/createEvidenceConfiguration.test.ts:457, src/internal/claims/narrative/createOutlineClaims.test.ts:114), and no test passes `construction` through `create`. Repair: assert each stage and each refusal through `create`.
+src/config/AutoMovieEvidenceConfig.public.test.ts asserts `brief`, `settings`, `index` (both omitted fallback to `settings` and explicit override), `treatments`, `scripts`, and `screenplay` stages together with every out-of-route refusal (`settings` and `index` on `short`, `brief` on `long`) through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

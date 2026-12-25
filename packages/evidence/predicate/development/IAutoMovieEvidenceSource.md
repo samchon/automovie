@@ -20,6 +20,6 @@ A source is data: a name, file patterns, symbol kinds, checklists and cited laye
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. Through `create`, two sources with `name`, `files` and `cites` and the default `symbol` are checked on a function and a class (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38). No test passes `checklists` or an explicit `symbol` through `create`; those and the two errors are tested on internal builders (src/internal/claims/createDevelopmentContractClaims.test.ts:59, src/internal/configuration/createEvidenceConfiguration.test.ts:428). Repair: add a source with a checklist and an explicit symbol through `create`, and both errors.
+src/config/AutoMovieEvidenceConfig.public.test.ts exercises `IAutoMovieEvidenceSource` through `AutoMovieEvidenceConfig.create` with `checklists`, an explicit `symbol`, and `cites`, as well as both error paths (a source answering nothing and a source citing a story layer under `mode: "none"`), complementing packages/cli/src/scaffold/evidenceConfiguration.test.ts. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

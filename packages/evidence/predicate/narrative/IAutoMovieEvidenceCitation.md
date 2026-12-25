@@ -20,6 +20,6 @@ The file declares one interface and imports nothing.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken. `single: true` without `hosts` gives a claim without `symbol` (src/internal/claims/narrative/createLayerClaims.ts:84), so every file and heading of the citing layer becomes a host, and the checker requires each host, tagged or not, to cite exactly one unit. A document with a title and sections then cannot express one citation per file. Through `create`, tests pass `layer`, `except` and `units` (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38), not `exclusion` or `single`, and no test combines `single` with an omitted `hosts`. Found by reading the code and the checker's rule; not run. Repair: make `single` default `hosts` to `"file"` or refuse the combination, then test it through `create`.
+`createLayerClaims` (src/internal/claims/narrative/createLayerClaims.ts) now defaults omitted `hosts` to `"file"` whenever `single: true`, so `singleEvidencePerSymbol` binds once per file instead of demanding a citation under every heading and file. src/config/AutoMovieEvidenceConfig.public.test.ts tests `units`, `except`, `exclusion: false`, and `single: true` without `hosts` (both separate and joined) through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

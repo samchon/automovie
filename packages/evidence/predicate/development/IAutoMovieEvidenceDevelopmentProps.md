@@ -20,6 +20,6 @@ Against `v0.5.1` the interface only gained the optional `sources`, so every earl
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken. `composition` cites `docs/body/screenplay/**/*.md` whatever the layers are (src/internal/claims/SCREENPLAY_TEXT.ts:6, src/internal/claims/DEVELOPMENT_SOURCES.ts:54 and 61). In `mode: "layers"`, a screenplay layer with another name or root leaves that reference without a file, and the checker refuses an empty reference once a scene or film exists. Only `sources` passes through `create` (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38), and no test enables `composition` with described layers. Found by reading; not run. Repair: let the production name the cited layer, or omit the screenplay citation when no layer lies there, then test a custom screenplay folder through `create`.
+`createEvidenceConfiguration` and `createDevelopmentContractClaims` now resolve `composition`'s screenplay citation from a described `screenplay` layer's root and file patterns in `mode: "layers"`, and omit the screenplay citation when described layers have no `screenplay` layer and no files under `docs/body/screenplay`. src/config/AutoMovieEvidenceConfig.public.test.ts verifies `entities`, `behaviors`, `composition`, `catalog` (auto-enable and missing-layout error), custom screenplay roots, and screenplay-less described layers through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

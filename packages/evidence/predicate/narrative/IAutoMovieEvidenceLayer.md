@@ -20,9 +20,9 @@ The file imports only types, and the public entry exports it with `export type *
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken. The comment says outline entries match the files one to one. Without the outline contract pair each file only cites one H2 part, and a missing outline file adds no claim (src/internal/claims/narrative/createOutlineClaims.ts:132). With the pair, `a/b.md` and `a--b.md` share one anchor (src/internal/manuscript/layerEntryAnchor.ts:6), so one of them can stay unlisted. Through `create`, `name`, `root`, `files` and `cites` are tested (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38); `stage`, `instructions`, `contracts` and `outline` are tested on internal builders only. Found by reading; not run. Repair: state or enforce the contract condition, refuse colliding anchors, and test those four members through `create`.
+src/narrative/IAutoMovieEvidenceLayer.ts now states that one-to-one outline entry matching requires the `principles/index.md` and `obligations/index.md` contract pair, and `validateLayerOutline` (src/internal/manuscript/validateLayerOutline.ts) refuses files whose encoded outline anchors collide (such as `cast/hero.md` and `cast--hero.md`). src/config/AutoMovieEvidenceConfig.public.test.ts tests `stage`, `instructions` (`"every"` and `"selected"`), `contracts`, `outline` (without pair, partial pair refusal, full pair, and colliding anchor refusal) through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/narrative/IAutoMovieEvidenceLayer.ts#IAutoMovieEvidenceLayer.ICitation
 
@@ -46,6 +46,6 @@ The interface extends a local type and imports nothing from the checker.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken. The comment says an omitted `hosts` accepts a citation under any heading. With `single: true` it instead requires one under every heading and file (src/internal/claims/narrative/createLayerClaims.ts:84). Through `create`, only relations without `hosts` or `single` are tested (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38); joined relations are tested on `createLayerClaims` (src/internal/claims/narrative/createLayerClaims.test.ts:31). Repair: that of `IAutoMovieEvidenceCitation`.
+`createLayerClaims` (src/internal/claims/narrative/createLayerClaims.ts) now defaults omitted `hosts` to `"file"` when `single` is `true`, and `IAutoMovieEvidenceLayer.ICitation.hosts` documents this behavior. src/config/AutoMovieEvidenceConfig.public.test.ts tests omitted `hosts` with `single: true`, joined `exclusion: false` citations on `"file"` and `"h2"` hosts, and separate citations through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

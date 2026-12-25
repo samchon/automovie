@@ -20,9 +20,9 @@ The declaration is unchanged since `v0.5.1`. The claims a route assembles were n
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. Both routes are tested on internal builders, and no test passes either through `create`. Repair: assert the exact claims of each route through `create`.
+src/config/AutoMovieEvidenceConfig.public.test.ts exercises both `mode: "short"` and `mode: "long"` directly through `AutoMovieEvidenceConfig.create`, verifying their emitted claims, instruction coverage, scopes, outline stage fallback/override, and stage refusals. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/narrative/IAutoMovieEvidenceNarrativeProps.ts#IAutoMovieEvidenceNarrativeProps.IShort
 
@@ -46,9 +46,9 @@ The declaration is unchanged since `v0.5.1`, and the type still keeps the pilot 
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. Stage handover, research selection and refused stages are tested on `createEvidenceConfiguration` (src/internal/configuration/createEvidenceConfiguration.test.ts:241, 312 and 457), not through `create`. Its instruction coverage reads only the top level of `docs/instructions` (src/internal/claims/narrative/createInstructionCoverageClaim.ts:36). Repair: move these cases to `create` and state the instruction depth.
+src/narrative/IAutoMovieEvidenceNarrativeProps.ts now states that `IShort` checks top-level `docs/instructions/*.md` files on screenplay sections. src/config/AutoMovieEvidenceConfig.public.test.ts tests `mode: "short"` through `AutoMovieEvidenceConfig.create` for default vs `complete-work` scope, top-level instruction coverage, auto-research activation and override, stage handover, pilot refusal, and out-of-route stage refusals. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/narrative/IAutoMovieEvidenceNarrativeProps.ts#IAutoMovieEvidenceNarrativeProps.ILong
 
@@ -72,6 +72,6 @@ The declaration is unchanged since `v0.5.1`.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. The long route's references, pilot selection and outline stages are tested on internal builders (createLayerClaims.test.ts:31, createRouteStory.test.ts:14, createOutlineClaims.test.ts:114), and no test passes `mode: "long"` through `create`. A part that does not exist passes silently; see `AutoMovieEvidenceNarrativeScope.IFirstPartPilot`. Repair: correct that and assert the route through `create`.
+`createRouteStory` now refuses a pilot `part` that matches no files in a populated partitioned layer, and src/narrative/IAutoMovieEvidenceNarrativeProps.ts states `ILong`'s top-level `docs/instructions/*.md` coverage. src/config/AutoMovieEvidenceConfig.public.test.ts tests `mode: "long"` through `AutoMovieEvidenceConfig.create` for `settings`, `index` fallback and override, `treatments`, `scripts`, `screenplay`, matching and missing pilot parts, and out-of-route refusals. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

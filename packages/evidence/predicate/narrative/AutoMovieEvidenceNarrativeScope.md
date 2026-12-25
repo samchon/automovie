@@ -20,9 +20,9 @@ Against `v0.5.1` the union keeps its two variants, and `part` widened from `001-
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken for a part that does not exist; see `AutoMovieEvidenceNarrativeScope.IFirstPartPilot`. No test passes `scope` through `create`. Repair: that of `IFirstPartPilot`.
+`createRouteStory` now refuses a pilot `part` that matches no files in a populated partitioned layer, and src/config/AutoMovieEvidenceConfig.public.test.ts verifies both `complete-work` (explicit and omitted) and `first-part-pilot` (matching folder, missing folder refusal, and non-partitioned route refusal) through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/narrative/AutoMovieEvidenceNarrativeScope.ts#AutoMovieEvidenceNarrativeScope.ICompleteWork
 
@@ -46,9 +46,9 @@ The interface is unchanged since `v0.5.1`.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. The default scope is tested on `createRouteStory` with scenes at several depths (src/internal/manuscript/createRouteStory.test.ts:14), and no test passes this variant through `create`. Repair: assert through `create` that an omitted scope and `complete-work` give the same claims.
+src/config/AutoMovieEvidenceConfig.public.test.ts asserts through `AutoMovieEvidenceConfig.create` that omitting `scope` and passing `{ mode: "complete-work" }` produce identical configurations, alongside src/internal/manuscript/createRouteStory.test.ts. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
 
 # src/narrative/AutoMovieEvidenceNarrativeScope.ts#AutoMovieEvidenceNarrativeScope.IFirstPartPilot
 
@@ -72,6 +72,6 @@ The interface imports nothing.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken. `readPart` (src/internal/manuscript/createRouteStory.ts:90) checks only the spelling of `part`. A part that no folder has selects no script or screenplay file, and a claim that selects no file is inactive, so a mistyped part in an `evidence` stage passes with those layers unchecked. Parts that exist are tested on `createRouteStory` only. Found by reading the code and the checker's rule; not run. Repair: refuse a part that selects no folder while a partitioned layer holds other files, and test it through `create`.
+`createRouteStory` (src/internal/manuscript/createRouteStory.ts) now checks each partitioned layer and refuses a pilot `part` that matches no files while the layer holds other files. src/config/AutoMovieEvidenceConfig.public.test.ts verifies a matching pilot part, the missing-part refusal, and non-partitioned route refusal through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

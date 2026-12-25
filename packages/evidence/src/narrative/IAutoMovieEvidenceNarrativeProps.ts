@@ -10,7 +10,10 @@ export type IAutoMovieEvidenceNarrativeProps =
 
 /** The narrative route variants. */
 export namespace IAutoMovieEvidenceNarrativeProps {
-  /** Checks the whole short through its brief and screenplay. */
+  /**
+   * Checks the whole short through its brief and screenplay, with screenplay
+   * sections covering top-level `docs/instructions/*.md` files.
+   */
   export interface IShort extends INarrativeOptions {
     /** Brief and screenplay route. */
     mode: "short";
@@ -19,7 +22,10 @@ export namespace IAutoMovieEvidenceNarrativeProps {
     scope?: AutoMovieEvidenceNarrativeScope.ICompleteWork;
   }
 
-  /** Checks settings, treatments, scripts and screenplay for a long work. */
+  /**
+   * Checks settings, treatments, scripts and screenplay for a long work, with
+   * settings sections covering top-level `docs/instructions/*.md` files.
+   */
   export interface ILong extends INarrativeOptions {
     /** Four-layer route with an optional settings outline. */
     mode: "long";

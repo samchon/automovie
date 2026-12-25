@@ -14,12 +14,12 @@ Every import of `@wrtnlabs/evidence` outside a test is `import type`. src/config
 
 ## @evidence .agents/skills/contracts/clauses.md#compatible-surface-and-one-matcher
 
-Broken. In `v0.5.1`, a production that omitted `skills` read its development and story contracts from `.agents/skills`. `create` now reads them from `docs` (src/internal/resolveSkillsDirectory.ts:12), and src/internal/assertProductionContractLayout.ts:22 refuses only the old `work` and `language` folders. Contracts left in the old `development` or `story` folders are not named: required checklists then fail as empty references, and each optional story checklist is silently dropped. The matcher half holds: src/internal/selection/createFileSelection.ts is the only one, and its comparison with `EvidenceFileGlob` passed in the CI job above. Repair: refuse the old `development` and `story` folders with an error that names the new path, or read the old default when the new one is absent, and test it through `create`.
+`create` defaults `skills` to `docs` (src/internal/resolveSkillsDirectory.ts:12), and `assertProductionContractLayout` (src/internal/assertProductionContractLayout.ts) refuses retired `.agents/skills/contracts/story/{work,language}` unconditionally and also refuses retired `.agents/skills/contracts/development` and `.agents/skills/contracts/story` (when other entries exist) whenever `skills` is omitted, naming the `docs/contracts/...` destination so no checklist is silently dropped; explicit `skills: ".agents/skills"` continues to work. The matcher half holds: src/internal/selection/createFileSelection.ts is the only one. Verified through `AutoMovieEvidenceConfig.create` in src/config/AutoMovieEvidenceConfig.public.test.ts; `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Broken. Two suites call `create`. src/config/AutoMovieEvidenceConfig.test.ts:11 checks that a supplied claim is copied. packages/cli/src/scaffold/evidenceConfiguration.test.ts:38 runs the real checker over the shipped table of described layers on three layouts, and passed in the CI job above. Neither reaches a stage exception or a layout error; those are tested on internal builders. Two layouts the option types admit also fail through `create`: `composition` with a screenplay layer outside `docs/body/screenplay` (see `IAutoMovieEvidenceDevelopmentProps`), and `single` without `hosts` (see `IAutoMovieEvidenceCitation`). Repair: correct both, then add the stage exceptions and layout errors through `create`.
+src/config/AutoMovieEvidenceConfig.test.ts checks no-parser loading and claim copying, packages/cli/src/scaffold/evidenceConfiguration.test.ts runs the real checker on three layouts, and src/config/AutoMovieEvidenceConfig.public.test.ts exercises `AutoMovieEvidenceConfig.create` directly across unrelated layouts including stage exceptions, layout errors, custom screenplay folders under `mode: "layers"` with `development.composition`, and `single: true` without `hosts` defaulting to `"file"`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

@@ -29,11 +29,17 @@ export function createLayerClaims(
   layer: IStoryLayer,
 ): IEvidenceClaim[] {
   const disabled: boolean = layer.stage !== "evidence";
+  const effectiveHosts = (
+    citation: IAutoMovieEvidenceLayer.ICitation,
+  ): "file" | "h2" | undefined =>
+    citation.hosts ?? (citation.single === true ? "file" : undefined);
   const joined = (citation: IAutoMovieEvidenceLayer.ICitation): boolean =>
-    citation.hosts !== undefined && citation.exclusion === false;
+    effectiveHosts(citation) !== undefined && citation.exclusion === false;
   function parents(symbol: "file" | "h2"): IEvidenceMarkdownReference[] {
     return layer.cites
-      .filter((citation) => joined(citation) && citation.hosts === symbol)
+      .filter(
+        (citation) => joined(citation) && effectiveHosts(citation) === symbol,
+      )
       .map((citation) => createLayerReference(story, citation, story.detached));
   }
   function duties(family: IStoryDuty["family"]): IEvidenceMarkdownReference[] {
@@ -73,18 +79,19 @@ export function createLayerClaims(
     },
     ...layer.cites
       .filter((citation) => !joined(citation))
-      .map(
-        (citation): IEvidenceClaim => ({
+      .map((citation): IEvidenceClaim => {
+        const hosts: "file" | "h2" | undefined = effectiveHosts(citation);
+        return {
           name:
-            citation.hosts === undefined
+            hosts === undefined
               ? `${citation.layer} cited by ${layer.name}`
-              : `${layer.name} ${citation.hosts === "h2" ? "H2" : "file"} consumers cite their ${citation.layer} dependencies`,
+              : `${layer.name} ${hosts === "h2" ? "H2" : "file"} consumers cite their ${citation.layer} dependencies`,
           type: "markdown",
           ...locateLayer(story, layer, layer.files),
-          ...(citation.hosts === undefined ? {} : { symbol: citation.hosts }),
+          ...(hosts === undefined ? {} : { symbol: hosts }),
           disabled: disabled || !isCitable(story, citation),
           reference: createLayerReference(story, citation, story.detached),
-        }),
-      ),
+        };
+      }),
   ];
 }

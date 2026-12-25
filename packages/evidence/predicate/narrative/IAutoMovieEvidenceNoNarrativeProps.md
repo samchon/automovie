@@ -20,6 +20,6 @@ The declaration is unchanged since `v0.5.1`.
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. The fixed screenplay claim, the instruction claim and an extra claim are tested by name on `createEvidenceConfiguration` (src/internal/configuration/createEvidenceConfiguration.test.ts:241), not through `create`. The instruction claim reads only the top level of `docs/instructions` (src/internal/claims/createDevelopmentContractClaims.ts:89), while a described layer reads every depth. Repair: assert the exact claims through `create` and decide one instruction depth.
+src/narrative/IAutoMovieEvidenceNoNarrativeProps.ts now states that direct production instruction coverage checks top-level `docs/instructions/*.md` files. src/config/AutoMovieEvidenceConfig.public.test.ts asserts the exact claim list, `severity: "error"`, `screenplay: "fixed"`, top-level instruction realization reference, and extra `claims` through `AutoMovieEvidenceConfig.create`. `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true

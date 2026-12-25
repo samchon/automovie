@@ -1,8 +1,11 @@
+import path from "node:path";
+
 import type { AutoMovieEvidenceNarrativeScope } from "../../narrative/AutoMovieEvidenceNarrativeScope";
 import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovieEvidenceProductionStage";
 import type { IAutoMovieEvidenceNarrativeProps } from "../../narrative/IAutoMovieEvidenceNarrativeProps";
 import type { IAutoMovieEvidenceProductionConstruction } from "../../narrative/IAutoMovieEvidenceProductionConstruction";
 import type { IContractLocation } from "../IContractLocation";
+import { selectFiles } from "../selection/selectFiles";
 import { BODY_ROOT } from "./BODY_ROOT";
 import type { IStory } from "./IStory";
 import type { IStoryLayer } from "./IStoryLayer";
@@ -14,7 +17,8 @@ import { assertStage } from "./assertStage";
  * Resolve a named route with its stages and scope.
  *
  * @throws When the route or a stage is unknown, a stage names a layer the
- *   route does not author, or the pilot part is no folder.
+ *   route does not author, or the pilot part is no folder or matches no files
+ *   in a populated partitioned layer.
  */
 export function createRouteStory(
   contracts: IContractLocation,
@@ -44,24 +48,41 @@ export function createRouteStory(
     ...contracts,
     detached: true,
     layers: route.map((entry: IStoryRouteLayer): IStoryLayer => {
-      const { partitioned, ...layer }: IStoryRouteLayer = structuredClone(entry);
+      const { partitioned, ...layer }: IStoryRouteLayer =
+        structuredClone(entry);
+      const root: string = `${BODY_ROOT}/${layer.name}`;
+      if (partitioned && part !== undefined) {
+        const files: string[] = layer.files.map((file: string): string =>
+          file.startsWith("!") ? file : `**/${part}/${file}`,
+        );
+        const layerRoot: string = path.join(contracts.location, root);
+        if (
+          selectFiles(layerRoot, layer.files).length > 0 &&
+          selectFiles(layerRoot, files).length === 0
+        )
+          throw new Error(
+            `First-part pilot folder "${part}" matches no files in ${root}.`,
+          );
+        return {
+          ...layer,
+          root,
+          stage: stages[layer.name] ?? "disabled",
+          ...(layer.outline === undefined
+            ? {}
+            : { outlineStage: construction.index }),
+          files,
+          hosts: layer.hosts.map(
+            (file: string): string => `**/${part}/${file}`,
+          ),
+        };
+      }
       return {
         ...layer,
-        root: `${BODY_ROOT}/${layer.name}`,
+        root,
         stage: stages[layer.name] ?? "disabled",
         ...(layer.outline === undefined
           ? {}
           : { outlineStage: construction.index }),
-        ...(partitioned && part !== undefined
-          ? {
-              files: layer.files.map((file: string): string =>
-                file.startsWith("!") ? file : `**/${part}/${file}`,
-              ),
-              hosts: layer.hosts.map(
-                (file: string): string => `**/${part}/${file}`,
-              ),
-            }
-          : {}),
       };
     }),
   };

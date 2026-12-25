@@ -20,6 +20,6 @@ The layers and extra claims are the production's own data. `createStory` sends t
 
 ## @evidence .agents/skills/contracts/clauses.md#public-proof-on-unrelated-layouts
 
-Unproven. The shipped table of described layers runs through `create` and the real checker on a film with parts and episodes, a short and an empty production (packages/cli/src/scaffold/evidenceConfiguration.test.ts:38). No test passes `claims` in this mode, moves a layer's `stage`, or meets a layer error through `create`. Repair: add those cases through `create`.
+Alongside packages/cli/src/scaffold/evidenceConfiguration.test.ts, src/config/AutoMovieEvidenceConfig.public.test.ts exercises `mode: "layers"` through `AutoMovieEvidenceConfig.create` with extra `claims`, explicit `stage` values, custom roots, and layer definition errors (invalid name, duplicate name, unknown cited layer, self-citation, invalid root, and unknown stage). `pnpm --filter @automovie/evidence exec vitest run --maxWorkers=1` passed 20/20 files (53/53 tests).
 
-- satisfied: false
+- satisfied: true
