@@ -424,7 +424,7 @@ export namespace AutoMovieMotionWalk {
     /** The share of a pass at which a foot lands. It leaves at the end of the pass, and the other one is half a pass later. */
     const lands: number = (1 - shared) / 2;
     const kneeBase = (side: AutoMovieBodySide): AutoMovieMotionPassage.ISteps.ILimb | null => {
-      if (limb == null) return null;
+      if (limb === null || limb === undefined) return null;
       const knee: string = bodyOf.part(body, `${side}LowerLeg`);
       const atKnee = (share: number, value: number): AutoMovieMotionPassage.ISteps.ILimb.IKey =>
         ({ share, values: [{ of: knee, axis: "flexion", value }] });
