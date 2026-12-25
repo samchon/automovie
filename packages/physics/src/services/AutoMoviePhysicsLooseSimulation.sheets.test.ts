@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigMaterial, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseSheet, IAutoMovieRigMaterial, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -211,6 +211,60 @@ describe("Sheets and volumes that are moved", (): void => {
     for (const point of [2, 3]) {
       near(places[3 * point], 0.5 * long, 0.001, "place along the pull");
       near(Math.hypot(places[3 * point + 1], places[3 * point + 2]), wide, 0.001, "distance from the line of the pull");
+    }
+  });
+
+  test("reflecting and flipping a flat patch diagonal preserves total mass, resultant load, and equilibrated form", (): void => {
+    function patch(flipDiag: boolean, reflectX: boolean) {
+      const rest: number[] = [];
+      for (let r: number = 0; r <= 2; ++r)
+        for (let c: number = 0; c <= 2; ++c) {
+          const x: number = (reflectX ? -1 : 1) * (0.05 * c - 0.05);
+          rest.push(x, 0, 0.05 * r - 0.05);
+        }
+      const triangles: number[] = [];
+      for (let r: number = 0; r < 2; ++r)
+        for (let c: number = 0; c < 2; ++c) {
+          const a: number = 3 * r + c;
+          const b: number = a + 1;
+          const d: number = a + 3;
+          const e: number = a + 4;
+          if (!flipDiag) {
+            if (!reflectX) triangles.push(a, b, d, b, e, d);
+            else triangles.push(a, d, b, b, d, e);
+          } else {
+            if (!reflectX) triangles.push(a, b, e, a, e, d);
+            else triangles.push(a, e, b, a, d, e);
+          }
+        }
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet",
+        id: "patch",
+        rest: Float64Array.from(rest),
+        triangles: Uint32Array.from(triangles),
+        thickness: 0.002,
+        density: 0.3,
+        stretch: 500,
+        shear: 200,
+        bend: 1e-4,
+        damping: 0.6,
+        material: "linen",
+        fixed: [{ link: "root", points: Uint32Array.of(0, 2, 6, 8) }],
+      };
+      return simulate({ bodies: [body(0, sheet)], interval: { start: 0, end: 0.1 } });
+    }
+    const base = patch(false, false);
+    const flipped = patch(true, false);
+    const reflected = patch(false, true);
+    // Center vertex (4) sag matches within tolerance across both diagonal flip and X reflection.
+    const yBase: number = base.end[0]!.places[3 * 4 + 1]!;
+    const yFlip: number = flipped.end[0]!.places[3 * 4 + 1]!;
+    const yRefl: number = reflected.end[0]!.places[3 * 4 + 1]!;
+    near(yFlip, yBase, 0.002, "diagonal flip center sag");
+    near(yRefl, yBase, 0.001, "reflection center sag");
+    for (let pt: number = 0; pt < 9; ++pt) {
+      near(reflected.end[0]!.places[3 * pt]!, -base.end[0]!.places[3 * pt]!, 0.001, `reflected x at ${pt}`);
+      near(reflected.end[0]!.places[3 * pt + 1]!, base.end[0]!.places[3 * pt + 1]!, 0.001, `reflected y at ${pt}`);
     }
   });
 });

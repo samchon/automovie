@@ -321,4 +321,72 @@ describe("The distance of solids at one pose", (): void => {
     const short = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places: places.slice(0, 7) });
     assert.deepEqual([short.success, short.value], [false, [null]]);
   });
+
+  test("preserves A->B->A and permutation parity across batched mixed pairs, pair reversal witness swap, and pruned far bounds", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [ball(0.1)] }, // 0: small ball
+        { parent: -1, line: null, solids: [ball(0.3)] }, // 1: large ball
+        { parent: -1, line: null, solids: [ground(0)] }, // 2: ground with infinite radius
+        { parent: -1, line: null, solids: [box(0.2, 0.2, 0.2)] }, // 3: box
+        { parent: -1, line: null, solids: [] }, // 4: missing solid link
+        { parent: -1, line: null, solids: [ball(0.2)] }, // 5: far ball
+      ],
+    });
+    assert.ok(prepared.success);
+    const places = Float64Array.from([
+      ...place(at(0, 0.5, 0)), // 0
+      ...place(at(0.1, 0.5, 0)), // 1 (overlaps 0 by 0.3, also contains 0)
+      ...place(at(0, 0, 0)), // 2 (ground y = 0)
+      ...place(at(0.6, 0.5, 0)), // 3 (apart from 0 by 0.3)
+      ...place(at(0, 0, 0)), // 4 (empty)
+      ...place(at(10, 0.5, 0)), // 5 (far from 0 by 9.7)
+    ]);
+    const mixedPairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = [
+      { type: "apart", a: 0, b: 5, gap: 0 }, // far bounding-ball exit
+      { type: "inside", a: 0, b: 1, gap: 0 }, // inside
+      { type: "apart", a: 0, b: 2, gap: 0 }, // ground with infinite radius
+      { type: "apart", a: 0, b: 3, gap: 0 }, // exact apart
+      { type: "apart", a: 0, b: 4, gap: 0 }, // missing solid
+      { type: "apart", a: 0, b: 1, gap: 0 }, // exact overlapping
+    ];
+
+    const isolated = mixedPairs.map((pair) =>
+      AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [pair], places, near: 0.5 }),
+    );
+    const batch1 = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: mixedPairs, places, near: 0.5 });
+    const reversedPairs = [...mixedPairs].reverse();
+    const batchRev = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: reversedPairs, places, near: 0.5 });
+    const batch2 = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: mixedPairs, places, near: 0.5 });
+
+    assert.deepEqual(batch2.value, batch1.value, "A -> B -> A batch parity");
+    for (let i: number = 0; i < mixedPairs.length; ++i) {
+      assert.deepEqual(batch1.value[i], isolated[i]!.value[0], `batch item ${i} matches isolated reading`);
+      assert.deepEqual(batchRev.value[mixedPairs.length - 1 - i], isolated[i]!.value[0], `reversed batch item ${i} matches isolated`);
+    }
+
+    // Pair reversal for exact unique apart witnesses: swap pointA/pointB, negate normal, unit normal, (pointB - pointA) · normal = distance.
+    const ab = read("apart", [ball(0.1)], [box(0.2, 0.2, 0.2)], at(0, 0.5, 0), at(0.6, 0.5, 0));
+    const ba = read("apart", [box(0.2, 0.2, 0.2)], [ball(0.1)], at(0.6, 0.5, 0), at(0, 0.5, 0));
+    assert.equal(ab.exact, true);
+    assert.equal(ba.exact, true);
+    close(ab.distance, ba.distance);
+    close(Math.hypot(ab.normal.x, ab.normal.y, ab.normal.z), 1);
+    close(ab.normal.x, -ba.normal.x);
+    close(ab.normal.y, -ba.normal.y);
+    close(ab.normal.z, -ba.normal.z);
+    points(ab.pointA, ba.pointB.x, ba.pointB.y, ba.pointB.z);
+    points(ab.pointB, ba.pointA.x, ba.pointA.y, ba.pointA.z);
+    const proj: number =
+      (ab.pointB.x - ab.pointA.x) * ab.normal.x +
+      (ab.pointB.y - ab.pointA.y) * ab.normal.y +
+      (ab.pointB.z - ab.pointA.z) * ab.normal.z;
+    close(proj, ab.distance);
+
+    // Pruned far pair bound satisfies exact >= bound >= gap + near.
+    const exactFar = read("apart", [box(0.1, 0.1, 0.1)], [ball(0.1)], at(-3, 0, 0), at(0, 0, 0));
+    const prunedFar = read("apart", [box(0.1, 0.1, 0.1)], [ball(0.1)], at(-3, 0, 0), at(0, 0, 0), 0.5);
+    assert.equal(prunedFar.exact, false);
+    assert.ok(prunedFar.distance <= exactFar.distance + 1e-12 && prunedFar.distance >= 0.5);
+  });
 });

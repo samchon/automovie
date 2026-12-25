@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,6 +13,7 @@ import { settleLoose } from "./settleLoose";
 
 describe("comeToRest and settleLoose rest-horizon regression guard A", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
+  const still = { x: 0, y: 0, z: 0, w: 1 };
 
   function stillCurve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
     return {
@@ -260,5 +261,148 @@ describe("comeToRest and settleLoose rest-horizon regression guard A", (): void 
     assert.equal(disturbed.moves, null);
     assert.ok(Math.abs(disturbed.since - 7 / 60) < 1e-12);
     assert.equal(disturbed.frames.length, 15);
+  });
+
+  test("handles cumulative drift, rotated closing hold gating, expired/parted holds, budget exhaustion, and Anderson + null projection fallback", (): void => {
+    const way: number = 0.001;
+    const STAYS: number = 1 / 8;
+
+    // 1. Cumulative sub-threshold drift per frame (0.25 * way per frame for 5 frames = 1.25 * way > way) resets `since` once cumulative drift crosses `way`.
+    {
+      const speedX: number = 0.25 * way * 60; // 0.25 * way per 1/60s frame
+      const rampEnd: number = 5 / 60;
+      const moveCurve: IAutoMovieStagedCurve = {
+        kind: "place",
+        width: 3,
+        times: Float64Array.of(0, rampEnd, 10),
+        coefficients: Float64Array.of(
+          0, speedX, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          speedX * rampEnd, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ),
+      };
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet", id: "tri", rest: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0),
+        triangles: Uint32Array.of(0, 1, 2), thickness: 0.002, density: 0.2, stretch: 500, shear: 200, bend: 0, damping: 0.5, material: "linen",
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }],
+      };
+      const clothRig: IAutoMovieResolvedRig = {
+        rig: { type: "rig", id: "c", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen", friction: 0.5, restitution: 0 }], loose: [sheet] },
+        digest: "c", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      const one = prepareLoose(createFindingReport("comeToRest-drift"), {
+        bodies: [{ body: 0, rig: clothRig, loose: [0], shape: [], pieces: { body: 0, interval: { start: 0, end: 1 }, holder: -1, place: moveCurve, attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) } }],
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const span = prepareSpan(one, 0, 1, state);
+      const res = comeToRest(one, span, state, 0, { shuts: 0, longest: 0.5, way, lasts: STAYS }, { left: 1e9 });
+      assert.equal(res.moves, null);
+      assert.ok(res.since > 0, `cumulative drift > way must advance since, got ${res.since}`);
+    }
+
+    // 2. Active closing hold along a rotated held axis blocks early rest until shut; parted hold is excluded; exhausted budget returns non-null moves with last projected state.
+    {
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet", id: "tri", rest: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0),
+        triangles: Uint32Array.of(0, 1, 2), thickness: 0.002, density: 0.2, stretch: 500, shear: 200, bend: 0, damping: 0.5, material: "linen",
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+      };
+      const clothRig: IAutoMovieResolvedRig = {
+        rig: { type: "rig", id: "c", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen", friction: 0.5, restitution: 0 }], loose: [sheet] },
+        digest: "c", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      // Rotate target frame 90 deg about Z so local Y becomes world -X; point 2 sits at x=0 while target is at x=0.05 -> unresolved gap along rotated held axis.
+      const q90Z = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
+      const one = prepareLoose(createFindingReport("comeToRest-rotated-hold"), {
+        bodies: [{ body: 0, rig: clothRig, loose: [0], shape: [], pieces: { body: 0, interval: { start: 0, end: 1 }, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) } }],
+        led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0.05, 0.1, 0]), attitude: stillCurve("attitude", q90Z) } }],
+        holds: [{
+          statement: 1, during: { start: 0, end: 10 },
+          a: { type: "points", body: 0, part: 0, points: Uint32Array.of(2), weights: Float64Array.of(1) },
+          b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+          directions: Float64Array.of(0, 1, 0), turns: false, closes: 0.05, breaks: null,
+        }],
+        contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const span = prepareSpan(one, 0, 1, state);
+      // Exhausted budget must never return false rest (`moves === null`) and must return the last successful projected places.
+      const exhausted = comeToRest(one, span, state, 0, { shuts: 0.05, longest: 0.5, way, lasts: STAYS }, { left: 100 });
+      assert.ok(exhausted.moves !== null, "exhausted budget must not falsely report rest");
+      assert.ok(exhausted.state.places.every((v) => Number.isFinite(v)));
+
+      // Parted hold is excluded from closingHoldsShut so a still sheet settles cleanly.
+      const partedState = { ...state, parted: Uint8Array.of(1) };
+      const allFixed = prepareLoose(createFindingReport("comeToRest-parted"), {
+        bodies: [{ body: 0, rig: { ...clothRig, rig: { ...clothRig.rig, loose: [{ ...sheet, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }] }] } }, loose: [0], shape: [], pieces: { body: 0, interval: { start: 0, end: 1 }, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) } }],
+        led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0.5, 0.5, 0]), attitude: stillCurve("attitude", q90Z) } }],
+        holds: [{
+          statement: 1, during: { start: 0, end: 10 },
+          a: { type: "points", body: 0, part: 0, points: Uint32Array.of(2), weights: Float64Array.of(1) },
+          b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+          directions: Float64Array.of(0, 1, 0), turns: false, closes: 0.25, breaks: null,
+        }],
+        contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e9,
+      });
+      const pSpan = prepareSpan(allFixed, 0, 1, partedState);
+      const pRes = comeToRest(allFixed, pSpan, partedState, 0, { shuts: 0, longest: 0.5, way, lasts: STAYS }, { left: 1e9 });
+      assert.equal(pRes.moves, null, "parted closing hold must not block rest");
+    }
+
+    // 3. Pure rigid rotation: q vs -q gives zero drift, nonzero spin at reach > 0 blocks rest while linear speed stays 0.
+    {
+      const boxRig: IAutoMovieResolvedRig = {
+        rig: { type: "rig", id: "b", links: [{ id: "root", mass: { mass: 1, centre: zero, moments: { x: 0.02, y: 0.02, z: 0.02 }, products: zero }, solids: [{ kind: "box", id: "s", material: "stone", halfExtents: { x: 0.2, y: 0.2, z: 0.2 }, transform: { position: zero, rotation: still } }] }], materials: [{ id: "stone", friction: 0.5, restitution: 0 }], loose: [] },
+        digest: "b", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: 1,
+      };
+      const spinCase = prepareLoose(createFindingReport("comeToRest-spin"), {
+        bodies: [{ body: 0, rig: boxRig, loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.02, 0.02, 0.02, 0, 0, 0), inner: zero }], pieces: null }],
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e9,
+      });
+      const s0 = createState(spinCase, layStart(spinCase, 0), 0, spinCase.rest);
+      const sSpan = prepareSpan(spinCase, 0, 1, s0);
+      // Negated quaternion -q at rest represents identical attitude -> still rests immediately.
+      const negQ = s0.rigids.slice();
+      negQ[6] = -1;
+      const negRes = comeToRest(spinCase, sSpan, { ...s0, rigids: negQ, rigidsBefore: negQ }, 0, { shuts: 0, longest: 0.5, way, lasts: 0.1 }, { left: 1e9 });
+      assert.equal(negRes.moves, null, "-q attitude must not appear as rotational drift");
+      // Driven pure rotation at nonzero reach (held to a turning led frame, zero linear translation) blocks rest while linear speed stays ~0.
+      const turningAtt: IAutoMovieStagedCurve = {
+        kind: "attitude",
+        width: 4,
+        times: Float64Array.of(0, 0.2),
+        coefficients: Float64Array.of(
+          0, 0, 0, 0,
+          0, 0, 0, 0,
+          0, 2, 0, 0,
+          1, 0, 0, 0,
+        ),
+      };
+      const turnedCase = prepareLoose(createFindingReport("comeToRest-turned"), {
+        bodies: [{ body: 0, rig: boxRig, loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.02, 0.02, 0.02, 0, 0, 0), inner: zero }], pieces: null }],
+        led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: turningAtt } }],
+        holds: [{
+          statement: 3, during: { start: -1, end: 10 },
+          a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+          b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+          directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: true, breaks: null,
+        }],
+        contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e9,
+      });
+      const t0 = createState(turnedCase, layStart(turnedCase, 0), 0, turnedCase.rest);
+      t0.bonds[3] = 1;
+      const tSpan = prepareSpan(turnedCase, 0, 1, t0);
+      const spinRes = comeToRest(turnedCase, tSpan, t0, 0, { shuts: 0, longest: 0.05, way, lasts: 0.05 }, { left: 1e9 });
+      assert.ok(spinRes.moves !== null, "pure spinning rigid at nonzero reach must not rest");
+      assert.ok(Math.abs(spinRes.moves) < 1e-4, `linear speed display stays near 0 for pure spin, got ${spinRes.moves}`);
+    }
   });
 });

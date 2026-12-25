@@ -207,4 +207,96 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
     assert.equal(reCaught.state.step, 0);
     assert.equal(STATE, 13);
   });
+
+  test("enforces firm contact non-tensile normal, Coulomb |Ft| <= mu*N, zero force when separated, sliding opposition, and zero friction work under common translation", (): void => {
+    const dt: number = 1 / 480;
+    const mu: number = 0.4;
+    const floorMat = { id: "stone", friction: mu, sliding: 0.25, restitution: 0 };
+    const boxRig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "box",
+        links: [{ id: "root", mass: { mass: 1, centre: zero, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: zero }, solids: [{ kind: "box", id: "b", material: "stone", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: { position: zero, rotation: still } }] }],
+        materials: [floorMat],
+        loose: [],
+      },
+      digest: "box",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: 1,
+    };
+    const movingFloor = (vx: number) => ({
+      body: 1,
+      link: 0,
+      solid: { kind: "box" as const, id: "floor", material: "stone", halfExtents: { x: 2, y: 0.1, z: 2 }, transform: { position: { x: 0, y: -0.1, z: 0 }, rotation: still } },
+      material: floorMat,
+      move: {
+        place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 10), coefficients: Float64Array.of(0, vx, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+        attitude: curve("attitude", [0, 0, 0, 1]),
+      },
+    });
+
+    function runContact(boxY: number, boxVx: number, floorVx: number) {
+      const one = prepareLoose(createFindingReport("stepLoose-coulomb"), {
+        bodies: [{ body: 0, rig: boxRig, loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+        led: [movingFloor(floorVx)],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: { x: 0, y: -9.81, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 0.1 },
+        start: [{
+          part: { body: 0, link: null, loose: null },
+          places: Float64Array.of(0, boxY, 0, 0, 0, 0, 1),
+          speeds: Float64Array.of(boxVx, 0, 0, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        }],
+        most: 1e8,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      state.rigids[1] = boxY;
+      state.rigids[7] = boxVx;
+      state.rigidsBefore.set(state.rigids);
+      const span = prepareSpan(one, 0, 0.1, state);
+      return stepLoose(one, span, state, 0, dt, false, { left: 1e8 })!;
+    }
+
+    // 1. Separated beyond tolerance: zero contact hits.
+    const apart = runContact(0.25, 0, 0);
+    assert.equal(apart.hits.length, 0);
+
+    // 2. Sliding box on stationary floor: non-tensile normal N >= 0, |Ft| <= mu*N, tangential force opposes +X velocity.
+    const sliding = runContact(0.0999, 1.5, 0);
+    assert.ok(sliding.hits.length > 0);
+    let totalN: number = 0;
+    let totalFx: number = 0;
+    for (const hit of sliding.hits) {
+      const nDot: number = -(hit.force[0]! * hit.normal[0]! + hit.force[1]! * hit.normal[1]! + hit.force[2]! * hit.normal[2]!);
+      assert.ok(nDot >= -1e-9, `non-tensile normal violated: N=${nDot}`);
+      const fx: number = hit.force[0]! + nDot * hit.normal[0]!;
+      const fy: number = hit.force[1]! + nDot * hit.normal[1]!;
+      const fz: number = hit.force[2]! + nDot * hit.normal[2]!;
+      const ft: number = Math.hypot(fx, fy, fz);
+      assert.ok(ft <= mu * nDot + 1e-6, `Coulomb cone violated: |Ft|=${ft} > mu*N=${mu * nDot}`);
+      totalN += nDot;
+      totalFx += hit.force[0]!;
+    }
+    assert.ok(totalN > 0);
+    // Force on box opposes +X motion (slows box vx below 1.5).
+    assert.ok(sliding.state.rigids[7]! < 1.5 - 1e-4, `sliding friction must oppose +X velocity: vx=${sliding.state.rigids[7]}, totalFx=${totalFx}`);
+
+    // 3. Common translation (+1.5 m/s on both box and floor): zero relative slip -> zero tangential friction work.
+    const coMoving = runContact(0.0999, 1.5, 1.5);
+    assert.ok(coMoving.hits.length > 0);
+    assert.ok(Math.abs(coMoving.state.rigids[7]! - 1.5) < 1e-6, `common translation must add zero friction work: vx=${coMoving.state.rigids[7]}`);
+  });
 });

@@ -204,4 +204,103 @@ describe("Flat-table sparse block elimination", (): void => {
       }
     }
   });
+
+  test("solves chordless 4-cycle [6, 3, 1, 2] with asymmetric Schur fill, backward error <= 128*eps, and dirty/undersized scratch", (): void => {
+    // Chordless 4-cycle 0-1-2-3-0 with sizes [6, 3, 1, 2]; node 0 (size 6) eliminated first induces Schur fill between 1 and 3.
+    const sizes: readonly number[] = [6, 3, 1, 2];
+    const couplings: readonly (readonly [number, number])[] = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    const elim = prepareElimination(sizes, [false, false, false, false], couplings);
+    const total: number = elim.unknowns;
+    const dense: Float64Array = new Float64Array(total * total);
+    const packed: Float64Array = new Float64Array(elim.numbers);
+
+    // Deterministic asymmetric strictly diagonally dominant blocks.
+    let seed: number = 1337;
+    const nextVal = (): number => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return ((seed / 0x7fffffff) - 0.5) * 2;
+    };
+    const setBlock = (rowNode: number, colNode: number, isDiag: boolean): void => {
+      const rSize: number = sizes[rowNode]!;
+      const cSize: number = sizes[colNode]!;
+      const rStart: number = elim.starts[rowNode]!;
+      const cStart: number = elim.starts[colNode]!;
+      const off: number = elim.offsets.get(rowNode * sizes.length + colNode)!;
+      for (let r: number = 0; r < rSize; ++r) {
+        for (let c: number = 0; c < cSize; ++c) {
+          const val: number = isDiag && r === c ? 12 + Math.abs(nextVal()) : 0.35 * nextVal();
+          packed[off + r * cSize + c] = val;
+          dense[(rStart + r) * total + (cStart + c)] = val;
+        }
+      }
+    };
+    for (let i: number = 0; i < sizes.length; ++i) setBlock(i, i, true);
+    for (const [a, b] of couplings) {
+      setBlock(a, b, false);
+      setBlock(b, a, false);
+    }
+
+    const xTrue: Float64Array = Float64Array.from({ length: total }, (_, i) => (i % 2 === 0 ? 1 : -1) * (0.5 + 0.1 * i));
+    const b: Float64Array = new Float64Array(total);
+    let normA: number = 0;
+    let normX: number = 0;
+    let normB: number = 0;
+    for (let r: number = 0; r < total; ++r) {
+      let rowAbs: number = 0;
+      let sum: number = 0;
+      for (let c: number = 0; c < total; ++c) {
+        const v: number = dense[r * total + c]!;
+        rowAbs += Math.abs(v);
+        sum += v * xTrue[c]!;
+      }
+      b[r] = sum;
+      if (rowAbs > normA) normA = rowAbs;
+      if (Math.abs(xTrue[r]!) > normX) normX = Math.abs(xTrue[r]!);
+      if (Math.abs(sum) > normB) normB = Math.abs(sum);
+    }
+    const maxBound: number = 128 * Number.EPSILON * (normA * normX + normB);
+
+    function checkSolution(sol: Float64Array, label: string): void {
+      let maxRes: number = 0;
+      for (let r: number = 0; r < total; ++r) {
+        assert.ok(Number.isFinite(sol[r]!), `${label}: non-finite at ${r}`);
+        let ax: number = 0;
+        for (let c: number = 0; c < total; ++c) ax += dense[r * total + c]! * sol[c]!;
+        const res: number = Math.abs(ax - b[r]!);
+        if (res > maxRes) maxRes = res;
+      }
+      assert.ok(maxRes <= maxBound, `${label}: residual ${maxRes} > ${maxBound}`);
+    }
+
+    // 1. Flat solve with dirty NaN-filled scratch.
+    const dirtyScratch = new Float64Array(128).fill(Number.NaN);
+    const solDirty: Float64Array = b.slice();
+    assert.equal(eliminateBlocks(elim, packed.slice(), solDirty, dirtyScratch), true);
+    checkSolution(solDirty, "flat dirty scratch");
+
+    // 2. Undersized scratch falls back cleanly and matches.
+    const tinyScratch = new Float64Array(1);
+    const solTiny: Float64Array = b.slice();
+    assert.equal(eliminateBlocks(elim, packed.slice(), solTiny, tinyScratch), true);
+    checkSolution(solTiny, "flat tiny scratch");
+
+    // 3. Map fallback parity.
+    const mapElim = {
+      sizes: elim.sizes,
+      starts: elim.starts,
+      unknowns: elim.unknowns,
+      order: elim.order,
+      later: elim.later,
+      offsets: elim.offsets,
+      numbers: elim.numbers,
+      work: elim.work,
+    };
+    const solMap: Float64Array = b.slice();
+    assert.equal(eliminateBlocks(mapElim, packed.slice(), solMap), true);
+    checkSolution(solMap, "map fallback");
+    for (let i: number = 0; i < total; ++i) {
+      assert.ok(Math.abs(solDirty[i]! - solTiny[i]!) < 1e-13);
+      assert.ok(Math.abs(solDirty[i]! - solMap[i]!) < 1e-13);
+    }
+  });
 });

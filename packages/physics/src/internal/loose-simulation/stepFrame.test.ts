@@ -277,4 +277,81 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.equal(exhausted, null);
     assert.ok(STATE === 13);
   });
+
+  test("preserves exact power-of-two unit scaling, uninterrupted vs split clock parity, and cold A isolation after failed B", (): void => {
+    const baseDt: number = 1 / 64;
+    const baseG: number = 8;
+    const baseM: number = 2;
+    const baseV0: number = 1;
+
+    function runScaled(sL: number, sT: number, sM: number) {
+      const dt: number = baseDt * sT;
+      const g: number = baseG * (sL / (sT * sT));
+      const m: number = baseM * sM;
+      const v0: number = baseV0 * (sL / sT);
+      const inertia: number = 0.01 * sM * sL * sL;
+      const one = prepareLoose(createFindingReport(`unit-${sL}-${sT}-${sM}`), {
+        bodies: [{
+          body: 0,
+          rig: makeBoxRig("box", m),
+          loose: [],
+          shape: [{ second: 0, centre: zero, inertia: Float64Array.of(inertia, inertia, inertia, 0, 0, 0), inner: zero }],
+          pieces: null,
+        }],
+        led: [],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: { x: 0, y: -g, z: 0 },
+        tolerance: { distance: 0.001 * sL, angle: 0.1, time: 0.001 * sT },
+        interval: { start: 0, end: dt },
+        start: [{
+          part: { body: 0, link: null, loose: null },
+          places: Float64Array.of(0, 1 * sL, 0, 0, 0, 0, 1),
+          speeds: Float64Array.of(v0, 0, 0, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        }],
+        most: 1e9,
+      });
+      const st = createState(one, layStart(one, 0), 0, one.rest);
+      st.rigids[1] = 1 * sL;
+      st.rigids[7] = v0;
+      st.rigidsBefore.set(st.rigids);
+      const sp = prepareSpan(one, 0, dt, st);
+      const fr = stepFrame(one, sp, st, 0, dt, false, { left: 1e9 });
+      assert.ok(fr !== null);
+      return {
+        x: fr.state.rigids[0]! / sL,
+        y: fr.state.rigids[1]! / sL,
+        vx: fr.state.rigids[7]! / (sL / sT),
+        vy: fr.state.rigids[8]! / (sL / sT),
+        state: fr.state,
+        one,
+        sp,
+      };
+    }
+
+    // 1. Power-of-two length/time/mass scaling produces identical dimensionless trajectories and analytic gravity kinematics.
+    const ref = runScaled(1, 1, 1);
+    const scaled = runScaled(4, 2, 8);
+    assert.ok(Math.abs(ref.x - baseV0 * baseDt) < 1e-12);
+    assert.ok(Math.abs(ref.y - (1 - 0.5 * baseG * baseDt * baseDt)) < 1e-12);
+    assert.ok(Math.abs(ref.vy - -baseG * baseDt) < 1e-12);
+    assert.ok(Math.abs(scaled.x - ref.x) < 1e-12);
+    assert.ok(Math.abs(scaled.y - ref.y) < 1e-12);
+    assert.ok(Math.abs(scaled.vx - ref.vx) < 1e-12);
+    assert.ok(Math.abs(scaled.vy - ref.vy) < 1e-12);
+
+    // 2. Unrelated failed solve B (budget exhaustion) leaves saved state A arrays untouched and cold A parity exact.
+    const snapRigids = ref.state.rigids.slice();
+    const failedB = stepFrame(ref.one, ref.sp, ref.state, baseDt, 2 * baseDt, false, { left: 0 });
+    assert.equal(failedB, null);
+    assert.deepEqual(ref.state.rigids, snapRigids, "failed B must not mutate A's saved arrays");
+    const afterA = stepFrame(ref.one, ref.sp, ref.state, baseDt, 2 * baseDt, false, { left: 1e9 });
+    const coldA = stepFrame(ref.one, ref.sp, { ...ref.state, rigids: snapRigids.slice() }, baseDt, 2 * baseDt, false, { left: 1e9 });
+    assert.ok(afterA !== null && coldA !== null);
+    assert.deepEqual(afterA.state.rigids, coldA.state.rigids);
+  });
 });

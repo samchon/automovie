@@ -627,4 +627,65 @@ describe("The distance of solids over time", (): void => {
     assert.equal(point.calls, 1);
     assert.equal(point.answer.type, "clear");
   });
+
+  test("finds two disjoint breaches on [0, 1] with whole, earliest only with first, and second when first is excluded", (): void => {
+    const bodies = prepare([link([sphere(0.02)]), link([sphere(0.02)])]);
+    const place = (at: Float64Array, out: Float64Array): void => {
+      const t: number = at[0] ?? 0;
+      const x: number = Math.abs(t - 0.5) - 0.25; // zero at t = 0.25 and t = 0.75; 0.25 at endpoints and -0.25 at midpoint!
+      out.set([x, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+    };
+    const vary = (from: Float64Array, to: Float64Array, out: Float64Array): void => {
+      out.set([Math.abs((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 0, 0, 0]);
+    };
+    const common = {
+      bodies,
+      pairs: [{ type: "apart" as const, a: 0, b: 1, gap: 0 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.001,
+      resolution: Float64Array.of(0.002),
+      most: 50_000,
+      place,
+      vary,
+    };
+
+    // 1. whole: returns both disjoint breach spans near 0.25 and 0.75.
+    const whole = AutoMoviePhysicsClearanceProof.prove({ ...common, until: "whole" });
+    assert.ok(whole.success);
+    const ansWhole = whole.value[0]!;
+    assert.equal(ansWhole.type, "below");
+    assert.equal(ansWhole.spans.length, 2, `expected 2 disjoint breaches, got ${ansWhole.spans.length}`);
+    assert.ok(ansWhole.spans[0]!.from[0]! < 0.25 && ansWhole.spans[0]!.to[0]! > 0.25);
+    assert.ok(ansWhole.spans[1]!.from[0]! < 0.75 && ansWhole.spans[1]!.to[0]! > 0.75);
+    // Re-evaluate each worst witness at its admitted time.
+    const scratch = new Float64Array(14);
+    for (const sp of ansWhole.spans) {
+      assert.ok(sp.worst !== null);
+      place(sp.worst.at, scratch);
+      const exactDist: number = Math.abs(scratch[0]!) - 0.04;
+      assert.ok(Math.abs(sp.worst.distance - exactDist) < 1e-9);
+    }
+
+    // 2. first: returns only the earliest breach span inside [0.21, 0.29].
+    const first = AutoMoviePhysicsClearanceProof.prove({ ...common, until: "first" });
+    assert.ok(first.success);
+    const ansFirst = first.value[0]!;
+    assert.equal(ansFirst.type, "below");
+    assert.equal(ansFirst.spans.length, 1);
+    assert.ok(ansFirst.spans[0]!.from[0]! >= 0.2 && ansFirst.spans[0]!.to[0]! <= 0.3, `first span [${ansFirst.spans[0]!.from[0]}, ${ansFirst.spans[0]!.to[0]}]`);
+    assert.ok(ansFirst.spans[0]!.worst !== null && ansFirst.spans[0]!.worst.distance < 0);
+
+    // 3. Excluding the first crossing via `empty` finds the second crossing inside [0.71, 0.79].
+    const secondOnly = AutoMoviePhysicsClearanceProof.prove({
+      ...common,
+      until: "first",
+      empty: (_from, to) => (to[0] ?? 0) <= 0.4,
+    });
+    assert.ok(secondOnly.success);
+    const ansSecond = secondOnly.value[0]!;
+    assert.equal(ansSecond.type, "below");
+    assert.equal(ansSecond.spans.length, 1);
+    assert.ok(ansSecond.spans[0]!.from[0]! >= 0.7 && ansSecond.spans[0]!.to[0]! <= 0.8, `second span [${ansSecond.spans[0]!.from[0]}, ${ansSecond.spans[0]!.to[0]}]`);
+    assert.ok(ansSecond.spans[0]!.worst !== null && ansSecond.spans[0]!.worst.distance < 0);
+  });
 });
