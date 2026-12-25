@@ -57,7 +57,8 @@ export function projectMember(
         if (edge && frame.edges) {
           let read: IInputEdge;
           if (next.length === 1 && field !== undefined) {
-            const origin: IField = field;
+            let origin: IField | undefined = field;
+            let cachedDigest: string | undefined;
             read = {
               type: "input",
               collection,
@@ -65,7 +66,11 @@ export function projectMember(
               path: next,
               mode: "value",
               get digest(): string {
-                return origin.digest;
+                if (cachedDigest === undefined) {
+                  cachedDigest = origin!.digest;
+                  origin = undefined;
+                }
+                return cachedDigest;
               },
               root,
               inner: frame.inner,

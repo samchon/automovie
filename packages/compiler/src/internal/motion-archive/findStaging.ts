@@ -12,13 +12,14 @@ export function findStaging(
   context: IAutoMovieCompilerQueryContext,
   { id, scope }: Pick<ICompilationInput, "id" | "scope">,
   producer: string,
+  includeReport: boolean = true,
 ): IAutoMovieStagingResult<IAutoMovieStaging> {
   const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined = context.member(
     "staging",
     id,
     scope,
   );
-  if (member) return { success: true, value: readStaging(member) };
+  if (member) return { success: true, value: readStaging(member, includeReport) };
   return {
     success: false,
     value: null,

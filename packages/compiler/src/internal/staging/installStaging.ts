@@ -59,6 +59,7 @@ export function installStaging(
         context,
         { id, scope },
         "staging.motion",
+        false,
       );
       return found.success
         ? motion(context, {
@@ -162,6 +163,7 @@ export function installStaging(
             context,
             input,
             "staging.prepareLoads",
+            false,
           );
           const prepared = found.success
             ? prepareLoads(context, {
@@ -190,6 +192,7 @@ export function installStaging(
             context,
             input,
             "staging.loads",
+            false,
           );
           const borne: IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]> = found.success
             ? loads(context, {

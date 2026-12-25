@@ -22,7 +22,11 @@ export function acceptAnswer(
   answer: IAnswer,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
-  const fresh: { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } = query.opaque
+  const fresh: {
+    readonly answer: IAnswer;
+    readonly owners: ReadonlyMap<object, number>;
+    readonly valueOwners: ReadonlyMap<object, number>;
+  } = query.opaque
     ? ownOpaque(store, answer)
     : ownPlain(store, answer, query.key !== undefined);
   if (before && (query.opaque
@@ -34,7 +38,7 @@ export function acceptAnswer(
     : false;
   if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
-    keepValue(store, fresh.answer.value, fresh.owners);
+    keepValue(store, fresh.answer.value, fresh.valueOwners);
   const same: boolean = !before &&
     record.digest !== null &&
     record.digest === digestAnswer(store, fresh.answer);
@@ -60,80 +64,108 @@ function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
 function ownOpaque(
   store: IStore,
   answer: IAnswer,
-): { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } {
+): {
+  readonly answer: IAnswer;
+  readonly owners: ReadonlyMap<object, number>;
+  readonly valueOwners: ReadonlyMap<object, number>;
+} {
   rejectEscapedHandles(store, answer);
-  return { answer, owners: new Map() };
+  return { answer, owners: new Map(), valueOwners: new Map() };
 }
 
-/** Reject any query handle reachable transitively from an opaque value or its diagnostics. */
+/** Reject any query handle reachable transitively from an opaque value, function properties, collections, or diagnostics. */
 function rejectEscapedHandles(store: IStore, root: unknown): void {
   const seen: Set<object> = new Set();
   const stack: unknown[] = [root];
   while (stack.length > 0) {
     const item: unknown = stack.pop();
-    if (item === null || typeof item !== "object") continue;
-    if (store.handles.has(item))
-      throw new Error("A query handle escaped its request");
-    if (seen.has(item)) continue;
-    seen.add(item);
-    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) continue;
-    if (Array.isArray(item)) {
-      for (let i: number = 0; i < item.length; ++i) stack.push(item[i]);
+    if (item === null || (typeof item !== "object" && typeof item !== "function"))
       continue;
-    }
+    const obj: object = item as object;
+    if (store.handles.has(obj))
+      throw new Error("A query handle escaped its request");
+    if (seen.has(obj)) continue;
+    seen.add(obj);
     if (item instanceof Map) {
       for (const [k, v] of item) {
         stack.push(k);
         stack.push(v);
       }
-      continue;
-    }
-    if (item instanceof Set) {
+    } else if (item instanceof Set) {
       for (const v of item) stack.push(v);
+    }
+    if (ArrayBuffer.isView(item) && !(item instanceof DataView)) {
+      const length: number = (item as { readonly length?: number }).length ?? 0;
+      for (const sym of Object.getOwnPropertySymbols(obj)) {
+        const desc = Object.getOwnPropertyDescriptor(obj, sym);
+        if (desc) pushDescriptor(stack, desc);
+      }
+      for (const name of Object.getOwnPropertyNames(obj)) {
+        const idx: number = Number(name);
+        if (Number.isInteger(idx) && idx >= 0 && idx < length && String(idx) === name)
+          continue;
+        const desc = Object.getOwnPropertyDescriptor(obj, name);
+        if (desc) pushDescriptor(stack, desc);
+      }
       continue;
     }
-    for (const key of Reflect.ownKeys(item)) {
-      const desc = Object.getOwnPropertyDescriptor(item, key);
-      if (desc && "value" in desc) stack.push(desc.value);
+    for (const key of Reflect.ownKeys(obj)) {
+      if (Array.isArray(obj) && key === "length") continue;
+      const desc = Object.getOwnPropertyDescriptor(obj, key);
+      if (desc) pushDescriptor(stack, desc);
     }
   }
+}
+
+function pushDescriptor(stack: unknown[], desc: PropertyDescriptor): void {
+  if ("value" in desc) stack.push(desc.value);
+  if (desc.get !== undefined) stack.push(desc.get);
+  if (desc.set !== undefined) stack.push(desc.set);
 }
 
 /** Take the value apart from its warnings and errors, because an input is made of the value alone. */
 function ownPlain(
   store: IStore,
   answer: IAnswer,
-  copyBinaries: boolean,
-): { readonly answer: IAnswer; readonly owners: ReadonlyMap<object, number> } {
+  detach: boolean,
+): {
+  readonly answer: IAnswer;
+  readonly owners: ReadonlyMap<object, number>;
+  readonly valueOwners: ReadonlyMap<object, number>;
+} {
   const value: ReturnType<typeof measureValue> = measureValue(
     store,
     answer.value,
-    copyBinaries ? { copyBinaries: true } : undefined,
+    detach ? { detach: true } : undefined,
   );
   const rest: ReturnType<typeof measureValue> = measureValue(
     store,
     { ...answer, value: null },
-    copyBinaries ? { copyBinaries: true } : undefined,
+    detach ? { detach: true } : undefined,
   );
-  const owners: Map<object, number> = new Map([
-    ...value.owners,
-    ...rest.owners,
-  ]);
   const kept: IKept | undefined = value.value !== null && typeof value.value === "object"
     ? store.kept.get(value.value)
     : undefined;
-  // Separate metadata owner from payload buffer owners so a raw ArrayBuffer answer
-  // never overwrites its payload byte count in `owners`.
-  const holder: object =
+  // Keep value owners strictly separate from answer-only diagnostic metadata so an
+  // invariant parent returning a child's kept value never retains the child's warnings.
+  const valueOwners: Map<object, number> = new Map(value.owners);
+  const valueHolder: boolean =
+    !kept &&
     value.value !== null &&
     typeof value.value === "object" &&
-    !owners.has(value.value)
-      ? value.value
-      : rest.value as object;
-  if (!kept) owners.set(holder, value.bytes + rest.bytes);
-  else if (rest.bytes > 0) owners.set(rest.value as object, rest.bytes);
+    !valueOwners.has(value.value);
+  if (valueHolder) valueOwners.set(value.value as object, value.bytes);
+  const owners: Map<object, number> = new Map([
+    ...valueOwners,
+    ...rest.owners,
+  ]);
+  const restCharge: number = valueHolder || kept
+    ? rest.bytes
+    : value.bytes + rest.bytes;
+  if (restCharge > 0) owners.set(rest.value as object, restCharge);
   return {
     answer: { ...(rest.value as IAnswer), value: value.value } as IAnswer,
     owners,
+    valueOwners,
   };
 }

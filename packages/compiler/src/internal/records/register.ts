@@ -141,7 +141,7 @@ function findAside(
   asked: IAsked,
 ): ReturnType<typeof find> {
   const unit: string = placeOf(query, frame.view, asked);
-  const place: string = `${unit}|${frame.forest.stamp}|${asked.version}`;
+  const place: string = `${unit.length}:${unit}|${frame.forest.stamp}|${asked.version}`;
   const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) {
     refreshInputCharge(request.store, known);
@@ -173,7 +173,7 @@ function reuse(
   frame: IFrame,
 ): IAnswer {
   record.visited = true;
-  store.observe?.(workOf(record, "reuse", frame.forest.revision));
+  store.observe?.(workOf(record, "reuse", frame.forest.revision, frame.entry));
   return answer;
 }
 

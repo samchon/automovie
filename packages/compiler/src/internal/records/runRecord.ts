@@ -42,24 +42,20 @@ export function runRecord(
       record.address = null;
     }
   };
-  const saved: ReturnType<typeof restoreAnswer> = restoreAnswer(
-    request,
-    record.query,
-    version,
-    place,
-  );
-  if (saved) {
-    try {
-      store.observe?.(workOf(record, "reuse", place.forest.revision));
+  let saved: ReturnType<typeof restoreAnswer>;
+  try {
+    saved = restoreAnswer(request, record.query, version, place);
+    if (saved) {
+      store.observe?.(workOf(record, "reuse", place.forest.revision, place.entry));
       const owned = asked?.own();
       return keepAnswer(request, record, place, {
         ...saved,
         ...(owned && { input: { version, ...owned } }),
       });
-    } catch (error) {
-      discardIfEmpty();
-      throw error;
     }
+  } catch (error) {
+    discardIfEmpty();
+    throw error;
   }
   if (
     store.shared !== undefined &&
@@ -73,7 +69,7 @@ export function runRecord(
     );
     if (shared !== undefined) {
       try {
-        store.observe?.(workOf(record, "reuse", place.forest.revision));
+        store.observe?.(workOf(record, "reuse", place.forest.revision, place.entry));
         const owned = asked?.own();
         return keepAnswer(request, record, place, {
           answer: shared,
@@ -98,7 +94,7 @@ export function runRecord(
     const edges: IEdge[] = [];
     const answer: IAnswer = observeWork(
       store,
-      workOf({ ...record, key }, "execute", place.forest.revision),
+      workOf({ ...record, key }, "execute", place.forest.revision, place.entry),
       () => {
         const { entry, view, base, forest, chain, owner }: IPlace = place;
         const start: IPlace = { entry, view, base, forest, chain, owner };

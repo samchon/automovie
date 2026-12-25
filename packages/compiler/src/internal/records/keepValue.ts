@@ -14,6 +14,11 @@ export function keepValue(
   let version: string | undefined;
   let contentDigest: string | undefined;
   let encodedSize: number | undefined;
+  function materialize(): void {
+    const encoded: Uint8Array = Plain.encodePlainContent(value).bytes;
+    encodedSize = encoded.length;
+    contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+  }
   const kept: IKept = {
     id,
     owners,
@@ -31,17 +36,12 @@ export function keepValue(
       return version;
     },
     get contentDigest(): string {
-      if (contentDigest === undefined) {
-        const encoded: Uint8Array = Plain.encodePlainContent(value).bytes;
-        encodedSize = encoded.length;
-        contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
-      }
-      return contentDigest;
+      if (contentDigest === undefined) materialize();
+      return contentDigest!;
     },
     get encodedSize(): number {
-      if (encodedSize === undefined)
-        encodedSize = Plain.encodePlainContent(value).bytes.length;
-      return encodedSize;
+      if (encodedSize === undefined) materialize();
+      return encodedSize!;
     },
   };
   store.kept.set(value, kept);

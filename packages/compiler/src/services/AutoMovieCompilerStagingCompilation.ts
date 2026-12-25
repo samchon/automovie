@@ -185,19 +185,36 @@ export namespace AutoMovieCompilerStagingCompilation {
     const passes: ReturnType<typeof registerPasses> = registerPasses(
       props.records,
     );
-    // Normalize away `demand.report` so motion, loads, report and compile share one
-    // played record regardless of whether a report is requested.
+    // Normalize away `demand.report` and authored `staging.report` so motion, loads,
+    // report and compile share one played record without re-solving on report-only edits.
+    const stripReport = (staging: IAutoMovieStaging): IAutoMovieStaging => {
+      if (staging.report === undefined) return staging;
+      const { report: _report, ...rest } = staging;
+      return rest;
+    };
+    const withAuthoredReport = <T extends { readonly staging: IAutoMovieStaging }>(
+      resolved: T,
+      authored: IAutoMovieStaging["report"],
+    ): T => {
+      if (resolved.staging.report === authored) return resolved;
+      const { report: _prev, ...rest } = resolved.staging;
+      return {
+        ...resolved,
+        staging: authored === undefined ? rest : { ...rest, report: authored },
+      };
+    };
     const motionRequestOf = ({
       staging,
       continues,
       demand,
     }: IRequest): IRequest => {
+      const bareStaging: IAutoMovieStaging = stripReport(staging);
       if (demand === undefined)
-        return { staging, ...(continues && { continues }) };
+        return { staging: bareStaging, ...(continues && { continues }) };
       const { report: _report, ...rest } = demand;
       const hasMotionDemand: boolean = Object.keys(rest).length > 0;
       return {
-        staging,
+        staging: bareStaging,
         ...(continues && { continues }),
         ...(hasMotionDemand ? { demand: rest } : {}),
       };
@@ -277,10 +294,12 @@ export namespace AutoMovieCompilerStagingCompilation {
           ...(drawn.warnings && { warnings: drawn.warnings }),
         };
       const { motion, reportBasis } = drawn.value;
+      const authoredReport: IAutoMovieStaging["report"] = request.staging.report;
       if (request.demand?.report === false) {
-        const staging = reportBasis.type === "played"
+        const baseStaging = reportBasis.type === "played"
           ? reportBasis.timed.staging
           : reportBasis.staging;
+        const staging = withAuthoredReport(baseStaging, authoredReport);
         const compilation: IAutoMovieStagingCompilation = {
           motion,
           report: AutoMovieKinematicsStepPlaying.untested(staging, motion),
@@ -289,7 +308,29 @@ export namespace AutoMovieCompilerStagingCompilation {
           ? { ...drawn, value: compilation }
           : { ...drawn, value: compilation };
       }
-      const reported = reportPlayed(passes(context), drawn.value);
+      const reportTarget: IPlayedStaging =
+        reportBasis.type === "played"
+          ? {
+              ...drawn.value,
+              reportBasis: {
+                ...reportBasis,
+                timed: {
+                  ...reportBasis.timed,
+                  staging: withAuthoredReport(
+                    reportBasis.timed.staging,
+                    authoredReport,
+                  ),
+                },
+              },
+            }
+          : {
+              ...drawn.value,
+              reportBasis: {
+                ...reportBasis,
+                staging: withAuthoredReport(reportBasis.staging, authoredReport),
+              },
+            };
+      const reported = reportPlayed(passes(context), reportTarget);
       const all = AutoMovieKinematicsFindingPlacing.distinct([
         ...AutoMovieKinematicsFindingPlacing.read(drawn),
         ...reported.findings,

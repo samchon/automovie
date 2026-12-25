@@ -246,8 +246,12 @@ export function snapshotRoot(
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
     const order: number[] = [];
+    const mapDepth: number = path.length;
+    const posStart: number = positions.length;
+    const posSpans: [number, number][] = [];
     const before: number = errors.length;
     for (const [key, item] of MAP_ENTRIES.call(value)) {
+      const entryPosStart: number = positions.length;
       path.push(entries.length);
       const count: number = errors.length;
       const copy: unknown = visit(key);
@@ -257,6 +261,7 @@ export function snapshotRoot(
       if (count === errors.length) order.push(entries.length);
       entries.push([copy, visit(item)]);
       path.pop();
+      posSpans.push([entryPosStart, positions.length]);
     }
     order.sort((left, right) =>
       Plain.comparePlainKeys(entries[left]![0], entries[right]![0]),
@@ -282,6 +287,21 @@ export function snapshotRoot(
         ...errors.splice(before).sort((a, b) => Plain.comparePlainKeys(a.segments[index], b.segments[index])),
       );
       return undefined;
+    }
+    // Canonicalize map-entry source positions by sorted key slot so swapping
+    // `[a@1, b@2]` to `[b@1, a@2]` never aliases identical position digests.
+    if (positions.length > posStart) {
+      const sortedPositions: unknown[] = [];
+      for (let sortedIndex: number = 0; sortedIndex < order.length; ++sortedIndex) {
+        const [from, to] = posSpans[order[sortedIndex]!]!;
+        for (let p: number = from; p < to; ++p) {
+          const [locPath, loc] = positions[p] as [readonly (string | number)[], IAutoMovieCompilerLocation];
+          const nextPath: (string | number)[] = [...locPath];
+          nextPath[mapDepth] = sortedIndex;
+          sortedPositions.push([nextPath, loc]);
+        }
+      }
+      positions.splice(posStart, positions.length - posStart, ...sortedPositions);
     }
     return new Map(order.map((i): [unknown, unknown] => entries[i]!));
   }

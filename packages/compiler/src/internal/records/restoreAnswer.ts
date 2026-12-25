@@ -64,8 +64,67 @@ function isArchiveAnswer(value: unknown): value is IAnswer {
     return false;
   const answer = value as Readonly<Record<string, unknown>>;
   if (typeof answer.success !== "boolean" || !("value" in answer)) return false;
-  if (!answer.success && !Array.isArray(answer.errors)) return false;
-  if (answer.warnings !== undefined && !Array.isArray(answer.warnings))
+  if (!answer.success) {
+    if (!Array.isArray(answer.errors) || !everyDense(answer.errors, isArchiveFinding))
+      return false;
+  } else if (
+    answer.errors !== undefined &&
+    (!Array.isArray(answer.errors) || !everyDense(answer.errors, isArchiveFinding))
+  ) {
+    return false;
+  }
+  if (
+    answer.warnings !== undefined &&
+    (!Array.isArray(answer.warnings) || !everyDense(answer.warnings, isArchiveFinding))
+  )
     return false;
   return true;
+}
+
+function everyDense(
+  items: readonly unknown[],
+  predicate: (item: unknown) => boolean,
+): boolean {
+  for (let i: number = 0; i < items.length; ++i)
+    if (!Object.hasOwn(items, i) || !predicate(items[i])) return false;
+  return true;
+}
+
+function isSegment(value: unknown): boolean {
+  return typeof value === "string" || typeof value === "number";
+}
+
+function isHop(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const hop = value as Readonly<Record<string, unknown>>;
+  return (
+    Array.isArray(hop.segments) &&
+    everyDense(hop.segments, isSegment) &&
+    (hop.iteration === undefined || typeof hop.iteration === "number")
+  );
+}
+
+function isArchiveFinding(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const finding = value as Readonly<Record<string, unknown>>;
+  return (
+    typeof finding.domain === "string" &&
+    typeof finding.producer === "string" &&
+    typeof finding.kind === "string" &&
+    (finding.severity === "error" || finding.severity === "warning") &&
+    typeof finding.reason === "string" &&
+    typeof finding.expected === "string" &&
+    typeof finding.fix === "string" &&
+    Array.isArray(finding.segments) &&
+    everyDense(finding.segments, isSegment) &&
+    (finding.path === undefined || typeof finding.path === "string") &&
+    (finding.sources === undefined || Array.isArray(finding.sources)) &&
+    (finding.iterations === undefined || Array.isArray(finding.iterations)) &&
+    (finding.via === undefined ||
+      (Array.isArray(finding.via) && everyDense(finding.via, isHop))) &&
+    (finding.causes === undefined ||
+      (Array.isArray(finding.causes) && everyDense(finding.causes, isArchiveFinding)))
+  );
 }

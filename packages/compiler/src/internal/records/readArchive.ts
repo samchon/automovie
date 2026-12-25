@@ -16,8 +16,17 @@ export function readArchive(bytes: Uint8Array): readonly IArchiveRow[] {
   } catch {
     return [];
   }
-  if (!Array.isArray(decoded) || !decoded.every(isArchiveRow)) return [];
+  if (!Array.isArray(decoded) || !everyDense(decoded, isArchiveRow)) return [];
   return decoded;
+}
+
+function everyDense<T>(
+  items: readonly unknown[],
+  predicate: (item: unknown) => item is T,
+): items is readonly T[] {
+  for (let i: number = 0; i < items.length; ++i)
+    if (!Object.hasOwn(items, i) || !predicate(items[i])) return false;
+  return true;
 }
 
 function isArchiveRow(value: unknown): value is IArchiveRow {
@@ -28,7 +37,7 @@ function isArchiveRow(value: unknown): value is IArchiveRow {
     typeof row.name === "string" &&
     typeof row.version === "string" &&
     Array.isArray(row.reads) &&
-    row.reads.every(isArchiveRead) &&
+    everyDense(row.reads, isArchiveRead) &&
     row.answer instanceof Uint8Array
   );
 }
@@ -42,13 +51,13 @@ function isArchiveRead(value: unknown): value is IRead {
     (read.root === undefined || typeof read.root === "string") &&
     (read.id === undefined || typeof read.id === "string") &&
     Array.isArray(read.path) &&
-    read.path.every(isReadStep) &&
+    everyDense(read.path, isReadStep) &&
     (read.mode === "index" || read.mode === "presence" || read.mode === "value") &&
     (read.digest === undefined || typeof read.digest === "string")
   );
 }
 
-function isReadStep(value: unknown): boolean {
+function isReadStep(value: unknown): value is IRead["path"][number] {
   if (typeof value === "string" || typeof value === "number") return true;
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return false;

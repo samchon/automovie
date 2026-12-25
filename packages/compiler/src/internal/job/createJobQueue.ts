@@ -62,13 +62,13 @@ export function createJobQueue(
       }
       if (stale())
         return failure("stale", "The session closed during the read of the store.");
-      if (
-        !replace &&
-        stored &&
-        stored.size === stored.bytes.length &&
-        await refusal(stored.bytes) === null
-      )
-        return { success: true, value: { identity, bytes: new Uint8Array(stored.bytes) } };
+      if (!replace && stored && stored.size === stored.bytes.length) {
+        const cachedRefused: string | null = await refusal(stored.bytes);
+        if (stale())
+          return failure("stale", "The session closed while verifying the stored result.");
+        if (cachedRefused === null)
+          return { success: true, value: { identity, bytes: new Uint8Array(stored.bytes) } };
+      }
       let result: IAutoMovieCompilerJobRequest.IResult | IAutoMovieCompilerJobRequest.IFailure;
       try {
         result = await request.run(signal);
@@ -82,6 +82,8 @@ export function createJobQueue(
       if (result.identity !== identity)
         return failure("result", `The job reported the identity ${result.identity}.`);
       const refused: string | null = await refusal(result.bytes);
+      if (stale())
+        return failure("stale", "The session closed while verifying the job result.");
       if (refused !== null) return failure("result", refused);
       const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(result.bytes);
       try {

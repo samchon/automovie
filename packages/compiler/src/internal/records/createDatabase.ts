@@ -182,8 +182,9 @@ export function createDatabase(
       const told: IAdmission["told"] = admission.told.length
         ? structuredClone(admission.told)
         : [];
+      const outer: IRequest | undefined = active;
       const local: IRoot | undefined = site.local &&
-        (matchLocalRoot(base, bound, site.local) ??
+        (matchLocalRoot(base, bound, site.local, outer?.frame?.forest) ??
           snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told));
       if (errors.length) return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
@@ -195,9 +196,8 @@ export function createDatabase(
         chain: [],
         owner,
       };
-      const outer: IRequest | undefined = active;
       if (outer?.frame?.edges) {
-        const frame: IFrame = openInside(outer, outer.frame, place, laid);
+        const frame: IFrame = openInside(outer, outer.frame, place, bound, local);
         return tell(told, report(frame.forest, site, enter(outer, frame, operation)));
       }
       const request: IRequest = outer ?? {
@@ -369,14 +369,24 @@ function openInside(
   request: IRequest,
   frame: IFrame,
   place: IPlace,
-  laid: readonly IRoot[],
+  bound: readonly IRoot[],
+  explicitLocal: IRoot | undefined,
 ): IFrame {
   const { start }: IFrame = frame;
   if (start.view !== place.view && !start.view.startsWith(`${place.view}|`))
     throw new Error("A computation may read only the declarations of its own request");
-  const inner: readonly IRoot[] = laid.filter(
-    (root) => !start.chain.includes(root),
-  );
+  // Strip only the inherited bound prefix already present at the start of `start.chain`;
+  // never strip an explicit `site.local` overlay, even when it matches an earlier bound root
+  // shadowed by a later root in `start.chain`.
+  let prefix: number = 0;
+  while (
+    prefix < bound.length &&
+    prefix < start.chain.length &&
+    bound[prefix] === start.chain[prefix]
+  )
+    ++prefix;
+  const tail: readonly IRoot[] = bound.slice(prefix);
+  const inner: readonly IRoot[] = explicitLocal ? [...tail, explicitLocal] : tail;
   const seen: IPlace = layOver(request, start, inner);
   return {
     ...seen,

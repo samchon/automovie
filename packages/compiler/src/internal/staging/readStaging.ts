@@ -11,8 +11,10 @@ import type {
  */
 export function readStaging(
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
+  includeReport: boolean = true,
 ): IAutoMovieStaging {
   const end = member.field("end")?.value;
+  const report = includeReport ? member.field("report")?.value : undefined;
   const staging: IAutoMovieCompilerQueryContext.IData<IAutoMovieStaging> = {
     type: "staging",
     id: member.id,
@@ -22,6 +24,7 @@ export function readStaging(
     gravity: member.field("gravity")!.value,
     clearance: member.field("clearance")!.value,
     ...(end === undefined ? {} : { end }),
+    ...(report === undefined ? {} : { report }),
   };
   return staging as unknown as IAutoMovieStaging;
 }
