@@ -33,12 +33,12 @@ export async function serveInspectorPage(
       script: (specifier: string): string =>
         `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${props.captureCommand === undefined ? "undefined" : `AutoMovieViewerInspector.offerCommand(${JSON.stringify(props.captureCommand)}, ${JSON.stringify(props.captureShell)})`},\n  readSound: AutoMovieViewerInspector.createSoundReader(window.location.origin + ${JSON.stringify(formatPageFileBase(path.resolve(props.root)))}),\n});\n`,
     }, configFile);
-  let skin: IPageArchivePlugin | undefined;
+  let archivePlugin: IPageArchivePlugin | undefined;
   let server: IViteCreateServerResult | undefined;
   let closing: Promise<void> | undefined;
   async function release(): Promise<void> {
     try {
-      await skin?.close();
+      await archivePlugin?.close();
     } finally {
       try {
         await server?.close();
@@ -54,7 +54,7 @@ export async function serveInspectorPage(
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
     const sdkIdentity = createProductionSdkReader(props.root, "process");
-    skin = createPageArchivePlugin(props.root, port, {
+    archivePlugin = createPageArchivePlugin(props.root, port, {
       sdkIdentity,
       modulePath: path.resolve(props.root, props.module),
     });
@@ -64,7 +64,7 @@ export async function serveInspectorPage(
         // The inspector is a long-lived dev server where out-of-band disk
         // deletions, truncations or external rebuilds must take effect
         // immediately; keep disk authoritative instead of caching in RAM.
-        skin,
+        archivePlugin,
         createMotionTrackPlugin(props.root, port, sdkIdentity),
         createPositionPagePlugin(props.root),
       ],

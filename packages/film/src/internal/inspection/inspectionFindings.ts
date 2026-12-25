@@ -28,6 +28,7 @@ export function inspectionFindings(
           filmSecond: sample.filmSecond,
           blocker: sample.blocker,
           ...(sample.exposure ? { exposure: sample.exposure } : {}),
+          ...(sample.framed === undefined ? {} : { framed: sample.framed }),
         },
         `A passing ${request.check} check for ${request.target}`,
         uncertain

@@ -16,17 +16,20 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * the environment may have a board.
  *
  * @param half Half of the picture's height at 1 m. A wider shot has more.
+ * @param frames The places of the post that are framed.
  */
 function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.ICheck>,
-  board?: IAutoMovieEnvironmentCollisionShape, half: number = 1): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker"> {
-  const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] }];
+  board?: IAutoMovieEnvironmentCollisionShape, half: number = 1,
+  frames: IAutoMovieShotRegion["frames"] = [{ type: "body", body: "post", frame: "base" }],
+): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker" | "framed"> {
+  const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames }];
   const motion = pairMotion(postMotion({ x: 0, y: 0, z: -4 }, ORIGIN), postMotion(wall, ORIGIN), "wall");
   const staged: ReturnType<typeof prepareTestScene> = prepareTestScene(motion, { subjects, radius: 0.1,
     ...(board ? { world: { key: "set", anchored: [board], movable: [] } } : {}) });
   assert.ok(staged.success);
   const shot = { subjects, clearance: { type: "refuse", radius: 0.1 }, focus: { type: "distance", metres: 4 },
     placement: { type: "fixed" } };
-  const { result, blocker } = inspectSample(...([
+  const { result, blocker, framed } = inspectSample(...([
     { target: "hero", ...check },
     { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), pushes: [], staged: staged.value,
       read: () => ({ success: true, value: {
@@ -35,7 +38,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
       } }) },
     { filmSecond: 1, productionSecond: null, origin: { type: "start" } },
   ] as unknown as Parameters<typeof inspectSample>));
-  return { result, blocker };
+  return { result, blocker, ...(framed === undefined ? {} : { framed }) };
 }
 
 test("a body of a staging hides what stands behind it, unless the author allows it", (): void => {
@@ -80,5 +83,10 @@ test("an error that counts as met passes in a wide shot and shows in a close one
 });
 
 test("a region of a staged body is found in the picture", (): void => {
-  assert.equal(inspect({ x: 3, y: 0, z: 0 }, { check: "framing" }).result, "passed");
+  const away: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
+  assert.deepEqual(inspect(away, { check: "framing" }), { result: "passed", blocker: null, framed: 1 });
+  // At 1 m the base lies 0.125 m below the middle of the picture, and the flag at least 0.19 m beside it.
+  assert.deepEqual(inspect(away, { check: "framing" }, undefined, 0.15,
+    [{ type: "body", body: "post", frame: "base" }, { type: "body", body: "post", frame: "flag" }]), { result: "violated", blocker: null, framed: 0.5 });
+  assert.equal(inspect(away, { check: "framing" }, undefined, 0.1).framed, 0);
 });

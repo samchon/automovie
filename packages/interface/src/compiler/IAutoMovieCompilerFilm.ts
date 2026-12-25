@@ -603,6 +603,11 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
     /** The figures an `exposure` check decided on. */
     readonly exposure?: IAutoMoviePictureExposure;
+    /**
+     * The share of the points of the target that lie inside the picture, from 0 to 1,
+     * in a `framing` check. What hides them is not counted.
+     */
+    readonly framed?: number;
   }
 
   /** What a ball meets first on a straight way. The origin counts even for zero travel. */

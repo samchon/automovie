@@ -80,23 +80,21 @@ export function inspectSample(
     return { ...sample, result: seen ? "violated" : "passed" };
   }
   if (check.check === "framing") {
+    let framed: number = 0;
+    let passed: boolean = true;
     for (const point of points) {
+      // A point behind the camera has no place in the picture.
       const screen: IAutoMovieVector2 | null = picturePoint(view, point);
-      if (!screen) return { ...sample, result: "violated" };
-      for (
-        const zone of
-        [{ left: 0, top: 0, right: 1, bottom: 1 }, region?.hard, region?.dead]
-      )
-        if (
-          zone &&
-          (screen.x < zone.left ||
-          screen.x > zone.right ||
-          screen.y < zone.top ||
-          screen.y > zone.bottom)
-        )
-          return { ...sample, result: "violated" };
+      const [inside, hard, dead]: boolean[] =
+        [{ left: 0, top: 0, right: 1, bottom: 1 }, region?.hard, region?.dead].map(
+          (zone): boolean => !!screen && (!zone ||
+            screen.x >= zone.left && screen.x <= zone.right &&
+            screen.y >= zone.top && screen.y <= zone.bottom),
+        );
+      if (inside) ++framed;
+      passed &&= !!inside && !!hard && !!dead;
     }
-    return { ...sample, result: "passed" };
+    return { ...sample, result: passed ? "passed" : "violated", framed: framed / points.length };
   }
   if (!staged.links) return sample;
   const time: number = productionSecond ?? filmSecond;

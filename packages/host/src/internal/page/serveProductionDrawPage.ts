@@ -69,13 +69,13 @@ export async function serveProductionDrawPage(
       },
       configFile,
     );
-  // Host-owned prepared-skin and bundle reuse: created with the server,
+  // Host-owned archive and bundle reuse: created with the server,
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.
   const archives: IPageArchiveMemory | undefined =
     props.reuseArchives === true ? createPageArchiveMemory() : undefined;
   const bundleCache: Map<string, string> = new Map();
-  let skin: IPageArchivePlugin | undefined;
+  let archivePlugin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;
   let transport: IFrameTransport | undefined;
   let closing: Promise<void> | undefined;
@@ -84,7 +84,7 @@ export async function serveProductionDrawPage(
       try {
         transport?.clear();
       } finally {
-        await skin?.close();
+        await archivePlugin?.close();
       }
     } finally {
       archives?.clear();
@@ -106,7 +106,7 @@ export async function serveProductionDrawPage(
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
     transport = frames;
-    skin = createPageArchivePlugin(props.root, port, {
+    archivePlugin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
       bundleCache,
       ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
@@ -131,7 +131,7 @@ export async function serveProductionDrawPage(
             },
           }),
       plugins: [
-        skin,
+        archivePlugin,
         createMotionTrackPlugin(props.root, port, props.sdkIdentity),
         createPositionPagePlugin(props.root),
         {
