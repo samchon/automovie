@@ -59,42 +59,20 @@ export function separateRoundCores(
     }
   }
   if (b.disc !== null) {
-    const parallel: boolean = a.disc !== null &&
-      Math.abs(
-        a.disc.axis[0]! * tilt[0]! +
-        a.disc.axis[1]! * tilt[1]! +
-        a.disc.axis[2]! * tilt[2]!,
-      ) >= SAME_DIRECTION;
-    if (!parallel) {
-      for (let sign: number = -1; sign < 2; sign += 2) {
-        found[0] = sign * tilt[0]!;
-        found[1] = sign * tilt[1]!;
-        found[2] = sign * tilt[2]!;
-        found[3] = readGapAlong(a, b, work, found[0]!, found[1]!, found[2]!);
-        compare();
-      }
+    for (let sign: number = -1; sign < 2; sign += 2) {
+      found[0] = sign * tilt[0]!;
+      found[1] = sign * tilt[1]!;
+      found[2] = sign * tilt[2]!;
+      found[3] = readGapAlong(a, b, work, found[0]!, found[1]!, found[2]!);
+      compare();
     }
   }
   const cutoff: number = limit - margin;
-  // Deduplicate qualifying polygon seed directions within SAME_DIRECTION before climbing.
-  const climbed: number[] = [];
   for (let i: number = 0; i < ways.length; i += 4) {
     if (ways[i]! < cutoff) continue;
-    const wx: number = ways[i + 1]!;
-    const wy: number = ways[i + 2]!;
-    const wz: number = ways[i + 3]!;
-    let duplicate: boolean = false;
-    for (let j: number = 0; j < climbed.length; j += 3) {
-      if (wx * climbed[j]! + wy * climbed[j + 1]! + wz * climbed[j + 2]! >= SAME_DIRECTION) {
-        duplicate = true;
-        break;
-      }
-    }
-    if (duplicate) continue;
-    climbed.push(wx, wy, wz);
-    found[0] = wx;
-    found[1] = wy;
-    found[2] = wz;
+    found[0] = ways[i + 1]!;
+    found[1] = ways[i + 2]!;
+    found[2] = ways[i + 3]!;
     climbSeparation(a, b, work);
     compare();
   }

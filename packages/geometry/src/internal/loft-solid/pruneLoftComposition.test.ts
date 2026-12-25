@@ -5,6 +5,7 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import { boundLoftSolid } from "./boundLoftSolid";
+import { crossLoftSolid } from "./crossLoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
@@ -126,5 +127,28 @@ describe("pruneLoftComposition", () => {
         expect(windLoftSolid(part("ball", solid), ...at)).toBe(turns);
       }
     }
+  });
+
+  it("keeps parallel slab boundary crossings on both BVH and leaf-list paths and caps materialized leaf lists", () => {
+    const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
+    const leaves: number[] = [];
+    for (let node: number = 0; node < solid.nodes.length / 2; ++node)
+      if (solid.nodes[2 * node + 1]! < 0) leaves.push(node);
+    const allLeaves: Int32Array = Int32Array.from(leaves);
+    // Test a segment parallel to Y (dy === +0) whose fy lies exactly on a leaf's minY < maxY.
+    for (let i: number = 0; i < leaves.length; ++i) {
+      const k6: number = 6 * leaves[i]!;
+      const minY: number = solid.bounds[k6 + 1]!;
+      const maxY: number = solid.bounds[k6 + 4]!;
+      if (!(minY < maxY)) continue;
+      const cz: number = 0.5 * (solid.bounds[k6 + 2]! + solid.bounds[k6 + 5]!);
+      const byBvh: number = crossLoftSolid(solid, 0, -20, minY, cz, 0, minY, cz);
+      const byLeaves: number = crossLoftSolid(solid, 0, -20, minY, cz, 0, minY, cz, allLeaves);
+      expect(byLeaves).toBe(byBvh);
+    }
+    // Wide upper-octree prunes touching > 16 leaves must omit materialized leaf lists.
+    const wide: ILoftComposition | null = pruneLoftComposition(part("ball", solid), 0, 0, 0, 20, 20);
+    assert(wide !== null && wide.type === "part");
+    expect(wide.leaves).toBeUndefined();
   });
 });

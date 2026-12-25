@@ -40,30 +40,49 @@ export function crossLoftSolid(
   ];
   const [su, sv]: [number, number] = [along[u]! / long, along[v]! / long];
   const [ix, iy, iz]: [number, number, number] = [1 / dx, 1 / dy, 1 / dz];
+  const ixFinite: boolean = dx !== 0 && Number.isFinite(ix);
+  const iyFinite: boolean = dy !== 0 && Number.isFinite(iy);
+  const izFinite: boolean = dz !== 0 && Number.isFinite(iz);
+  function hitsSlab(k6: number): boolean {
+    let enter: number = 0;
+    let leave: number = 1;
+    if (!ixFinite) {
+      if (fx < bounds[k6]! || fx > bounds[k6 + 3]!) return false;
+    } else {
+      const a: number = (bounds[k6]! - fx) * ix;
+      const b: number = (bounds[k6 + 3]! - fx) * ix;
+      const lo: number = a < b ? a : b;
+      const hi: number = a < b ? b : a;
+      if (lo > enter) enter = lo;
+      if (hi < leave) leave = hi;
+    }
+    if (!iyFinite) {
+      if (fy < bounds[k6 + 1]! || fy > bounds[k6 + 4]!) return false;
+    } else {
+      const a: number = (bounds[k6 + 1]! - fy) * iy;
+      const b: number = (bounds[k6 + 4]! - fy) * iy;
+      const lo: number = a < b ? a : b;
+      const hi: number = a < b ? b : a;
+      if (lo > enter) enter = lo;
+      if (hi < leave) leave = hi;
+    }
+    if (!izFinite) {
+      if (fz < bounds[k6 + 2]! || fz > bounds[k6 + 5]!) return false;
+    } else {
+      const a: number = (bounds[k6 + 2]! - fz) * iz;
+      const b: number = (bounds[k6 + 5]! - fz) * iz;
+      const lo: number = a < b ? a : b;
+      const hi: number = a < b ? b : a;
+      if (lo > enter) enter = lo;
+      if (hi < leave) leave = hi;
+    }
+    return !(enter > leave + 1e-12);
+  }
   let sum: number = 0;
   if (leaves !== undefined) {
     for (let i: number = 0; i < leaves.length; ++i) {
       const node: number = leaves[i]!;
-      const k6: number = 6 * node;
-      const ax: number = (bounds[k6]! - fx) * ix;
-      const bx: number = (bounds[k6 + 3]! - fx) * ix;
-      const ay: number = (bounds[k6 + 1]! - fy) * iy;
-      const by: number = (bounds[k6 + 4]! - fy) * iy;
-      const az: number = (bounds[k6 + 2]! - fz) * iz;
-      const bz: number = (bounds[k6 + 5]! - fz) * iz;
-      const enter: number = Math.max(
-        0,
-        ax < bx ? ax : bx,
-        ay < by ? ay : by,
-        az < bz ? az : bz,
-      );
-      const leave: number = Math.min(
-        1,
-        ax > bx ? ax : bx,
-        ay > by ? ay : by,
-        az > bz ? az : bz,
-      );
-      if (enter > leave + 1e-12) continue;
+      if (!hitsSlab(6 * node)) continue;
       const first: number = nodes[2 * node]!;
       const second: number = nodes[2 * node + 1]!;
       for (let k = 3 * first; k < 3 * (first - second); k += 3) {
@@ -100,25 +119,9 @@ export function crossLoftSolid(
   stack[top++] = root;
   while (top > 0) {
     const node: number = stack[--top]!;
-    const k6: number = 6 * node;
-    const [ax, bx] = [(bounds[k6]! - fx) * ix, (bounds[k6 + 3]! - fx) * ix];
-    const [ay, by] = [(bounds[k6 + 1]! - fy) * iy, (bounds[k6 + 4]! - fy) * iy];
-    const [az, bz] = [(bounds[k6 + 2]! - fz) * iz, (bounds[k6 + 5]! - fz) * iz];
-    const enter: number = Math.max(
-      0,
-      Math.min(ax, bx),
-      Math.min(ay, by),
-      Math.min(az, bz),
-    );
-    const leave: number = Math.min(
-      1,
-      Math.max(ax, bx),
-      Math.max(ay, by),
-      Math.max(az, bz),
-    );
-    // Rounding must not lose a box. A segment within a side of it has no number
-    // here and goes on as well.
-    if (enter > leave + 1e-12) continue;
+    // Rounding must not lose a box. A parallel segment inside or on a slab
+    // boundary stays inclusive on all three axes.
+    if (!hitsSlab(6 * node)) continue;
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     if (second > 0) {

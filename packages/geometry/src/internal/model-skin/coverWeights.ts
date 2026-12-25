@@ -22,62 +22,50 @@ export function coverWeights(
   const { vertices, faces, tolerance } = hull;
   const barCount: number = bars.length;
   const faceCount: number = faces.length;
-  // The body is convex, so each 1D bone segment clips against the hull's
-  // half-spaces once in O(B * F) to yield an O(1) interior interval [t0, t1].
-  // Boundary-band queries fall back to the exact face test.
+  // The body is convex, so each face's signed distance is affine along a 1D
+  // bone segment. Filter faces once in O(B * F) using a conservative binary64
+  // rounding margin: drop only faces certifiably satisfied at both ends, mark
+  // a bar outside only if a face is certifiably violated at both ends, and
+  // evaluate the remaining boundary/grazing faces with the exact point test.
   const barStatus: Int8Array = new Int8Array(barCount);
-  const barT0: Float64Array = new Float64Array(barCount);
-  const barT1: Float64Array = new Float64Array(barCount);
+  const barActiveFaces: (Int32Array | null)[] = new Array<Int32Array | null>(barCount).fill(null);
+  const activeScratch: number[] = [];
   for (let b: number = 0; b < barCount; ++b) {
     const [from, to] = bars[b]!;
     const fx: number = from.x, fy: number = from.y, fz: number = from.z;
     const tx: number = to.x, ty: number = to.y, tz: number = to.z;
-    const dx: number = tx - fx, dy: number = ty - fy, dz: number = tz - fz;
-    let fromInside: boolean = true;
-    let toInside: boolean = true;
-    let t0: number = 0;
-    let t1: number = 1;
-    let empty: boolean = false;
+    const maxAbsX: number = Math.max(Math.abs(fx), Math.abs(tx));
+    const maxAbsY: number = Math.max(Math.abs(fy), Math.abs(ty));
+    const maxAbsZ: number = Math.max(Math.abs(fz), Math.abs(tz));
+    activeScratch.length = 0;
+    let outside: boolean = false;
     for (let f: number = 0; f < faceCount; ++f) {
       const { normal, offset } = faces[f]!;
+      const nx: number = normal.x, ny: number = normal.y, nz: number = normal.z;
       const limit: number = offset + tolerance;
-      const a: number = normal.x * fx + normal.y * fy + normal.z * fz - limit;
-      const bVal: number = normal.x * tx + normal.y * ty + normal.z * tz - limit;
-      if (a > 0) fromInside = false;
-      if (bVal > 0) toInside = false;
-      const slope: number = normal.x * dx + normal.y * dy + normal.z * dz;
-      if (slope === 0) {
-        if (a > 0) {
-          empty = true;
-          break;
-        }
-      } else if (slope > 0) {
-        const hit: number = -a / slope;
-        if (hit < t1) t1 = hit;
-      } else {
-        const hit: number = -a / slope;
-        if (hit > t0) t0 = hit;
+      const scale: number =
+        Math.abs(nx) * maxAbsX +
+        Math.abs(ny) * maxAbsY +
+        Math.abs(nz) * maxAbsZ +
+        Math.abs(limit);
+      const eps: number = 64 * Number.EPSILON * Math.max(1, scale);
+      const a: number = nx * fx + ny * fy + nz * fz - limit;
+      const bVal: number = nx * tx + ny * ty + nz * tz - limit;
+      if (a < -eps && bVal < -eps) continue;
+      if (a > eps && bVal > eps) {
+        outside = true;
+        break;
       }
+      activeScratch.push(f);
     }
-    if (fromInside && toInside) {
-      barStatus[b] = 1;
-    } else if (empty || t0 > t1 + 1e-12) {
+    if (outside) {
       barStatus[b] = -1;
+    } else if (activeScratch.length === 0) {
+      barStatus[b] = 1;
     } else {
       barStatus[b] = 0;
-      barT0[b] = t0;
-      barT1[b] = t1;
+      barActiveFaces[b] = Int32Array.from(activeScratch);
     }
-  }
-
-  function insideExact(point: IAutoMovieVector3): boolean {
-    const px: number = point.x, py: number = point.y, pz: number = point.z;
-    for (let f: number = 0; f < faceCount; ++f) {
-      const { normal, offset } = faces[f]!;
-      if (normal.x * px + normal.y * py + normal.z * pz > offset + tolerance)
-        return false;
-    }
-    return true;
   }
 
   const { weights, blind }: IBoneHeat = boneHeat({
@@ -85,15 +73,18 @@ export function coverWeights(
     triangles,
     bones: bars.map((bar) => [bar]),
     tolerance,
-    sees: (_, point, bone, _bar, share) => {
+    sees: (_, point, bone) => {
       const status: number = barStatus[bone]!;
       if (status === 1) return true;
       if (status === -1) return false;
-      const lo: number = barT0[bone]!;
-      const hi: number = barT1[bone]!;
-      if (share > lo + 1e-9 && share < hi - 1e-9) return true;
-      if (share < lo - 1e-9 || share > hi + 1e-9) return false;
-      return insideExact(point);
+      const active: Int32Array = barActiveFaces[bone]!;
+      const px: number = point.x, py: number = point.y, pz: number = point.z;
+      for (let i: number = 0; i < active.length; ++i) {
+        const { normal, offset } = faces[active[i]!]!;
+        if (normal.x * px + normal.y * py + normal.z * pz > offset + tolerance)
+          return false;
+      }
+      return true;
     },
   });
   if (blind.length)

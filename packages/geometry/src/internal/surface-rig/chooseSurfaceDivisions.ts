@@ -88,9 +88,18 @@ function measure(
       let gz: number = -fineTargets[fv + 2]!;
       if (cf.length === 4) {
         const c0: number = 3 * cf[0]!, c1: number = 3 * cf[1]!, c2: number = 3 * cf[2]!, c3: number = 3 * cf[3]!;
-        gx += w0 * coarseTargets[c0]! + w1 * coarseTargets[c1]! + w2 * coarseTargets[c2]! + w3 * coarseTargets[c3]!;
-        gy += w0 * coarseTargets[c0 + 1]! + w1 * coarseTargets[c1 + 1]! + w2 * coarseTargets[c2 + 1]! + w3 * coarseTargets[c3 + 1]!;
-        gz += w0 * coarseTargets[c0 + 2]! + w1 * coarseTargets[c1 + 2]! + w2 * coarseTargets[c2 + 2]! + w3 * coarseTargets[c3 + 2]!;
+        gx += w0 * coarseTargets[c0]!;
+        gx += w1 * coarseTargets[c1]!;
+        gx += w2 * coarseTargets[c2]!;
+        gx += w3 * coarseTargets[c3]!;
+        gy += w0 * coarseTargets[c0 + 1]!;
+        gy += w1 * coarseTargets[c1 + 1]!;
+        gy += w2 * coarseTargets[c2 + 1]!;
+        gy += w3 * coarseTargets[c3 + 1]!;
+        gz += w0 * coarseTargets[c0 + 2]!;
+        gz += w1 * coarseTargets[c1 + 2]!;
+        gz += w2 * coarseTargets[c2 + 2]!;
+        gz += w3 * coarseTargets[c3 + 2]!;
       } else {
         for (let i: number = 0; i < cf.length; ++i) {
           const wi: number = i === 0 ? w0 : i === 1 ? w1 : i === 2 ? w2 : w3;

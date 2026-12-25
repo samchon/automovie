@@ -793,10 +793,16 @@ function buildHeuristic2D(
       if (item.geometry.kind !== "box") continue;
       const q = item.frame.rotation;
       if (q.x !== 0 || q.z !== 0 || (q.y !== 0 && q.w !== 0)) continue;
-      const b = item.bounds;
-      if (b.max.y - levelY <= bodyProps.step) continue;
-      if (!(b.min.y < yDisk && b.max.y > yDisk)) continue;
-      wallBoxes.push(b.min.x, b.min.z, b.max.x, b.max.z);
+      if (item.bounds.max.y - levelY <= bodyProps.step) continue;
+      // Derive wall extents strictly from exact narrow-phase frame + halfExtents,
+      // never from conservatively inflated broad-phase `item.bounds`.
+      const pos = item.frame.position;
+      const half = item.geometry.halfExtents;
+      const minY: number = pos.y - half.y;
+      const maxY: number = pos.y + half.y;
+      if (maxY - levelY <= bodyProps.step) continue;
+      if (!(minY < yDisk && maxY > yDisk)) continue;
+      wallBoxes.push(pos.x - half.x, pos.z - half.z, pos.x + half.x, pos.z + half.z);
     }
   }
   if (wallBoxes.length === 0) return null;

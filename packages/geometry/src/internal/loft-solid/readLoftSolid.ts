@@ -148,10 +148,16 @@ export function readLoftSolid(
   const fx: number = w0 * x0 + s1 * x1 + s2 * x2;
   const fy: number = w0 * y0 + s1 * y1 + s2 * y2;
   const fz: number = w0 * z0 + s1 * z1 + s2 * z2;
-  const heights: number =
-    w0 * (n0x * x0 + n0y * y0 + n0z * z0) +
-    s1 * (n1x * x1 + n1y * y1 + n1z * z1) +
-    s2 * (n2x * x2 + n2y * y2 + n2z * z2);
+  let heights: number = 0;
+  heights += w0 * n0x * x0;
+  heights += w0 * n0y * y0;
+  heights += w0 * n0z * z0;
+  heights += s1 * n1x * x1;
+  heights += s1 * n1y * y1;
+  heights += s1 * n1z * z1;
+  heights += s2 * n2x * x2;
+  heights += s2 * n2y * y2;
+  heights += s2 * n2z * z2;
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
   const rise: number = (heights - nx * fx - ny * fy - nz * fz) / 2;

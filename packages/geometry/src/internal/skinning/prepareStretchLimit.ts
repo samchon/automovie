@@ -144,8 +144,7 @@ export function prepareStretchLimit(
         let target: number = 0;
         let energy: number = 0;
         let prevEnergy: number = Infinity;
-        let windowEnergy: number = Infinity;
-        let restartEnergy: number = Infinity;
+        let bestRestartEnergy: number = Infinity;
         let adaptiveRestarts: number = 0;
         let iteration: number = 0;
         for (let pass: number = 0;; ++pass) {
@@ -179,41 +178,30 @@ export function prepareStretchLimit(
           }
           if (pass === 0) {
             target = energy / Math.E;
-            windowEnergy = energy;
-            restartEnergy = energy;
+            bestRestartEnergy = energy;
             prevEnergy = energy;
             iteration = 0;
           } else if (iteration === budget) {
             if (energy >= target) break;
             restart();
             target = energy / Math.E;
-            windowEnergy = energy;
-            restartEnergy = energy;
+            if (energy < bestRestartEnergy) bestRestartEnergy = energy;
             prevEnergy = energy;
             iteration = 0;
           } else if (iteration > 1 && energy > prevEnergy) {
             // O'Donoghue & Candes (2015) function-value adaptive restart:
             // drop Nesterov momentum immediately when objective overshoots.
-            if (energy >= restartEnergy * (1 - 1e-12)) break;
-            if (activeFrames && ++adaptiveRestarts >= PHASE1_MAX_RESTARTS &&
-                (restartEnergy - energy) < 1e-2 * restartEnergy)
+            // Only exit early when repeated restarts make no further progress;
+            // monotonically decreasing solves keep the full budget.
+            if (adaptiveRestarts >= 2 && energy >= bestRestartEnergy * (1 - 1e-12))
               break;
+            ++adaptiveRestarts;
             restart();
             target = energy / Math.E;
-            windowEnergy = energy;
-            restartEnergy = energy;
+            if (energy < bestRestartEnergy) bestRestartEnergy = energy;
             prevEnergy = energy;
             iteration = 0;
           } else {
-            if (
-              activeFrames &&
-              iteration >= STAGNATION_WINDOW &&
-              iteration % STAGNATION_WINDOW === 0
-            ) {
-              if ((windowEnergy - energy) < STAGNATION_TOLERANCE * windowEnergy)
-                break;
-              windowEnergy = energy;
-            }
             prevEnergy = energy;
           }
           if (inertia.length === iteration)
@@ -515,12 +503,3 @@ export function prepareStretchLimit(
     };
   };
 }
-
-/** Iteration window for infeasible Phase 1 stagnation detection. */
-const STAGNATION_WINDOW: number = 32;
-
-/** Minimum relative energy decrease across one Phase 1 window before fallback. */
-const STAGNATION_TOLERANCE: number = 1e-4;
-
-/** Adaptive restart cap for infeasible Phase 1 before falling back to Phase 2. */
-const PHASE1_MAX_RESTARTS: number = 8;

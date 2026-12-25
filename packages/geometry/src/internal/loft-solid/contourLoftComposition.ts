@@ -467,6 +467,16 @@ export function contourLoftComposition(
     );
     land(id);
   }
+  // Release octree and dual-edge tables once every vertex has its home cell.
+  corners.clear();
+  crossings.clear();
+  leaves.clear();
+  passed.clear();
+  divided.clear();
+  cells.length = 0;
+  edges.length = 0;
+  marks.length = 0;
+  owns.length = 0;
 
   const total: number = symmetric ? 2 * count : count;
   /** Place the reflected vertices opposite the others. */
@@ -541,7 +551,6 @@ export function contourLoftComposition(
       let bx: number = nx;
       let by: number = ny;
       let bz: number = nz;
-      const invRing: number = ringSize > 0 ? 1 / ringSize : 0;
       for (let k: number = start; k < start + ringSize; ++k) {
         const mo: number = 3 * nbrRaw[k]!;
         const mx: number = normals[mo]!;
@@ -554,9 +563,9 @@ export function contourLoftComposition(
           by = my;
           bz = mz;
         }
-        dx += (positions[mo]! - px) * invRing;
-        dy += (positions[mo + 1]! - py) * invRing;
-        dz += (positions[mo + 2]! - pz) * invRing;
+        dx += (positions[mo]! - px) / ringSize;
+        dy += (positions[mo + 1]! - py) / ringSize;
+        dz += (positions[mo + 2]! - pz) / ringSize;
       }
       if (creased[id]) {
         const tx: number = ny * bz - nz * by;

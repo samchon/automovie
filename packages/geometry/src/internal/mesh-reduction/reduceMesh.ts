@@ -368,12 +368,12 @@ export function reduceMesh(
     }
     // The vertex's planes go to the one it stands on, or in equal parts to those around its hole.
     if (to < 0) {
-      const share: number = 1 / ringBuf.length;
+      const divisor: number = ringBuf.length;
       const fromOff: number = QUADRIC * from;
-      for (let r: number = 0; r < ringBuf.length; ++r) {
+      for (let r: number = 0; r < divisor; ++r) {
         const toOff: number = QUADRIC * ringBuf[r]!;
         for (let k: number = 0; k < QUADRIC; ++k)
-          quadrics[toOff + k]! += quadrics[fromOff + k]! * share;
+          quadrics[toOff + k]! += quadrics[fromOff + k]! / divisor;
       }
     } else {
       const fromOff: number = QUADRIC * from;
