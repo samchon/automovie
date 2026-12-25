@@ -274,4 +274,71 @@ describe("samplePlaced conservative advancement", (): void => {
     assert.ok(breached !== undefined && breached.missing === null);
     assert.ok(spansBelow(breached, 0.02).length > 0, "proven breach must not be masked by an uncertified grazing span");
   });
+
+  test("bounds bisection evaluations on persistent grazing tangency and batches clear pairs on shared timestamps", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "g0",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "g1",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(prepared.success, true);
+
+    // Flat tangency at dist === breach with finite speed: must terminate rapidly without 2^20 explosion.
+    let placeCalls: number = 0;
+    const flatTangent: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? 5 : 0),
+      place: (_second, out) => {
+        ++placeCalls;
+        out.fill(0);
+        out[6] = 1;
+        out[8] = 0.1 + 0.02;
+        out[13] = 1;
+      },
+    };
+    const zeroSlackPair: IAskedPair = {
+      a: 0,
+      b: 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0,
+        statement: -1,
+        away: true,
+        yields: null,
+      },
+    };
+    const [uncertified] = samplePlaced(flatTangent, [zeroSlackPair], ({ law }) => law.gap, { start: 0, end: 0.5 });
+    assert.ok(uncertified !== undefined && uncertified.missing !== null);
+    assert.ok(placeCalls < 200, `flat grazing tangency exploded to ${placeCalls} place() calls`);
+  });
 });

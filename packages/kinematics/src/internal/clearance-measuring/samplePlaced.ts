@@ -127,8 +127,8 @@ export function samplePlaced(
 
   /**
    * Bisect an uncertified grazing sub-interval `[a, b]` against `breach = law.gap - law.slack`
-   * until every sub-span is Lipschitz-certified clear, finds a breach, or hits `MAX_BISECT_DEPTH`.
-   * Returns `true` when bisection stopped early due to depth exhaustion or a physics read fault.
+   * until every sub-span is Lipschitz-certified clear, finds a breach, or hits depth / per-span budget.
+   * Returns `true` when bisection stopped early due to budget exhaustion or a physics read fault.
    */
   const verifyInterval = (
     p: number,
@@ -139,22 +139,24 @@ export function samplePlaced(
     breach: number,
     speedSum: number,
     depth: number,
+    budget: { left: number },
   ): boolean => {
     if (missing[p] !== null) return true;
-    if (distA < breach || distB < breach) return false;
+    if (hasBreach[p] === 1 || distA < breach || distB < breach) return false;
     // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
     if (distA + distB - speedSum * (b - a) >= 2 * breach) return false;
     const mid: number = a + (b - a) / 2;
-    if (depth >= MAX_BISECT_DEPTH || !(mid > a && mid < b)) {
+    if (depth >= MAX_BISECT_DEPTH || budget.left <= 0 || !(mid > a && mid < b)) {
       if (hasBreach[p] === 0) uncertifiedGrazing[p] = 1;
       return true;
     }
+    --budget.left;
     const [distMid] = evalDue(mid, [p]);
     if (missing[p] !== null || distMid === null) return true;
     if (distMid < breach) return false;
-    if (verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1))
+    if (verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1, budget))
       return true;
-    return verifyInterval(p, mid, distMid, b, distB, breach, speedSum, depth + 1);
+    return verifyInterval(p, mid, distMid, b, distB, breach, speedSum, depth + 1, budget);
   };
 
   for (let b: number = 0; b < borders.length - 1; ++b) {
@@ -193,7 +195,7 @@ export function samplePlaced(
         const breach: number = lawGap - slack;
         if (hasUncertified[p] === 1 && dist !== null) {
           hasUncertified[p] = 0;
-          if (uncertifiedGrazing[p] === 0) {
+          if (hasBreach[p] === 0 && uncertifiedGrazing[p] === 0) {
             verifyInterval(
               p,
               uncertifiedStart[p]!,
@@ -203,6 +205,7 @@ export function samplePlaced(
               breach,
               uncertifiedSpeed[p]!,
               0,
+              { left: MAX_SPAN_BISECT_EVALS },
             );
           }
           if (missing[p] !== null) {
@@ -230,13 +233,24 @@ export function samplePlaced(
           } else if (dist > lawGap && slack > 0) {
             // Certified conservative step proving dist(tau) >= law.gap - slack on [t, t + dt].
             const certified: number = (dist - breach) / speedSum;
-            if (certified < safeDt) safeDt = certified;
-            // Inside an inflated near-reporting display band, keep quarter-frame resolution without exceeding `certified`.
-            if (dist < displayGap - slack && step < safeDt) safeDt = step;
+            if (certified < step / 4 && safeDt > certified) {
+              // Avoid Zeno micro-steps near grazing: probe one quarter-frame and bisect soundly.
+              safeDt = Math.min(safeDt, step);
+              if (hasBreach[p] === 0 && uncertifiedGrazing[p] === 0) {
+                hasUncertified[p] = 1;
+                uncertifiedStart[p] = t;
+                uncertifiedDist[p] = dist;
+                uncertifiedSpeed[p] = speedSum;
+              }
+            } else {
+              if (certified < safeDt) safeDt = certified;
+              // Inside an inflated near-reporting display band, keep quarter-frame resolution without exceeding `certified`.
+              if (dist < displayGap - slack && step < safeDt) safeDt = step;
+            }
           } else {
             // Inside the grazing band [breach, lawGap] or zero-slack: advance a bounded probe and bisect if not Lipschitz-certified clear.
             safeDt = Math.min(safeDt, step);
-            if (uncertifiedGrazing[p] === 0) {
+            if (hasBreach[p] === 0 && uncertifiedGrazing[p] === 0) {
               hasUncertified[p] = 1;
               uncertifiedStart[p] = t;
               uncertifiedDist[p] = dist;
@@ -245,8 +259,14 @@ export function samplePlaced(
           }
         }
         let candidate: number = t + safeDt;
+        if (hasUncertified[p] === 0 && safeDt >= step && candidate < until) {
+          // Snap conservatively down onto the shared quarter-frame grid so clear pairs batch on common timestamps.
+          const snapped: number = from + Math.floor((candidate - from) / step) * step;
+          if (snapped > t) candidate = snapped;
+        }
         if (!(candidate > t)) {
           if (
+            hasBreach[p] === 0 &&
             uncertifiedGrazing[p] === 0 &&
             dist !== null &&
             dist >= breach &&
@@ -273,7 +293,12 @@ export function samplePlaced(
         const p: number = boundaryDue[n]!;
         hasUncertified[p] = 0;
         const dist: number | null = dists[n] ?? null;
-        if (missing[p] === null && dist !== null && uncertifiedGrazing[p] === 0) {
+        if (
+          missing[p] === null &&
+          dist !== null &&
+          hasBreach[p] === 0 &&
+          uncertifiedGrazing[p] === 0
+        ) {
           const breach: number = pairs[p]!.law.gap - pairs[p]!.law.slack;
           verifyInterval(
             p,
@@ -284,6 +309,7 @@ export function samplePlaced(
             breach,
             uncertifiedSpeed[p]!,
             0,
+            { left: MAX_SPAN_BISECT_EVALS },
           );
         }
       }
@@ -346,4 +372,7 @@ export function samplePlaced(
 }
 
 /** Maximum bisection depth on an uncertified grazing span before reporting undecided. */
-const MAX_BISECT_DEPTH: number = 20;
+const MAX_BISECT_DEPTH: number = 10;
+
+/** Maximum midpoint evaluations per uncertified quarter-frame span before reporting undecided. */
+const MAX_SPAN_BISECT_EVALS: number = 64;

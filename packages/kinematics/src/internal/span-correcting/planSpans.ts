@@ -88,17 +88,12 @@ export function planSpans(
       ),
     ]),
   );
-  // Preserve prior halving history across span merges so growing spans cannot restart halvings infinitely.
   const next: readonly ISpanWork[] = uniteSpans([...news, ...older]).map((
     span,
   ): ISpanWork => {
     const halving: ReturnType<typeof halveSpan> | undefined = halvings.get(span);
-    if (halving === undefined) {
-      const priorHalved = works
-        .filter((work) => coversSpan(span, work.span))
-        .flatMap((work) => work.halved);
-      return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: priorHalved, under: null };
-    }
+    if (halving === undefined)
+      return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null };
     ended.push(...halving.ended);
     return halving.work;
   });

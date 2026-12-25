@@ -79,7 +79,13 @@ export function solveMoment(
       moved: [],
       solids: props.solids === null
         ? null
-        : solidsOf(props.solids.solids, props.solids.first, new Set(bodies)),
+        : solidsOf(
+            props.solids.solids,
+            props.solids.first,
+            new Set(bodies),
+            new Set(),
+            new Set(part.statements),
+          ),
       bases: null,
       masses: props.masses.filter((mass) =>
         mass.bodies.some((body) => bodies.includes(body)),

@@ -194,7 +194,11 @@ export function planApproaches(
     const own: IApproach.IPace = mine?.pace ?? pace;
     // A way that has set off before this leg goes on from where it is at the begin of the leg.
     const now: number = seconds[timed.begin]!;
-    const begin: number = origin + (mine?.later ?? 0);
+    const rawBegin: number = origin + (mine?.later ?? 0);
+    // When an earlier lasting or kept boundary starts this plan after an earlier valid `from`,
+    // keep the approach inside the plan while leaving invalid `rawBegin >= target.second` to be reported.
+    const begin: number =
+      rawBegin < start && rawBegin < target.second ? start : rawBegin;
     return {
       target: index,
       statement,

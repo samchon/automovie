@@ -23,6 +23,7 @@ import { placeStarts } from "../frame-moving/placeStarts";
 import { readPose } from "../frame-moving/readPose";
 import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
+import { statedBy } from "../joint-keeping/statedBy";
 import { stopBehind } from "../joint-keeping/stopBehind";
 import { takeOver } from "../joint-keeping/takeOver";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -30,8 +31,10 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { holdFindings } from "../leg-solving/holdFindings";
 import { playMovement } from "../leg-solving/playMovement";
 import { cutPieces } from "../piece-joining/cutPieces";
+import { basesAt } from "../root-carrying/basesAt";
 import { rampAt } from "../root-carrying/rampAt";
 import { rootSections } from "../root-carrying/rootSections";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import { nameSecond } from "../staging-opening/nameSecond";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
@@ -407,14 +410,20 @@ function layOnce(
       }
       // A later list goes on from here, and only the last one meets the base.
       const isFollowed: boolean = plans.some(
-        (one) => one.body === body && one.freedom === plan.freedom && begin < one.start && one.start < plan.until,
+        (one) => one.body === body && one.freedom === plan.freedom && begin < one.start && one.start <= plan.until,
       );
       if (isFollowed) continue;
       const { freedom } = plan;
       const runs: boolean = timed.rates.some(
         (one) => one.body === body && one.coordinate === freedom && one.interval.start === plan.until,
       );
-      if (!runs) {
+      const continuingBases: readonly number[] = basesAt(
+        staging,
+        schedule.seconds,
+        plan.until,
+      ).filter((number) => statementInterval(staging, schedule.seconds, number).end > plan.until);
+      const hasBase: boolean = statedBy(staging, continuingBases)(body, freedom);
+      if (!runs && hasBase) {
         const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver(
           {
             passes,

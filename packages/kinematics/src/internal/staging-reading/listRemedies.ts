@@ -6,7 +6,6 @@ import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
 const LISTS: ReadonlySet<string | number | undefined> = new Set([
   "statements",
   "groups",
-  "keys",
   "values",
   "own",
   "bounds",
@@ -43,6 +42,7 @@ export function listRemedies(
     if (typeof segment === "number") {
       const list: string | number | undefined = segments[index - 1];
       const own: boolean = LISTS.has(list) || (list === "bodies" && index === 1)
+        || (list === "keys" && (outer["type"] === "keys" || outer["type"] === "base" || outer["type"] === "keyed" || segments[index - 2] === "root"))
         || (list === "members" && typeof value === "object" && value !== null && "statements" in value) || (list === "of" && outer["type"] === "manner");
       if (own) found.push({ at });
     } else if (index === 0) found.push(...ofStaging(segment, segments));

@@ -43,18 +43,7 @@ export function runRounds<Round extends IRound>(props: {
     }
     if (isRetimed(next.value)) return { success: true, value: next.value };
     if (compareScores(next.value.score, best.score) >= 0) break;
-    // Stop when the leading rank's worst miss fails to drop by a meaningful share.
-    const prevLead: number = best.score[0]?.misses[0] ?? 0;
-    const nextLead: number =
-      next.value.score[0]?.rank === best.score[0]?.rank
-        ? (next.value.score[0]?.misses[0] ?? 0)
-        : 0;
-    const improved: boolean =
-      next.value.score.length < best.score.length ||
-      next.value.score[0]?.rank !== best.score[0]?.rank ||
-      nextLead < 0.99 * prevLead;
     best = next.value;
-    if (!improved) break;
   }
   return {
     success: true,

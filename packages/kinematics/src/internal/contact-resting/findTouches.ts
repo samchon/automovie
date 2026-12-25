@@ -84,11 +84,16 @@ export function findTouches(timed: ITimed, props: {
     return { next: null, open: [], fresh: [] };
   const keys: readonly string[] = momentKeys(staging);
   const missed: readonly IOpenTouch[] = touches.flatMap(listMissed);
+  let cachedMotion: IAutoMovieStagedMotion | null | undefined;
+  const readMotion = (): IAutoMovieStagedMotion | null => {
+    if (cachedMotion === undefined) cachedMotion = props.write();
+    return cachedMotion;
+  };
   const known: readonly IFoundTouch[] = partTouches(
     timed,
     touches,
     begin,
-    props.write,
+    readMotion,
   );
   const parted: readonly IFoundTouch[] = known.filter(
     (touch, index) => touch !== touches[index],
@@ -99,7 +104,7 @@ export function findTouches(timed: ITimed, props: {
     timed,
     pieces,
   );
-  const met: IMet[] = [...listArrivals(), ...listCrossings()]
+  const met: IMet[] = [...listArrivals(), ...listCrossings(), ...listStuck()]
     .filter(({ touch }) => touch.second < until)
     .sort((one, other) => one.touch.second - other.touch.second || compareText(one.touch.meeting, other.touch.meeting));
   const busy: Set<number> = new Set();
@@ -283,6 +288,104 @@ export function findTouches(timed: ITimed, props: {
         ({ speed }) => law.type === "stick" || speed > tolerance.distance,
       );
     });
+  }
+
+  /** Pairs whose loose run caught a stick meeting as an impact. */
+  function listStuck(): readonly IMet[] {
+    if (timed.requests.length === 0) return [];
+    const stickByKey: Map<string, number> = new Map();
+    for (const [number, { statement, address }] of staging.statements.entries())
+      if (statement.type === "meeting" && statement.law.type === "stick")
+        stickByKey.set(addressKey(address), number);
+    if (stickByKey.size === 0) return [];
+    const motion: IAutoMovieStagedMotion | null = readMotion();
+    if (motion === null) return [];
+    const found: IMet[] = [];
+    for (const event of motion.events) {
+      if (
+        event.kind !== "impact" ||
+        event.second <= begin ||
+        event.bodies.length !== 2 ||
+        event.point === null ||
+        event.normal === null
+      )
+        continue;
+      const statement: number | undefined = stickByKey.get(
+        addressKey(event.statement),
+      );
+      if (statement === undefined) continue;
+      const bodyA: number = event.bodies[0]!;
+      const bodyB: number = event.bodies[1]!;
+      const side: AutoMovieCompilerSide = sideAt(
+        [{ body: bodyA, link: 0 }, { body: bodyB, link: 0 }],
+        event.second,
+      );
+      const pair: readonly [IPart, IPart] | null = nearestStuckLinks(
+        bodyA,
+        bodyB,
+        statement,
+        event.second,
+        side,
+      );
+      if (pair === null) continue;
+      const [a, b] = pair;
+      if (
+        isJoined(a, b, event.second) ||
+        known.some(
+          (touch) =>
+            isPair(touch, a, b) &&
+            touch.second <= event.second &&
+            (touch.until === null || event.second < touch.until),
+        )
+      )
+        continue;
+      found.push(
+        ...listMet({
+          a,
+          b,
+          second: event.second,
+          side,
+          moment: null,
+          position: event.point,
+          normal: event.normal,
+          statement,
+        }),
+      );
+    }
+    return found;
+  }
+
+  function nearestStuckLinks(
+    bodyA: number,
+    bodyB: number,
+    statement: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): readonly [IPart, IPart] | null {
+    const linksA: number = staging.bodies[bodyA]!.rig.links.length;
+    const linksB: number = staging.bodies[bodyB]!.rig.links.length;
+    if (linksA === 1 && linksB === 1)
+      return [{ body: bodyA, link: 0 }, { body: bodyB, link: 0 }];
+    let best: readonly [IPart, IPart] | null = null;
+    let bestGap: number = Infinity;
+    for (let linkA: number = 0; linkA < linksA; ++linkA) {
+      const a: IPart = { body: bodyA, link: linkA };
+      const meeting = meetingsOf(timed, second, a).find(
+        (one) => one.statement === statement,
+      );
+      if (meeting === undefined) continue;
+      for (const b of meeting.others) {
+        if (b.body !== bodyB) continue;
+        const gap: number = Math.abs(
+          read(a, b, second, side)?.distance ?? Infinity,
+        );
+        if (best === null || gap < bestGap) {
+          best = [a, b];
+          bestGap = gap;
+        }
+      }
+    }
+    return best;
   }
 
   /**

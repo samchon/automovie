@@ -45,7 +45,18 @@ export function solidsAt(
         ({ body }) => body,
       ),
     );
-    if (moves.size === 0) return null;
+    const active: Int32Array = activeAt(staging, schedule.seconds, second);
+    const hasExplicit: boolean = Array.from(active).some((number) => {
+      const { statement, sets } = staging.statements[number]!;
+      return (
+        statement.type === "goal" &&
+        statement.aim.type === "measure" &&
+        (statement.aim.measure.type === "clearance" ||
+          statement.aim.measure.type === "inside") &&
+        sets.length >= 2
+      );
+    });
+    if (moves.size === 0 && !hasExplicit) return null;
     bound ??= bind();
     if (bound.reader === null) return null;
     const isNow = (
@@ -71,7 +82,8 @@ export function solidsAt(
       named: gaps.filter(isNow),
     });
     const extra: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
-    for (const number of activeAt(staging, schedule.seconds, second)) {
+    const required: Set<number> = new Set();
+    for (const number of active) {
       const resolved = staging.statements[number]!;
       const { statement, sets } = resolved;
       if (
@@ -95,16 +107,18 @@ export function solidsAt(
       );
       for (const a of ones!)
         for (const b of others!)
-          if (a !== b)
+          if (a !== b) {
             extra.push({
               pair: { type, a, b, gap: 0 },
               statement: number,
               rank,
             });
+            required.add(number);
+          }
     }
     const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
       extra.length === 0 ? base : { ...base, pairs: [...base.pairs, ...extra] };
-    const solids = solidsOf(merged, first, moves, later);
+    const solids = solidsOf(merged, first, moves, later, required);
     return solids === null ? null : { solids, first };
   };
 

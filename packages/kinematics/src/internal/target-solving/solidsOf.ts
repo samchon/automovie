@@ -14,16 +14,19 @@ export function solidsOf(
   all: Int32Array,
   bodies: ReadonlySet<number>,
   without: ReadonlySet<number> = new Set(),
+  required: ReadonlySet<number> = new Set(),
 ): Solids {
   if (solids === null) return null;
   const read: Set<number> = new Set();
   const pairs: NonNullable<Solids>["pairs"] = solids.pairs.filter((
-    { pair },
+    { pair, statement },
   ) => {
     const own: readonly number[] = [bodyOfLink(all, pair.a), bodyOfLink(all, pair.b)];
-    const counts: boolean = own.some((body) => bodies.has(body)) && !own.some((
-      body,
-    ) => without.has(body));
+    const counts: boolean =
+      (statement !== null && required.has(statement)) ||
+      (own.some((body) => bodies.has(body)) && !own.some((
+        body,
+      ) => without.has(body)));
     if (counts) own.forEach((body) => read.add(body));
     return counts;
   });

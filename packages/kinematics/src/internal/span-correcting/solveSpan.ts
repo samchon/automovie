@@ -1,6 +1,8 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedSpan,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -56,10 +58,16 @@ export function solveSpan(
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
+  const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
+    timed,
+    span,
+    work.between,
+    below.corrections,
+  );
   const isSame: boolean =
     work.under !== null &&
-    work.under.length === below.corrections.length &&
-    work.under.every((one, index) => one === below.corrections[index]);
+    work.under.length === relevantUnder.length &&
+    work.under.every((one, index) => one === relevantUnder[index]);
   const known: readonly ISolvedKnot[] = isSame ? work.knots : [];
   const solve = (
     seconds: readonly number[],
@@ -201,7 +209,7 @@ export function solveSpan(
   }
   return {
     success: true,
-    value: { ...work, ...joined, knots, under: below.corrections },
+    value: { ...work, ...joined, knots, under: relevantUnder },
   };
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
@@ -279,5 +287,91 @@ function isLaid(
 ): boolean {
   return laid.some(
     (one) => one.body === body && freedom !== "root" && one.coordinates.includes(freedom),
+  );
+}
+
+/**
+ * Filter `corrections` to those that can affect `solveSpan` for `span` and `between`.
+ *
+ * Includes every body in `span.unknowns`, every body referenced by any statement reading
+ * those unknowns or listed in `span.statements`, every meeting partner and transitive holder
+ * of those bodies, and (unless a relevant statement reads a future moment) restricts to
+ * corrections that begin at or before the span's end.
+ */
+function relevantCorrections(
+  timed: ITimed,
+  span: IAutoMovieResolvedSpan,
+  between: readonly number[],
+  corrections: readonly IAutoMovieResolvedPieces[],
+): readonly IAutoMovieResolvedPieces[] {
+  const { staging, reads, holders, schedule } = timed;
+  const bodies: Set<number> = new Set();
+  const seenStatements: Set<number> = new Set();
+  const addStatement = (number: number): void => {
+    if (seenStatements.has(number)) return;
+    seenStatements.add(number);
+    const read = reads.statements[number];
+    if (read === undefined) return;
+    for (const one of read.unknowns) bodies.add(one.body);
+    for (const one of read.may) bodies.add(one.body);
+    for (const body of read.changes) bodies.add(body);
+    for (const body of read.loose) bodies.add(body);
+    for (const body of read.masses) bodies.add(body);
+    for (const body of read.carried) bodies.add(body);
+    for (const end of read.ends) bodies.add(end.body);
+  };
+  for (const { body, root, coordinates } of span.unknowns) {
+    bodies.add(body);
+    const bodyReads = reads.bodies[body];
+    if (bodyReads !== undefined) {
+      if (root)
+        for (const number of bodyReads.root) addStatement(number);
+      for (const coordinate of coordinates) {
+        const list = bodyReads.coordinates[coordinate];
+        if (list !== undefined)
+          for (const number of list) addStatement(number);
+      }
+    }
+  }
+  for (const number of span.statements) addStatement(number);
+
+  // Expand transitively through holders and meeting laws so carried bodies and obstacle pairs stay coupled.
+  let grew: boolean = true;
+  while (grew) {
+    grew = false;
+    const before: number = bodies.size;
+    for (const held of holders) {
+      if (!bodies.has(held.body)) continue;
+      for (const relation of held.relations) addStatement(relation);
+    }
+    for (const [number, { statement }] of staging.statements.entries()) {
+      if (statement.type !== "meeting" || seenStatements.has(number)) continue;
+      const read = reads.statements[number];
+      if (
+        read !== undefined &&
+        (read.unknowns.some((one) => bodies.has(one.body)) ||
+          read.ends.some((end) => bodies.has(end.body)))
+      )
+        addStatement(number);
+    }
+    grew = bodies.size > before;
+  }
+
+  let cutEnd: number = Math.max(
+    span.interval.end,
+    span.violated.end,
+    ...span.seconds,
+    ...between,
+  );
+  for (const number of seenStatements) {
+    const read = reads.statements[number];
+    if (read === undefined) continue;
+    for (const kept of read.values) {
+      const second: number = schedule.seconds[kept.moment] ?? Infinity;
+      if (second > cutEnd) cutEnd = second;
+    }
+  }
+  return corrections.filter(
+    (one) => bodies.has(one.body) && one.interval.start <= cutEnd,
   );
 }
