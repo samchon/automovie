@@ -4,6 +4,7 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -151,11 +152,11 @@ function clasps(): readonly IStagedCase[] {
 
 /** Side by side, the near hands lie in each other. */
 function handholds(): readonly IStagedCase[] {
-  type IHolds = { readonly side?: AutoMovieBodySide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
-  const joined = (name: string, { side = "right", shift, closes = "at once", digits, also = () => [] }: IHolds): IStagedCase => {
+  type IHolds = { readonly side?: AutoMovieBodySide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly open?: Parameters<typeof graspOf>[0]["open"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
+  const joined = (name: string, { side = "right", shift, closes = "at once", digits, open = "eased", also = () => [] }: IHolds): IStagedCase => {
     const given: AutoMovieBodySide = otherOf(side);
     const grip = palmsMeet(onPart("a", `${side}Palm`), shifted(onPart("b", `${given}Palm`), shift), "along", 35);
-    const grasps = [graspOf({ side, on: "b", open: "eased", ...(digits === undefined ? {} : { digits }) }), graspOf({ person: "b", side: given, on: "a", open: "eased", ...(digits === undefined ? {} : { digits }) })];
+    const grasps = [graspOf({ side, on: "b", open, ...(digits === undefined ? {} : { digits }) }), graspOf({ person: "b", side: given, on: "a", open, ...(digits === undefined ? {} : { digits }) })];
     return companyCase(name, {
       seconds: 0.3 + 0.7 + 0.15 + 1.2 + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 } }],
       does: () => [
@@ -174,8 +175,19 @@ function handholds(): readonly IStagedCase[] {
     joined("social-act-hand-hold-wrapped", {}), joined("social-act-hand-hold-loose", { closes: "never" }), joined("social-act-hand-hold", { closes: "later" }),
     joined("social-act-hand-hold-left", { side: "left", digits: ["Index", "Middle", "Ring", "Little"] }),
     // Half a finger higher or lower, the fingers of one hand go into the gaps of the other one.
-    joined("social-act-hand-hold-laced-first", { shift: { x: LACED } }), joined("social-act-hand-hold-laced-second", { shift: { x: -LACED } }),
+    joined("social-act-hand-hold-laced-first", { shift: { x: LACED }, open: "five", also: () => [laces("a")] }), joined("social-act-hand-hold-laced-second", { shift: { x: -LACED }, open: "five", also: () => [laces("b")] }),
   ];
+}
+
+/** As the palms meet, each finger between two others stands in the middle of its gap. The right hand of `a` meets the left one of `b`. */
+function laces(outermost: IPerson): IAutoMovieStagingStatement {
+  const hand = { a: "right", b: "left" } as const;
+  // From the side of the thumbs on, the two hands in turn.
+  const row = FOUR.flatMap((digit) => [outermost, OTHER[outermost]].map((body) => ({ pad: onPart(body, `${hand[body]}${digit}Pad`), spread: { body, of: `${hand[body]}${digit}Proximal`, axis: "abduction" } })));
+  const [first, ...others] = row.slice(1, -1).map(({ pad, spread }, index): AutoMovieMotionClosing.IThread.IMember => ({
+    frame: pad, gap: [row[index]!.pad, row[index + 2]!.pad], by: [spread], hold: { x: bounded(LACED / 2), y: OPEN, z: OPEN },
+  }));
+  return AutoMovieMotionClosing.thread({ id: "laces", location: here(), from: BEGIN, members: [first!, ...others], arrives: at("holds/contact"), lasts: 0 });
 }
 
 /** The cheek lies on the near shoulder of somebody who stands to the right. */
@@ -192,6 +204,8 @@ function rested(): readonly IStagedCase[] {
     }),
   ];
 }
+
+const FOUR = ["Index", "Middle", "Ring", "Little"] as const;
 
 /** Metres of half the way from one finger to the next. */
 const LACED: number = 0.01;

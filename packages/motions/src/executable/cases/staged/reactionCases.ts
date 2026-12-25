@@ -10,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { beat } from "../../../internal/whole-body/beat";
 import { tilted } from "../../../internal/whole-body/tilted";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
+import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionReaction } from "../../../templates/expression/reaction/AutoMovieMotionReaction";
@@ -18,6 +19,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { GROUND_TOP } from "./GROUND_TOP";
@@ -85,12 +87,16 @@ function gives(name: string, how: AutoMovieMotionReaction.Name, way: IAutoMovieV
   ]);
 }
 
-/** The face goes to one side, and the crown with it, over a trunk that stays. */
+/** Newton seconds of a flat hand on a cheek. */
+const SLAP: number = 2;
+
+/** The face goes to one side, and the crown with it, over a trunk that stays. Where it hurts, a hand that is not shown has struck the other cheek. */
 function turnsHead(name: string, side: AutoMovieBodySide, hurts: boolean = false): IStagedCase {
   const sign: number = outOf(side);
   return signCase(name, "struckAside", { side, ...(hurts ? { face: BREATH_FACES.pain } : {}), also: [
     seen.turned("head", { type: "world" }, "gesture/begin", { least: -3, most: 3 }), seen.turned("head", { type: "world" }, "gesture/shown", { least: 24 * sign - 5, most: 24 * sign + 5 }), seen.turned("head", { type: "world" }, "gesture/end", { least: -3, most: 3 }),
     seen.moved("crown", "gesture/begin", "gesture/shown", { least: limbs.leg(0.011) }, AXES[side]), seen.moved("hips", "gesture/begin", "gesture/shown", { most: limbs.leg(0.021) }),
+    ...(hurts ? [AutoMovieMotionForce.jolt({ id: "slap", location: here(), from: at("gesture/begin"), at: onPart("a", `${otherOf(side)}Cheek`), in: { type: "world" }, impulse: { ...ORIGIN, x: SLAP * sign } })] : []),
   ] });
 }
 

@@ -5,9 +5,19 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { excavatorPose } from "../../../internal/test/staging/excavatorPose";
 import { placeExcavator } from "../../../internal/test/staging/placeExcavator";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { here } from "../../../internal/test/here";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { at } from "../../../internal/statement/at";
+import { onPart } from "../../../internal/statement/onPart";
+import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
+import { bodySeen as seen } from "./bodySeen";
+import { goesOn } from "./goesOn";
+import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { thingMoves } from "./thingMoves";
 import { withJoints } from "./withJoints";
@@ -27,11 +37,7 @@ export function vehicleCases(): readonly IStagedCase[] {
       { make: () => car("slow"), rolls: WHEELS, marks: [{ at: 0 }, { at: 6, z: 48 }] },
       { make: () => car("fast", 0, -12), rolls: WHEELS, faces: "along", marks: [{ at: 0 }, { at: 1.5, x: 1.6, z: 20 }, { at: 2.5, x: 3.3, z: 35 }, { at: 4, x: 3.3, z: 57 }, { at: 5, x: 1.6, z: 73 }, { at: 6, z: 88 }] },
     ]),
-    // The one behind goes over the same places at the same distance as if it were tied.
-    movedCase("vehicle-towed", [
-      { make: () => car("tug"), rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: 8, z: 22 }] },
-      { make: () => car("towed", 0, -8), rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: 8, z: 22 }] },
-    ]),
+    towed(),
     movedCase("vehicle-cart-rolls-off", [{
       make: () => placeModel({ declaration: AutoMovieArchetypeCart.create({ id: "cart", kind: "trolley", castor: "mm125" }), at: ORIGIN }), marks: [{ at: 0 }, { at: 1.5, z: 1.6 }, { at: 3, z: 2.4 }, { at: 4, z: 2.5 }],
     }]),
@@ -42,6 +48,22 @@ export function vehicleCases(): readonly IStagedCase[] {
     }]),
     digs(),
   ];
+}
+
+/** Only the way of the car ahead is stated. A stiff bar draws the other one, whose wheels roll along. */
+function towed(): IStagedCase {
+  const [apart, far, lasts] = [8, 22, 8] as const;
+  const [tug, drawn] = [() => car("tug"), () => car("towed", 0, -apart)];
+  const alone: IStagedCase = movedCase("vehicle-towed", [{ make: tug, rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: lasts, z: far }] }]);
+  return goesOn(alone.name, alone, {
+    seconds: 0, things: () => [drawn()],
+    does: () => [
+      AutoMovieMotionTravel.tow({
+        id: "bar draws", location: here(), from: STAGE_START, by: levelOf(tug(), { z: -apart }), at: levelOf(drawn()), rolls: { on: GROUND_TOP, treads: WHEELS.map((wheel) => onPart("towed", `${wheel}#tread`)) }, lasts: null,
+      }),
+      seen.moved(onPart("towed"), STAGE_START.id, at(STAGE_START.id, lasts), { least: far - 0.1, most: far + 0.1 }, AXES.ahead),
+    ],
+  });
 }
 
 /** Degrees of the arm that is wound down to its catch, and of the windlass, which has turned fifteen times as far. */

@@ -151,13 +151,13 @@ function glancedOnTheWay(): readonly IStagedCase[] {
   ];
 }
 
-/** The eyes go first, the feet turn after them, and the eyes are still on the same place when the body faces the other way. */
+/** The eyes go first, the head follows them, the feet turn after both, and the eyes are still on the same place when the body faces the other way. */
 function turnedBack(): IStagedCase {
   const place = worldAt(BEHIND);
   return turnCase("scene-look-back-turn", {
     back: null, steps: [["right", -75, 0.5], ["left", -100, 0.5], ["right", -180, 0.5], ["left", -180, 0.5]],
     also: [
-      AutoMovieMotionReach.look({ id: "head turns", location: here(), from: STAGE_START, frame: onPart("a", "head"), axis: AXES.ahead, toward: place, within: 30, arrives: 0.45, lasts: null }), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from: STAGE_START, toward: place, arrives: 0.45, lasts: null }),
+      AutoMovieMotionAttention.attend({ body: "a", id: "sees", location: here(), from: STAGE_START, toward: place, arrives: 0.45, lasts: null }),
       seen.past("rightUpperArm", "leftUpperArm", AXES.left, "turns/closed", { least: limbs.leg(0.269) }), seen.turned("chest", worldAt(ORIGIN), "turns/loaded", { least: -45, most: 10 }),
     ],
   });

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUmbrella } from "@automovie/archetypes";
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -8,8 +8,11 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionYield } from "../../../primitives/outside/AutoMovieMotionYield";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
@@ -221,6 +224,11 @@ function gust(from: number, axis: "flexion" | "abduction", degrees: number): IAu
   });
 }
 
+/** Air of 15 degrees that streams past bodies all the time, with 8 metres in a second. */
+function wind(bodies: readonly string[], flow: IAutoMovieVector3): IAutoMovieStagingGroup {
+  return AutoMovieMotionForce.immerse({ id: "wind", location: here(), from: STAGE_START, fluid: { on: { bodies }, surface: GROUND_TOP, bounded: false, density: 1.225, viscosity: 1.8e-5, flow }, lasts: null });
+}
+
 /** The wind comes from ahead, and the body leans into it. The gust drives the right foot back. */
 function standsInWind(): IStagedCase {
   const back: number = -0.323;
@@ -239,7 +247,10 @@ function standsInWind(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gust" }, { bodies: ["a"], from: "bears", to: null }],
     also: [
-      gust(1.4, "flexion", -8), playRows("turns away", 0.3, [[0, still(face)], [0.6, face], [3.4, face]]),
+      wind(["a"], { ...ORIGIN, z: -8 }), gust(1.4, "flexion", -8),
+      // It presses until the trunk comes back.
+      AutoMovieMotionForce.push({ id: "gust presses", location: here(), from: at(STAGE_START.id, 1.4), at: onPart("a", "sternum"), in: { type: "world" }, force: { ...ORIGIN, z: -40 }, lasts: 0.8 }),
+      playRows("turns away", 0.3, [[0, still(face)], [0.6, face], [3.4, face]]),
       seen.past("sternum", onPart("a"), AXES.ahead, ["set/leans", "set/gust"], { least: limbs.leg(0.05) }),
     ],
   });
@@ -254,7 +265,7 @@ function goesInWind(): IStagedCase {
     seconds, persons: [{ id: "a", moves: true }],
     things: () => [inHand.placed(wornOn.brimHat())],
     does: () => [
-      wornOn.wears("hat", wornOn.crown()),
+      wornOn.wears("hat", wornOn.crown()), wind(["a", "hat"], { ...ORIGIN, x: -8 }),
       goesAlong({ id: "walk", from: STAGE_START, ...walk }), gust(2.4, "abduction", 8),
       propAct.shapes("spreads", STAGE_START, "right", FINGERS.cupped, 0.6, null),
       propAct.keeps("keeps the hat", STAGE_START, propAct.comes(onPart("a", "rightPalm"), facing(onPart("hat", "crownTop")), 0.7, propAct.nearly(20))),
