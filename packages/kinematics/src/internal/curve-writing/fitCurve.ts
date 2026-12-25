@@ -68,10 +68,16 @@ export function fitCurve(props: {
     : kind === "place"
       ? 3
       : 4;
-  const times: number[] = [seconds[0]!];
-  const coefficients: number[] = [];
-  const ends: Float64Array[] = [];
+  const stride: number = 4 * width;
+  let capPieces: number = Math.max(16, seconds.length - 1);
+  let outTimes: Float64Array = new Float64Array(capPieces + 1);
+  let outCoeffs: Float64Array = new Float64Array(stride * capPieces);
+  outTimes[0] = seconds[0]!;
+  let writtenPieces: number = 0;
+  let lastEnd: Float64Array | null = null;
   let unmet: number = 0;
+  // Single scratch buffer: fully consumed before recursive child calls.
+  const piece: Float64Array = new Float64Array(stride);
 
   const lay = (
     start: number,
@@ -84,7 +90,6 @@ export function fitCurve(props: {
     preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
-    const piece: Float64Array = new Float64Array(4 * width);
     for (let c: number = 0; c < width; ++c)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
@@ -138,9 +143,19 @@ export function fitCurve(props: {
             fix: "Begin or end a statement at the second at which it changes its course.",
           }),
         );
-      times.push(end);
-      coefficients.push(...piece);
-      ends.push(to.values);
+      if (writtenPieces === capPieces) {
+        capPieces *= 2;
+        const nextTimes: Float64Array = new Float64Array(capPieces + 1);
+        const nextCoeffs: Float64Array = new Float64Array(stride * capPieces);
+        nextTimes.set(outTimes.subarray(0, writtenPieces + 1));
+        nextCoeffs.set(outCoeffs.subarray(0, stride * writtenPieces));
+        outTimes = nextTimes;
+        outCoeffs = nextCoeffs;
+      }
+      outCoeffs.set(piece, stride * writtenPieces);
+      ++writtenPieces;
+      outTimes[writtenPieces] = end;
+      lastEnd = to.values;
       return { success: true, value: null };
     }
     const middle: number = (start + end) / 2;
@@ -170,10 +185,8 @@ export function fitCurve(props: {
   };
 
   for (let index: number = 1; index < seconds.length; ++index) {
-    const [start, end]: readonly [number, number] = [
-      seconds[index - 1]!,
-      seconds[index]!,
-    ];
+    const start: number = seconds[index - 1]!;
+    const end: number = seconds[index]!;
     const from: IAutoMovieStagingResult<INumbers> = read(start, "right");
     if (!from.success) return from;
     const to: IAutoMovieStagingResult<INumbers> = read(end, "left");
@@ -181,7 +194,7 @@ export function fitCurve(props: {
     const begin: INumbers = nearSide(
       kind,
       from.value,
-      ends.at(-1) ?? from.value.values,
+      lastEnd ?? from.value.values,
     );
     const laid: IAutoMovieStagingResult<null> = lay(
       start,
@@ -200,8 +213,8 @@ export function fitCurve(props: {
     value: {
       kind,
       width,
-      times: Float64Array.from(times),
-      coefficients: Float64Array.from(coefficients),
+      times: writtenPieces === capPieces ? outTimes : outTimes.slice(0, writtenPieces + 1),
+      coefficients: writtenPieces === capPieces ? outCoeffs : outCoeffs.slice(0, stride * writtenPieces),
     },
   };
 }

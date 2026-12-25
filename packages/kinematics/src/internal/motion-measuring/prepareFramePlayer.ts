@@ -85,25 +85,53 @@ export function prepareFramePlayer(
   };
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
   const firstOf = firstExistence(context.motion);
+  const hasTracks: boolean = context.tracks.length > 0;
+  // Player-owned tables precomputed once per distinct `asked` array (fast path for `asked === frames`).
+  const buildAskedTable = (asked: readonly IAutoMovieResolvedFrame[]): IPreparedAsked => {
+    const own: readonly IAutoMovieResolvedFrame[] = asked === frames ? parts : asked.flatMap(frameParts);
+    const present: readonly number[] = [...new Set(asked.flatMap(presentParts))];
+    const based = basedFrames(asked);
+    const delayed: readonly IAutoMovieResolvedFrameDerived[] = asked
+      .flatMap(liveParts)
+      .filter((part): part is IAutoMovieResolvedFrameDerived =>
+        part.type === "derived" && part.rule.type === "delayed");
+    const held: readonly IAutoMovieResolvedFrameDerived[] = own.filter(
+      (part): part is IAutoMovieResolvedFrameDerived =>
+        part.type === "derived" && part.rule.type === "held",
+    );
+    return { present, based, delayed, held };
+  };
+  const defaultTable: IPreparedAsked = buildAskedTable(frames);
+  const askedTables: Map<readonly IAutoMovieResolvedFrame[], IPreparedAsked> = new Map([
+    [frames, defaultTable],
+  ]);
+  // Reusable 1-element scratch buffer; only used after recursive `place` calls complete.
+  const shareBuf: Float64Array = new Float64Array(1);
   // Precompute/memoize constant `held` frames so repeated reads never re-evaluate them.
   const heldCache: Map<
     IAutoMovieResolvedFrameDerived,
     AutoMovieKinematicsFrameReading.IKept | IMeasureOpen
   > = new Map();
   const place: IFramePlayer["place"] = (asked, second, side) => {
-    const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
-    for (const part of asked.flatMap(presentParts)) {
+    let table: IPreparedAsked | undefined = asked === frames ? defaultTable : askedTables.get(asked);
+    if (table === undefined) {
+      table = buildAskedTable(asked);
+      askedTables.set(asked, table);
+    }
+    const { present, based, delayed, held } = table;
+    for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
-        context.motion.bodies[part]!,
+        context.motion.bodies[present[i]!]!,
         second,
         side,
       );
       if (absent) return absent;
     }
-    const kept: AutoMovieKinematicsFrameReading.IKept[] = [
-      ...readTracks(context.tracks, asked, second, side),
-    ];
-    for (const part of basedFrames(asked)) {
+    const kept: AutoMovieKinematicsFrameReading.IKept[] = hasTracks
+      ? [...readTracks(context.tracks, asked, second, side)]
+      : [];
+    for (let i: number = 0; i < based.length; ++i) {
+      const part = based[i]!;
       if (
         part.type === "loose" ||
         part.rule.type !== "base" ||
@@ -119,8 +147,8 @@ export function prepareFramePlayer(
           : "motion of the bases alone";
       return { type: "open", missing, halve: false };
     }
-    for (const part of asked.flatMap(liveParts)) {
-      if (part.type !== "derived" || part.rule.type !== "delayed") continue;
+    for (let i: number = 0; i < delayed.length; ++i) {
+      const part: IAutoMovieResolvedFrameDerived = delayed[i]!;
       const then = delayedSecond(
         part,
         second,
@@ -137,8 +165,8 @@ export function prepareFramePlayer(
         ...(then.stands || velocity === null ? {} : { velocity }),
       });
     }
-    for (const part of own) {
-      if (part.type !== "derived" || part.rule.type !== "held") continue;
+    for (let i: number = 0; i < held.length; ++i) {
+      const part: IAutoMovieResolvedFrameDerived = held[i]!;
       let cached = heldCache.get(part);
       if (cached === undefined) {
         const then: number = context.schedule.seconds[part.moment]!;
@@ -166,7 +194,6 @@ export function prepareFramePlayer(
       : null;
     if (sweptBases && "type" in sweptBases) return sweptBases;
     // Reuse section-precomputed active relation indices and evaluate each lead share curve.
-    const shareBuf: Float64Array = new Float64Array(1);
     const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
     for (let i: number = 0; i < sweptLinks.relations.length; ++i) {
       const relation = context.motion.relations[sweptLinks.relations[i]!]!;
@@ -198,6 +225,12 @@ export function prepareFramePlayer(
     return answer.success ? answer.value : openMeasure(answer);
   };
   return { place };
+}
+interface IPreparedAsked {
+  readonly present: readonly number[];
+  readonly based: ReturnType<typeof basedFrames>;
+  readonly delayed: readonly IAutoMovieResolvedFrameDerived[];
+  readonly held: readonly IAutoMovieResolvedFrameDerived[];
 }
 type Sweeps = readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
 

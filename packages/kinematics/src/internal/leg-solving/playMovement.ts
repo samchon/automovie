@@ -181,21 +181,32 @@ export function playMovement(
   };
 }
 
-/** What the curves of each body are made from, one list after the other. */
+/** What the curves of each body are made from, one list after the other, in a single O(P) pass. */
 function listInputs(
   below: readonly IAutoMovieResolvedPieces[],
   ...above: readonly (readonly IAutoMovieResolvedPieces[])[]
 ): ReadonlyMap<number, readonly unknown[]> {
-  return new Map(
-    [...new Set(below.map(({ body }) => body))].map((body) => [
-      body,
-      [below, ...above].flatMap((list) => [
-        ...list.filter((one) => one.body === body),
-        // Else a thing at the end of one list would count as the first of the next.
-        null,
-      ]),
-    ]),
-  );
+  const buckets: Map<number, unknown[]> = new Map();
+  for (let i: number = 0; i < below.length; ++i) {
+    const piece: IAutoMovieResolvedPieces = below[i]!;
+    let list: unknown[] | undefined = buckets.get(piece.body);
+    if (list === undefined) {
+      list = [];
+      buckets.set(piece.body, list);
+    }
+    list.push(piece);
+  }
+  for (const list of buckets.values()) list.push(null);
+  for (let a: number = 0; a < above.length; ++a) {
+    const layer: readonly IAutoMovieResolvedPieces[] = above[a]!;
+    for (let i: number = 0; i < layer.length; ++i) {
+      const piece: IAutoMovieResolvedPieces = layer[i]!;
+      buckets.get(piece.body)?.push(piece);
+    }
+    // Else a thing at the end of one list would count as the first of the next.
+    for (const list of buckets.values()) list.push(null);
+  }
+  return buckets;
 }
 
 function listPieces(

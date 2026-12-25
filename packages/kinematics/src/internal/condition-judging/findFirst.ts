@@ -54,6 +54,17 @@ export function findFirst(
   const before: readonly (ILeafPart | null)[] | null = windows[begin -
     1]?.parts ??
     null;
+  // Call-local memo keyed by exact (start, end) and preceding `known` reference so passes 2-3 reuse pass 1 enclosures.
+  const memo: Map<
+    number,
+    Map<
+      number,
+      {
+        readonly known: readonly (ILeafPart | null)[] | null;
+        readonly parts: readonly (ILeafPart | null)[];
+      }
+    >
+  > = new Map();
   const walk = (
     look: (
       miss: IEnclosed,
@@ -63,10 +74,20 @@ export function findFirst(
     walkMisses<readonly (ILeafPart | null)[]>(
       spans,
       before,
-      (start, end, known) =>
-        leaves.map((leaf, index) =>
+      (start, end, known) => {
+        let byEnd = memo.get(start);
+        const cached = byEnd?.get(end);
+        if (cached !== undefined && cached.known === known) return cached.parts;
+        const parts: readonly (ILeafPart | null)[] = leaves.map((leaf, index) =>
           leaf.enclose(start, end, known?.[index] ?? null),
-        ),
+        );
+        if (byEnd === undefined) {
+          byEnd = new Map();
+          memo.set(start, byEnd);
+        }
+        byEnd.set(end, { known, parts });
+        return parts;
+      },
       (parts, interval) => look(combine(parts), interval),
     );
 
