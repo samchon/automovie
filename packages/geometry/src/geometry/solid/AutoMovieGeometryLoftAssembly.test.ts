@@ -635,4 +635,50 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     });
     expect(euler(mesh)).toBe(2);
   });
+
+  it("verifies reflection, turns, prepareDistance, reduce and mesh across scales and refusals", () => {
+    for (const scale of [0.1, 1, 10]) {
+      const refl = Assembly.reflection({ point: [scale, 0, 0], normal: [1, 0, 0] });
+      expect(refl.origin[0]).toBeCloseTo(2 * scale, 10);
+      expect(refl.axes[0]![0]).toBeCloseTo(-1, 10);
+
+      const places = Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 4);
+      expect(places.length).toBe(4);
+      expect(places[0]!.axes[0]![0]).toBeCloseTo(1, 10);
+      expect(places[2]!.axes[0]![0]).toBeCloseTo(-1, 10);
+
+      const r: number = 2 * scale;
+      const smallBall: Assembly.ISketch = {
+        detail: r,
+        rows: [
+          [
+            [r * 0.7, -r * 0.7, 0], [0, -r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7, 0], [0, -r * 0.7, -r * 0.7],
+          ],
+          [
+            [r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r],
+          ],
+          [
+            [r * 0.7, r * 0.7, 0], [0, r * 0.7, r * 0.7], [-r * 0.7, r * 0.7, 0], [0, r * 0.7, -r * 0.7],
+          ],
+        ],
+        start: [0, -r, 0],
+        end: [0, r, 0],
+      };
+      const dist = Assembly.prepareDistance(smallBall);
+      expect(dist([0, 0, 0])).toBeLessThan(0);
+      expect(dist([3 * r, 0, 0])).toBeGreaterThan(0);
+
+      const reduced = Assembly.reduce(smallBall, 0.2 * r);
+      expect(reduced.rows.length).toBeGreaterThanOrEqual(2);
+      expect(reduced.points.length).toBeGreaterThanOrEqual(4);
+
+      const built = Assembly.mesh({ type: "part", name: "b", sketch: smallBall });
+      expect(built.indices.length).toBeGreaterThan(0);
+    }
+
+    expect(() => Assembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
+    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
+    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, Number.NaN)).toThrow(RangeError);
+    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
+  });
 });

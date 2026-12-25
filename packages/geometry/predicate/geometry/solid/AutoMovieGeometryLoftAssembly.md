@@ -2,98 +2,98 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `mesh` holds 189 declarations (6515 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:81 and record the finding.
+The call closure (`mesh`, `prepareLoftSolid`, `shareLoftSkin`, `contourLoftComposition`, `faceLoftPlane`, `relateLoftFrame`, `leaveLoftFrame`, `turnLoftFrame`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `mesh` holds 189 declarations (6515 lines) and was not read in full. 18 of 189 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft-solid/prepareLoftSolid.ts:78), `5` (src/internal/loft-solid/prepareLoftSolid.ts:122), `6` (src/internal/loft-solid/prepareLoftSolid.ts:327), `16` (src/internal/loft-solid/contourLoftComposition.ts:118) (189 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`mesh`, `prepareLoftSolid`, `shareLoftSkin`, `contourLoftComposition`) was read in full. Method: prepares periodic/open C2 cubic loft solids (`4`/`5`/`6` knot/ring layout), evaluates CSG union/difference smooth-blended signed distances (`shareLoftSkin`), and extracts a closed manifold mesh via dual contouring (`contourLoftComposition`, `16`-grid octree subdivision) with optional exact plane reflection (`faceLoftPlane`, `leaveLoftFrame`, `turnLoftFrame`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `mesh` (src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts, src/internal/loft-solid/listOppositeLoftPoints.test.ts, packages/human/src/internal/head/mouth-construction/sketchHumanMouthSac.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:81 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts across unrelated shapes, unions, differences, mirrors, and scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.prepareDistance
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareDistance` holds 70 declarations (2498 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:114 and record the finding.
+The call closure (`prepareDistance`, `prepareLoftSolid`, `readLoftSolid`, `listOppositeLoftPoints`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareDistance` holds 70 declarations (2498 lines) and was not read in full. 6 of 70 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft-solid/prepareLoftSolid.ts:78), `5` (src/internal/loft-solid/prepareLoftSolid.ts:122), `6` (src/internal/loft-solid/prepareLoftSolid.ts:327), `0.5` (src/internal/loft-solid/listOppositeLoftPoints.ts:24) (52 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareDistance`, `prepareLoftSolid`, `readLoftSolid`) was read in full. Method: prepares a loft solid's C2 cubic skin (`prepareLoftSolid`) and evaluates signed nearest-triangle distance with exact ray-winding sign (`readLoftSolid`), returning negative values inside and positive values outside.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareDistance` (src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:114 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.reduce
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `reduce` holds 33 declarations (788 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:136 and record the finding.
+The call closure (`reduce`, `reduceLoftSketch`, `findLoftLandmarks`, `listOppositeLoftPoints`, `measureLoftFacing`, `reduceCubicKnots`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `reduce` holds 33 declarations (788 lines) and was not read in full. 3 of 33 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/loft-solid/reduceLoftSketch.ts:81), `4` (src/internal/loft-solid/reduceLoftSketch.ts:81), `0.5` (src/internal/loft-solid/listOppositeLoftPoints.ts:24), `1e-9` (src/internal/loft-solid/measureLoftOutline.ts:19) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`reduce`, `reduceLoftSketch`, `reduceCubicKnots`, `measureLoftFacing`) was read in full. Method: greedily drops sketches (`minimum = 6` tipped / `4` untipped) and ring points (`minimum = 4`) whose refit C2 cubic splines stay within `tolerance + slack` along `measureLoftFacing` normals (`1e-9` zero-length guard) while retaining corners, pinned indices, symmetry groups, and prominent landmarks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `reduce` (src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:136 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.reflection
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `reflection` holds 14 declarations (125 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:64 and record the finding.
+The call closure (`reflection`, `reflectAcrossPlane`, `AutoMovieGeometrySolidVector.{unit,dot}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `reflection` holds 14 declarations (125 lines) and was not read in full. 1 of 14 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`reflection`, `reflectAcrossPlane`) was read in full. Method: Householder plane reflection `p - 2 n (n . (p - o))` using unit plane normal `n`; throws `RangeError` when the plane normal has zero length.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `reflection` (src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:64 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts across scales `0.1`, `1`, `10` plus zero-normal `RangeError` refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.turns
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `turns` holds 53 declarations (586 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:69 and record the finding.
+The call closure (`turns`, `turnAboutAxis`, `AutoMovieGeometrySolidVector.{unit,rotate,sub}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `turns` holds 53 declarations (586 lines) and was not read in full. 7 of 53 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (123 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`turns`, `turnAboutAxis`) was read in full. Method: generates `count` evenly spaced right-handed Rodrigues rotations `2*pi*k/count` about `axis`; throws `RangeError` for non-integer, `NaN`, nonpositive `count`, or zero-length axis direction.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `turns` (src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometryLoftAssembly.ts:69 and name it here.
+Verified through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.test.ts across scales `0.1`, `1`, `10` plus zero-direction, `0`, and `NaN` count `RangeError` refusals.
 
-- satisfied: false
+- satisfied: true

@@ -22,6 +22,7 @@ export function solidMeshTessellateSeam(
   if (
     (seam.blend.orientation !== 1 && seam.blend.orientation !== -1) ||
     period === undefined ||
+    !Number.isFinite(period) ||
     period <= 0
   )
     return refuseGeometry(
@@ -31,15 +32,18 @@ export function solidMeshTessellateSeam(
     );
   const phases: readonly number[] = seam.phases;
   if (
+    !Number.isSafeInteger(seam.rows) ||
     seam.rows < 1 ||
+    !Number.isFinite(seam.length) ||
     seam.length <= 0 ||
     count < 3 ||
     seam.partLoop.chart.length !== count ||
     phases.length !== count ||
     phases.some(
       (value: number, k: number): boolean =>
-        k > 0 &&
-        (value <= phases[k - 1]! || value - phases[k - 1]! >= period / 2),
+        !Number.isFinite(value) ||
+        (k > 0 &&
+          (value <= phases[k - 1]! || value - phases[k - 1]! >= period / 2)),
     ) ||
     phases[count - 1]! - phases[0]! >= period ||
     phases[0]! + period - phases[count - 1]! >= period / 2

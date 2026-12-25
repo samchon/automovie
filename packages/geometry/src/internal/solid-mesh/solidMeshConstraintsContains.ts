@@ -15,7 +15,12 @@ export function solidMeshConstraintsContains(
   point: Readonly<AutoMovieVector2Tuple>,
   period?: number,
 ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
-  if (point.length !== 2 || (period !== undefined && period <= 0))
+  if (
+    point.length !== 2 ||
+    !Number.isFinite(point[0]) ||
+    !Number.isFinite(point[1]) ||
+    (period !== undefined && (!Number.isFinite(period) || period <= 0))
+  )
     return refuseGeometry("mesh", "constraint membership needs coordinates and a positive period");
   for (const segment of segments) {
     const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(

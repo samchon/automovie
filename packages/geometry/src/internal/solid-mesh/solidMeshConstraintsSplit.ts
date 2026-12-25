@@ -21,7 +21,7 @@ export function solidMeshConstraintsSplit(
   IAutoMovieGeometryError,
   null
 > {
-  if (period !== undefined && period <= 0)
+  if (period !== undefined && (!Number.isFinite(period) || period <= 0))
     return refuseGeometry("mesh", "constraint period must be positive");
   const phasePeriod: number = period ?? 0;
   const images: number[] = [];
@@ -29,7 +29,12 @@ export function solidMeshConstraintsSplit(
   const sorted: [number, Readonly<AutoMovieVector2Tuple>][] = [];
   for (const entry of vertices) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
-    if (id < 0 || point.length !== 2)
+    if (
+      id < 0 ||
+      point.length !== 2 ||
+      !Number.isFinite(point[0]) ||
+      !Number.isFinite(point[1])
+    )
       return refuseGeometry(
         "mesh",
         `constraint vertex ${id} needs an original nonnegative ID and chart coordinates`,
