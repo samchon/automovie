@@ -29,7 +29,11 @@ export function withLightPatternStore<Result>(
   const priorTexture: THREE.DataArrayTexture = maps[0];
   const priorPlaces: THREE.Matrix4[] = new Array(LIGHT_PATTERN_SLOTS);
   for (let i: number = 0; i < LIGHT_PATTERN_SLOTS; ++i) {
-    priorPlaces[i] = places[i] ?? EMPTY_LIGHT_PATTERN_UNIFORMS.places[i]!;
+    const existing: THREE.Matrix4 | undefined = places[i];
+    priorPlaces[i] =
+      existing !== undefined
+        ? existing
+        : EMPTY_LIGHT_PATTERN_UNIFORMS.places[i]!;
     places[i] = store.places[i]!;
   }
   maps[0] = store.texture;
