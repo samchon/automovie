@@ -84,9 +84,15 @@ interface IAxes {
 }
 
 function axes(rotation: IAutoMovieQuaternion): IAxes {
+  // The disc is edge-on when the normal is perpendicular to the sight line.
+  // In q Z q*, equal quaternion components cancel exactly at a quarter turn.
+  const normal: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryQuaternion.multiply(rotation, { x: 0, y: 0, z: 1, w: 0 }),
+    { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
+  );
   return {
     x: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
     y: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-    z: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+    z: normal,
   };
 }
