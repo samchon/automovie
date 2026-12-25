@@ -11,6 +11,7 @@ import type { AutoMovieMotionSign } from "../../../templates/expression/expressi
 import { FACES } from "../../../internal/expression/FACES";
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import type { playRows } from "./playRows";
@@ -33,7 +34,7 @@ function palms(): readonly IStagedCase[] {
 
 /** A slump and its opposite. */
 function bearings(): readonly IStagedCase[] {
-  const lower = (moment: string) => promised("the head is lower", here(), at(moment), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: UP }, { most: limbs.leg(-0.006) });
+  const lower = (moment: string) => promised("the head is lower", here(), at(moment), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: AXES.up }, { most: limbs.leg(-0.006) });
   const { face: _, ...bare } = SIGNS.slump;
   const { near: { bends } } = SIGNS.squareShoulders;
   return [
@@ -51,7 +52,7 @@ function bearings(): readonly IStagedCase[] {
 /** The fingers of an arm at ease point to the ground. */
 function hangs(side: AutoMovieBodySide, arrives: number, lasts: number): IAutoMovieStagingGroup {
   return AutoMovieMotionReach.look({
-    id: `${side} hangs`, location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", `${side}Palm`), axis: AHEAD, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 15, arrives, lasts,
+    id: `${side} hangs`, location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", `${side}Palm`), axis: AXES.ahead, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 15, arrives, lasts,
   });
 }
 
@@ -72,6 +73,3 @@ function prayers(): readonly IStagedCase[] {
     prayed("chin", "joinPalms", {}, undefined, { from: "head", up: -0.17, ahead: 0.29 }), prayed("claspedChin", "pray", {}, undefined, { from: "head", up: -0.19, ahead: 0.31 }), prayed("overhead", "joinPalms", {}, undefined, { from: "head", up: 0.71, ahead: 0 }),
   ];
 }
-
-const UP = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };

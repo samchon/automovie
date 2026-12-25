@@ -20,6 +20,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barGrip } from "./barGrip";
@@ -66,7 +67,7 @@ type IDoes = readonly IAutoMovieStagingStatement[];
 function sponged(person: "f-small" | "m-tall"): IStagedCase {
   return companyCase(`cannon-sponge-${person}`, {
     seconds: 4.6, persons: [{ id: "a", person, ...POSTS.n1 }], things: () => [gun(), staff()],
-    does: () => [...stands(), ...hasStaff("a"), ...sponges({ person: "a", id: "sponges", from: BEGIN }), ...inAndOut("sponges", onPart("staff", "sponge"), DEPTH - 0.02, seen.AHEAD)],
+    does: () => [...stands(), ...hasStaff("a"), ...sponges({ person: "a", id: "sponges", from: BEGIN }), ...inAndOut("sponges", onPart("staff", "sponge"), DEPTH - 0.02, AXES.ahead)],
   });
 }
 
@@ -77,8 +78,8 @@ function rammed(): IStagedCase {
     // The shot lies in the bore just behind the mouth.
     seconds: 4.8, persons: [{ id: "a", ...POSTS.n1 }], things: () => [gun(), staff(), inHand.lying(roundShot(), { at: { x: 0, y: 1.0947 - SHOT, z: 0.8 } })],
     does: () => [
-      ...stands(), ...hasStaff("a"), ...rams({ person: "a", id: "rams", from: BEGIN }), ...inAndOut("rams", onPart("staff", "rammer"), DEPTH - 0.02, seen.AHEAD),
-      seen.moved(shot, "rams/contact", "rams/home", { most: 0.2 - DEPTH }, seen.AHEAD), seen.moved(shot, "rams/home", "rams/end", { most: 0.01 }),
+      ...stands(), ...hasStaff("a"), ...rams({ person: "a", id: "rams", from: BEGIN }), ...inAndOut("rams", onPart("staff", "rammer"), DEPTH - 0.02, AXES.ahead),
+      seen.moved(shot, "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead), seen.moved(shot, "rams/home", "rams/end", { most: 0.01 }),
     ],
   });
 }
@@ -98,7 +99,7 @@ function loaded(): IStagedCase {
 function pricked(): IStagedCase {
   return companyCase("cannon-prime-prick", {
     seconds: 3.2, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), wire()],
-    does: () => [...stands(), ...hasWire("a"), ...pricks({ person: "a", id: "pricks", from: BEGIN }), ...inAndOut("pricks", onPart("wire", "face"), 0.065, seen.UP)],
+    does: () => [...stands(), ...hasWire("a"), ...pricks({ person: "a", id: "pricks", from: BEGIN }), ...inAndOut("pricks", onPart("wire", "face"), 0.065, AXES.up)],
   });
 }
 
@@ -149,7 +150,7 @@ function traversed(): IStagedCase {
       AutoMovieMotionReach.bring({
         id: "draws", location: here(), from: at("takes/contact"), end: handle, target: shifted(held(handle, STAGE_START), { z: 0.12 }), hold: { x: { type: "open" }, y: { type: "open" } }, arrives: 1.2, stays: null, stance: UNSTATED,
       }),
-      seen.apart("rightPalm", handle, ["takes/contact", "takes/end"], { most: 0.05 }), seen.moved(MUZZLE, "takes/contact", "draws/arrival", { least: -0.055, most: -0.03 }, seen.LEFT),
+      seen.apart("rightPalm", handle, ["takes/contact", "takes/end"], { most: 0.05 }), seen.moved(MUZZLE, "takes/contact", "draws/arrival", { least: -0.055, most: -0.03 }, AXES.left),
     ],
   });
 }
@@ -160,7 +161,7 @@ function pulled(): IStagedCase {
   return companyCase("cannon-pull-lanyard", {
     seconds: 3, persons: [{ id: "a", ...POSTS.n4 }], things: () => [gun(), inHand.loose(roundShot()), charge()],
     does: () => [
-      ...stands(null, "pulls", fire), inHand.holds("shot", { a: ROUND, b: shifted(MUZZLE, { y: -DEPTH - SHOT }, turnedBy("x", 180)) }, fire), inHand.holds("charge", { a: onPart("charge"), b: shifted(ROUND, { y: SHOT }) }, fire), ...breaks(fire), ...pulls({ person: "a", id: "pulls", from: BEGIN }), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { least: -PULL - 0.001, most: 0.001 - PULL }, seen.AHEAD),
+      ...stands(null, "pulls", fire), inHand.holds("shot", { a: ROUND, b: shifted(MUZZLE, { y: -DEPTH - SHOT }, turnedBy("x", 180)) }, fire), inHand.holds("charge", { a: onPart("charge"), b: shifted(ROUND, { y: SHOT }) }, fire), ...breaks(fire), ...pulls({ person: "a", id: "pulls", from: BEGIN }), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { least: -PULL - 0.001, most: 0.001 - PULL }, AXES.ahead),
     ],
   });
 }
@@ -179,7 +180,7 @@ function breaks(fire: ReturnType<typeof at>): IDoes {
     }),
     ...ROLLS.map((joint, index) => jointKept("gun", joint, rolled(1)[index]!.value as number, { from: at("gun rolls back/end") })),
     propAct.joins("charge burnt", fire, { a: onPart("charge"), b: shifted(MUZZLE, { y: -DEPTH - 2 * SHOT }, turnedBy("x", 180)) }, null),
-    seen.moved(MUZZLE, "pulls/value0", "gun rolls back/end", { least: -RECOIL - 0.02, most: 0.02 - RECOIL }, seen.AHEAD), seen.moved(onPart("shot", "body"), "pulls/value0", "gun rolls back/end", { least: 50 }, seen.AHEAD),
+    seen.moved(MUZZLE, "pulls/value0", "gun rolls back/end", { least: -RECOIL - 0.02, most: 0.02 - RECOIL }, AXES.ahead), seen.moved(onPart("shot", "body"), "pulls/value0", "gun rolls back/end", { least: 50 }, AXES.ahead),
   ];
 }
 
@@ -191,7 +192,7 @@ function crew(): IStagedCase {
       ...stands("points", "pulls"), ...hasStaff("n1"), ...hasWire("n3"), ...hasShot("n2", null),
       ...sponges({ person: "n1", id: "sponges", from: BEGIN }), ...pricks({ person: "n3", id: "pricks", from: BEGIN }), ...points({ person: "gunner", id: "points", from: BEGIN }, 90), ...pulls({ person: "n4", id: "pulls", from: BEGIN }),
       propAct.keeps("shot waits", BEGIN, propAct.comes(onPart("shot", "body"), worldAt({ x: -0.32, y: 1.15, z: 1.05 }), 0.8, propAct.ANYHOW)),
-      ...inAndOut("sponges", onPart("staff", "sponge"), DEPTH - 0.02, seen.AHEAD), ...inAndOut("pricks", onPart("wire", "face"), 0.065, seen.UP),
+      ...inAndOut("sponges", onPart("staff", "sponge"), DEPTH - 0.02, AXES.ahead), ...inAndOut("pricks", onPart("wire", "face"), 0.065, AXES.up),
     ],
   });
 }
@@ -217,8 +218,8 @@ function drill(name: string, word: number | null): IStagedCase {
       ...points({ person: "gunner", id: "points", from: at("pricks/end") }, 90), ...pulls({ person: "n4", id: "pulls", from: begins }), ...breaks(fire),
       // Both go back from the breech first, and then out behind the wheel.
       standsUntil("gunner", at("gunner clears/begin")), standsUntil("n3", at("n3 clears/begin")), clears("gunner", at("gunner right goes home/end"), [{ z: -1.45 }]), clears("n3", at("gunner clears/land2"), [{ x: -0.65 }, { x: -0.65, z: -1.05 }]),
-      seen.apart(onPart("n3", "leftIndexTip"), VENT, ["sponges/contact", "sponges/end"], { most: 0.004 }), seen.moved(onPart("shot", "body"), "rams/contact", "rams/home", { most: 0.2 - DEPTH }, seen.AHEAD),
-      ...inAndOut("pricks", onPart("wire", "face"), 0.065, seen.UP), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { most: 0.001 - PULL }, seen.AHEAD),
+      seen.apart(onPart("n3", "leftIndexTip"), VENT, ["sponges/contact", "sponges/end"], { most: 0.004 }), seen.moved(onPart("shot", "body"), "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead),
+      ...inAndOut("pricks", onPart("wire", "face"), 0.065, AXES.up), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { most: 0.001 - PULL }, AXES.ahead),
     ],
   });
 }

@@ -13,6 +13,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { bodySeen as seen } from "./bodySeen";
@@ -38,8 +39,8 @@ export function legSetCases(): readonly IStagedCase[] {
     squat("quarter", limbs.legs({ y: -0.108, z: -0.108 }), -0.022, [0.033, 0.215]), squat("half", limbs.legs({ y: -0.247, z: -0.215 }), -0.054, [0.087, 0.376]), squat("parallel", limbs.legs({ y: -0.505, z: -0.333 }), -0.129, [0.269, 0.645]),
     ...SIDES.map((side) => lunge(`exercise-lunge-${side}`, [side, side, side])), lunge("exercise-lunge-alternate", ["right", "left", "right"]), lunge("exercise-lunge-twist", ["right", "left", "right"], true), splitSquat(),
     ...SIDES.flatMap((side) => [
-      marching(`exercise-high-knees-${side}`, side, limbs.legs({ y: 0.538, z: 0.387 }), (raised, when) => [seen.past(`${raised}LowerLeg`, `${raised}UpperLeg`, seen.UP, when, { least: limbs.leg(-0.107), most: limbs.leg(0.107) })]),
-      marching(`exercise-butt-kicks-${side}`, side, limbs.legs({ y: 0.667, z: -0.355 }), (raised, when) => [seen.bent(`${raised}LowerLeg`, when, 100, 140), seen.past(`${raised}Knee`, `${raised}Heel`, seen.AHEAD, when, { least: limbs.leg(0.162) })]),
+      marching(`exercise-high-knees-${side}`, side, limbs.legs({ y: 0.538, z: 0.387 }), (raised, when) => [seen.past(`${raised}LowerLeg`, `${raised}UpperLeg`, AXES.up, when, { least: limbs.leg(-0.107), most: limbs.leg(0.107) })]),
+      marching(`exercise-butt-kicks-${side}`, side, limbs.legs({ y: 0.667, z: -0.355 }), (raised, when) => [seen.bent(`${raised}LowerLeg`, when, 100, 140), seen.past(`${raised}Knee`, `${raised}Heel`, AXES.ahead, when, { least: limbs.leg(0.162) })]),
     ]),
     jumpingJack(), wallSit(), mountainPose("exercise-mountain-pose", 1.5, true), mountainPose("exercise-mountain-pose-quiet", 0.5, false),
   ];
@@ -52,8 +53,8 @@ function squat(depth: string, hips: footing.IShift, chest: number, [least, most]
     positions: [{ hips: {}, arms: HANGS, name: "ready", arrives: 0.4 }, ...THRICE.flatMap((n) => [{ ...low, name: `bottom${n}`, arrives: 1.5 }, { ...low, name: `held${n}`, arrives: 0.2 }, { hips: {}, arms: HANGS, name: `top${n}`, arrives: 1.2 }, ...(n === 3 ? [] : [{ hips: {}, arms: HANGS, name: `rest${n}`, arrives: 0.3 }])])],
     contacts: SIDES.flatMap((side) => stood(side, "begin", null)), balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also: THRICE.flatMap((n) => [
-      seen.moved("hips", `set/held${n}`, `set/top${n}`, { least: limbs.leg(least), most: limbs.leg(most) }, seen.UP),
-      ...(depth === "parallel" ? SIDES.flatMap((side) => levelled(side, `set/bottom${n}`)) : []), ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}UpperArm`, seen.AHEAD, `set/bottom${n}`, { least: limbs.arm(0.604) })),
+      seen.moved("hips", `set/held${n}`, `set/top${n}`, { least: limbs.leg(least), most: limbs.leg(most) }, AXES.up),
+      ...(depth === "parallel" ? SIDES.flatMap((side) => levelled(side, `set/bottom${n}`)) : []), ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}UpperArm`, AXES.ahead, `set/bottom${n}`, { least: limbs.arm(0.604) })),
     ]),
   });
 }
@@ -95,7 +96,7 @@ function lunge(name: string, sides: readonly AutoMovieBodySide[], twists: boolea
     }),
     balanced: [...sides.flatMap((_, index) => [{ bodies: ["a"] as const, from: index === 0 ? "begin" : `top${index}`, to: `load${index + 1}` }, { bodies: ["a"] as const, from: `down${index + 1}`, to: `pushed${index + 1}` }]), { bodies: ["a"], from: `top${sides.length}`, to: null }],
     also: sides.flatMap((side, index) => [
-      ...lunged(side, `set/bottom${index + 1}`), seen.moved("hips", `set/held${index + 1}`, `set/top${index + 1}`, { least: limbs.leg(0.216) }, seen.UP),
+      ...lunged(side, `set/bottom${index + 1}`), seen.moved("hips", `set/held${index + 1}`, `set/top${index + 1}`, { least: limbs.leg(0.216) }, AXES.up),
       ...(twists ? [seen.turned("chest", "hips", `set/bottom${index + 1}`, side === "left" ? { least: 25, most: 50 } : { least: -50, most: -25 })] : []),
     ]),
   });
@@ -148,7 +149,7 @@ function marching(name: string, side: AutoMovieBodySide, foot: footing.IShift, s
       return [...parts, ...stood(leg, since, null)];
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "bottom3", to: null }],
-    also: THRICE.flatMap((n) => [...shows(raised(n), `set/top${n}`), seen.past(`${raised(n)}Foot`, onPart("ground", "top"), seen.UP, `set/top${n}`, { least: limbs.leg(0.162) }), seen.past(`${otherOf(raised(n))}Palm`, `${raised(n)}Palm`, seen.AHEAD, `set/top${n}`, { least: limbs.arm(0.345) })]),
+    also: THRICE.flatMap((n) => [...shows(raised(n), `set/top${n}`), seen.past(`${raised(n)}Foot`, onPart("ground", "top"), AXES.up, `set/top${n}`, { least: limbs.leg(0.162) }), seen.past(`${otherOf(raised(n))}Palm`, `${raised(n)}Palm`, AXES.ahead, `set/top${n}`, { least: limbs.arm(0.345) })]),
   });
 }
 
@@ -176,7 +177,7 @@ function jumpingJack(): IStagedCase {
     also: THRICE.flatMap((n) => [
       seen.apart("leftSole", "rightSole", `set/open${n}`, { least: limbs.leg(0.431) }), seen.apart("leftSole", "rightSole", `set/top${n}`, { most: limbs.leg(0.376) }),
       ...SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, "crown", seen.UP, `set/open${n}`, { least: 0 }), seen.past(`${side}UpperArm`, `${side}Palm`, seen.UP, `set/top${n}`, { least: limbs.arm(0.345) }), ...["flyOut", "flyIn"].map((fly) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, `set/${fly}${n}`, { least: limbs.leg(0.006) })),
+        seen.past(`${side}Palm`, "crown", AXES.up, `set/open${n}`, { least: 0 }), seen.past(`${side}UpperArm`, `${side}Palm`, AXES.up, `set/top${n}`, { least: limbs.arm(0.345) }), ...["flyOut", "flyIn"].map((fly) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, `set/${fly}${n}`, { least: limbs.leg(0.006) })),
       ]),
     ]),
   });
@@ -195,8 +196,8 @@ function wallSit(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "stood", to: null }],
     beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }), at: { x: 0, y: 0, z: -0.62 }, fixed: true })],
     also: [
-      seen.moved("hips", "set/still", "set/seated", { most: limbs.leg(-0.269) }, seen.UP), seen.moved("hips", "set/release", "set/stood", { least: limbs.leg(0.269) }, seen.UP),
-      ...SIDES.flatMap((side) => [...levelled(side, ["set/seated", "set/release"]), seen.bent(`${side}LowerLeg`, "set/seated", 78, 102)]), seen.past("upperBack", onPart("wall", "face"), seen.AHEAD, ["set/seated", "set/release"], { least: -0.03, most: 0.04 }),
+      seen.moved("hips", "set/still", "set/seated", { most: limbs.leg(-0.269) }, AXES.up), seen.moved("hips", "set/release", "set/stood", { least: limbs.leg(0.269) }, AXES.up),
+      ...SIDES.flatMap((side) => [...levelled(side, ["set/seated", "set/release"]), seen.bent(`${side}LowerLeg`, "set/seated", 78, 102)]), seen.past("upperBack", onPart("wall", "face"), AXES.ahead, ["set/seated", "set/release"], { least: -0.03, most: 0.04 }),
     ],
   });
 }
@@ -207,8 +208,8 @@ function mountainPose(name: string, enters: number, opened: boolean): IStagedCas
   return setCase(name, {
     positions: [{ ...tall, name: "settled", arrives: enters }, { ...tall, name: "held", arrives: 10 }], contacts: SIDES.flatMap((side) => stood(side, "begin", null)), balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also: [
-      seen.moved("crown", "set/settled", ["set/settled", "set/held"], { most: limbs.leg(0.032) }), seen.leans("hips", "crown", seen.UP, ["set/settled", "set/held"], { most: 8 }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/settled", -5, 10)),
-      ...(opened ? SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}Palm`, seen.UP, "set/settled", { least: limbs.arm(0.035) })) : []),
+      seen.moved("crown", "set/settled", ["set/settled", "set/held"], { most: limbs.leg(0.032) }), seen.leans("hips", "crown", AXES.up, ["set/settled", "set/held"], { most: 8 }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/settled", -5, 10)),
+      ...(opened ? SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}Palm`, AXES.up, "set/settled", { least: limbs.arm(0.035) })) : []),
     ],
   });
 }
@@ -218,12 +219,12 @@ function stood(side: AutoMovieBodySide, from: string, to: string | null): readon
 }
 
 function levelled(side: AutoMovieBodySide, when: seen.IWhen): ISeen {
-  return [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: limbs.leg(-0.129), most: limbs.leg(0.107) })];
+  return [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.leg(-0.129), most: limbs.leg(0.107) })];
 }
 
 /** The front thigh is level, both knees are bent, and the feet are far apart. */
 function lunged(lead: AutoMovieBodySide, when: string): ISeen {
-  return [...levelled(lead, when), seen.bent(`${lead}LowerLeg`, when, 70, 108), seen.bent(`${otherOf(lead)}LowerLeg`, when, 70, 115), seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, seen.AHEAD, when, { least: limbs.leg(0.431) })];
+  return [...levelled(lead, when), seen.bent(`${lead}LowerLeg`, when, 70, 108), seen.bent(`${otherOf(lead)}LowerLeg`, when, 70, 115), seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, AXES.ahead, when, { least: limbs.leg(0.431) })];
 }
 
 const THRICE: readonly number[] = [1, 2, 3];

@@ -112,7 +112,7 @@ function lets(place: gripWay.IHips): readonly IMove[] {
 function ladderCase(name: string, moves: readonly IMove[]): IStagedCase {
   const [high, returns] = [2 + 3 * 4, moves.length > 2 + 3 * 4];
   return climbCase(name, { x: 0, y: 0, z: AWAY }, 180, () => [ladder(10)], moves, returns ? moves.length : undefined, [
-    ...SIDES.flatMap((side) => [seen.past(`${side}Foot`, onPart("ladder", "rung3"), seen.UP, `climbs/move${high}`, { least: 0 }), seen.past(onPart("ladder", "rung4"), `${side}Foot`, seen.UP, `climbs/move${high}`, { least: 0 })]),
+    ...SIDES.flatMap((side) => [seen.past(`${side}Foot`, onPart("ladder", "rung3"), AXES.up, `climbs/move${high}`, { least: 0 }), seen.past(onPart("ladder", "rung4"), `${side}Foot`, AXES.up, `climbs/move${high}`, { least: 0 })]),
     ...(returns ? [UPRIGHT] : []),
   ]);
 }
@@ -208,7 +208,7 @@ function treeCase(name: string, moves: readonly IMove[]): IStagedCase {
 }
 
 /** The body stands upright at the end. */
-const UPRIGHT: IAutoMovieStagingStatement = seen.leans("hips", "neck", seen.UP, "climbs/rested", { most: 15 });
+const UPRIGHT: IAutoMovieStagingStatement = seen.leans("hips", "neck", AXES.up, "climbs/rested", { most: 15 });
 
 /** The climb of who stands at a place. Each hand is closed while it has a hold. */
 function climbCase(name: string, place: IAutoMovieVector3, facing: number, things: NonNullable<companyCase.ICompany["things"]>, moves: readonly IMove[], stands: number | undefined, also: readonly IAutoMovieStagingStatement[]): IStagedCase {

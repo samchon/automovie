@@ -7,6 +7,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -45,7 +46,7 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
       ...(upright ? [
         propAct.keeps("stays upright", STAGE_START, propAct.comes(chest, held(chest, STAGE_START), 0.1, propAct.within(5))), seen.apart("rightPalm", "rightUpperArm", ["wipes/contact", "wipes/end"], { least: limbs.arm(0.9) }),
       ] : [seen.apart("rightPalm", patch, ["wipes/contact", "wipes/end"], { least: radius - 0.01, most: radius + 0.01 })]),
-      ...(ahead > 1 && !upright ? [seen.past("sternum", onPart("a"), seen.AHEAD, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
+      ...(ahead > 1 && !upright ? [seen.past("sternum", onPart("a"), AXES.ahead, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
     ],
   });
 }

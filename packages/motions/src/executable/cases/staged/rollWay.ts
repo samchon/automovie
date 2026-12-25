@@ -88,12 +88,12 @@ export namespace rollWay {
 
   /** The trunk is level within some degrees. */
   export function level(when: seen.IWhen, degrees: number = 20): IAutoMovieStagingStatement {
-    return seen.leans("hips", "neck", seen.UP, when, { least: 90 - degrees, most: 90 + degrees });
+    return seen.leans("hips", "neck", AXES.up, when, { least: 90 - degrees, most: 90 + degrees });
   }
 
   /** One shoulder lies under the other one. */
   export function onSide(side: "left" | "right", when: seen.IWhen): IAutoMovieStagingStatement {
-    return seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, seen.UP, when, { least: limbs.metre(0.2) });
+    return seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(0.2) });
   }
 }
 

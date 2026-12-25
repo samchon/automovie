@@ -7,6 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
@@ -80,7 +81,7 @@ function sinks(): IStagedCase {
 /** Up onto a box, where both feet stay. */
 function boards(): IStagedCase {
   const [box, surface] = [0.3, onPart("box", "top")] as const;
-  const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(side === "left" ? 0.5 : -0.5) }) };
+  const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(0.5 * outOf(side)) }) };
   return companyCase("aerial-land-on-box", {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
     things: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.55, mass: 19 }), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],

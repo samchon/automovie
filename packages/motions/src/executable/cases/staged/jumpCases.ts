@@ -17,6 +17,8 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
@@ -53,7 +55,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
       const lifted = (side: "left" | "right", y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { y }, spread: { distance: 0.05, angle: 5 } });
       const stood = (end: string, to: string) => ({ a: onPart("ground", "top"), b: onPart("a", end), hold: keptFrom(STAGE_START), from: "begin", to, sets: null });
       const mass: IAutoMovieFrameMass = { type: "mass", bodies: ["a"] };
-      const rises = (from: IAutoMovieInstantReference, to: IAutoMovieFrameReference) => ({ type: "distance" as const, from: held(to, from), to, along: UP });
+      const rises = (from: IAutoMovieInstantReference, to: IAutoMovieFrameReference) => ({ type: "distance" as const, from: held(to, from), to, along: AXES.up });
       return {
         seconds: 2.4,
         bodies: [GROUND, placed.body, ...(target === null ? [] : [target.body])], declarations: [placed.declaration, ...(target === null ? [] : [target.declaration])],
@@ -70,15 +72,15 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
             contacts: [
               // Both feet bear it down. Then the ball of one foot alone gives the last push.
               stood(`${free}Sole`, "low"), stood(`${free}ToePads`, "low"), stood(`${foot}Sole`, "low"), stood(`${foot}ToePads`, "takeoff"),
-              ...SIDES.map((side) => ({ a: mark(side === "left" ? 0.1 : -0.1), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
+              ...SIDES.map((side) => ({ a: mark(0.1 * outOf(side)), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
             ],
           }),
           promised("the other foot is up", here(), { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 },
-            { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: UP }, { least: limbs.leg(0.006) }),
+            { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: AXES.up }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
           ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) =>
-            promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: UP }, { least: limbs.leg(0.022) })),
-          promised("it ends standing", here(), at("jump/end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: UP }, { least: ground + 0.92 * placed.height }),
+            promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: AXES.up }, { least: limbs.leg(0.022) })),
+          promised("it ends standing", here(), at("jump/end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { least: ground + 0.92 * placed.height }),
         ],
       };
     },
@@ -87,8 +89,6 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
 
 /** Metres of the box that is jumped onto. */
 const BOX: number = 0.3;
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Where the leap lands. */
 const MARK: IAutoMovieVector3 = { x: 0, y: 0, z: 0.9 };

@@ -164,10 +164,10 @@ function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, 
     AutoMovieMotionReach.bring({ ...back(shot === "none" ? 0.24 : 0.1), id: `${id} stays`, location: here(), from: at(`${id}/end`), stays: null, stance: UNSTATED }),
     { ...after(soon, launch, 0.05), location: here() },
     ...(shot === "none"
-      ? [seen.moved(muzzle, `${id}/launch`, `${id}/end`, { most: -0.03 }, seen.UP)]
-      : [seen.moved(onPart(thing, "butt"), `${id}/launch`, soon, { most: -0.001 }, seen.AHEAD)]),
+      ? [seen.moved(muzzle, `${id}/launch`, `${id}/end`, { most: -0.03 }, AXES.up)]
+      : [seen.moved(onPart(thing, "butt"), `${id}/launch`, soon, { most: -0.001 }, AXES.ahead)]),
     ...(shot === "shown"
-      ? [chargedShot({ shot: ballId, muzzle, radius: BALL.diameter / 2, speed: BALL.speed, leaves: launch }), seen.moved(onPart(ballId, "body"), `${id}/launch`, soon, { least: 12 }, seen.AHEAD)]
+      ? [chargedShot({ shot: ballId, muzzle, radius: BALL.diameter / 2, speed: BALL.speed, leaves: launch }), seen.moved(onPart(ballId, "body"), `${id}/launch`, soon, { least: 12 }, AXES.ahead)]
       : []),
   ];
 }

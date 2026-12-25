@@ -12,6 +12,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { footing } from "./footing";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
@@ -79,7 +80,7 @@ export namespace turnCase {
 
 /** Where a sole lies on the ground when the person faces so many degrees to the left. */
 function under(side: AutoMovieBodySide, degrees: number): IAutoMovieFrameReference {
-  return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: limbs.stance(side === "left" ? 0.5 : -0.5), z: limbs.leg(0.045) });
+  return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: limbs.stance(0.5 * outOf(side)), z: limbs.leg(0.045) });
 }
 
 const nearly = bounded(10);

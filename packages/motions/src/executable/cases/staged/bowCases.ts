@@ -12,6 +12,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { bounded } from "../../../internal/statement/bounded";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -92,7 +93,7 @@ function cello(name: string, below: number, first: number): IStagedCase {
   ] as const;
   const stops = [["Ring", "string2", 0.21, 1], ["Index", "string1", 0.02, 2]] as const;
   const [voice, ...voices] = stops.map(([digit, string, x, stroke]) =>
-    voiceOf(digit, onPart("a", `left${digit}Pad`), [[shifted(onPart("instrument", string), { x }), LEAD + stroke * 2 * second - 0.15, 1.8 * second]], { hold: { ...voiceOf.TIP, x: { type: "bounded", least: -0.004, most: 0.004 } } }));
+    voiceOf(digit, onPart("a", `left${digit}Pad`), [[shifted(onPart("instrument", string), { x }), LEAD + stroke * 2 * second - 0.15, 1.8 * second]], { hold: { ...voiceOf.TIP, x: bounded(0.004) } }));
   return seated(companyCase(name, {
     seconds: LEAD + 6 * second + 0.8,
     things: () => [

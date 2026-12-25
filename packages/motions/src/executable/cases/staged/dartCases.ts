@@ -14,6 +14,8 @@ import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoM
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { bounded } from "../../../internal/statement/bounded";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -38,8 +40,8 @@ function thrown(side: AutoMovieBodySide): IStagedCase {
   return dart(side, side, {
     windup: { type: "place", release: bodyWish.spot("a", { ...RELEASE, x: RELEASE.x * out }), turn: limbs.metres({ x: -0.02 * out, y: 0.03, z: -0.28 }) },
     shows: [
-      seen.bent(`${side}LowerArm`, "throw/turn", 90, 150), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, "throw/turn", { least: limbs.arm(0.138) }), seen.apart(`${side}Hand`, "head", "throw/turn", { most: limbs.arm(0.603) }),
-      seen.moved(`${side}Hand`, "throw/turn", "throw/release", { least: limbs.arm(0.173) }, seen.AHEAD), seen.bent(`${side}LowerArm`, "throw/finish", -5, 50), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, "throw/finish", { least: 0 }),
+      seen.bent(`${side}LowerArm`, "throw/turn", 90, 150), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, "throw/turn", { least: limbs.arm(0.138) }), seen.apart(`${side}Hand`, "head", "throw/turn", { most: limbs.arm(0.603) }),
+      seen.moved(`${side}Hand`, "throw/turn", "throw/release", { least: limbs.arm(0.173) }, AXES.ahead), seen.bent(`${side}LowerArm`, "throw/finish", -5, 50), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, "throw/finish", { least: 0 }),
     ],
   });
 }
@@ -90,5 +92,5 @@ const LONG: number = AutoMovieArchetypeDart.REFERENCE.pointLength + AutoMovieArc
 const FLIGHT: number = 0.4;
 const DELIVERY: number = 0.15;
 
-const SOME = { type: "bounded", least: -20, most: 20 } as const;
+const SOME = bounded(20);
 const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: { type: "open" } };

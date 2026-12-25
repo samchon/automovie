@@ -92,7 +92,7 @@ function washesDish(): IStagedCase {
       taken("sponge", gripOf({ on: onPart("sponge", "grip") })),
       propAct.slides({ id: "scrubs", from: at("takes/end"), on: tableAt.spot({ x: -0.12 }, 0, "dish"), end: face, arrives: 0.7, tilt: 3, points: [[0, near - 0.35], [0, far - 0.35, stroke], [0, near - 0.35, stroke], [0, far - 0.35, stroke], [0, near - 0.35, stroke]] }),
       propAct.leads("lifts", at("scrubs/end"), face, [[outAt({ x: -0.12, y: height + 0.05, z: near }, AXES.down, AXES.ahead), 0.5]], nearly(15)),
-      seen.moved(face, "scrubs/contact", "scrubs/end", { most: 0.003 }), seen.moved(face, "scrubs/end", "lifts/arrival0", { least: 0.045 }, seen.UP),
+      seen.moved(face, "scrubs/contact", "scrubs/end", { most: 0.003 }), seen.moved(face, "scrubs/end", "lifts/arrival0", { least: 0.045 }, AXES.up),
     ],
   });
 }
@@ -142,7 +142,7 @@ function takesMedicine(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: barGrip.join("right", { on: onPart("cup", "grip"), radius: 0.005 }), lies: tableAt.spot({}, 180, "shelf"), arrives: 0.7, clear: 0.06 }),
       propAct.leads("drinks", at("takes/end"), lip, [[atLips(0.004, 0), 0.8], [atLips(0.004, 0, 30), 0.4], [atLips(0.004, 0, 30), 0.8], [worldAt({ x: -0.12, y: 1.15, z: 0.32 }), 0.7]], nearly(6)),
-      playRows("swallows", 2.6, gulpRows(0.16, 0.8)), seen.apart(lip, onPart("a", "mouth"), ["drinks/arrival0", "drinks/arrival2"], { most: 0.015 }), seen.moved(onPart("cup", "grip"), "drinks/arrival0", "drinks/arrival1", { least: 0.02 }, seen.UP),
+      playRows("swallows", 2.6, gulpRows(0.16, 0.8)), seen.apart(lip, onPart("a", "mouth"), ["drinks/arrival0", "drinks/arrival2"], { most: 0.015 }), seen.moved(onPart("cup", "grip"), "drinks/arrival0", "drinks/arrival1", { least: 0.02 }, AXES.up),
     ],
   });
 }

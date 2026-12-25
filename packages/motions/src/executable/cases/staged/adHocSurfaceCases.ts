@@ -15,6 +15,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -27,6 +28,7 @@ import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 
@@ -45,8 +47,8 @@ export function adHocSurfaceCases(): readonly IStagedCase[] {
     perched("braceedge", { meets: SIDES.map(braces) }), perched("elbowsonknees", { meets: SIDES.map((side) => rests(`${side}Elbow`, `${side}Knee`)), ahead: 0.24 }),
     perched("armscrossed", { meets: SIDES.map((side) => rests(`${side}Palm`, `${otherOf(side)}UpperArmOuter`)) }), perched("pockets", { meets: IN_POCKETS }),
     perched("placed", { meets: [braces("left"), rests("rightPalm", "rightKnee")], ahead: 0.12 }),
-    perched("edge", { meets: IN_POCKETS, ahead: 0.02, leans: [seen.AHEAD, 4] }), perched("casual", { meets: IN_POCKETS, ahead: 0.08, leans: [seen.AHEAD, 15] }),
-    perched("side-left", { meets: IN_POCKETS, aside: 0.054, leans: [seen.LEFT, 10] }), perched("side-right", { meets: IN_POCKETS, aside: -0.08, leans: [seen.LEFT, -15] }),
+    perched("edge", { meets: IN_POCKETS, ahead: 0.02, leans: [AXES.ahead, 4] }), perched("casual", { meets: IN_POCKETS, ahead: 0.08, leans: [AXES.ahead, 15] }),
+    perched("side-left", { meets: IN_POCKETS, aside: 0.054, leans: [AXES.left, 10] }), perched("side-right", { meets: IN_POCKETS, aside: -0.08, leans: [AXES.left, -15] }),
     perched("ankles-crossed-right", { meets: IN_POCKETS, crosses: "right" }), perched("ankles-crossed-left", { meets: IN_POCKETS, crosses: "left" }), perched("stays", { meets: IN_POCKETS, stays: true }),
     propped("right", true), propped("left", false),
   ];
@@ -59,13 +61,13 @@ function squeezed(tucked: boolean): IStagedCase {
   // Three steps turn the body, and then the right foot leads and the left one closes.
   const steps = walkWay.along({ points: [{ z: 1.6 }], step: 0.4, first: "left", faces: 90, ends: 0, closes: true });
   const goes = wayCase.walks({ steps, by: "scene", seconds: 0.55, still: tucked ? 0.8 : 0.3, arms: tucked ? null : { swings: 0, out: 0.38 } });
-  const chest = (side: AutoMovieBodySide) => gripOf({ side, on: onPart("a", `${side}Chest`), fingers: { x: side === "left" ? 0.8 : -0.8, y: 0, z: 0.6 }, before: {}, hold: tilted(35) });
+  const chest = (side: AutoMovieBodySide) => gripOf({ side, on: onPart("a", `${side}Chest`), fingers: { x: 0.8 * outOf(side), y: 0, z: 0.6 }, before: {}, hold: tilted(35) });
   return wayCase(`surface-pass-tight-space${tucked ? "" : "-arms-down"}`, {
     goes, things: () => [wall("left wall", half + 0.15), wall("right wall", -half - 0.15)],
     also: () => [
       // Between the walls the right shoulder goes ahead of the left one.
-      seen.past("rightUpperArm", "leftUpperArm", seen.AHEAD, ["goes/land5", "goes/land9"], { least: limbs.leg(0.323) }),
-      ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), chest(side), 0.6, goes.ends)) : SIDES.map((side) => seen.past(onPart("a"), `${side}Palm`, seen.UP, ["goes/land3", "goes/land9"], { least: 0 }))),
+      seen.past("rightUpperArm", "leftUpperArm", AXES.ahead, ["goes/land5", "goes/land9"], { least: limbs.leg(0.323) }),
+      ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), chest(side), 0.6, goes.ends)) : SIDES.map((side) => seen.past(onPart("a"), `${side}Palm`, AXES.up, ["goes/land3", "goes/land9"], { least: 0 }))),
     ],
   });
 }
@@ -80,7 +82,7 @@ interface IPerch {
   readonly aside?: number;
 
   /** Degrees by which the trunk then leans along a direction. */
-  readonly leans?: readonly [along: typeof seen.LEFT, degrees: number];
+  readonly leans?: readonly [along: typeof AXES.left, degrees: number];
 
   /** The foot that crosses over the other one. */
   readonly crosses?: AutoMovieBodySide;
@@ -94,7 +96,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
   const seat = { y: -0.03, z: PERCH } as const;
   const sits = { over: seat, hips: {}, chest: limbs.metres({ x: aside, z: ahead }), arms: LOOSE, hands: FREE, meets } as const;
   const far: number = crosses === "right" ? 1 : -1;
-  const place = { x: crosses === undefined ? 0 : far * 0.22 - (crosses === "left" ? 0.09 : -0.09), z: 0.1 } as const;
+  const place = { x: crosses === undefined ? 0 : far * 0.22 - (0.09 * outOf(crosses)), z: 0.1 } as const;
   const feet = (side: AutoMovieBodySide): readonly AutoMovieMotionPassage.ICourse.IContact[] => side !== crosses
     ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))
     : [
@@ -116,25 +118,25 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
     ],
     beside: () => [inHand.lying(AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600 }), { at: { x: 0, y: 0, z: -0.3 }, fixed: true })],
     also: [
-      seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), seen.UP, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
+      seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), AXES.up, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
       ...meets.map(([end, on]) => promised(`the ${end} rests`, here(), during(at("set/rested"), at("set/rise")), { type: "distance", from: on, to: onPart("a", end) }, { most: 0.04 })),
       ...(leans === undefined ? [] : [leaning(...leans)]),
-      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, seen.LEFT, ["set/rested", "set/rise"], far === 1 ? { least: limbs.metre(0.02) } : { most: limbs.metre(-0.02) })]),
+      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, AXES.left, ["set/rested", "set/rise"], far === 1 ? { least: limbs.metre(0.02) } : { most: limbs.metre(-0.02) })]),
     ],
   });
 }
 
 /** The line from the hips to the neck is so many degrees out of the upright along a direction. */
-function leaning(along: typeof seen.LEFT, degrees: number): IAutoMovieStagingStatement {
-  return promised("the trunk leans", here(), at("set/rested"), { type: "angle", a: { type: "world" }, axisA: along, b: { type: "aimed", from: onPart("a"), axis: seen.AHEAD, toward: onPart("a", "neck") }, axisB: seen.AHEAD }, { least: 90 - degrees - 6, most: 90 - degrees + 6 });
+function leaning(along: typeof AXES.left, degrees: number): IAutoMovieStagingStatement {
+  return promised("the trunk leans", here(), at("set/rested"), { type: "angle", a: { type: "world" }, axisA: along, b: { type: "aimed", from: onPart("a"), axis: AXES.ahead, toward: onPart("a", "neck") }, axisB: AXES.ahead }, { least: 90 - degrees - 6, most: 90 - degrees + 6 });
 }
 
 /** One foot goes up on a box ahead of its own hip. The body bends over a forearm on the thigh or stays upright. */
 function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
   const stands: AutoMovieBodySide = otherOf(foot);
-  const over = { x: stands === "left" ? 0.07 : -0.07, y: -0.02 };
+  const over = { x: 0.07 * outOf(stands), y: -0.02 };
   const rest: Omit<IPosition, "name" | "arrives"> = bends
-    ? { hips: { x: over.x / 2, y: -0.07, z: 0.02 }, chest: { x: foot === "left" ? 0.02 : -0.02, z: 0.26 }, arms: LOOSE, hands: { [foot]: {} }, meets: [rests(`${foot}Forearm`, `${foot}ThighFront`)] }
+    ? { hips: { x: over.x / 2, y: -0.07, z: 0.02 }, chest: { x: 0.02 * outOf(foot), z: 0.26 }, arms: LOOSE, hands: { [foot]: {} }, meets: [rests(`${foot}Forearm`, `${foot}ThighFront`)] }
     : { hips: { x: over.x / 2, y: -0.02, z: 0.04 }, arms: LOOSE };
   const up = [footRaised(foot, { y: BOX + 0.07, z: 0.16 })];
   return setCase(`surface-foot-prop-${foot}${bends ? "" : "-upright"}`, {
@@ -152,8 +154,8 @@ function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: null }],
     beside: () => [inHand.lying(AutoMovieArchetypePlyoBox.create({ location: here(), id: "step", height: BOX, width: 0.7, depth: 0.55, mass: 19 }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: [
-      seen.past(`${foot}Sole`, onPart("step", "top"), seen.UP, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
-      bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : seen.past("chest", onPart("a"), seen.AHEAD, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),
+      seen.past(`${foot}Sole`, onPart("step", "top"), AXES.up, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
+      bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : seen.past("chest", onPart("a"), AXES.ahead, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),
     ],
   });
 }
@@ -165,7 +167,7 @@ function rests(end: string, on: string): IMeets[number] {
 
 /** The palm on the top of the wall beside the hips, with the fingers over its edge. */
 function braces(side: AutoMovieBodySide): IMeets[number] {
-  const place: IAutoMovieFrameReference = worldAt({ x: side === "left" ? 0.3 : -0.3, y: LEDGE, z: -0.2 });
+  const place: IAutoMovieFrameReference = worldAt({ x: 0.3 * outOf(side), y: LEDGE, z: -0.2 });
   return [`${side}Palm`, facing(place), tilted(30)];
 }
 

@@ -102,9 +102,9 @@ function digs(): IStagedCase {
       ...steadies("right holds", "right", BEGIN, barGrip.join("right", { on: onPart("shovel", "grip"), radius: 0.0175 }), 0.8, null), ...steadies("left holds", "left", BEGIN, barGrip.join("left", { on: onPart("shovel", "supportGrip"), radius: 0.0175, x: -0.2, turn: 180 }), 0.8, null),
       propAct.leads("works", at("set/grips"), onPart("shovel"), [stops[0]!, ...stops.slice(1), [set, 0.9]]), playRows("twists", 1.1, [[0, { "chest.twist": 0 }], ...twists, [0.9, { "chest.twist": 0 }]]),
       ...moments.flatMap((index) => [
-        seen.apart("rightToePads", tread, [`set/trodden${index}`, `set/sunk${index}`], { most: 0.03 }), seen.moved(onPart("shovel", "face"), `set/trodden${index}`, `set/sunk${index}`, { most: -0.18 }, seen.UP),
-        seen.moved(onPart("shovel", "grip"), `set/back${index}`, `set/pried${index}`, { most: limbs.metre(-0.2) }, seen.AHEAD), seen.moved(onPart("shovel", "face"), `set/pried${index}`, `set/lifted${index}`, { least: limbs.metre(0.45) }, seen.UP),
-        seen.moved(onPart("shovel", "face"), `set/lifted${index}`, `set/swung${index}`, { least: limbs.metre(0.6) }, seen.LEFT),
+        seen.apart("rightToePads", tread, [`set/trodden${index}`, `set/sunk${index}`], { most: 0.03 }), seen.moved(onPart("shovel", "face"), `set/trodden${index}`, `set/sunk${index}`, { most: -0.18 }, AXES.up),
+        seen.moved(onPart("shovel", "grip"), `set/back${index}`, `set/pried${index}`, { most: limbs.metre(-0.2) }, AXES.ahead), seen.moved(onPart("shovel", "face"), `set/pried${index}`, `set/lifted${index}`, { least: limbs.metre(0.45) }, AXES.up),
+        seen.moved(onPart("shovel", "face"), `set/lifted${index}`, `set/swung${index}`, { least: limbs.metre(0.6) }, AXES.left),
       ]),
     ],
   });
@@ -149,7 +149,7 @@ function plants(): IStagedCase {
       ...steadies("guides", "right", at("lays/end"), gripOf({ on: onPart("seedling", "stem"), hold: nearly(50) }), 0.8, "sets/leaves").slice(0, 1), propAct.shapes("pinches", at("lays/end"), "right", FINGERS.pinched, 0.7, at("sets/leaves")),
       propAct.leads("brings", at("lifts/end"), plug, [[worldAt({ x: 0, y: 0.14, z: bed }), 0.8]]), propAct.puts({ id: "sets", from: at("brings/arrival0"), thing: "seedling", on: worldAt({ x: 0, y: -0.06, z: bed }), arrives: 0.6, clear: 0.1, returns: null }),
       ...drawn("left"), ...drawn("right"),
-      seen.moved(plug, "brings/arrival0", "sets/contact", { most: -0.18 }, seen.UP),
+      seen.moved(plug, "brings/arrival0", "sets/contact", { most: -0.18 }, AXES.up),
     ],
   });
 }
@@ -201,13 +201,13 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
     does: () => [
       propAct.joins("line hangs", STAGE_START, { a: onPart("line", "top"), b: TIP, hold: ANYHOW }, at("casts/arrival2")), propAct.joins("lure hangs", STAGE_START, { a: lure, b: onPart("line", "end"), hold: ANYHOW }, null),
       { type: "release", id: "hooks swing", location: here(), during: during(STAGE_START, null), body: "lure", joints: ["frontHook", "rearHook"] },
-      seen.apart(lure, TIP, "casts/arrival0", { least: drop - 0.05, most: drop + 0.05 }), seen.past(lure, TIP, seen.AHEAD, "casts/arrival4", { least: drop }),
+      seen.apart(lure, TIP, "casts/arrival0", { least: drop - 0.05, most: drop + 0.05 }), seen.past(lure, TIP, AXES.ahead, "casts/arrival4", { least: drop }),
       // The index keeps the line until the rod comes over.
       ...wields({ ...FINGERS.gripped, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.gripped, Index: open }, 0.05, null),
       propAct.leads("casts", BEGIN, GRIP, [[loaded, 0.7], [loaded, 0.15], [released, 0.25], [followed, 0.3], [followed, 1]], within(15)),
       playRows("turns", 0.3, [[0, { "chest.twist": 0 }], [0.7, { "chest.twist": -20 }], [0.15, { "chest.twist": -20 }], [0.55, { "chest.twist": 0 }]]), AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
-      seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival0", { most: -0.8 }), seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival2", { least: 0.8 }), seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival3", { least: 1.6 }),
-      ...["casts/arrival0", "casts/arrival2"].map((when) => (style === "overhead" ? seen.past(TIP, GRIP, seen.UP, when, { least: 0.8 }) : seen.past(TIP, GRIP, side, when, { least: 0.8 }))),
+      seen.past(TIP, GRIP, AXES.ahead, "casts/arrival0", { most: -0.8 }), seen.past(TIP, GRIP, AXES.ahead, "casts/arrival2", { least: 0.8 }), seen.past(TIP, GRIP, AXES.ahead, "casts/arrival3", { least: 1.6 }),
+      ...["casts/arrival0", "casts/arrival2"].map((when) => (style === "overhead" ? seen.past(TIP, GRIP, AXES.up, when, { least: 0.8 }) : seen.past(TIP, GRIP, side, when, { least: 0.8 }))),
       seen.apart(GRIP, "rightTemple", ["casts/arrival0", "casts/arrival3"], { least: limbs.metre(0.15) }),
     ],
   });
@@ -232,7 +232,7 @@ function reels(): IStagedCase {
       ...wields(FINGERS.gripped, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.7]], within(12)), ...cranks(at("readies/arrival0", -0.4), [[180, 0.4], [540, 1], [540, 0.25], [540, 0.4], [1260, 1.2]]),
       // The rod twitches and is let down between two spells of winding.
       propAct.leads("twitches", at("winds/value1"), GRIP, [[RAISED, 0.25], [READY, 0.4]], within(12)), propAct.keeps("rests", at("twitches/arrival1"), propAct.comes(GRIP, READY, 0.1, within(12))),
-      seen.moved(onPart("rod", "handle"), "winds/contact", "winds/value0", { least: 0.08 }), seen.moved(TIP, "winds/value1", "winds/value2", { least: 0.3 }, seen.UP), seen.moved(TIP, "winds/value2", "winds/value3", { most: -0.3 }, seen.UP),
+      seen.moved(onPart("rod", "handle"), "winds/contact", "winds/value0", { least: 0.08 }), seen.moved(TIP, "winds/value1", "winds/value2", { least: 0.3 }, AXES.up), seen.moved(TIP, "winds/value2", "winds/value3", { most: -0.3 }, AXES.up),
     ],
   });
 }
@@ -246,7 +246,7 @@ function fights(): IStagedCase {
     things: () => [rod()],
     does: () => [
       ...wields(FINGERS.gripped, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.8]], within(12)), propAct.leads("pumps", at("set/low"), GRIP, [stops[0]!, ...stops.slice(1)], within(12)), ...cranks(at("set/low", -0.7), [winds[0]!, ...winds.slice(1)]),
-      ...pumps.flatMap((index) => [seen.moved(TIP, `pumps/arrival${2 * index}`, `pumps/arrival${2 * index + 1}`, { most: -0.3 }, seen.UP)]), seen.moved("sternum", "set/begin", "set/low", { most: limbs.leg(-0.05) }, seen.AHEAD),
+      ...pumps.flatMap((index) => [seen.moved(TIP, `pumps/arrival${2 * index}`, `pumps/arrival${2 * index + 1}`, { most: -0.3 }, AXES.up)]), seen.moved("sternum", "set/begin", "set/low", { most: limbs.leg(-0.05) }, AXES.ahead),
     ],
   });
 }

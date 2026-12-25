@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { bounded } from "../../../internal/statement/bounded";
 import { limbs } from "./limbs";
 
 /**
@@ -85,7 +86,7 @@ export namespace bodyWish {
   }
 
   function about(degrees: number) {
-    return { type: "bounded", least: -degrees, most: degrees } as const;
+    return bounded(degrees);
   }
 }
 

@@ -5,8 +5,8 @@ import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
@@ -69,7 +69,7 @@ export namespace wayCase {
   export function comes({ person, ends, to, by }: IGoes): readonly IAutoMovieStagingStatement[] {
     const hips = onPart(person);
     const far = (length: number) => (by === "scene" ? length : limbs.leg(length, person));
-    return ([["left", seen.LEFT, to.x], ["up", seen.UP, to.y], ["ahead", seen.AHEAD, to.z]] as const).map(([word, along, length]) => promised(
+    return ([["left", AXES.left, to.x], ["up", AXES.up, to.y], ["ahead", AXES.ahead, to.z]] as const).map(([word, along, length]) => promised(
       `${person} comes ${word} as far as sent`, here(), at(ends), { type: "distance", from: held(hips, STAGE_START), to: hips, along }, { least: far(length - WITHIN), most: far(length + WITHIN) },
     ));
   }

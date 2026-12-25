@@ -10,6 +10,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
@@ -58,12 +59,12 @@ export function oculomotorCases(): readonly IStagedCase[] {
     ]),
     standingCase("oculomotor-saccade-eye-only", 2, () => [
       ...jumps(1), promised("the head keeps still", here(), during(STAGE_START, null), {
-        type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AHEAD, b: onPart("a", "head"), axisB: AHEAD,
+        type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead,
       }, { most: 1 }),
     ]),
     standingCase("oculomotor-saccade-eye-lead-head", 2.8, () => {
       const turns = (id: string) => ({
-        id, location: here(), frame: onPart("a", "head"), axis: AHEAD,
+        id, location: here(), frame: onPart("a", "head"), axis: AXES.ahead,
         by: ["neck", "head"].flatMap((of) => ["flexion", "abduction", "twist"].map((axis) => ({ body: "a", of, axis }))),
       });
       return [
@@ -131,8 +132,6 @@ function opened([first, ...others]: Values): Values {
 }
 
 type Values = readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]];
-
-const AHEAD = { x: 0, y: 0, z: 1 };
 
 /** A place a step ahead and to the left, at eye height. */
 const PLACE = { x: 1.2, y: 1.55, z: 2 };

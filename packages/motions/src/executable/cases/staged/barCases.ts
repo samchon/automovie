@@ -9,6 +9,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { barGrip } from "./barGrip";
@@ -45,7 +46,7 @@ function pullUp(name: string, { width = 0.5, turn, height, ...hold }: { readonly
   const top: IPose = { hips: limbs.metres({ y: rises, z: 0.12 }), chest: limbs.metres({ z: -0.05 }), arms: REACHED, hands: GRIPPED, feet: hanging(rises, 0.1) };
   return hung(name, { ...gym(width, { turn, height }), ...hold }, TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.1 }, { ...HUNG, name: `bottom${n}`, arrives: 1.1 }]), {
     also: (bar) => TWICE.flatMap((n) => [
-      seen.past("chin", bar("left"), seen.UP, `set/top${n}`, { least: 0 }), seen.past("chin", bar("left"), seen.UP, `set/bottom${n}`, { most: limbs.metre(-0.2) }),
+      seen.past("chin", bar("left"), AXES.up, `set/top${n}`, { least: 0 }), seen.past("chin", bar("left"), AXES.up, `set/bottom${n}`, { most: limbs.metre(-0.2) }),
       ...SIDES.map((side) => seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 25)),
     ]),
   });
@@ -56,7 +57,7 @@ function kneeRaise(): IStagedCase {
   const raised: IPose = { ...HUNG, hips: limbs.metres({ y: 0.05, z: 0.02 }), chest: limbs.metres({ z: 0.06 }), feet: SIDES.flatMap((side) => [floorWay.raised(`${side}LowerLeg`, limbs.metres({ y: 1.04, z: 0.43 })), floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.61, z: 0.43 }))]) };
   return hung("bar-hanging-knee-raise", gym(0.6), TWICE.flatMap((n) => [{ ...raised, name: `raised${n}`, arrives: 0.8 }, { ...HUNG, name: `lowered${n}`, arrives: 0.8 }]), {
     also: () => TWICE.flatMap((n) => SIDES.flatMap((side) => [
-      seen.past(`${side}LowerLeg`, `${side}UpperLeg`, seen.UP, `set/raised${n}`, { least: 0 }), seen.bent(`${side}LowerLeg`, `set/raised${n}`, 70, 110),
+      seen.past(`${side}LowerLeg`, `${side}UpperLeg`, AXES.up, `set/raised${n}`, { least: 0 }), seen.bent(`${side}LowerLeg`, `set/raised${n}`, 70, 110),
     ])),
   });
 }
@@ -69,7 +70,7 @@ function legRaise(name: string, over: number): IStagedCase {
   };
   return hung(`hang-leg-raise-${name}`, gym(0.5), TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.4 }, { ...HUNG, name: `bottom${n}`, arrives: 1.6 }]), {
     also: () => TWICE.flatMap((n) => SIDES.flatMap((side) => [
-      seen.leans(`${side}UpperLeg`, `${side}Foot`, seen.UP, `set/top${n}`, { least: 78 - over, most: 102 - over }), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 15), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25),
+      seen.leans(`${side}UpperLeg`, `${side}Foot`, AXES.up, `set/top${n}`, { least: 78 - over, most: 102 - over }), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 15), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25),
     ])),
   });
 }
@@ -79,7 +80,7 @@ function hangs(name: string, seconds: number, hold: IHold = gym(0.6)): IStagedCa
   return hung(name, hold, [{ ...HUNG, name: "held", arrives: seconds }], {
     stays: true,
     also: () => SIDES.flatMap((side) => [
-      seen.past(`${side}Palm`, "crown", seen.UP, ["set/hang", "set/held"], { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, ["set/hang", "set/held"], -2, 25), seen.leans(onPart("a"), "neck", seen.UP, ["set/hang", "set/held"], { most: 18 }),
+      seen.past(`${side}Palm`, "crown", AXES.up, ["set/hang", "set/held"], { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, ["set/hang", "set/held"], -2, 25), seen.leans(onPart("a"), "neck", AXES.up, ["set/hang", "set/held"], { most: 18 }),
     ]),
   });
 }
@@ -95,7 +96,7 @@ function swing(amplitude: number, degrees: readonly number[]): IStagedCase {
   });
   return hung(`apparatus-swing-${amplitude}`, gym(0.6), outs, {
     stays: true,
-    also: (bar) => [outs.length - 2, outs.length - 1].map((index) => seen.leans(onPart("a"), bar("left"), seen.UP, `set/out${index}`, { least: amplitude - 10, most: amplitude + 10 })),
+    also: (bar) => [outs.length - 2, outs.length - 1].map((index) => seen.leans(onPart("a"), bar("left"), AXES.up, `set/out${index}`, { least: amplitude - 10, most: amplitude + 10 })),
   });
 }
 
@@ -103,7 +104,7 @@ function swing(amplitude: number, degrees: readonly number[]): IStagedCase {
 function dip(): IStagedCase {
   const bottom: IPose = { hips: limbs.metres({ y: 0.04, z: -0.05 }), chest: limbs.metres({ z: 0.1 }), arms: LOOSE, hands: GRIPPED, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.25, z: -0.3 }))) };
   return supported("bar-dip", TWICE.flatMap((n) => [{ ...bottom, name: `bottom${n}`, arrives: 0.8 }, { ...SUPPORT, name: `top${n}`, arrives: 0.7 }]), TWICE.flatMap((n) => [
-    ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, 70, 110), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]), seen.moved("neck", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.1) }, seen.UP),
+    ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, 70, 110), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]), seen.moved("neck", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.1) }, AXES.up),
   ]));
 }
 
@@ -114,7 +115,7 @@ function supportedKneeRaise(): IStagedCase {
   };
   const lowered: IPose = { ...SUPPORT, feet: hanging(0.19, 0) };
   return supported("bar-supported-knee-raise", TWICE.flatMap((n) => [{ ...raised, name: `raised${n}`, arrives: 0.8 }, { ...lowered, name: `lowered${n}`, arrives: 0.7 }]),
-    TWICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}LowerLeg`, `${side}UpperLeg`, seen.UP, `set/raised${n}`, { least: 0 }))));
+    TWICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}LowerLeg`, `${side}UpperLeg`, AXES.up, `set/raised${n}`, { least: 0 }))));
 }
 
 /** Under a low bar, on the heels alone, the arms draw the straight body up to it. */
@@ -136,9 +137,9 @@ function invertedRow(): IStagedCase {
     ],
     balanced: down.balanced, beside: () => [pullUpBar(0.76, -0.8)],
     also: TWICE.flatMap((n) => [
-      seen.past("sternum", onPart(APPARATUS, "bar"), seen.UP, `set/top${n}`, { least: limbs.metre(-0.15), most: limbs.metre(0.05) }), seen.moved("chest", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.25) }, seen.UP),
+      seen.past("sternum", onPart(APPARATUS, "bar"), AXES.up, `set/top${n}`, { least: limbs.metre(-0.15), most: limbs.metre(0.05) }), seen.moved("chest", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.25) }, AXES.up),
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/top${n}`, 90, 145), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 25), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 18)]),
-      ...["seat", "upperBack"].map((part) => seen.past(part, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0.02 })),
+      ...["seat", "upperBack"].map((part) => seen.past(part, onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: 0.02 })),
     ]),
   });
 }
@@ -166,7 +167,7 @@ function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosi
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, ...(stays ? [] : [{ bodies: ["a"], from: "lets", to: null } as const])],
     beside,
     also: [
-      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, ["set/hang", `set/${last}`], { least: limbs.metre(0.01) })), ...also((side) => on(side).on),
+      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, ["set/hang", `set/${last}`], { least: limbs.metre(0.01) })), ...also((side) => on(side).on),
     ],
   });
 }

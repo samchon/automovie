@@ -24,6 +24,7 @@ import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { bounded } from "../../../internal/statement/bounded";
 import { upright } from "./upright";
 
 /**
@@ -78,7 +79,7 @@ function folds(fold: IFold, from: IAutoMovieInstantReference, value: number): re
 }
 
 function tilt(degrees: number) {
-  return { type: "bounded", least: -degrees, most: degrees } as const;
+  return bounded(degrees);
 }
 
 /** The blade goes along the seam, the flaps are turned out, and a mug comes out of the carton. */
@@ -140,7 +141,7 @@ function packs(): IStagedCase {
       ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1").slice(0, 1),
       propAct.shapes("flat", at("lays/arrival6"), "left", FINGERS.flat, 0.4, at("smooths/end")),
       propAct.slides({ id: "smooths", from: at("lays/arrival6"), on: worldAt({ x: 0, y: LID, z: Z }), end: onPart("a", "leftPalm"), arrives: 0.5, tilt: 20, points: [[0.12, 0], [-0.12, 0, 0.8]] }), propAct.home(at("smooths/end"), "left", 0.5),
-      seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, seen.LEFT),
+      seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, AXES.left),
     ],
   });
 }

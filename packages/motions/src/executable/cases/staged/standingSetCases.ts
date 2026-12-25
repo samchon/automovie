@@ -13,6 +13,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { bodySeen as seen } from "./bodySeen";
@@ -113,9 +114,8 @@ interface IRow {
   readonly shows: (when: { readonly start: string; readonly effort: string; readonly back: string }) => ISeen;
 }
 
-const UP: IAutoMovieVector3 = seen.UP;
-const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-const AHEAD: IAutoMovieVector3 = seen.AHEAD;
+const UP: IAutoMovieVector3 = AXES.up;
+const AHEAD: IAutoMovieVector3 = AXES.ahead;
 const OWN: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const ACROSS: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
 
@@ -181,7 +181,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
       tempo: [1, 0.5, 1], start: { ...STANDS, hips: limbs.legs({ x: -0.086 * o, y: -0.011 }), feet: [floorWay.raised(`${side}Foot`, limbs.legs({ y: 0.172, z: -0.161 }))] },
       effort: {
         hips: limbs.legs({ x: -0.086 * o, y: -0.032, z: -0.086 }), chest: limbs.legs({ x: -0.086 * o, z: 0.129 }), arms: LOOSE, feet: [floorWay.raised(`${side}Foot`, limbs.legs({ y: 0.441, z: -0.849 }))],
-        hands: { [stands]: { at: { ...limbs.reach(0.345, 0.724, 0.862), fingers: { x: 0, y: 0.4, z: 0.9 }, palm: DOWN } }, [side]: { at: { ...limbs.reach(1.034, 0.207, -0.345), fingers: { x: 0.9, y: 0, z: -0.4 }, palm: DOWN } } },
+        hands: { [stands]: { at: { ...limbs.reach(0.345, 0.724, 0.862), fingers: { x: 0, y: 0.4, z: 0.9 }, palm: AXES.down } }, [side]: { at: { ...limbs.reach(1.034, 0.207, -0.345), fingers: { x: 0.9, y: 0, z: -0.4 }, palm: AXES.down } } },
       },
       lifts: { parts: FOOT_PARTS.map((part) => `${side}${part}`), since: "ready" },
       shows: ({ effort }) => [
@@ -223,8 +223,8 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     ],
   }),
   chestTrap: () => ({
-    tempo: [0.3, 0.2, 0.5], start: { hips: {}, ...hands({ ...limbs.reach(0.724, -0.086, 0.431), fingers: AHEAD, palm: DOWN }) },
-    effort: { hips: limbs.legs({ y: -0.097, z: 0.054 }), chest: limbs.legs({ z: -0.054 }), ...hands({ ...limbs.reach(0.948, 0.138, 0.345), fingers: { x: 0.4, y: 0.3, z: 0.9 }, palm: DOWN }) },
+    tempo: [0.3, 0.2, 0.5], start: { hips: {}, ...hands({ ...limbs.reach(0.724, -0.086, 0.431), fingers: AHEAD, palm: AXES.down }) },
+    effort: { hips: limbs.legs({ y: -0.097, z: 0.054 }), chest: limbs.legs({ z: -0.054 }), ...hands({ ...limbs.reach(0.948, 0.138, 0.345), fingers: { x: 0.4, y: 0.3, z: 0.9 }, palm: AXES.down }) },
     shows: ({ start, effort }) => [seen.past("leftKnee", "sternum", AHEAD, effort, { least: limbs.leg(0.054) }), seen.moved("hips", start, effort, { most: limbs.leg(-0.022) }, UP), seen.apart("leftElbow", "rightElbow", effort, { least: limbs.arm(1.035) })],
   }),
   closedHold: (side) => {
@@ -245,7 +245,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     };
   },
   curl: () => ({
-    tempo: [1, 0.2, 1.2], start: { hips: {}, ...hands({ ...limbs.reach(0.379, -0.638, 0.034), fingers: DOWN, palm: AHEAD }) }, effort: { hips: {}, ...hands(CURLED) },
+    tempo: [1, 0.2, 1.2], start: { hips: {}, ...hands({ ...limbs.reach(0.379, -0.638, 0.034), fingers: AXES.down, palm: AHEAD }) }, effort: { hips: {}, ...hands(CURLED) },
     shows: ({ start, effort, back }) => SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, effort, { most: limbs.arm(0.465) }), seen.moved(`${side}Elbow`, start, effort, { most: limbs.arm(0.137) }), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.604) }, UP)]),
   }),
   deadlift: () => ({
@@ -255,7 +255,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     ],
   }),
   frontRaise: () => ({
-    tempo: [1, 0.2, 1.2], start: { hips: {}, ...hands({ ...armAt(0, 3), palm: { x: 0, y: 0, z: -1 } }) }, effort: { hips: {}, ...hands({ ...armAt(90, 3), palm: DOWN }) },
+    tempo: [1, 0.2, 1.2], start: { hips: {}, ...hands({ ...armAt(0, 3), palm: { x: 0, y: 0, z: -1 } }) }, effort: { hips: {}, ...hands({ ...armAt(90, 3), palm: AXES.down }) },
     shows: (when) => SIDES.flatMap((side) => levelled(side, AHEAD, when)),
   }),
   frontSquat: () => {
@@ -287,7 +287,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     ],
   }),
   lateralRaise: () => ({
-    tempo: [1, 0.2, 1.2], start: STANDS, effort: { hips: {}, ...hands({ ...limbs.reach(1.31, 0.31, 0.069), fingers: OWN, palm: DOWN }) },
+    tempo: [1, 0.2, 1.2], start: STANDS, effort: { hips: {}, ...hands({ ...limbs.reach(1.31, 0.31, 0.069), fingers: OWN, palm: AXES.down }) },
     shows: (when) => SIDES.flatMap((side) => levelled(side, { x: outOf(side), y: 0, z: 0 }, when)),
   }),
   legSwings: (side) => {
@@ -341,7 +341,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
   // The hips sink with the weight on one foot as the chest turns to it, and then on the other one.
   streetRock: () => ({
     tempo: [0.4, 0, 0.4], pause: 0, start: { hips: limbs.legs({ x: 0.054, y: -0.032 }), arms: [10, 70], feet: [twisted(18)] }, passes: [{ hips: limbs.legs({ y: -0.011 }), arms: [0, 70], feet: [twisted(0)] }], effort: { hips: limbs.legs({ x: -0.054, y: -0.032 }), arms: [10, 70], feet: [twisted(-18)] },
-    shows: ({ start, effort }) => [seen.turned("chest", "hips", start, { least: 12, most: 24 }), seen.turned("chest", "hips", effort, { least: -24, most: -12 }), seen.moved("hips", start, effort, { most: limbs.leg(-0.065) }, seen.LEFT)],
+    shows: ({ start, effort }) => [seen.turned("chest", "hips", start, { least: 12, most: 24 }), seen.turned("chest", "hips", effort, { least: -24, most: -12 }), seen.moved("hips", start, effort, { most: limbs.leg(-0.065) }, AXES.left)],
   }),
   thighTrap: (side) => {
     const over = limbs.legs({ x: -0.086 * outOf(side), y: -0.011 });

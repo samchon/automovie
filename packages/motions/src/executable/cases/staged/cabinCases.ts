@@ -18,6 +18,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovieMotionVehicleCabin";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -158,7 +159,7 @@ function signal(): IStagedCase {
     seconds: 2.4, bears: SIDES, does: () => [
       ...wheelHeld("right"), propAct.shapes("pinches", inCar.BEGIN, "left", FINGERS.pinched, 0.4, null),
       propAct.drives({ id: "signals", from: inCar.BEGIN, joint: ["car", "turnSignalStalk"], arrives: 0.6, values: [[-8, 0.2]], lasts: 0.1, join: pinched("left", onPart("car", "turnSignalGrip")) }),
-      inCar.stays("turnSignalStalk", -8, at("signals/end")), propAct.home(at("signals/end"), "left"),
+      jointKept("car", "turnSignalStalk", -8, { from: at("signals/end") }), propAct.home(at("signals/end"), "left"),
     ],
   });
 }
@@ -167,12 +168,12 @@ function signal(): IStagedCase {
 function parkingBrakes(): readonly IStagedCase[] {
   const pulled = (name: string, [from, to]: readonly [number, number]): IStagedCase => inCar(`cabin-parking-brake-${name}`, {
     seconds: 2.9, bears: SIDES, car: [{ of: "parkingBrake", value: from }], does: () => [
-      ...wheelHeld("left"), inCar.waits("parkingBrake", from, at("pulls/contact")),
+      ...wheelHeld("left"), jointKept("car", "parkingBrake", from, { until: at("pulls/contact") }),
       propAct.drives({
         id: "pulls", from: inCar.BEGIN, joint: ["car", "parkingBrake"], arrives: 0.6, values: [[to, 0.5]], lasts: 0.15,
         join: barGrip.join("right", { on: onPart("car", "parkingBrakeGrip"), radius: 0.016, hold: "firm" }),
       }),
-      inCar.stays("parkingBrake", to, at("pulls/end")), propAct.home(at("pulls/end")),
+      jointKept("car", "parkingBrake", to, { from: at("pulls/end") }), propAct.home(at("pulls/end")),
     ],
   });
   return [pulled("on", [0, 25]), pulled("off", [25, 0])];
@@ -254,7 +255,6 @@ function pinched(side: AutoMovieBodySide, on: IAutoMovieFrameReference): IAutoMo
 function pressed(id: string, from: IAutoMovieInstantReference, button: string, end: string, arrives: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
   return propAct.drives({ id, from, joint: ["car", button], arrives, values, lasts: 0, join: { a: worked(button), b: facing(onPart("a", end)), hold: propAct.nearly(40) } });
 }
-
 
 /** The place on a control, whose own name is that of the part that moves. */
 function worked(control: string): IAutoMovieFrameReference {

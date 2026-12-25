@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionDance } from "../../../templates/performance/music/AutoMovieMotionDance";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /** `AutoMovieMotionDance` for the person `a` and its steps in metres from the begin of the staging. */
 export namespace danceWay {
@@ -22,7 +23,7 @@ export namespace danceWay {
 
   /** Where a foot is when the body has gone to a place and stands there as at the begin. */
   export function footAt(side: AutoMovieBodySide, { x = 0, z = 0, turn = 0 }: IPlace): IPlace {
-    const rests = { x: side === "left" ? 0.1 : -0.1, z: 0.04 };
+    const rests = { x: 0.1 * outOf(side), z: 0.04 };
     const turned = roundOf(rests, turn);
     return { x: x + turned.x - rests.x, z: z + turned.z - rests.z, turn };
   }

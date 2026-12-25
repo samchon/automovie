@@ -8,6 +8,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
@@ -39,14 +41,14 @@ function beats(): readonly IStagedCase[] {
 function pointing(): readonly IStagedCase[] {
   return [
     ...(["right", "left"] as const).flatMap((side) => ([["index", "index"], ["openPalm", "palm"]] as const).map(([form, by]) => standingCase(`co-speech-deictic-${form}-${side}`, 2.1, () => [
-      AutoMovieMotionSign.point({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", side, with: by, toward: worldAt({ x: side === "left" ? 2 : -2, y: 1.4, z: 2 }), stood: STAGE_START }),
-      promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: UP }, { least: limbs.arm(0.345) }),
+      AutoMovieMotionSign.point({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", side, with: by, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }), stood: STAGE_START }),
+      promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.arm(0.345) }),
     ]))),
     // Oneself is the breastbone or the heart.
     signCase("co-speech-deictic-self", "pointAtSelf", { side: "left" }), signCase("co-speech-deictic-self-heart", "handOnHeart"),
     // The thumb points over the shoulder.
     signCase("co-speech-deictic-thumbBack", "pointBehind", {
-      also: [promised("the thumb points back", here(), at("gesture/shown"), { type: "angle", a: { type: "world" }, axisA: BACK, b: onPart("a", "rightThumbTip"), axisB: UP }, { most: 60 })],
+      also: [promised("the thumb points back", here(), at("gesture/shown"), { type: "angle", a: { type: "world" }, axisA: AXES.back, b: onPart("a", "rightThumbTip"), axisB: AXES.up }, { most: 60 })],
     }),
   ];
 }
@@ -59,14 +61,14 @@ function sized(name: string, size: Pick<AutoMovieMotionSign.ISize, "metres" | "t
 function shapes(): readonly IStagedCase[] {
   return [
     sized("iconic-small-ball", { metres: 0.12, fingers: "rounded" }), sized("iconic-span", { metres: 0.4 }), sized("iconic-sphere", { metres: 0.4, fingers: "cupped" }),
-    handCase("co-speech-iconic-height", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.247), up: limbs.leg(1.183), ahead: limbs.leg(0.28), fingers: AHEAD, palm: DOWN } } } }] }),
+    handCase("co-speech-iconic-height", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.247), up: limbs.leg(1.183), ahead: limbs.leg(0.28), fingers: AXES.ahead, palm: AXES.down } } } }] }),
     signCase("co-speech-iconic-tiny", "tiny", {
       also: [promised("a small gap is left", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "rightThumbTip"), to: onPart("a", "rightIndexTip") }, { least: limbs.arm(0.007), most: limbs.arm(0.094) })],
     }),
     // The fingertip draws a corner in the air.
     handCase("co-speech-iconic-path", {
       strokes: [[0.2, 1.2, 0.5], [0.35, 1.2, 0.6], [0.35, 1.35, 0.6]].map(([out, up, arrives]): handCase.IStroke => ({
-        arrives: arrives!, hands: { right: { fingers: FINGERS.one, at: { from: "world", surface: "IndexTip", out: out!, up: up!, ahead: 0.5, fingers: AHEAD, palm: DOWN } } },
+        arrives: arrives!, hands: { right: { fingers: FINGERS.one, at: { from: "world", surface: "IndexTip", out: out!, up: up!, ahead: 0.5, fingers: AXES.ahead, palm: AXES.down } } },
       })) as [handCase.IStroke, ...handCase.IStroke[]],
     }),
   ];
@@ -142,11 +144,6 @@ function framing(): readonly IStagedCase[] {
 function asking(): readonly IStagedCase[] {
   return [signCase("co-speech-air-quotes", "quote"), signCase("co-speech-pause-palm", "askMoment"), signCase("co-speech-pause-finger", "askMomentFinger", { side: "left" })];
 }
-
-const UP = { x: 0, y: 1, z: 0 };
-const DOWN = { x: 0, y: -1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
-const BACK = { x: 0, y: 0, z: -1 };
 
 /** To the other hand. */
 const INWARD = { x: -1, y: 0, z: 0 };

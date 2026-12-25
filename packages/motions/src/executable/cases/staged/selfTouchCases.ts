@@ -14,6 +14,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -25,6 +26,7 @@ import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { shoulders } from "../../../internal/expression/shoulders";
+import { bounded } from "../../../internal/statement/bounded";
 import { signCase } from "./signCase";
 
 /**
@@ -110,7 +112,7 @@ function strokes(): readonly IStagedCase[] {
 /** The face is struck, pinched or buried. */
 function faces(): readonly IStagedCase[] {
   const struck: playRows.IShown = { "head.flexion": 12, ...FACES.exasperated };
-  const sinks = promised("the head sinks", here(), at("gesture/shown"), { type: "distance", from: held(onPart("a", "crown"), STAGE_START), to: onPart("a", "crown"), along: UP }, { most: limbs.leg(-0.022) });
+  const sinks = promised("the head sinks", here(), at("gesture/shown"), { type: "distance", from: held(onPart("a", "crown"), STAGE_START), to: onPart("a", "crown"), along: AXES.up }, { most: limbs.leg(-0.022) });
   return [
     signCase("gesture-facepalm", "handOverFace"),
     // The palm is dragged from the forehead over the nose to the mouth.
@@ -173,10 +175,8 @@ function flank(side: AutoMovieBodySide): IAutoMovieFrameOffset {
   return beside("noseBridge", { x: right * 0.009, y: -0.004, z: 0 }, { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 });
 }
 
-const UP = { x: 0, y: 1, z: 0 };
-
 /** A hand in the air says the same within ten degrees. */
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const NEARLY = { turnX: TEN, turnY: TEN, turnZ: TEN };
 
 /** All tips at the tip of the thumb. */

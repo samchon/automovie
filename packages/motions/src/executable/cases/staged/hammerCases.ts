@@ -15,6 +15,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -51,7 +52,7 @@ function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: bo
   };
   // Long arms before the breastbone, unless the hammer draws them.
   const arms: readonly IAutoMovieMotionPlacing[] = throws ? [] : SIDES.map((side) => ({
-    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: side === "left" ? 0.069 : -0.069, y: 0.138, z: 0.897 }), spread: { distance: 0.04, angle: 60 },
+    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: 0.069 * outOf(side), y: 0.138, z: 0.897 }), spread: { distance: 0.04, angle: 60 },
   }));
   const passing: IAutoMovieMotionPlacing = { frame: onPart("a", `${free}Sole`), in: onPart("a"), place: limbs.legs({ x: -0.108 * way, y: -0.645, z: -0.054 }), spread: { distance: 0.08, angle: 50 } };
   const rounds = each.flatMap((n) => {
@@ -85,10 +86,10 @@ function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: bo
       ...(throws ? released(count) : []),
       seen.moved(`${pivot}Heel`, "set/heel1", "set/ball1", { most: limbs.leg(0.032) }), seen.moved(`${pivot}ToePads`, "set/ball1", "set/plant1", { most: limbs.leg(0.032) }),
       // A quarter turn in, the left shoulder is where the way takes it.
-      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: limbs.metre(-0.25) } : { least: limbs.metre(0.25) }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: limbs.leg(0.054) }),
-      ...each.map((n) => seen.past("leftSole", "rightSole", seen.LEFT, `set/turn${n}`, { least: limbs.leg(0.13), most: limbs.leg(0.322) })),
+      seen.past("leftUpperArm", "rightUpperArm", AXES.ahead, "set/round1", way === 1 ? { most: limbs.metre(-0.25) } : { least: limbs.metre(0.25) }), seen.past(`${free}Sole`, onPart("ground", "top"), AXES.up, "set/round1", { least: limbs.leg(0.054) }),
+      ...each.map((n) => seen.past("leftSole", "rightSole", AXES.left, `set/turn${n}`, { least: limbs.leg(0.13), most: limbs.leg(0.322) })),
       // The thrower crosses the circle backward.
-      seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: limbs.metre(-0.5 * count), most: limbs.metre(-0.25 * count) }, seen.AHEAD),
+      seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: limbs.metre(-0.5 * count), most: limbs.metre(-0.25 * count) }, AXES.ahead),
     ],
   });
 }
@@ -109,7 +110,7 @@ function released(count: number): readonly IAutoMovieStagingStatement[] {
       preparation: at(`set/passes${count}`), delivery: gone, finish: 0.35, bearings: [], balanced: [], root: null, named: [], free: [], goes: null, guides: [], opens: { bends: [bend!, ...bends], arrives: 0.1 }, returns: [],
     }),
     { ...after("soon", at("throw/release"), 0.1), location: here() },
-    seen.moved(head, "throw/release", "soon", { least: 0.4 }), seen.moved(head, "throw/release", "soon", { least: 0 }, seen.UP),
+    seen.moved(head, "throw/release", "soon", { least: 0.4 }), seen.moved(head, "throw/release", "soon", { least: 0 }, AXES.up),
   ];
 }
 

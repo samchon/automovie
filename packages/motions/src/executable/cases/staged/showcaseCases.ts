@@ -38,6 +38,7 @@ import { setCase } from "./setCase";
 import { stageJacket } from "./stageJacket";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { bounded } from "../../../internal/statement/bounded";
 import { turnCase } from "./turnCase";
 import { withThings } from "./withThings";
 
@@ -176,7 +177,7 @@ function phone(): IPlacedModel {
 /** The front of the phone looks at the face from a place, upright. */
 function shown(from: IAutoMovieVector3, arrives: number, tilt: number): IAutoMovieStagingGroup {
   const { x, y, z } = from;
-  return propAct.brings("holds up", BEGIN, [propAct.comes(onPart("phone", "face"), outAt(from, { x: -x, y: 1.58 - y, z: 0.1 - z }, AXES.down), arrives, { ...propAct.nearly(tilt), turnY: { type: "bounded", least: -25, most: 25 } })], 2);
+  return propAct.brings("holds up", BEGIN, [propAct.comes(onPart("phone", "face"), outAt(from, { x: -x, y: 1.58 - y, z: 0.1 - z }, AXES.down), arrives, { ...propAct.nearly(tilt), turnY: bounded(25) })], 2);
 }
 
 /** The right hand holds the phone up at arm's length while the left one waves. */

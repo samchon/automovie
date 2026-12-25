@@ -31,6 +31,7 @@ import { limbs } from "./limbs";
 import { stick } from "./stick";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * Pages, cards and notes that the fingertips turn and lay down, a pen, a stick and a phone that
@@ -192,7 +193,7 @@ function phone(): IPlacedModel {
 /** A palm on the lower part of the back of the phone, with the fingers across it and a little up. */
 function behind(id: string, side: AutoMovieBodySide): IAutoMovieMotionJoin {
   // Who looks at the screen has the +X of the phone at the right hand.
-  const across: number = side === "left" ? 0.8 : -0.8;
+  const across: number = 0.8 * outOf(side);
   return gripOf({ side, on: onPart(id), at: { x: 0, y: 0.045, z: -0.004 }, out: AXES.back, fingers: { x: across, y: 0.6, z: 0 }, before: { y: 0.004, z: 0.03 } });
 }
 

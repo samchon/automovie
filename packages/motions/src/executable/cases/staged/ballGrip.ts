@@ -8,6 +8,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -43,7 +44,7 @@ export namespace ballGrip {
 
   /** The middle of the ball with its `+Y` toward the palm. */
   function placeOf(side: AutoMovieBodySide, { on, up = 0 }: IPlace): IAutoMovieFrameReference {
-    return shifted(on, undefined, turnedBy("z", (side === "left" ? -1 : 1) * (90 - up)));
+    return shifted(on, undefined, turnedBy("z", (-outOf(side)) * (90 - up)));
   }
 
   function middleOf(side: AutoMovieBodySide, { person = "a", radius }: IPlace): IAutoMovieFrameReference {

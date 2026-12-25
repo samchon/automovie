@@ -8,6 +8,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -34,7 +35,7 @@ function braces(kind: "push" | "impact"): IStagedCase {
   return setCase(`standing-brace-${kind}`, {
     positions: [...way.positions, { ...pose, name: "holds", arrives: 1.5 }], contacts: [...way.contacts, ...way.on(null)],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
-    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, seen.UP)],
+    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, AXES.up)],
   });
 }
 
@@ -42,7 +43,7 @@ function braces(kind: "push" | "impact"): IStagedCase {
 function stepsOver(lead: AutoMovieBodySide): IStagedCase {
   const trail: AutoMovieBodySide = otherOf(lead);
   const [height, near, far, over] = [0.1, 0.3, 0.55, 0.18];
-  const to = (side: AutoMovieBodySide, z: number) => ({ x: limbs.leg(side === "left" ? 0.08 : -0.08), y: limbs.leg(-0.03), z });
+  const to = (side: AutoMovieBodySide, z: number) => ({ x: limbs.leg(0.08 * outOf(side)), y: limbs.leg(-0.03), z });
   const raised = (side: AutoMovieBodySide) => footRaised(side, { y: over, z: far / 2 + 0.04 });
   const stood = (side: AutoMovieBodySide, z: number, from: string, until: string | null) => FOOT_PARTS.map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
   return setCase(`standing-step-over-${lead}`, {
@@ -59,7 +60,7 @@ function stepsOver(lead: AutoMovieBodySide): IStagedCase {
       footing(`${trail}Heel`, {}, { from: "begin", to: "leadContact", sets: null }), footing(`${trail}ToePads`, {}, { from: "begin", to: "trailToeOff", sets: null }), ...stood(trail, far, "trailContact", null),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "leadToeOff" }, { bodies: ["a"], from: "settled", to: null }],
-    also: [lead, trail].flatMap((side, index) => FOOT_PARTS.map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), seen.UP, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
+    also: [lead, trail].flatMap((side, index) => FOOT_PARTS.map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), AXES.up, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
   });
 }
 

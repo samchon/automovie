@@ -5,6 +5,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { limbs } from "./limbs";
@@ -42,7 +43,7 @@ const BACK: setCase.IPosition = { name: "upright", arrives: 0.5, hips: {}, arms:
 
 /** The head goes farther back than the hips. */
 function leaned(since: string) {
-  return [seen.moved("head", since, "set/leans", { most: limbs.leg(-0.13) }, seen.AHEAD), seen.moved("hips", since, "set/leans", { least: limbs.leg(-0.096), most: limbs.leg(-0.033) }, seen.AHEAD)];
+  return [seen.moved("head", since, "set/leans", { most: limbs.leg(-0.13) }, AXES.ahead), seen.moved("hips", since, "set/leans", { least: limbs.leg(-0.096), most: limbs.leg(-0.033) }, AXES.ahead)];
 }
 
 /** Both feet go a third of a leg to one side, one after the other. */

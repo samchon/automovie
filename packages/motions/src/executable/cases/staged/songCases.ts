@@ -23,6 +23,7 @@ import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { pair } from "../../../internal/expression/pair";
+import { bounded } from "../../../internal/statement/bounded";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -108,7 +109,7 @@ function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
       inHand.holds("horn", barGrip.join("left", { on: onPart("horn", left), radius: 0.013, hold: "firm" })), handShown({ side: "left", shape: "rounded", from: STAGE_START, lasts: null }), handShown({ shape: "rounded", from: STAGE_START, arrives: 0.5, lasts: null }),
       AutoMovieMotionHandling.bring({
         id: "raises", location: here(), from: at(STAGE_START.id, 0.3), stays: 8 * beat + 0.3,
-        brings: [{ end: onPart("horn", mouthpiece), target: facing(onPart("a", "mouth")), arrives: 0.6, hold: { turnX: { type: "bounded", least: -40, most: 40 }, turnY: { type: "bounded", least: -40, most: 40 }, turnZ: { type: "bounded", least: -40, most: 40 } }, stance: UNSTATED }],
+        brings: [{ end: onPart("horn", mouthpiece), target: facing(onPart("a", "mouth")), arrives: 0.6, hold: { turnX: bounded(40), turnY: bounded(40), turnZ: bounded(40) }, stance: UNSTATED }],
       }),
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports: [], voices: [voiceOf("Index", onPart("a", "rightIndexPad"), down(1, [0, 1])), voiceOf("Middle", onPart("a", "rightMiddlePad"), down(2, [1, 3]))], stance: UNSTATED }),
       pressed(kind, 1, down(1, [0, 1])), pressed(kind, 2, down(2, [1, 3])),
@@ -176,7 +177,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
       inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1)),
     ],
     does: () => [
-      AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: { type: "open" }, turnZ: { type: "bounded", least: -1, most: 1 } }, stance: UNSTATED }),
+      AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: { type: "open" }, turnZ: bounded(1) }, stance: UNSTATED }),
       inHand.holds("mic", { a: onPart("mic", "head"), b: shifted(top, { y: STAND.sizes.clip + MIC }) }),
       AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
       ...phrases(1.2, change, belted),

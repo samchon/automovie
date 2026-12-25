@@ -107,7 +107,7 @@ function scansWithGun(): IStagedCase {
       propAct.brings("aims", at("takes/end"), [propAct.comes(onPart("scanner"), outAt({ x: -0.16, y: TOP + 0.02, z: 0.58 }, AXES.up, AXES.left), 0.5, within(8))], at("draws/end")),
       propAct.drives({ id: "draws", from: at("aims/brought", -0.2), join: { a: trigger, b: facing(onPart("a", "rightIndexPad")), hold: tilted(60) }, joint: ["scanner", "trigger"], arrives: 0.2, values: [[gun.triggerTravel, 0.1], [gun.triggerTravel, 0.2], [0, 0.1]], lasts: 0.05 }),
       propAct.puts({ id: "puts", from: at("aims/end"), thing: "scanner", on: workBench.spot(rest.x, rest.z), arrives: 0.6 }),
-      seen.apart(onPart("a", "rightIndexPad"), trigger, "draws/value0", { most: 0.015 }), seen.past(onPart("water"), glass, seen.LEFT, "draws/value0", { least: 0.05, most: 0.25 }), seen.moved(onPart("scanner"), "takes/contact", "puts/end", { most: 0.01 }),
+      seen.apart(onPart("a", "rightIndexPad"), trigger, "draws/value0", { most: 0.015 }), seen.past(onPart("water"), glass, AXES.left, "draws/value0", { least: 0.05, most: 0.25 }), seen.moved(onPart("scanner"), "takes/contact", "puts/end", { most: 0.01 }),
     ],
   });
 }
@@ -159,7 +159,7 @@ function enters(): IStagedCase {
     does: () => [
       propAct.shapes("points", BEGIN, "right", FINGERS.one, 0.4, at("types/end")), propAct.presses("types", BEGIN, "rightIndexTip", [first!, ...others], { clear: 0.012, hold: nearly(50) }), propAct.home(at("types/end")),
       propAct.shapes("flat", BEGIN, "left", FINGERS.flat, 0.4, at("shields/end")), propAct.brings("shields", BEGIN, [propAct.comes(shield, outAt({ x: -0.06, y: TOP + 0.16, z: 0.48 }, AXES.down, AXES.right), 0.6, nearly(25))], at("types/end")), propAct.home(at("shields/end"), "left"),
-      ...keys.map((key, index) => seen.apart("rightIndexTip", onPart("terminal", key), `types/contact${index}`, { most: 0.004 })), seen.past(shield, onPart("terminal", "pin5"), seen.UP, ["types/contact0", "types/end"], { least: 0.08 }),
+      ...keys.map((key, index) => seen.apart("rightIndexTip", onPart("terminal", key), `types/contact${index}`, { most: 0.004 })), seen.past(shield, onPart("terminal", "pin5"), AXES.up, ["types/contact0", "types/end"], { least: 0.08 }),
     ],
   });
 }
@@ -173,7 +173,7 @@ function tears(): IStagedCase {
     does: () => [
       inHand.holds("receipt", { a: strip, b: stands(0) }, at("takes/lifts")), propAct.takes({ id: "takes", from: BEGIN, thing: "receipt", grip: gripOf({ on: grip }), lies: null, arrives: 0.7, loads: 0.1 }),
       propAct.leads("tears", at("takes/end"), strip, [[stands(0.08), 0.15]], within(20)), propAct.keeps("offers", at("tears/arrival0"), propAct.comes(grip, outAt({ x: -0.05, y: 1.15, z: 0.5 }, { x: 0, y: 0.707, z: -0.707 }, { x: 0, y: -0.707, z: -0.707 }), 0.6, within(30))),
-      seen.moved(grip, "takes/contact", "tears/arrival0", { least: 0.05 }, seen.UP),
+      seen.moved(grip, "takes/contact", "tears/arrival0", { least: 0.05 }, AXES.up),
     ],
   });
 }
@@ -200,8 +200,8 @@ function serves(name: string, side: AutoMovieBodySide, height: keyof typeof CARR
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
       propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, 0.0375), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glass", on: stands ? onTable : onTray, arrives: 0.8, clear: 0.05, returns: null }),
-      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, seen.AHEAD), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightGrip"), seen.UP, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
-      stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, side === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 }, "walks/end", { least: limbs.metre(0.03) }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), seen.UP, "walks/end", { least: limbs.metre(0.15) }),
+      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, AXES.ahead), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightGrip"), AXES.up, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
+      stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, side === "left" ? AXES.left : { x: -1, y: 0, z: 0 }, "walks/end", { least: limbs.metre(0.03) }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), AXES.up, "walks/end", { least: limbs.metre(0.15) }),
       seen.apart(onPart("glass"), stands ? onTable : onTray, "puts/end", { most: 0.02 }),
     ],
   });
@@ -226,7 +226,7 @@ function pours(from: IAutoMovieInstantReference, lip: IAutoMovieFrameReference, 
   const mouth: IAutoMovieFrameReference = shifted(onPart("cup", "mouth"), undefined, turnedBy("y", 90));
   return [
     AutoMovieMotionHandling.pour({ id: "pours", location: here(), from, lip, mouth, gap: 0.05, upright: SQUARE, tipped: { ...SQUARE, ...tips }, times: { approach: 0.6, tip: 0.6, flow: FLOW, right: 0.5 }, stance: UNSTATED }),
-    seen.past(lip, onPart("cup", "mouth"), seen.UP, ["pours/over", "pours/end"], { least: 0.03, most: 0.08 }),
+    seen.past(lip, onPart("cup", "mouth"), AXES.up, ["pours/over", "pours/end"], { least: 0.03, most: 0.08 }),
   ];
 }
 
@@ -262,7 +262,7 @@ function tamps(): IStagedCase {
       propAct.shapes("holds tamper", BEGIN, "right", FINGERS.rounded, 0.6, at("tamps/end")), propAct.drives({ id: "tamps", from: BEGIN, join: propAct.worked(gripOf({ on: tamper, fingers: AXES.back, before: { y: 0.03, z: 0.05 }, hold: nearly(20) })), joint: ["machine", "tamperLift"], arrives: 0.7, values: [[0.05, 0.4], [0, 0.6]], lasts: 0.05 }),
       propAct.shapes("holds handle", at("tamps/end"), "right", FINGERS.gripped, 0.6, at("locks/end")), propAct.drives({ id: "locks", from: at("tamps/end"), join: barGrip.join("right", { on: handle, radius: espressoMachine.handleDiameter / 2 }), joint: ["machine", "portafilter"], arrives: 0.7, values: [[0, 0.5]], lasts: 0.1 }),
       propAct.home(at("locks/end"), "right", 0.6), ...steadies("steadies", "left", at("tamps/end"), { a: outAt({ x: 0.17, y: TOP + 0.16, z: 0.58 }, AXES.left, AXES.up), b: facing(onPart("a", "leftPalm")), hold: nearly(25) }, 0.6, "locks/end"),
-      seen.moved(tamper, "tamps/contact", "tamps/value0", { least: 0.045 }, seen.UP), seen.moved(tamper, "tamps/value0", "tamps/value1", { most: -0.045 }, seen.UP), seen.moved(handle, "locks/contact", "locks/value0", { least: 0.05 }),
+      seen.moved(tamper, "tamps/contact", "tamps/value0", { least: 0.045 }, AXES.up), seen.moved(tamper, "tamps/value0", "tamps/value1", { most: -0.045 }, AXES.up), seen.moved(handle, "locks/contact", "locks/value0", { least: 0.05 }),
     ],
   });
 }

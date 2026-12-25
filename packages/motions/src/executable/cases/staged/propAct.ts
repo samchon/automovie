@@ -12,6 +12,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { bounded } from "../../../internal/statement/bounded";
 import { fingerBends } from "./fingerBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
@@ -298,13 +299,13 @@ export namespace propAct {
    * pass. They are chosen by what is held: few for a cup or a pen, many for a palm that only leans on something.
    */
   export function nearly(degrees: number): IAutoMovieDirections {
-    const tilt = { type: "bounded", least: -degrees, most: degrees } as const;
+    const tilt = bounded(degrees);
     return { turnX: tilt, turnY: { type: "open" }, turnZ: tilt };
   }
 
   /** Every turn within some degrees, a freedom as in `nearly`. */
   export function within(degrees: number): IAutoMovieDirections {
-    const turn = { type: "bounded", least: -degrees, most: degrees } as const;
+    const turn = bounded(degrees);
     return { turnX: turn, turnY: turn, turnZ: turn };
   }
 

@@ -33,6 +33,8 @@ import { propAct } from "./propAct";
 import { stairWay } from "./stairWay";
 import { stanceWay } from "./stanceWay";
 import { still } from "../../../internal/expression/still";
+import { bounded } from "../../../internal/statement/bounded";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 
@@ -81,7 +83,7 @@ interface IRetreat {
 function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
   return [
     AutoMovieMotionSign.give({ id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff", stood: STAGE_START }),
-    ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", seen.UP, "wards/shown", { least: limbs.arm(0.09) })),
+    ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", AXES.up, "wards/shown", { least: limbs.arm(0.09) })),
   ];
 }
 
@@ -104,7 +106,7 @@ function hopped(name: string, { x, z, turn }: IRetreat, sees: boolean = false): 
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "calming", to: null }],
       }),
       ...flinches(at("goes/still")), ...(sees ? [...looks("fright", at("goes/still"), place, 0.45, null), ...watches("the fright", place, "goes/calming")] : []),
-      ...SIDES.map((side) => promised(`the ${side} sole is in the air`, here(), at("goes/leap", 0.09), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: limbs.leg(0.011) })),
+      ...SIDES.map((side) => promised(`the ${side} sole is in the air`, here(), at("goes/leap", 0.09), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: AXES.up }, { least: limbs.leg(0.011) })),
       seen.moved(onPart("a"), "goes/still", "goes/calm", { least: limbs.leg(0.32), most: limbs.leg(0.43) }),
     ],
   });
@@ -136,7 +138,7 @@ function confused(asks: boolean): IStagedCase {
     does: () => [
       ...rows.flatMap(([side, degrees, second]) => [...looks(side, at(STAGE_START.id, second), around(degrees), 0.6, 0.7), ...watches(side, around(degrees), `${side} head/arrival`)]),
       playRows("turns", 3.4, [[0, straight], [0.7, turned], [0.8, turned], [0.7, straight]]), playRows("puzzled", 0.3, [[0, still(puzzled)], [0.4, puzzled], [4.5, puzzled], [0.5, still(puzzled)]]),
-      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "behind head/arrival", { least: limbs.arm(0.26) }),
+      seen.past("leftUpperArm", "rightUpperArm", AXES.ahead, "behind head/arrival", { least: limbs.arm(0.26) }),
       ...(asks ? [
         propAct.brings("asks", at(STAGE_START.id, 5.4), [opens("left"), opens("right")], 0.7), ...SIDES.map((side) => propAct.home(at("asks/end"), side, 0.6)),
         seen.apart("leftPalm", "rightPalm", "asks/brought", { least: limbs.arm(1.03) }),
@@ -166,16 +168,16 @@ function strides(lead: AutoMovieBodySide, walks: boolean): IStagedCase {
     also: () => [
       ...looks("water", at(STAGE_START.id, looksFor - 0.9), water, 0.4, 0.5), ...watches("the water", water, "water head/arrival"),
       // The middle of a sole stays half a foot away from the water.
-      seen.past(worldAt({ x: 0, y: 0, z: middle - half }), `${other}Sole`, seen.AHEAD, `goes/land${planted}`, { least: 0.13 }),
-      ...([[lead, planted + 1], [other, planted + 2]] as const).map(([side, landing]) => seen.past(`${side}Sole`, worldAt({ x: 0, y: 0, z: middle + half }), seen.AHEAD, `goes/land${landing}`, { least: 0.13 })),
-      seen.past(`${lead}Sole`, onPart("ground", "top"), seen.UP, `goes/mid${planted + 1}`, { least: limbs.leg(0.16) }),
+      seen.past(worldAt({ x: 0, y: 0, z: middle - half }), `${other}Sole`, AXES.ahead, `goes/land${planted}`, { least: 0.13 }),
+      ...([[lead, planted + 1], [other, planted + 2]] as const).map(([side, landing]) => seen.past(`${side}Sole`, worldAt({ x: 0, y: 0, z: middle + half }), AXES.ahead, `goes/land${landing}`, { least: 0.13 })),
+      seen.past(`${lead}Sole`, onPart("ground", "top"), AXES.up, `goes/mid${planted + 1}`, { least: limbs.leg(0.16) }),
     ],
   });
 }
 
 /** Round the water on one side. The way is the author's. */
 function sidesteps(side: AutoMovieBodySide): IStagedCase {
-  const out: number = side === "left" ? 0.55 : -0.55;
+  const out: number = 0.55 * outOf(side);
   const steps = walkWay.along({ points: [{ x: out, z: 1.2 }, { x: out, z: 2.4 }, { z: 3.6 }], step: 0.5, first: side, ends: 0 });
   const water: IAutoMovieFrameReference = onPart("puddle", "center");
   return wayCase(`hazard-sidestep-${side}`, {
@@ -214,12 +216,12 @@ function box(): IPlacedModel {
 
 /** Both hands have the box by its handles from the first second on, and keep it level before the trunk. */
 function bears(): readonly IAutoMovieStagingStatement[] {
-  const level = { type: "bounded", least: -5, most: 5 } as const;
+  const level = bounded(5);
   return [
     inHand.round("left", "box", "leftGrip", HANDLE, { turn: 180 }), propAct.joins("right holds", STAGE_START, barGrip.join("right", { on: onPart("box", "rightGrip"), radius: HANDLE }), null),
     ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.2, null)),
     propAct.keeps("box stays", STAGE_START, propAct.comes(onPart("box"), shifted(onPart("a"), limbs.arms({ x: 0, y: 0.17, z: 0.69 })), 0.5, { turnX: level, turnY: level, turnZ: level })),
-    promised("the box is level", here(), during(at("goes/still"), null), { type: "distance", from: onPart("box", "rightGrip"), to: onPart("box", "leftGrip"), along: seen.UP }, { least: -0.03, most: 0.03 }),
+    promised("the box is level", here(), during(at("goes/still"), null), { type: "distance", from: onPart("box", "rightGrip"), to: onPart("box", "leftGrip"), along: AXES.up }, { least: -0.03, most: 0.03 }),
   ];
 }
 

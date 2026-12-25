@@ -75,7 +75,7 @@ function lids(): readonly IStagedCase[] {
       propAct.home(at("turns/end")),
       ...steadies("steadies", "left", BEGIN, { a: onPart("laptop", "palmRestSteady"), b: facing(onPart("a", "leftPalm")), hold: propAct.nearly(20) }, 0.6, "turns/end"),
       ...(way === "open" ? [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: at("turns/contact"), toward: onPart("laptop", "face"), arrives: turns, lasts: 0.8 })] : []),
-      seen.moved(onPart("laptop", "lidGrip"), "turns/contact", "turns/value0", way === "open" ? { least: 0.1 } : { most: -0.1 }, seen.UP),
+      seen.moved(onPart("laptop", "lidGrip"), "turns/contact", "turns/value0", way === "open" ? { least: 0.1 } : { most: -0.1 }, AXES.up),
     ],
   }));
 }
@@ -113,7 +113,7 @@ function computer(): IStagedCase {
       click("Index", "leftButton", 0, 2), click("Middle", "rightButton", 0.6, 1),
       propAct.drives({ id: "rolls", from: at("glides/end", 1), joint: ["mouse", "scrollWheel"], arrives: 0.15, values: [[-40, 0.4]], lasts: 0.05, join: { a: onPart("mouse", "scrollWheel"), b: facing(onPart("a", "rightIndexPad")), hold: { ...tilted(70), x: OPEN, y: OPEN, z: OPEN } } }),
       propAct.home(at("rolls/end"), "right", 0.6), playRows("reads", 5.4, [[0, still(reads)], [0.6, reads], [1, reads], [0.6, still(reads)]]),
-      seen.moved(grip, "glides/contact", "glides/end", { least: 0.055 }, seen.LEFT), seen.moved(grip, "glides/end", "rolls/begin", { most: 0.003 }),
+      seen.moved(grip, "glides/contact", "glides/end", { least: 0.055 }, AXES.left), seen.moved(grip, "glides/end", "rolls/begin", { most: 0.003 }),
     ],
   });
 }
@@ -128,7 +128,7 @@ function scrolls(): IStagedCase {
       ...[0, 1].flatMap((count) => pads.map(([digit, x]) => propAct.slides({
         id: `slides${count} ${digit}`, from: count === 0 ? BEGIN : at("slides0 Index/end"), on: onPart("laptop", "trackpad"), end: onPart("a", `right${digit}Pad`), arrives: count === 0 ? 0.6 : 0.2, tilt: 60, points: [[x, 0.012], [x, -0.012, 0.35]],
       }))),
-      propAct.home(at("slides1 Index/end")), seen.moved("rightIndexPad", "slides0 Index/contact", "slides0 Index/end", { least: limbs.arm(0.032) }, seen.AHEAD),
+      propAct.home(at("slides1 Index/end")), seen.moved("rightIndexPad", "slides0 Index/contact", "slides0 Index/end", { least: limbs.arm(0.032) }, AXES.ahead),
     ],
   });
 }
@@ -179,7 +179,7 @@ function notebook(): readonly IStagedCase[] {
       propAct.drives({ id: "clicks", from: BEGIN, join: { a: button, b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["pen", "clickButton"], arrives: 0.4, values: [[0.005, 0.08], [0.005, 0.06], [0, 0.08]], lasts: 0.02 }),
       propAct.shapes("pinches leaf", at("steadies/end"), "left", FINGERS.pinched, 0.5, at("turns leaf/end")),
       propAct.drives({ id: "turns leaf", from: at("steadies/end"), join: worked(gripOf({ side: "left", on: onPart("notebook", "page-edge"), fingers: AXES.back, hold: LEAF })), joint: ["notebook", "page"], arrives: 0.6, values: [[170, 0.7]], lasts: 0.05 }),
-      seen.moved(onPart("notebook", "page-edge"), "turns leaf/contact", "turns leaf/value0", { most: -0.2 }, seen.LEFT),
+      seen.moved(onPart("notebook", "page-edge"), "turns leaf/contact", "turns leaf/value0", { most: -0.2 }, AXES.left),
     ]),
     writes("sketch", HATCHES), writes("sign", NAME),
   ];
@@ -266,7 +266,7 @@ function reading(): readonly IStagedCase[] {
         scans(1.1, 2, 1.6), propAct.shapes("pinches", at(STAGE_START.id, 2.2), "left", FINGERS.pinched, 0.5, at("turns/end")),
         propAct.drives({ id: "turns", from: at(STAGE_START.id, 2.2), join: worked(gripOf({ side: "left", on: onPart("book", "page-edge"), fingers: AXES.back, hold: LEAF })), joint: ["book", "page"], arrives: 0.5, values: [[170, 0.6]], lasts: 0.05 }),
         propAct.home(at("turns/end"), "left", 0.4), { ...scans(3.6, 2, 1.6), id: "next" }, propAct.home(at("raises/end")),
-        seen.moved(onPart("book", "page-edge"), "turns/contact", "turns/value0", { most: -0.2 }, seen.LEFT),
+        seen.moved(onPart("book", "page-edge"), "turns/contact", "turns/value0", { most: -0.2 }, AXES.left),
       ],
     }),
     companyCase("office-snap-newspaper", {
@@ -284,7 +284,7 @@ function reading(): readonly IStagedCase[] {
       does: () => [
         inHand.pinched("folder", { side: "left", site: "tabGrip" }), propAct.shapes("holds", STAGE_START, "left", FINGERS.pinched, 0.2, null), ...raises("folder", "reads/key5"), scans(1.1, 2, 2),
         ...steadies("supports", "right", BEGIN, gripOf({ on: onPart("folder", "spine") }), 0.8, "raises/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("raises/end")),
-        propAct.home(at("raises/end"), "left"), seen.moved(onPart("folder", "tabGrip"), "raises/begin", "raises/brought", { least: limbs.metre(0.1) }, seen.UP),
+        propAct.home(at("raises/end"), "left"), seen.moved(onPart("folder", "tabGrip"), "raises/begin", "raises/brought", { least: limbs.metre(0.1) }, AXES.up),
       ],
     }),
   ];
@@ -312,7 +312,7 @@ function bag(): readonly IStagedCase[] {
         propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("draws/end")),
         propAct.drives({ id: "draws", from: BEGIN, join: worked(gripOf({ on: onPart("tote", "zipPull"), hold: propAct.nearly(40) })), joint: ["tote", "zipSlide"], arrives: 0.7, values: [[to, 0.7]], lasts: 0.05 }),
         propAct.home(at("draws/end")), ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("tote", "grip"), radius: 0.0125 }), 0.6, "draws/end"),
-        seen.moved(onPart("tote", "zipPull"), "draws/contact", "draws/value0", way === "open" ? { most: -0.2 } : { least: 0.2 }, seen.LEFT),
+        seen.moved(onPart("tote", "zipPull"), "draws/contact", "draws/value0", way === "open" ? { most: -0.2 } : { least: 0.2 }, AXES.left),
       ],
     })),
     companyCase("office-bag-retrieve", {
@@ -322,7 +322,7 @@ function bag(): readonly IStagedCase[] {
         propAct.leads("dips", BEGIN, onPart("a", "rightPalm"), [[outAt({ x: -0.05, y: TOP + 0.42, z: 0.5 }, { x: 0.8, y: 0, z: 0.6 }, AXES.down), 0.6]], propAct.nearly(50)),
         propAct.takes({ id: "takes", from: at("dips/arrival0"), thing: "stamp", grip: gripOf({ on: onPart("stamp", "grip"), out: { x: -0.6, y: 0.8, z: 0 }, fingers: { x: 0.8, y: 0.6, z: 0 } }), lies: onPart("tote", "inside"), arrives: 0.6, clear: 0.35 }),
         propAct.brings("brings", at("takes/end"), [propAct.comes(onPart("stamp", "grip"), worldAt({ x: -0.2, y: TOP + 0.35, z: 0.3 }), 0.7)], 0.4),
-        seen.moved(onPart("stamp", "grip"), "takes/contact", "brings/brought", { least: limbs.metre(0.3) }, seen.UP),
+        seen.moved(onPart("stamp", "grip"), "takes/contact", "brings/brought", { least: limbs.metre(0.3) }, AXES.up),
       ],
     }),
     companyCase("office-bag-sling", {
@@ -373,7 +373,7 @@ function paperwork(): readonly IStagedCase[] {
         propAct.brings("inserts", BEGIN, [comesTo(onPart("sheet"), outAt({ x: -0.02, y: TOP + 0.022, z: 0.4 }, AXES.up, AXES.back), 0.8)], at("presses/end")), propAct.home(at("inserts/end"), "left"),
         propAct.shapes("flat", BEGIN, "right", FINGERS.flat, 0.6, at("presses/end")),
         propAct.drives({ id: "presses", from: at("inserts/brought"), join: { a: onPart("stapler", "push"), b: facing(onPart("a", "rightPalm")), hold: propAct.nearly(25) }, joint: ["stapler", "pressTop"], arrives: 0.5, values: [[3.9, 0.12], [3.9, 0.15], [0, 0.12]], lasts: 0.05 }),
-        propAct.home(at("presses/end")), seen.moved(onPart("stapler", "push"), "presses/contact", "presses/value0", { most: -0.006 }, seen.UP), seen.moved(onPart("sheet"), "presses/contact", "presses/end", { most: 0.004 }),
+        propAct.home(at("presses/end")), seen.moved(onPart("stapler", "push"), "presses/contact", "presses/value0", { most: -0.006 }, AXES.up), seen.moved(onPart("sheet"), "presses/contact", "presses/end", { most: 0.004 }),
       ],
     }),
     /** The stamp is inked, pressed on its mark and put back. */
@@ -403,7 +403,7 @@ function paperwork(): readonly IStagedCase[] {
           propAct.shapes("hooks", BEGIN, "left", FINGERS.gripped, 0.6, at("works/end")),
           propAct.drives({ id: "works", from: BEGIN, join: barGrip.join("left", { on: pull, radius: 0.01, hold: "firm" }), joint: ["chest", "drawer3"], arrives: 0.7, values: [[0.3, 0.7], [0.3, 1.6], [0, 0.7]], lasts: 0.1 }),
           propAct.puts({ id: "files", from: at("works/value0"), thing: "folder", on: worldAt({ x: 0, y: 0.68, z: 0.5 }), arrives: 0.7, releases: 0.1, clear: 0.15 }), propAct.home(at("works/end"), "left"),
-          seen.moved(pull, "works/contact", "works/value0", { most: -0.25 }, seen.AHEAD), seen.moved(pull, "works/value1", "works/value2", { least: 0.25 }, seen.AHEAD),
+          seen.moved(pull, "works/contact", "works/value0", { most: -0.25 }, AXES.ahead), seen.moved(pull, "works/value1", "works/value2", { least: 0.25 }, AXES.ahead),
         ];
       },
     }),

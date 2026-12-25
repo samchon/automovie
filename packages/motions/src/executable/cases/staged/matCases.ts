@@ -14,6 +14,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { FEET } from "../../../internal/whole-body/FEET";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -105,8 +106,8 @@ function sidePlank(side: AutoMovieBodySide): IStagedCase {
     ],
     balanced: [...down.balanced, { bodies: ["a"], from: "sided", to: null }],
     also: [
-      seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, HELD, { least: limbs.leg(0.323) }), seen.past(`${other}Palm`, `${other}UpperArm`, seen.UP, HELD, { least: limbs.arm(0.69) }),
-      ...SIDES.map((leg) => seen.bent(`${leg}LowerLeg`, HELD, -2, 20)), seen.leans("neck", "hips", seen.UP, HELD, { least: 90, most: 125 }),
+      seen.past(`${other}UpperArm`, `${side}UpperArm`, AXES.up, HELD, { least: limbs.leg(0.323) }), seen.past(`${other}Palm`, `${other}UpperArm`, AXES.up, HELD, { least: limbs.arm(0.69) }),
+      ...SIDES.map((leg) => seen.bent(`${leg}LowerLeg`, HELD, -2, 20)), seen.leans("neck", "hips", AXES.up, HELD, { least: 90, most: 125 }),
     ],
   });
 }
@@ -134,8 +135,8 @@ function sunSalutation(): IStagedCase {
     ],
     balanced: [...down.balanced, { bodies: ["a"], from: "folded", to: null }],
     also: [
-      ...SIDES.flatMap((side) => ["set/raised", "set/reached"].map((when) => seen.past(`${side}Palm`, "head", seen.UP, when, { least: limbs.arm(0.173) }))),
-      seen.past("neck", "hips", seen.UP, "set/upward", { least: limbs.leg(0.216) }), seen.past("hips", "neck", seen.UP, "set/downward", { least: limbs.leg(0.216) }), seen.past("hips", "neck", seen.UP, "set/folded", { least: limbs.leg(0.108) }),
+      ...SIDES.flatMap((side) => ["set/raised", "set/reached"].map((when) => seen.past(`${side}Palm`, "head", AXES.up, when, { least: limbs.arm(0.173) }))),
+      seen.past("neck", "hips", AXES.up, "set/upward", { least: limbs.leg(0.216) }), seen.past("hips", "neck", AXES.up, "set/downward", { least: limbs.leg(0.216) }), seen.past("hips", "neck", AXES.up, "set/folded", { least: limbs.leg(0.108) }),
     ],
   });
 }
@@ -145,7 +146,7 @@ function plank(): IStagedCase {
   return onFloor("mat-plank", floorWay.plank(), BEARS, [{ ...floorWay.front(), name: "held", arrives: 2 }], {
     also: [
       ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, ["set/plank", "set/held"], -2, 15)),
-      seen.leans("neck", "hips", seen.AHEAD, ["set/plank", "set/held"], { least: 145 }), seen.leans("hips", "leftFoot", seen.AHEAD, ["set/plank", "set/held"], { least: 145 }),
+      seen.leans("neck", "hips", AXES.ahead, ["set/plank", "set/held"], { least: 145 }), seen.leans("hips", "leftFoot", AXES.ahead, ["set/plank", "set/held"], { least: 145 }),
     ],
   });
 }
@@ -178,7 +179,7 @@ function mountainClimber(): IStagedCase {
 function crunch(): IStagedCase {
   const curled: IPose = { hips: limbs.legs({ y: -0.892, z: -0.538 }), chest: limbs.legs({ z: -0.828 }), arms: [70, 5], feet: [floorWay.chestUp(limbs.leg(0.183))] };
   return risen("mat-crunch", ["curl", "lower"], curled, 0.6, ["upperBack", "headBack"], TWICE.flatMap((n) => [
-    seen.moved("neck", "set/supine", `set/curl${n}`, { least: limbs.leg(0.054) }, seen.UP), seen.moved(onPart("a"), `set/curl${n}`, `set/lower${n}`, { most: limbs.leg(0.032) }),
+    seen.moved("neck", "set/supine", `set/curl${n}`, { least: limbs.leg(0.054) }, AXES.up), seen.moved(onPart("a"), `set/curl${n}`, `set/lower${n}`, { most: limbs.leg(0.032) }),
   ]));
 }
 
@@ -186,7 +187,7 @@ function crunch(): IStagedCase {
 function sitUp(): IStagedCase {
   const up: IPose = { hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.538 }), arms: [70, 5], feet: [floorWay.chestUp(limbs.leg(0.441))] };
   return risen("mat-sitUp", ["up", "down"], up, 1, ["lowerBack", "upperBack", "headBack"], TWICE.flatMap((n) => [
-    seen.moved("neck", "set/supine", `set/up${n}`, { least: limbs.leg(0.269) }, seen.UP), seen.leans(onPart("a"), "neck", seen.UP, `set/up${n}`, { most: 35 }),
+    seen.moved("neck", "set/supine", `set/up${n}`, { least: limbs.leg(0.269) }, AXES.up), seen.leans(onPart("a"), "neck", AXES.up, `set/up${n}`, { most: 35 }),
   ]));
 }
 
@@ -211,8 +212,8 @@ function bicycleCrunch(): IStagedCase {
     also: turns.flatMap(({ side, name }) => {
       const other: AutoMovieBodySide = otherOf(side);
       return [
-        seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, `set/${name}`, { least: limbs.leg(0.108) }), seen.past(`${other}LowerLeg`, `${side}LowerLeg`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) }),
-        ...SIDES.map((leg) => seen.past(`${leg}Foot`, GROUND_TOP, seen.UP, `set/${name}`, { least: limbs.leg(0.13) })),
+        seen.past(`${other}UpperArm`, `${side}UpperArm`, AXES.up, `set/${name}`, { least: limbs.leg(0.108) }), seen.past(`${other}LowerLeg`, `${side}LowerLeg`, AXES.ahead, `set/${name}`, { least: limbs.leg(0.108) }),
+        ...SIDES.map((leg) => seen.past(`${leg}Foot`, GROUND_TOP, AXES.up, `set/${name}`, { least: limbs.leg(0.13) })),
       ];
     }),
   });
@@ -230,7 +231,7 @@ function lyingLegRaise(): IStagedCase {
     contacts: [...down.contacts, ...LAIN.map((part) => down.on(part, null)), ...FEET.map((part) => down.on(part, "supine"))],
     balanced: down.balanced,
     also: TWICE.flatMap((n) => SIDES.flatMap((side) => [
-      seen.moved(`${side}Foot`, `set/lower${n}`, `set/raise${n}`, { least: limbs.leg(0.538) }), seen.leans(`${side}UpperLeg`, `${side}Foot`, seen.UP, `set/raise${n}`, { most: 12 }), seen.bent(`${side}LowerLeg`, `set/raise${n}`, -2, 15),
+      seen.moved(`${side}Foot`, `set/lower${n}`, `set/raise${n}`, { least: limbs.leg(0.538) }), seen.leans(`${side}UpperLeg`, `${side}Foot`, AXES.up, `set/raise${n}`, { most: 12 }), seen.bent(`${side}LowerLeg`, `set/raise${n}`, -2, 15),
     ])),
   });
 }
@@ -239,8 +240,8 @@ function lyingLegRaise(): IStagedCase {
 function gluteBridge(): IStagedCase {
   const bridged: IPose = { hips: limbs.legs({ y: -0.645, z: -0.57 }), chest: limbs.legs({ z: -0.839 }), arms: LOOSE, feet: [floorWay.chestUp(limbs.leg(0.258))] };
   return risen("mat-gluteBridge", ["bridge", "lower"], bridged, 0.7, ["seat", "lowerBack"], TWICE.flatMap((n) => [
-    seen.moved(onPart("a"), "set/supine", `set/bridge${n}`, { least: limbs.leg(0.108) }, seen.UP),
-    ...SIDES.map((side) => seen.leans("neck", `${side}LowerLeg`, seen.AHEAD, `set/bridge${n}`, { most: 40 })),
+    seen.moved(onPart("a"), "set/supine", `set/bridge${n}`, { least: limbs.leg(0.108) }, AXES.up),
+    ...SIDES.map((side) => seen.leans("neck", `${side}LowerLeg`, AXES.ahead, `set/bridge${n}`, { most: 40 })),
   ]));
 }
 
@@ -257,7 +258,7 @@ function russianTwist(): IStagedCase {
   const turns = TWICE.flatMap((n) => SIDES.map((side) => ({ side, name: `${side}${n}` })));
   return onFloor("mat-russianTwist", down, ["seat", ...FEET], turns.map(({ side, name }) => ({ ...turned(side), name, arrives: 0.7 })), {
     also: [
-      ...turns.map(({ side, name }) => seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) })),
+      ...turns.map(({ side, name }) => seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, AXES.ahead, `set/${name}`, { least: limbs.leg(0.108) })),
       ...TWICE.map((n) => seen.moved(onPart("a"), `set/left${n}`, `set/right${n}`, { most: limbs.leg(0.032) })),
     ],
   });
@@ -297,7 +298,7 @@ function birdDog(): IStagedCase {
     balanced: [...down.balanced, { bodies: ["a"], from: "fours", to: null }],
     also: reaches.flatMap(({ hand, foot, out, back }) => [
       seen.moved(`${hand}Palm`, `set/${out}`, `set/${back}`, { least: limbs.arm(0.432) }), seen.moved(`${foot}Foot`, `set/${out}`, `set/${back}`, { least: limbs.leg(0.216) }),
-      seen.past(`${hand}Palm`, "head", seen.AHEAD, `set/${out}`, { least: limbs.arm(0.173) }), seen.bent(`${foot}LowerLeg`, `set/${out}`, -2, 20),
+      seen.past(`${hand}Palm`, "head", AXES.ahead, `set/${out}`, { least: limbs.arm(0.173) }), seen.bent(`${foot}LowerLeg`, `set/${out}`, -2, 20),
     ]),
   });
 }

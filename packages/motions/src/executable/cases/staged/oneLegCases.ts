@@ -17,6 +17,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -180,7 +181,7 @@ function splitSquat(name: string, side: AutoMovieBodySide, bench: number = BENCH
       // It lies across the way.
       at: { x: 0, y: 0, z: -0.85 }, facing: 90, fixed: true,
     })],
-    also: TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), seen.past(`${rear}Sole`, `${rear}FootTop`, seen.UP, `set/low${n}`, { least: limbs.leg(0.022) })]),
+    also: TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), seen.past(`${rear}Sole`, `${rear}FootTop`, AXES.up, `set/low${n}`, { least: limbs.leg(0.022) })]),
   });
 }
 
@@ -232,7 +233,7 @@ function stepUp(name: string, sides: readonly AutoMovieBodySide[]): IStagedCase 
     also: sides.flatMap((lead, index) => [
       legSeen.bent(lead, `set/on${index + 1}`, 50, 110), legSeen.bent(lead, `set/high${index + 1}`, -2, 25),
       // The other leg gives no push on the way.
-      promised(`the other foot hangs at ${index + 1}`, here(), at(`set/follows${index + 1}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${otherOf(lead)}ToePads`), along: UPWARD }, { least: 0.02 }),
+      promised(`the other foot hangs at ${index + 1}`, here(), at(`set/follows${index + 1}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${otherOf(lead)}ToePads`), along: AXES.up }, { least: 0.02 }),
     ]),
   });
 }
@@ -247,7 +248,7 @@ function pistolSquat(side: AutoMovieBodySide): IStagedCase {
     also: TWICE.flatMap((n) => [
       legSeen.bent(side, `set/low${n}`, 100, 130), legSeen.bent(other, `set/low${n}`, -2, 35),
       // At least as low as a level thigh.
-      promised(`the hips are as low as the knee at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: UPWARD, b: { type: "aimed", from: onPart("a", `${side}UpperLeg`), axis: AHEAD, toward: onPart("a", `${side}LowerLeg`) }, axisB: AHEAD }, { most: 100 }),
+      promised(`the hips are as low as the knee at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a", `${side}UpperLeg`), axis: AXES.ahead, toward: onPart("a", `${side}LowerLeg`) }, axisB: AXES.ahead }, { most: 100 }),
     ]),
   });
 }
@@ -265,7 +266,7 @@ function deadlift(side: AutoMovieBodySide): IStagedCase {
       ...SIDES.map((hand) => weight.inHand(hand)),
       ...TWICE.flatMap((n) => [
         legSeen.bent(side, `set/low${n}`, 0, 30),
-        promised(`the free leg is level at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: UPWARD, b: { type: "aimed", from: onPart("a", `${other}UpperLeg`), axis: AHEAD, toward: onPart("a", `${other}Foot`) }, axisB: AHEAD }, { least: 75, most: 105 }),
+        promised(`the free leg is level at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a", `${other}UpperLeg`), axis: AXES.ahead, toward: onPart("a", `${other}Foot`) }, axisB: AXES.ahead }, { least: 75, most: 105 }),
         ...SIDES.map((hand) => promised(`the ${hand} weight goes down at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a", `${hand}Palm`), STAGE_START), to: onPart("a", `${hand}Palm`) }, { least: limbs.arm(0.432) })),
       ]),
     ],
@@ -343,13 +344,11 @@ function lunged(front: AutoMovieBodySide, moment: string): readonly IAutoMovieSt
   const rear: AutoMovieBodySide = otherOf(front);
   return [
     legSeen.levelThigh(front, moment, 20),
-    promised(`the ${rear} knee is low at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${rear}LowerLeg`), along: UPWARD }, { least: limbs.leg(0.054), most: limbs.leg(0.268) }),
+    promised(`the ${rear} knee is low at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${rear}LowerLeg`), along: AXES.up }, { least: limbs.leg(0.054), most: limbs.leg(0.268) }),
   ];
 }
 
 const TWICE: readonly number[] = [1, 2];
-const UPWARD = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
 const HANGING = [0, 5] as const;
 
 /** Seconds of the first shift of the weight, of a step, of the way down, at the bottom, of the way up and at the top. */

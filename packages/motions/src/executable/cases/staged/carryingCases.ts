@@ -17,6 +17,8 @@ import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying
 import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling/AutoMovieMotionPropActs";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { bounded } from "../../../internal/statement/bounded";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
@@ -73,7 +75,7 @@ const HEAVY: ILoad = bars(17.5);
 /** The palms lie flat on both sides of a box without handles. */
 const PLAIN: ILoad = {
   thing: () => placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, height: 0.22, depth: 0.26, mass: 2 }, 1), at: TOP }),
-  grip: (side) => gripOf({ side, on: onPart("load"), at: { x: side === "left" ? 0.15 : -0.15, y: 0.11, z: 0 }, out: AXES[side], fingers: AXES.ahead, before: {} }),
+  grip: (side) => gripOf({ side, on: onPart("load"), at: { x: 0.15 * outOf(side), y: 0.11, z: 0 }, out: AXES[side], fingers: AXES.ahead, before: {} }),
 };
 
 /** The fingers go under both ends of a tray and the thumbs lie on its rim. */
@@ -171,9 +173,9 @@ function turned(): IStagedCase {
 function hangs(walks: boolean): IStagedCase {
   const gait = { step: 0.3, seconds: 0.5, steps: 4 } as const;
   const sides: readonly AutoMovieBodySide[] = ["left", "right"];
-  const place = (side: AutoMovieBodySide): IAutoMovieVector3 => ({ x: side === "left" ? 0.34 : -0.34, y: 0.42, z: 0.05 });
+  const place = (side: AutoMovieBodySide): IAutoMovieVector3 => ({ x: 0.34 * outOf(side), y: 0.42, z: 0.05 });
   const load = (side: AutoMovieBodySide): AutoMovieMotionCarrying.ICarryHang.ILoad => ({
-    grip: null, limb: null, place: { end: onPart(`${side} bell`), target: shifted(onPart("a"), { x: side === "left" ? 0.36 : -0.36 }), hold: SIDEWAYS, arrives: 0.4, stance: UNSTATED },
+    grip: null, limb: null, place: { end: onPart(`${side} bell`), target: shifted(onPart("a"), { x: 0.36 * outOf(side) }), hold: SIDEWAYS, arrives: 0.4, stance: UNSTATED },
   });
   return companyCase(walks ? "carry-walk-with-load-hung" : "carry-hang-kettlebells", {
     seconds: walks ? 1.6 + gaitOf.lasts(gait) + 0.4 : 2.6, persons: [{ id: "a", moves: true }], tables: sides.map((side) => tableAt(place(side), { id: `${side} stand`, x: 0.12, z: 0.12, kind: "counter" })),
@@ -288,4 +290,4 @@ function dropped(name: string, thing: string, grip: IAutoMovieMotionJoin, there:
 }
 
 /** The bar of a kettlebell runs back and forth. */
-const SIDEWAYS: IAutoMovieDirections = { turnX: { type: "bounded", least: -20, most: 20 }, turnY: { type: "open" }, turnZ: { type: "bounded", least: -20, most: 20 } };
+const SIDEWAYS: IAutoMovieDirections = { turnX: bounded(20), turnY: { type: "open" }, turnZ: bounded(20) };

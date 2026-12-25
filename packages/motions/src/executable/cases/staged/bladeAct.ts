@@ -13,6 +13,7 @@ import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotio
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -22,8 +23,7 @@ import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
 
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const LEVEL = { blade: AHEAD, edge: { x: 0, y: -1, z: 0 } } as const;
+const LEVEL = { blade: AXES.ahead, edge: { x: 0, y: -1, z: 0 } } as const;
 
 /** Swords, knives and clubs in one hand: guards, cuts and thrusts. Places and directions are those of the person who holds the thing, as `bodyWish` counts them. */
 export namespace bladeAct {
@@ -164,7 +164,7 @@ export namespace bladeAct {
     const toward: IAutoMovieVector3 = { x: -from.x, y: -from.y, z: 0 };
     return {
       back: { x: grip.x + cuts * from.x - mark.x, y: grip.y + cuts * from.y - mark.y, z: grip.z - mark.z }, along: { ...toward, z: 0.25 },
-      stands: [{ blade: source, edge: AHEAD }, { blade: AHEAD, edge: toward }, { blade: { ...toward, z: 1 }, edge: toward }], chest: [30 * from.x, -12 * from.x],
+      stands: [{ blade: source, edge: AXES.ahead }, { blade: AXES.ahead, edge: toward }, { blade: { ...toward, z: 1 }, edge: toward }], chest: [30 * from.x, -12 * from.x],
     };
   }
 

@@ -15,6 +15,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
@@ -86,7 +87,7 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
       const leaves = at(STAGE_START.id, waits + 1.9);
       /** A part whose joints turn it toward a place, and then ahead again. */
       const follows = (part: string, joints: readonly string[], axes: readonly string[], within: number, arrives: number): readonly IAutoMovieStagingGroup[] => {
-        const act = { location: here(), frame: onPart("a", part), axis: AHEAD, by: joints.flatMap((of) => axes.map((axis) => ({ body: "a", of, axis }))) };
+        const act = { location: here(), frame: onPart("a", part), axis: AXES.ahead, by: joints.flatMap((of) => axes.map((axis) => ({ body: "a", of, axis }))) };
         return [
           AutoMovieMotionReach.look({ ...act, id: part, from, toward: target, within, arrives, lasts: leaves }),
           AutoMovieMotionReach.look({ ...act, id: `${part}Back`, from: leaves, toward: aside(ORIGIN, 0), within: 3, arrives: 0.4, lasts: 0 }),
@@ -101,14 +102,14 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
           AutoMovieMotionAttention.eyes({ body: "a", id: "eyesBack", location: here(), from: leaves, toward: aside(ORIGIN, 0), arrives: 0.4, lasts: 0 }),
           ...(head === null
             ? [promised("the head keeps still", here(), during(from, leaves), {
-              type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AHEAD, b: onPart("a", "head"), axisB: AHEAD,
+              type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead,
             }, { most: 1 })]
             : follows("head", ["neck", "head"], ["flexion", "abduction", "twist"], head, 0.5)),
           ...(trunk === null ? [] : [
             ...follows("chest", ["spine", "chest"], ["twist"], trunk, 0.7),
             // It turns to the left, so the right shoulder comes ahead of the left one.
             promised("the trunk turns with it", here(), at("chest/arrival"), {
-              type: "angle", a: { type: "world" }, axisA: LEFT, b: onPart("a", "chest"), axisB: LEFT, about: { x: 0, y: 1, z: 0 },
+              type: "angle", a: { type: "world" }, axisA: AXES.left, b: onPart("a", "chest"), axisB: AXES.left, about: { x: 0, y: 1, z: 0 },
             }, { least: 10 }),
           ]),
           ...(waits === 0 ? [] : [promised("the eyes wait for the cue", here(), during(STAGE_START, from),
@@ -139,9 +140,6 @@ function aside({ x, z }: IAutoMovieVector3, degrees: number): IAutoMovieFrameOff
   const way: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turnedBy("y", degrees), { x: 0, y: 1.6, z: 3 });
   return worldAt({ x: x + way.x, y: way.y, z: z + way.z });
 }
-
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 /**
  * Mean seconds until somebody answers what is seen or heard.

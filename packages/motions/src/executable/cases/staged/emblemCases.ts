@@ -16,6 +16,7 @@ import { AutoMovieMotionGesture } from "../../../templates/expression/expressive
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
@@ -111,7 +112,7 @@ function fingerGun(shots: 1 | 2): IStagedCase {
   const fires = Array.from({ length: shots }, (_, shot) => raises + shot * cycle);
   return standingCase(name, 0.3 + last + rests + 0.5 + 0.3, () => {
     const aims = (id: string, from: number, arrives: number, lasts: number) => AutoMovieMotionReach.look({
-      id, location: here(), from: at(STAGE_START.id, 0.3 + from), frame: onPart("a", `${side}IndexTip`), axis: UP, toward: target, within: 3, arrives, lasts,
+      id, location: here(), from: at(STAGE_START.id, 0.3 + from), frame: onPart("a", `${side}IndexTip`), axis: AXES.up, toward: target, within: 3, arrives, lasts,
     });
     const digits = (fingers: fingerBends.IFingers, arrives: number, lasts: number): AutoMovieMotionGesture.IStroke => ({
       arrives, lasts, places: [], shakes: [],
@@ -121,7 +122,7 @@ function fingerGun(shots: 1 | 2): IStagedCase {
       AutoMovieMotionGesture.gesture({
         id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), stance: UNSTATED,
         // The back of the hand is up, so the kick lifts the barrel.
-        aims: [{ frame: palm, axis: UP, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 30, arrives: raises }],
+        aims: [{ frame: palm, axis: AXES.up, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 30, arrives: raises }],
         strokes: [digits(barrel, raises, 0), ...fires.flatMap((_, shot) => [digits(fallen, drops, 0), digits(barrel, kicks, shot === shots - 1 ? rests : 0)])],
         returns: [{ end: palm, target: held(palm, STAGE_START), arrives: 0.5, stance: UNSTATED }],
       }),
@@ -143,7 +144,7 @@ function fingerGun(shots: 1 | 2): IStagedCase {
 function spelling(): IStagedCase {
   const letter = (index: number, middle: number, arrives: number): AutoMovieMotionSign.IPhrase.ISaid => ({
     sign: {
-      near: { lead: { at: { out: 0.26, up: 0.17, ahead: 0.41, fingers: UP, palm: AHEAD }, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } }, times: { arrives, lasts: 0.15, back: 0.6 },
+      near: { lead: { at: { out: 0.26, up: 0.17, ahead: 0.41, fingers: AXES.up, palm: AXES.ahead }, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } }, times: { arrives, lasts: 0.15, back: 0.6 },
     },
   });
   return standingCase("expressive-fingerspell", 2.65, () => [
@@ -154,14 +155,14 @@ function spelling(): IStagedCase {
 /** A palm comes to a wall that is not there, stays on it and goes away. */
 function walls(): readonly IStagedCase[] {
   return SIDES.map((side) => handCase(`expressive-mime-wall-${side}`, {
-    back: 0.8, strokes: [{ arrives: 0.8, lasts: 1, hands: { [side]: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.194), up: limbs.leg(1.527), ahead: limbs.leg(0.366), fingers: UP, palm: AHEAD } } } }],
+    back: 0.8, strokes: [{ arrives: 0.8, lasts: 1, hands: { [side]: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.194), up: limbs.leg(1.527), ahead: limbs.leg(0.366), fingers: AXES.up, palm: AXES.ahead } } } }],
   }));
 }
 
 /** The thumb points up, or down for -1, by at least half of its length. */
 function over(side: AutoMovieBodySide, way: 1 | -1): IAutoMovieStagingCondition {
   return promised(`the ${side} thumb points ${way === 1 ? "up" : "down"}`, here(), at("gesture/shown"), {
-    type: "angle", a: { type: "world" }, axisA: { x: 0, y: way, z: 0 }, b: onPart("a", `${side}ThumbTip`), axisB: UP,
+    type: "angle", a: { type: "world" }, axisA: { x: 0, y: way, z: 0 }, b: onPart("a", `${side}ThumbTip`), axisB: AXES.up,
   }, { most: 60 });
 }
 
@@ -169,8 +170,5 @@ function over(side: AutoMovieBodySide, way: 1 | -1): IAutoMovieStagingCondition 
 function spread(side: AutoMovieBodySide): IAutoMovieStagingCondition {
   return promised("the fingers are spread", here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}IndexTip`), to: onPart("a", `${side}MiddleTip`) }, { least: limbs.arm(0.052) });
 }
-
-const UP = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
 
 const { smile: SMILE } = FACES;

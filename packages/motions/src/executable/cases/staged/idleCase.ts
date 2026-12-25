@@ -18,6 +18,7 @@ import { setCase } from "./setCase";
 import type { sized } from "../../../internal/whole-body/sized";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { bounded } from "../../../internal/statement/bounded";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -131,7 +132,7 @@ export namespace idleCase {
 
   /** Both palms on the back of the head. */
   export const BEHIND_HEAD: IHands = {
-    hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => [`${side}Palm`, facing(onPart("a", "headBack")), { ...tilted(50), x: { type: "bounded", least: -0.06, most: 0.06 } }] as const),
+    hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => [`${side}Palm`, facing(onPart("a", "headBack")), { ...tilted(50), x: bounded(0.06) }] as const),
   };
 
   /** Both palms on the front of the thighs. */

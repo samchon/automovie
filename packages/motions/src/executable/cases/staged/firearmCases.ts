@@ -58,7 +58,7 @@ export function firearmCases(): readonly IStagedCase[] {
   return [
     drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true), boltWorked(), unloaded(),
     givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), seen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
-    givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) })]),
+    givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) })]),
   ];
 }
 
@@ -78,7 +78,7 @@ function drawn(): IStagedCase {
         id: "draws", location: here(), from: at("takes/end"), guide: { a: TAIL, b: seat(), hold: { y: { type: "open" } } },
         free: propAct.comes(MUZZLE, shifted(MOUTH, { y: 0.03 }), 0.3), carry: propAct.comes(SIGHT, sighted({ x: -0.06, y: 1.2, z: 0.36 }, 0), 0.45, propAct.within(8)),
       }),
-      seen.past(MUZZLE, MOUTH, seen.UP, "draws/drawn", { least: 0.02 }), ...along("draws/end", 0),
+      seen.past(MUZZLE, MOUTH, AXES.up, "draws/drawn", { least: 0.02 }), ...along("draws/end", 0),
     ],
   });
 }
@@ -93,7 +93,7 @@ function holstered(): IStagedCase {
         id: "puts", location: here(), from: BEGIN, grip: null, through: [propAct.comes(TAIL, shifted(seat(), { y: 0.2 }), 0.8, propAct.within(10))],
         place: { a: seat(), b: TAIL_IN, clear: DEEP + 0.02 }, arrives: 0.45, releases: 0.2, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.past(MOUTH, MUZZLE, seen.UP, "puts/end", { least: DEEP - 0.01 }), seen.apart("rightPalm", GRIP, "puts/end", { least: limbs.metre(0.15) }),
+      seen.past(MOUTH, MUZZLE, AXES.up, "puts/end", { least: DEEP - 0.01 }), seen.apart("rightPalm", GRIP, "puts/end", { least: limbs.metre(0.15) }),
     ],
   });
 }
@@ -136,8 +136,8 @@ function fired(name: string, shown: boolean): IStagedCase {
       }),
       ...cycles(),
       propAct.keeps("stays", at("fires/end"), propAct.comes(SIGHT, sighted(AIM.at, AIM.rise), 0.1, propAct.within(2))), { ...after("soon", launch, 0.05), location: here() },
-      ...along("fires/break", 0), seen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, seen.UP), seen.apart(SIGHT, sighted(AIM.at, AIM.rise), "fires/end", { most: 0.02 }),
-      ...(shown ? [seen.moved(onPart("round", "body"), "fires/launch", "soon", { least: 15 }, seen.AHEAD)] : []),
+      ...along("fires/break", 0), seen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, AXES.up), seen.apart(SIGHT, sighted(AIM.at, AIM.rise), "fires/end", { most: 0.02 }),
+      ...(shown ? [seen.moved(onPart("round", "body"), "fires/launch", "soon", { least: 15 }, AXES.ahead)] : []),
     ],
   });
 }
@@ -220,7 +220,7 @@ function boltWorked(): IStagedCase {
           seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, { x: 0, y: 0, z: -1 }),
           seen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),
           seen.moved(onPart("first"), "bolt works/key1", "bolt works/key4", { most: 0.002 }), seen.apart(onPart("first"), chamber, "bolt works/end", { most: 0.002 }),
-          seen.moved(onPart("second"), "bolt works/key4", "bolt works/end", { least: lower - upper - 0.002 }, seen.UP),
+          seen.moved(onPart("second"), "bolt works/key4", "bolt works/end", { least: lower - upper - 0.002 }, AXES.up),
         ],
       };
     },
@@ -261,9 +261,9 @@ function unloaded(): IStagedCase {
       AutoMovieMotionPosture.play({ id: "follower rises", location: here(), from: STAGE_START, body: "magazine", pace: { type: "keyed" }, keys: [follower(0, 2), follower(at("draws/drawn"), 2), follower(0.08, 1)] }),
       jointKept("magazine", "follower", pressed(1), { from: at("follower rises/end") }),
       seen.apart(onPart("upper"), onPart("magazine", "column"), "draws/end", { least: 0.1 }),
-      seen.moved(onPart("lower"), "draws/drawn", "follower rises/end", { least: round.diameter - 0.001 }, seen.UP),
+      seen.moved(onPart("lower"), "draws/drawn", "follower rises/end", { least: round.diameter - 0.001 }, AXES.up),
       // Its upper side is then as far below the top of the magazine as the lips are thick.
-      seen.past(onPart("magazine", "feed"), onPart("lower"), seen.UP, "draws/end", { least: wall + round.diameter / 2 - 0.001, most: wall + round.diameter / 2 + 0.001 }),
+      seen.past(onPart("magazine", "feed"), onPart("lower"), AXES.up, "draws/end", { least: wall + round.diameter / 2 - 0.001, most: wall + round.diameter / 2 + 0.001 }),
     ],
   });
 }

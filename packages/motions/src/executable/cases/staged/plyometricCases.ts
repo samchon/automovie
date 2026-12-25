@@ -11,6 +11,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -44,7 +45,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
   const clears = (foot: AutoMovieBodySide) => [footRaised(foot, { y: BOX + 0.08, z: 0.28 })];
   const lowered = { hips: limbs.legs({ x: -0.043 * out, y: 0.022, z: 0.28 }), arms: HANGING } as const;
   const on = (foot: AutoMovieBodySide, n: number, to: string): IContact =>
-    ({ a: shifted(onPart("box", "top"), { x: foot === "left" ? 0.09 : -0.09 }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
+    ({ a: shifted(onPart("box", "top"), { x: 0.09 * outOf(foot) }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
   return setCase(`plyometric-box-jump-${side}`, {
     positions: [
       ...TWICE.flatMap((n): readonly setCase.IPosition[] => [
@@ -70,7 +71,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
     })],
     also: TWICE.flatMap((n) => [
       ...seen(n, [50, 95]),
-      ...SIDES.map((foot) => promised(`the ${foot} toes are over the box at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${foot}ToePads`), along: UPWARD }, { least: 0 })),
+      ...SIDES.map((foot) => promised(`the ${foot} toes are over the box at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${foot}ToePads`), along: AXES.up }, { least: 0 })),
     ]),
   });
 }
@@ -91,7 +92,7 @@ function broadJump(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "rest1" }, { bodies: ["a"], from: "stood2", to: null }],
     also: TWICE.flatMap((n) => [
       ...seen(n, [50, 100]),
-      ...SIDES.map((foot) => promised(`the ${foot} foot lands ahead of the hips at ${n}`, here(), at(`set/land${n}`), { type: "distance", from: onPart("a"), to: onPart("a", `${foot}Sole`), along: AHEAD }, { least: 0 })),
+      ...SIDES.map((foot) => promised(`the ${foot} foot lands ahead of the hips at ${n}`, here(), at(`set/land${n}`), { type: "distance", from: onPart("a"), to: onPart("a", `${foot}Sole`), along: AXES.ahead }, { least: 0 })),
     ]),
   });
 }
@@ -149,14 +150,12 @@ interface ISince {
 function seen(n: number, [least, most]: readonly [number, number]): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     legSeen.bent(side, `set/low${n}`, least, most), legSeen.bent(side, `set/takeoff${n}`, -2, 30), legSeen.bent(side, `set/absorbed${n}`, 50, 105),
-    promised(`the ${side} hand is over the head at ${n}`, here(), at(`set/takeoff${n}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: UPWARD }, { least: limbs.arm(0.173) }),
-    promised(`the ${side} foot is in the air at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: UPWARD }, { least: limbs.leg(0.054) }),
+    promised(`the ${side} hand is over the head at ${n}`, here(), at(`set/takeoff${n}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.arm(0.173) }),
+    promised(`the ${side} foot is in the air at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: limbs.leg(0.054) }),
   ]);
 }
 
 const TWICE: readonly number[] = [1, 2];
-const UPWARD = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
 const HANGING = [0, 5] as const;
 
 /** Seconds in the air, of a step down and of the stand between two jumps. */

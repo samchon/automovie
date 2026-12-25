@@ -16,6 +16,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -81,8 +82,8 @@ export function reachCases(): readonly IStagedCase[] {
             promised("the finger is raised", here(), at("points/stroke0"), { type: "distance", from: held(tip, STAGE_START), to: tip }, { least: limbs.metre(0.3) }),
             // The mark is ahead of the shoulder at about its height, so the straight arm is within 18 degrees of the way ahead.
             promised("the arm goes straight ahead", here(), at("points/stroke0"), {
-              type: "angle", a: { type: "world" }, axisA: AHEAD, axisB: AHEAD,
-              b: { type: "aimed", from: onPart("a", "rightUpperArm"), axis: AHEAD, toward: tip },
+              type: "angle", a: { type: "world" }, axisA: AXES.ahead, axisB: AXES.ahead,
+              b: { type: "aimed", from: onPart("a", "rightUpperArm"), axis: AXES.ahead, toward: tip },
             }, { most: 18 }),
           ],
         };
@@ -106,12 +107,12 @@ export function reachCases(): readonly IStagedCase[] {
     // From near to a place where the arm alone is too short, and back again, over feet that stay.
     standingCase("reach-near-and-far", 3.2, () => [
       propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, NEAR, 0.6), propAct.comes(PALM, fromChest({ x: -0.2, y: 0, z: 0.85 }), 0.8), propAct.comes(PALM, NEAR, 0.8)]),
-      seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: limbs.leg(0.054) }, seen.AHEAD), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: limbs.leg(-0.054) }, seen.AHEAD),
+      seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: limbs.leg(0.054) }, AXES.ahead), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: limbs.leg(-0.054) }, AXES.ahead),
     ]),
     // The palm comes down to the ground beside the toes.
     standingCase("reach-floor", 2.8, () => [
       propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, worldAt({ x: -0.2, y: 0.03, z: 0.4 }), 1.1)]), propAct.home(at("reaches/end", 0.2), "right", 1),
-      seen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: limbs.leg(-0.054) }, seen.UP),
+      seen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: limbs.leg(-0.054) }, AXES.up),
     ]),
     // The arm goes round somebody who stands before the person and looks the same way.
     companyCase("reach-round-from-behind", {
@@ -119,7 +120,7 @@ export function reachCases(): readonly IStagedCase[] {
       does: () => [
         propAct.passes("goes out", at(STAGE_START.id, 0.3), [propAct.comes(PALM, fromChest({ x: -0.38, y: 0, z: 0.1 }, "b"), 0.4)]),
         propAct.presses("lies", at("goes out/end"), "rightPalm", [[onPart("b", "sternum"), 0.45, 0.6]], { clear: 0.04, hold: propAct.nearly(50) }),
-        seen.past(PALM, onPart("b", "chest"), seen.AHEAD, "lies/contact0", { least: limbs.metre(0.03, "b") }),
+        seen.past(PALM, onPart("b", "chest"), AXES.ahead, "lies/contact0", { least: limbs.metre(0.03, "b") }),
       ],
     }),
     {
@@ -155,4 +156,3 @@ function fromChest(by: IAutoMovieVector3, body: string = "a"): IAutoMovieFrameRe
 
 const NEAR: IAutoMovieFrameReference = fromChest({ x: -0.2, y: -0.1, z: 0.45 });
 const PALM = onPart("a", "rightPalm");
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

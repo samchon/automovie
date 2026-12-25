@@ -9,6 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -80,8 +81,8 @@ function windmill(side: AutoMovieBodySide): IStagedCase {
         from: at("circles/arrival1"), kind: "handball", held: true, hands: [{ side, lies }], release: { x: 0.24 * out, y: 0.86, z: 0.3 }, back: { x: 0.05 * out, y: 0.5, z: -0.75 }, leaves: { speed: aimedUp(6, 20) },
         preparation: 0.16, delivery: 0.2, returns: 0.42,
       }),
-      seen.past(palm, onPart("a", `${side}UpperArm`), seen.AHEAD, "circles/arrival0", { least: limbs.metre(0.4) }), seen.past(palm, onPart("a", `${side}UpperArm`), seen.UP, "circles/arrival1", { least: limbs.metre(0.42) }),
-      seen.past(palm, onPart("a", `${side}UpperArm`), seen.AHEAD, "throw/turn", { most: limbs.metre(-0.35) }), seen.past(palm, onPart("a", `${side}UpperArm`), seen.UP, "throw/release", { most: limbs.metre(-0.4) }),
+      seen.past(palm, onPart("a", `${side}UpperArm`), AXES.ahead, "circles/arrival0", { least: limbs.metre(0.4) }), seen.past(palm, onPart("a", `${side}UpperArm`), AXES.up, "circles/arrival1", { least: limbs.metre(0.42) }),
+      seen.past(palm, onPart("a", `${side}UpperArm`), AXES.ahead, "throw/turn", { most: limbs.metre(-0.35) }), seen.past(palm, onPart("a", `${side}UpperArm`), AXES.up, "throw/release", { most: limbs.metre(-0.4) }),
       ...rises("throw", 20), metBy(["ball"], ["ground"], BOUNCES),
     ],
   });
@@ -110,7 +111,7 @@ function strided(side: AutoMovieBodySide, stride: number): IStagedCase {
         kind: "handball", ...way, release: { ...release, y: release.y - 0.04, z: release.z + 0.32 }, back, leaves: { speed: { x: 0, y: 1.2, z: 7.9 } }, preparation: at("goes/plants"), delivery: 0.24, returns: 0.35,
       }),
       ...swung("overarm", side),
-      seen.past(`${foot}Sole`, `${side}Sole`, seen.AHEAD, "goes/plants", { least: limbs.metre(stride - 0.03), most: limbs.metre(stride + 0.03) }), metBy(["ball"], ["ground"], BOUNCES),
+      seen.past(`${foot}Sole`, `${side}Sole`, AXES.ahead, "goes/plants", { least: limbs.metre(stride - 0.03), most: limbs.metre(stride + 0.03) }), metBy(["ball"], ["ground"], BOUNCES),
     ],
   });
 }
@@ -157,7 +158,7 @@ function fielded(): IStagedCase {
       // The hips go down and back, the trunk comes over the knees, and all of it stays so for a while.
       wish("b sinks", undefined, { x: 0, y: 0.62, z: -0.2 }), wish("b leans", "chest", { z: 0.08 }), { ...after("kept", at("catch/end"), 0.5), location: here() },
       wish("b stays low", undefined, { x: 0, y: 0.62, z: -0.2 }, contact, at("kept")), { ...after("up", at("kept"), 0.7), location: here() }, wish("b comes up", undefined, { x: 0, y: limbs.HIPS, z: 0 }, at("kept"), at("up")),
-      ...["catch/contact", "kept"].map((when) => seen.moved(onPart("b"), STAGE_START.id, when, { least: limbs.metre(-0.36, "b"), most: limbs.metre(-0.25, "b") }, seen.UP)),
+      ...["catch/contact", "kept"].map((when) => seen.moved(onPart("b"), STAGE_START.id, when, { least: limbs.metre(-0.36, "b"), most: limbs.metre(-0.25, "b") }, AXES.up)),
     ],
   });
 }
@@ -192,9 +193,9 @@ function swung(style: keyof typeof STYLES, side: AutoMovieBodySide): readonly IA
   const [palm, shoulder] = [`${side}Palm`, `${side}UpperArm`];
   const past = (along: IAutoMovieVector3, when: string, within: IAutoMovieStagingBound) => seen.past(palm, shoulder, along, when, within);
   switch (style) {
-    case "overarm": return [past(seen.AHEAD, "throw/turn", { most: limbs.metre(-0.12) }), past(seen.UP, "throw/turn", { least: limbs.metre(0.1) }), past(seen.AHEAD, "throw/release", { least: limbs.metre(0.2) }), past(seen.UP, "throw/release", { least: limbs.metre(0.2) }), seen.moved(palm, "throw/release", "throw/finish", { least: limbs.metre(0.03) }, seen.AHEAD)];
-    case "underarm": return [past(seen.AHEAD, "throw/turn", { most: limbs.metre(-0.17) }), past(seen.UP, "throw/turn", { most: limbs.metre(-0.23) }), past(seen.AHEAD, "throw/release", { least: limbs.metre(0.17) }), past(seen.UP, "throw/release", { most: limbs.metre(-0.28) })];
-    case "toss": return [past(seen.AHEAD, "throw/release", { least: limbs.metre(0.3) }), past(seen.UP, "throw/release", { least: limbs.metre(-0.42), most: 0 })];
+    case "overarm": return [past(AXES.ahead, "throw/turn", { most: limbs.metre(-0.12) }), past(AXES.up, "throw/turn", { least: limbs.metre(0.1) }), past(AXES.ahead, "throw/release", { least: limbs.metre(0.2) }), past(AXES.up, "throw/release", { least: limbs.metre(0.2) }), seen.moved(palm, "throw/release", "throw/finish", { least: limbs.metre(0.03) }, AXES.ahead)];
+    case "underarm": return [past(AXES.ahead, "throw/turn", { most: limbs.metre(-0.17) }), past(AXES.up, "throw/turn", { most: limbs.metre(-0.23) }), past(AXES.ahead, "throw/release", { least: limbs.metre(0.17) }), past(AXES.up, "throw/release", { most: limbs.metre(-0.28) })];
+    case "toss": return [past(AXES.ahead, "throw/release", { least: limbs.metre(0.3) }), past(AXES.up, "throw/release", { least: limbs.metre(-0.42), most: 0 })];
   }
 }
 

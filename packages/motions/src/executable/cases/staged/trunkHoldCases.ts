@@ -14,6 +14,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FEET } from "../../../internal/whole-body/FEET";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -52,8 +53,8 @@ function forearmPlank(): IStagedCase {
     ],
     balanced: down.balanced,
     also: [
-      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, HELD, 70, 110), seen.bent(`${side}LowerLeg`, HELD, -2, 15), seen.past(`${side}LowerLeg`, onPart("ground", "top"), seen.UP, HELD, { least: limbs.leg(0.065) })]),
-      seen.leans("neck", "hips", seen.AHEAD, HELD, { least: 155 }), seen.leans("hips", "leftFoot", seen.AHEAD, HELD, { least: 155 }),
+      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, HELD, 70, 110), seen.bent(`${side}LowerLeg`, HELD, -2, 15), seen.past(`${side}LowerLeg`, onPart("ground", "top"), AXES.up, HELD, { least: limbs.leg(0.065) })]),
+      seen.leans("neck", "hips", AXES.ahead, HELD, { least: 155 }), seen.leans("hips", "leftFoot", AXES.ahead, HELD, { least: 155 }),
     ],
   });
 }
@@ -72,7 +73,7 @@ function hollowHold(): IStagedCase {
     ],
     balanced: down.balanced,
     also: SIDES.flatMap((side) => [
-      ...["Foot", "Hand"].map((part) => seen.past(`${side}${part}`, onPart("ground", "top"), seen.UP, ["set/hollow", "set/held"], { least: limbs.leg(0.087) })), seen.bent(`${side}LowerLeg`, "set/held", -2, 15), seen.bent(`${side}LowerArm`, "set/held", -2, 15),
+      ...["Foot", "Hand"].map((part) => seen.past(`${side}${part}`, onPart("ground", "top"), AXES.up, ["set/hollow", "set/held"], { least: limbs.leg(0.087) })), seen.bent(`${side}LowerLeg`, "set/held", -2, 15), seen.bent(`${side}LowerArm`, "set/held", -2, 15),
       seen.moved(`${side}Foot`, "set/hollow", "set/held", { most: limbs.leg(0.043) }),
     ]),
   });
@@ -99,10 +100,10 @@ function deadBug(side: AutoMovieBodySide): IStagedCase {
     also: turns.flatMap(({ arm, n }) => {
       const leg: AutoMovieBodySide = otherOf(arm);
       return [
-        seen.past(`${arm}Hand`, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0, most: limbs.arm(0.517) }), seen.past(`${leg}Foot`, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0, most: limbs.leg(0.268) }),
+        seen.past(`${arm}Hand`, onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: 0, most: limbs.arm(0.517) }), seen.past(`${leg}Foot`, onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: 0, most: limbs.leg(0.268) }),
         seen.bent(`${leg}LowerLeg`, `set/bottom${n}`, -2, 15), seen.bent(`${arm}LowerLeg`, `set/bottom${n}`, 75, 105),
-        seen.leans(`${leg}UpperArm`, `${leg}Hand`, seen.UP, `set/bottom${n}`, { most: 20 }), seen.leans(`${arm}UpperLeg`, `${arm}LowerLeg`, seen.UP, `set/bottom${n}`, { most: 20 }),
-        ...SIDES.flatMap((limb) => [seen.leans(`${limb}UpperArm`, `${limb}Hand`, seen.UP, `set/top${n}`, { most: 20 }), seen.leans(`${limb}UpperLeg`, `${limb}LowerLeg`, seen.UP, `set/top${n}`, { most: 20 })]),
+        seen.leans(`${leg}UpperArm`, `${leg}Hand`, AXES.up, `set/bottom${n}`, { most: 20 }), seen.leans(`${arm}UpperLeg`, `${arm}LowerLeg`, AXES.up, `set/bottom${n}`, { most: 20 }),
+        ...SIDES.flatMap((limb) => [seen.leans(`${limb}UpperArm`, `${limb}Hand`, AXES.up, `set/top${n}`, { most: 20 }), seen.leans(`${limb}UpperLeg`, `${limb}LowerLeg`, AXES.up, `set/top${n}`, { most: 20 })]),
       ];
     }),
   });
@@ -123,7 +124,7 @@ function superman(): IStagedCase {
     contacts: [...down.contacts, ...["abdomen", "sternum"].map((part) => down.on(part, null)), ...SIDES.map((side) => down.on(`${side}ToePads`, "prone"))],
     balanced: down.balanced,
     also: TWICE.flatMap((n) => SIDES.flatMap((side) => [
-      ...["Hand", "Foot"].map((part) => seen.moved(`${side}${part}`, `set/bottom${n}`, `set/top${n}`, { least: limbs.leg(0.054) }, seen.UP)), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 15), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 15),
+      ...["Hand", "Foot"].map((part) => seen.moved(`${side}${part}`, `set/bottom${n}`, `set/top${n}`, { least: limbs.leg(0.054) }, AXES.up)), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 15), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 15),
     ])),
   });
 }
@@ -152,7 +153,7 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
     })],
     also: TWICE.flatMap((n) => [
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, ...elbow), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]),
-      seen.past("seat", onPart("bench", "top"), seen.AHEAD, `set/bottom${n}`, { least: limbs.metre(0.15) }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, elbow[0] > 60 ? { least: limbs.metre(0.12) } : { least: limbs.metre(0.02), most: limbs.metre(0.12) }, seen.UP),
+      seen.past("seat", onPart("bench", "top"), AXES.ahead, `set/bottom${n}`, { least: limbs.metre(0.15) }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, elbow[0] > 60 ? { least: limbs.metre(0.12) } : { least: limbs.metre(0.02), most: limbs.metre(0.12) }, AXES.up),
     ]),
   });
 }

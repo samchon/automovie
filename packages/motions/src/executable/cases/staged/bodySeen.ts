@@ -5,6 +5,7 @@ import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
+import { AXES } from "./AXES";
 import { promised } from "./promised";
 
 /** What is seen of bodies at moments of a case, as promises. A part that is named alone is one of the person `a`. */
@@ -14,11 +15,6 @@ export namespace bodySeen {
 
   /** A part of the person `a`, or any frame. */
   export type IPart = string | IAutoMovieFrameReference;
-
-  /** Up, ahead and to the left of the world. */
-  export const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  export const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  export const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
   /** A joint is bent by degrees between two bounds, about the axis `x` where it is a ball. */
   export function bent(link: string, when: IWhen, least: number, most: number, axis: string = "flexion"): IAutoMovieStagingStatement {
@@ -46,14 +42,14 @@ export namespace bodySeen {
   /** The line from one part to another one makes an angle between two bounds with a direction. */
   export function leans(from: IPart, to: IPart, axis: IAutoMovieVector3, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingStatement {
     return promised(`the line from ${nameOf(from)} to ${nameOf(to)} at ${wordOf(when)}`, here(), momentOf(when), {
-      type: "angle", a: { type: "world" }, axisA: axis, b: { type: "aimed", from: frameOf(from), axis: AHEAD, toward: frameOf(to) }, axisB: AHEAD,
+      type: "angle", a: { type: "world" }, axisA: axis, b: { type: "aimed", from: frameOf(from), axis: AXES.ahead, toward: frameOf(to) }, axisB: AXES.ahead,
     }, within);
   }
 
   /** A part is turned to the left of another one, about its upright, by degrees between two bounds. */
   export function turned(part: IPart, of: IPart, when: IWhen, { least, most }: { readonly least: number; readonly most: number }): IAutoMovieStagingStatement {
     // The angle to the left side of the other one falls as the part turns to it.
-    return promised(`${nameOf(part)} is turned from ${nameOf(of)} at ${wordOf(when)}`, here(), momentOf(when), { type: "angle", a: frameOf(of), axisA: LEFT, b: frameOf(part), axisB: AHEAD }, { least: 90 - most, most: 90 - least });
+    return promised(`${nameOf(part)} is turned from ${nameOf(of)} at ${wordOf(when)}`, here(), momentOf(when), { type: "angle", a: frameOf(of), axisA: AXES.left, b: frameOf(part), axisB: AXES.ahead }, { least: 90 - most, most: 90 - least });
   }
 
   function frameOf(part: IPart): IAutoMovieFrameReference {

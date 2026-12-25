@@ -22,6 +22,8 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -208,15 +210,15 @@ export namespace ballAct {
     const moment = `${id} soon`;
     const [fast, falls] = [Math.tan((degrees * Math.PI) / 180), 0.02];
     return [
-      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, seen.AHEAD),
-      seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, seen.UP),
+      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, AXES.ahead),
+      seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, AXES.up),
     ];
   }
 
   /** A palm hangs beside the hips again, where the person now is. */
   export function hangs(person: string, side: AutoMovieBodySide, ahead: number, arrives: number = 0.6): AutoMovieMotionReach.IThrough.IPlace {
     return ahead === 0 ? goesHome({ person, side, arrives })
-      : { end: onPart(person, `${side}Palm`), target: bodyWish.spot(person, { x: side === "left" ? 0.24 : -0.24, y: 0.82, z: ahead + 0.05 }), arrives, stance: UNSTATED };
+      : { end: onPart(person, `${side}Palm`), target: bodyWish.spot(person, { x: 0.24 * outOf(side), y: 0.82, z: ahead + 0.05 }), arrives, stance: UNSTATED };
   }
 
   /** The digits of a hand round a ball until it leaves. The throw opens them. */

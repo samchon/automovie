@@ -41,6 +41,7 @@ import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { shoulders } from "../../../internal/expression/shoulders";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { says } from "./says";
 
 /**
@@ -63,10 +64,10 @@ const WEIGHT = [{ bodies: ["a"], from: "begin", to: null }] as const;
 
 /** The hips go over one foot, and back if asked. */
 function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
-  const over = { hips: limbs.legs({ x: side === "left" ? 0.11 : -0.11 }), arms: LOOSE } as const;
+  const over = { hips: limbs.legs({ x: 0.11 * outOf(side) }), arms: LOOSE } as const;
   return setCase(`everyday-shift-weight-${side}${returns ? "-and-return" : ""}`, {
     positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: LOOSE } as const] : [])],
-    contacts: seatWay.feet(), balanced: WEIGHT, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, seen.LEFT)],
+    contacts: seatWay.feet(), balanced: WEIGHT, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, AXES.left)],
   });
 }
 
@@ -74,7 +75,7 @@ function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
 function tilts(): readonly IStagedCase[] {
   const tilt = (name: string, degrees: number, [rise, hold, fall]: readonly [number, number, number]): IStagedCase => standingCase(`everyday-head-tilt-${name}`, 0.3 + rise + hold + fall + 0.3, () => [
     playRows("tilts", 0.3, [[0, { "head.abduction": 0 }], [rise, { "head.abduction": degrees }], [hold, { "head.abduction": degrees }], [fall, { "head.abduction": 0 }]]),
-    seen.past("crown", "chin", seen.LEFT, ["tilts/key1", "tilts/key2"], degrees > 0 ? { most: limbs.metre(-0.03) } : { least: limbs.metre(0.03) }), seen.past("crown", "chin", seen.LEFT, "tilts/key3", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
+    seen.past("crown", "chin", AXES.left, ["tilts/key1", "tilts/key2"], degrees > 0 ? { most: limbs.metre(-0.03) } : { least: limbs.metre(0.03) }), seen.past("crown", "chin", AXES.left, "tilts/key3", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
   ]);
   return [tilt("left", -15, [0.4, 0.4, 0.4]), tilt("right", 15, [0.4, 0.4, 0.4]), tilt("long-look", 15, [0.3, 1, 0.6])];
 }
@@ -86,7 +87,7 @@ function sits(): IStagedCase {
       { ...seatWay.lowering(), name: "lowers", arrives: 0.45 }, { ...seatWay.sitting(0.15), name: "seatContact", arrives: 0.45 }, { ...down, name: "seated", arrives: 0.5 }, { ...down, name: "kept", arrives: 0.5 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "seatContact", to: null, sets: "lowers" })], balanced: [{ bodies: ["a"], from: "begin", to: "lowers" }],
-    also: [seen.moved(onPart("a"), "set/begin", "set/seated", { most: limbs.leg(-0.33) }, seen.UP)],
+    also: [seen.moved(onPart("a"), "set/begin", "set/seated", { most: limbs.leg(-0.33) }, AXES.up)],
   }));
 }
 
@@ -96,7 +97,7 @@ function turnsSeated(): IStagedCase {
   return seated(standingCase("everyday-seated-hold", 2.5, () => [
     playRows("turns", 0.3, [[0, still(turned)], [0.5, turned], [0.8, turned], [0.6, still(turned)]]),
     AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: worldAt({ x: 1.2, y: 1.2, z: 2 }), arrives: 0.5, lasts: 0.8 }),
-    seen.past("rightShoulderTop", "leftShoulderTop", seen.AHEAD, ["turns/key1", "turns/key2"], { least: limbs.leg(0.09) }), seen.past("rightShoulderTop", "leftShoulderTop", seen.AHEAD, "turns/key3", { least: limbs.leg(-0.021), most: limbs.leg(0.021) }),
+    seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, ["turns/key1", "turns/key2"], { least: limbs.leg(0.09) }), seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, "turns/key3", { least: limbs.leg(-0.021), most: limbs.leg(0.021) }),
   ]));
 }
 
@@ -163,7 +164,7 @@ function leansBack(): IStagedCase {
     beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), x: OPEN, y: ZERO, z: OPEN }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }],
-    also: [seen.past("yoke", onPart("a"), seen.AHEAD, ["set/contact", "set/release"], { most: limbs.leg(-0.033) }), seen.moved("sternum", "set/begin", "set/stood", { most: limbs.leg(0.021) })],
+    also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { most: limbs.leg(-0.033) }), seen.moved("sternum", "set/begin", "set/stood", { most: limbs.leg(0.021) })],
   });
 }
 
@@ -173,7 +174,7 @@ function leansForearm(): IStagedCase {
   return goesOn("everyday-lean-forearm", setCase("everyday-lean-forearm", {
     positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: ZERO, z: SOME }, from: "contact", to: "release", sets: "still" }],
-    balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), seen.AHEAD, ["set/contact", "set/release"], { least: limbs.leg(0.033) })],
+    balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { least: limbs.leg(0.033) })],
   }), { seconds: 0, tables: [tableAt({ x: 0, y: 1.05, z: 0.36 }, { kind: "counter" })], does: () => [] });
 }
 
@@ -185,7 +186,7 @@ function pats(side: AutoMovieBodySide): IStagedCase {
     seconds: 2.7, tables: [tableAt({ x: 0, y: 0.9, z: 0.35 })],
     does: () => [
       propAct.shapes("lies flat", BEGIN, side, FINGERS.flat, 0.4, at("pats/end")), propAct.presses("pats", BEGIN, palm, [[spot, 0.6, 0.1], [spot, 0.4, 0.1], [spot, 0.4, 0.1]], { clear: 0.08, hold: tilted(15) }),
-      propAct.home(at("pats/end"), side, 0.5), seen.past(palm, spot, seen.UP, ["pats/contact0", "pats/leave2"], { least: -0.003 }),
+      propAct.home(at("pats/end"), side, 0.5), seen.past(palm, spot, AXES.up, ["pats/contact0", "pats/leave2"], { least: -0.003 }),
     ],
   });
 }
@@ -215,7 +216,7 @@ function layers(): readonly IStagedCase[] {
       ...[2.25, 5.2].map((when, index) => playRows(`blinks${index}`, when, [[0, pair({ eyeBlink: 0 })], [0.08, pair({ eyeBlink: 1 })], [0.14, pair({ eyeBlink: 0 })]])),
     ]),
     laughs(),
-    drifts("weight-shift", [[0.055, 0], [0.05, 0.005], [-0.055, 0], [-0.05, 0.005]], 1.9, [seen.moved(onPart("a"), "set/sway0", "set/sway2", { most: limbs.leg(-0.09) }, seen.LEFT)]),
+    drifts("weight-shift", [[0.055, 0], [0.05, 0.005], [-0.055, 0], [-0.05, 0.005]], 1.9, [seen.moved(onPart("a"), "set/sway0", "set/sway2", { most: limbs.leg(-0.09) }, AXES.left)]),
     lives("speech-cadence", () => [
       // The accent falls on the middle.
       playRows("beats", 2.6, [[0, still(nods)], [0.3, { ...still(nods), "head.flexion": 2 }], [0.35, still(nods)], [0.45, { ...still(nods), "head.flexion": -1.5 }], [0.3, nods], [0.5, still(nods)], [0.4, { ...still(nods), "head.flexion": 2.5 }], [0.5, still(nods)]]),

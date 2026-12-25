@@ -121,7 +121,7 @@ function scoops(): IStagedCase {
       inHand.round("right", "spoon", "grip", 0.00475), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null), thingStays("crumb", at("scoops/arrival1")),
       propAct.leads("scoops", BEGIN, bowl, [[place(0.012, -0.03, 12), 0.8], [place(0.008, 0, 12), 0.5], [place(0.09, 0, 0), 0.4]], within(8)),
       propAct.joins("crumb rides", at("scoops/arrival1"), { a: facing(onPart("crumb", "bottom")), b: outAt({ x: 0, y: 0.13, z: 0 }, AXES.ahead, AXES.up, onPart("spoon")) }, null),
-      seen.moved(onPart("crumb"), "scoops/arrival1", "scoops/arrival2", { least: 0.07 }, seen.UP),
+      seen.moved(onPart("crumb"), "scoops/arrival1", "scoops/arrival2", { least: 0.07 }, AXES.up),
     ],
   });
 }
@@ -207,7 +207,7 @@ function cranksJack(): IStagedCase {
       jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", FINGERS.gripped, 0.7, at("cranks/end")),
       propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
       propAct.home(at("cranks/end"), "right", 0.6), jointKept("jack", "turn", turned, { from: at("cranks/end") }),
-      seen.moved(onPart("jack", "saddle"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, seen.UP),
+      seen.moved(onPart("jack", "saddle"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, AXES.up),
     ],
   });
 }

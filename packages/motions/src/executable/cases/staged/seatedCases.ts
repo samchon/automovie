@@ -8,6 +8,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { chairArms } from "./chairArms";
@@ -21,6 +22,7 @@ import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * Changes of what bears a sitter: up from a seat with the hands on the thighs or on the arms of the
@@ -44,13 +46,13 @@ function rises(push: "thighs" | "armrests"): IStagedCase {
       { ...seatWay.risen(), name: "standing", arrives: standing - seatOff - 0.6 }, { ...seatWay.risen(), name: "stood", arrives: 0.35 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })], balanced: [{ bodies: ["a"], from: "standing", to: null }],
-    also: [seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.27) }, seen.UP)],
+    also: [seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.27) }, AXES.up)],
   }), push === "armrests" ? "armchair" : "stool");
 }
 
 /** The hips come off the seat, go a little way along it and sit down again. */
 function shifts(side: AutoMovieBodySide): IStagedCase {
-  const x: number = side === "left" ? 0.055 : -0.055;
+  const x: number = 0.055 * outOf(side);
   return seated(setCase(`seated-shift-${side}`, {
     positions: [
       { ...seatWay.gathered(0.24), name: "seatOff", arrives: 0.35 }, { ...seatWay.gathered(0.26), hips: limbs.legs({ x: x / 2, y: 0.03 }), chest: limbs.legs({ x: x / 2, z: 0.29 }), name: "over", arrives: 0.28 },
@@ -114,7 +116,7 @@ function bounces(): IStagedCase {
       floorWay.tucked("left", 0, { from: "begin", to: null, sets: null }),
     ],
     balanced: [],
-    also: [playRows("bounces", setCase.BEGIN, pulsed(down, [{ "leftFoot.flexion": -15 }], { count, seconds: 1 / cadence })), seen.moved("leftHeel", "bounces/key0", "bounces/key1", { least: limbs.leg(0.022) }, seen.UP)],
+    also: [playRows("bounces", setCase.BEGIN, pulsed(down, [{ "leftFoot.flexion": -15 }], { count, seconds: 1 / cadence })), seen.moved("leftHeel", "bounces/key0", "bounces/key1", { least: limbs.leg(0.022) }, AXES.up)],
   }));
 }
 

@@ -2,6 +2,7 @@ import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
+import { bounded } from "../../../internal/statement/bounded";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import type { handCase } from "./handCase";
@@ -12,5 +13,5 @@ export function joinedPalms(fingers: fingerBends.IFingers, place: handAt.IPlace)
 }
 
 /** Palms lie on each other within ten degrees. */
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const FLAT: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };

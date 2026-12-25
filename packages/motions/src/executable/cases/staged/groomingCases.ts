@@ -98,7 +98,7 @@ function tucks(side: AutoMovieBodySide): IStagedCase {
     back: 0.4,
     strokes: skinWay.through({ sides: [side], end: "IndexTip", fingers: FINGERS.one, tilt: 60 }, [
       // Behind the temple on the head, which has its first axis along the way ahead or back.
-      { on: "Temple", arrives: 0.4, lasts: 0.2 }, { on: "Temple", arrives: 0.8, shift: { x: side === "left" ? -0.03 : 0.03, z: -0.01 } }, { on: "Ear", arrives: 0.15, lasts: 0.2 },
+      { on: "Temple", arrives: 0.4, lasts: 0.2 }, { on: "Temple", arrives: 0.8, shift: { x: -0.03 * outOf(side), z: -0.01 } }, { on: "Ear", arrives: 0.15, lasts: 0.2 },
     ]),
   });
 }
@@ -149,14 +149,14 @@ function teeth(): IStagedCase {
       ]),
       propAct.home(at("part2/end"), "right", BACK), ...bows(at("part2/end"), 0.15, 0.7),
       playRows("mouth", 0.3, [[0, rests], [COMES, { jawOpen: 0.25, "head.flexion": 5 }], [brushed - COMES, { jawOpen: 0.25, "head.flexion": 5 }], [0.8, { jawOpen: 0.1, "head.flexion": 15 }], [0.2, { jawOpen: 0.4, "head.flexion": 15 }], [0.5, { jawOpen: 0.1, "head.flexion": 15 }], [0.8, rests]]),
-      seen.apart(bristles, "mouth", ["part0/begin", "part2/end"], { most: 0.045 }), seen.past("mouth", onPart("basin", "bowl"), seen.UP, "bows/brought", { least: 0.12, most: 0.18 }),
+      seen.apart(bristles, "mouth", ["part0/begin", "part2/end"], { most: 0.045 }), seen.past("mouth", onPart("basin", "bowl"), AXES.up, "bows/brought", { least: 0.12, most: 0.18 }),
     ],
   });
 }
 
 /** A palm that looks up below the spout, some metres to its side. The second axis of the spout looks down, and its first one to the right. */
 function underSpout(side: AutoMovieBodySide): IAutoMovieFrameOffset {
-  return outAt({ x: side === "left" ? -0.05 : 0.05, y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "mouth"));
+  return outAt({ x: -0.05 * outOf(side), y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "mouth"));
 }
 
 /** The tap or the shower runs from the first second to the last one. */
@@ -201,7 +201,7 @@ function washesFace(): IStagedCase {
     does: () => [
       running("basin"), ...bows(BEGIN, 0.32, at("splashes/end")), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), cheek, { way: { z: 0.04 }, count: 4, seconds: 2, arrives: 0.5 }),
       wets("rinses", at("right rubs/end"), 0.8, 0.5), propAct.brings("splashes", at("rinses/end"), [splash("left"), splash("right")], 0.5), ...SIDES.map((side) => propAct.home(at("splashes/end"), side, BACK)),
-      seen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, seen.UP),
+      seen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, AXES.up),
     ],
   });
 }

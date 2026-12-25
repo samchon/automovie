@@ -7,6 +7,7 @@ import { still } from "../../../internal/expression/still";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -27,10 +28,10 @@ import { wayCase } from "./wayCase";
 export function gaitCases(): readonly IStagedCase[] {
   return [
     walked("tiptoe", { step: 0.43, seconds: 0.7, on: "ToePads", lowers: 0.065, lifts: 0.11, arms: { swings: 0.035, out: 0.59 } }, (last) => SIDES.map((side) =>
-      seen.past(`${side}Heel`, onPart("ground", "top"), seen.UP, ["goes/mid1", `goes/land${last}`], { least: limbs.leg(0.02) }))),
+      seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, ["goes/mid1", `goes/land${last}`], { least: limbs.leg(0.02) }))),
     walked("stroll", { step: 0.59, seconds: 0.67, arms: { swings: 0.2 } }),
     walked("hurry", { step: 0.84, seconds: 0.45, leans: 0.055, arms: { swings: 0.45 } }),
-    walked("trudge", { step: 0.52, seconds: 0.75, lowers: -0.075, leans: 0.13, lifts: 0.03, arms: { swings: 0.09 } }, () => [seen.past("chest", onPart("a"), seen.AHEAD, "goes/land4", { least: limbs.leg(0.055) })]),
+    walked("trudge", { step: 0.52, seconds: 0.75, lowers: -0.075, leans: 0.13, lifts: 0.03, arms: { swings: 0.09 } }, () => [seen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.055) })]),
     walked("swagger", { step: 0.71, seconds: 0.6, leans: -0.03, arms: { swings: 0.34, out: 0.59 } }, () => SIDES.map((side) =>
       seen.apart(`${side}Palm`, onPart("a"), ["goes/land2", "goes/land4"], { least: limbs.arm(0.5) }))),
     walked("walk-slow", PACES.slow), walked("walk-normal", PACES.normal), walked("walk-fast", PACES.fast),
@@ -46,7 +47,7 @@ export function gaitCases(): readonly IStagedCase[] {
     // To and fro, and round at the far end.
     wayCase("gait-pace-restless", {
       goes: wayCase.walks({ steps: PACED, by: "leg", seconds: 0.5, arms: { swings: 0.2 } }),
-      also: () => [playRows("frets", 0.1, [[0, still(FRETS)], [0.4, FRETS], [0.5 * PACED.length - 0.8, FRETS], [0.4, still(FRETS)]]), seen.moved(onPart("a"), "goes/land1", "goes/land3", { least: limbs.leg(0.9) }, seen.AHEAD)],
+      also: () => [playRows("frets", 0.1, [[0, still(FRETS)], [0.4, FRETS], [0.5 * PACED.length - 0.8, FRETS], [0.4, still(FRETS)]]), seen.moved(onPart("a"), "goes/land1", "goes/land3", { least: limbs.leg(0.9) }, AXES.ahead)],
     }),
     // The chest of each is a tenth of a metre ahead of the hips.
     meets("approach", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
@@ -64,7 +65,7 @@ function walked(name: string, { step, ...style }: IStyle, also: (last: number) =
   const length: number = AHEAD / (steps.length - 1);
   return wayCase(`gait-${name}`, {
     goes: wayCase.walks({ steps, by: "leg", ...style }),
-    also: () => [seen.moved(onPart("a"), "goes/land2", "goes/land4", { least: limbs.leg(1.9 * length), most: limbs.leg(2.1 * length) }, seen.AHEAD), ...also(steps.length)],
+    also: () => [seen.moved(onPart("a"), "goes/land2", "goes/land4", { least: limbs.leg(1.9 * length), most: limbs.leg(2.1 * length) }, AXES.ahead), ...also(steps.length)],
   });
 }
 type IStyle = Omit<walkWay.IWalk, "steps" | "by"> & { readonly step: number };
@@ -76,8 +77,8 @@ function ran(name: string, rows: Parameters<typeof runWay.paced>[0], heels: bool
     goes: wayCase.runs({ steps, by: "leg", heels }),
     also: () => [
       // Neither sole is on the ground in the middle of a flight.
-      ...SIDES.map((side) => promised(`the ${side} sole is off the ground`, here(), at("goes/leaves5", steps[4]!.flies / 2), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: limbs.leg(0.011) })),
-      seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, seen.AHEAD), ...plays,
+      ...SIDES.map((side) => promised(`the ${side} sole is off the ground`, here(), at("goes/leaves5", steps[4]!.flies / 2), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: AXES.up }, { least: limbs.leg(0.011) })),
+      seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, AXES.ahead), ...plays,
     ],
   });
 }

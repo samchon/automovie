@@ -14,6 +14,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -34,6 +35,7 @@ import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { turnCase } from "./turnCase";
 import { walkCase } from "./walkCase";
 
@@ -69,8 +71,8 @@ function rises(push: "armrests" | "thighs"): IStagedCase {
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [
-      seen.moved("sternum", "set/braced", "set/rock1", { least: limbs.leg(0.05) }, seen.AHEAD), seen.moved("sternum", "set/rock1", "set/rockBack1", { most: limbs.leg(-0.05) }, seen.AHEAD),
-      seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.22) }, seen.UP),
+      seen.moved("sternum", "set/braced", "set/rock1", { least: limbs.leg(0.05) }, AXES.ahead), seen.moved("sternum", "set/rock1", "set/rockBack1", { most: limbs.leg(-0.05) }, AXES.ahead),
+      seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.22) }, AXES.up),
     ],
   }), push === "armrests" ? "armchair" : "stool");
 }
@@ -93,7 +95,7 @@ function sits(): IStagedCase {
 /** Three hops on one foot while the other shank is folded behind. */
 function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
   const other: AutoMovieBodySide = otherOf(foot);
-  const middle: number = foot === "left" ? 0.09 : -0.09;
+  const middle: number = 0.09 * outOf(foot);
   const arms = onSides({ at: { out: limbs.arm(0.96), up: limbs.arm(0.03), ahead: limbs.arm(0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: { x: 0, y: -1, z: 0 } } });
   const folded = (z: number) => footRaised(other, limbs.legs({ y: 0.38, z: z - 0.33 }));
   const over = (z: number, y: number) => ({ hips: limbs.legs({ x: middle, y, z }), chest: limbs.legs({ x: middle, z: z + 0.03 }), arms: HANGING, hands: arms });
@@ -119,7 +121,7 @@ function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCas
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gather" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
-      ...[1, 2, 3].map((n) => promised(`hop ${n} leaves the ground`, here(), at(`set/leave${n}`, 0.12), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${foot}Sole`), along: seen.UP }, { least: limbs.leg(0.033) })),
+      ...[1, 2, 3].map((n) => promised(`hop ${n} leaves the ground`, here(), at(`set/leave${n}`, 0.12), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${foot}Sole`), along: AXES.up }, { least: limbs.leg(0.033) })),
       seen.bent(`${other}LowerLeg`, ["set/leave1", "set/land3"], 55, 130),
     ],
   }), person), name: `age-hop-${foot}` };
@@ -163,7 +165,7 @@ function toddles(): IStagedCase {
     also: [
       playRows("rolls", 1.2, pulsed(rolls(0), [rolls(5), rolls(-5)], { count: 6, seconds: 0.55 })),
       playRows("totters", 1.8, [[0, { "chest.flexion": 0, "head.flexion": 0 }], [0.2, { "chest.flexion": 9, "head.flexion": -6 }], [0.1, { "chest.flexion": 9, "head.flexion": -6 }], [0.3, { "chest.flexion": 0, "head.flexion": 0 }]]),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}ShoulderTop`, seen.UP, ["walk/land2", "walk/land6"], { least: 0 })),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}ShoulderTop`, AXES.up, ["walk/land2", "walk/land6"], { least: 0 })),
     ],
   });
 }
@@ -174,7 +176,7 @@ function plops(): IStagedCase {
   return setCase("age-plop-down", {
     positions: [{ ...down, name: "seatContact", arrives: 0.45 }, { ...down, chest: limbs.legs({ z: -0.55 }), name: "settles", arrives: 0.4 }, { ...down, chest: limbs.legs({ z: -0.55 }), name: "rests", arrives: 0.6 }],
     contacts: [...seatWay.feet(), floorWay.lain("seat", { from: "seatContact", to: null, sets: "still" })], balanced: [],
-    also: SIDES.map((side) => seen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), seen.UP, "set/rests", { least: limbs.leg(0.05) })),
+    also: SIDES.map((side) => seen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), AXES.up, "set/rests", { least: limbs.leg(0.05) })),
   });
 }
 

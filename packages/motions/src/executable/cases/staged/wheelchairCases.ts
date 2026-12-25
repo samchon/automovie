@@ -25,6 +25,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { companyCase } from "./companyCase";
 import { goesWay } from "./goesWay";
 import { handHangs } from "./handHangs";
@@ -86,7 +87,7 @@ function propelled(name: string, { pushes, wheel }: { readonly pushes: number; r
         beats: [
           beat("catch1", 0.8), beat("release1", 0.8),
           ...each.slice(1).flatMap((count) => [beat(`low${count - 1}`, coasts / 2, below(`release${count - 1}`, radius + hoop / 2)), beat(`catch${count}`, coasts / 2), beat(`release${count}`, drives)]),
-          beat("rested", 0.7, { sets: `release${pushes}`, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a"), place: limbs.arms({ x: side === "left" ? 0.293 : -0.293, y: 0.138, z: 0.483 }), spread: { distance: 0.04, angle: 40 } })) }),
+          beat("rested", 0.7, { sets: `release${pushes}`, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a"), place: limbs.arms({ x: 0.293 * outOf(side), y: 0.138, z: 0.483 }), spread: { distance: 0.04, angle: 40 } })) }),
         ],
         // A whole turn of the wheel later the same place of the rim comes under the hand.
         contacts: each.flatMap((count) => SIDES.map((side) => rim(side, -30, { from: `catch${count}`, to: `release${count}`, sets: count === 1 ? "begin" : null }, hoop))),
@@ -251,7 +252,7 @@ function hoopOf(wheel: number | undefined): number {
 /** Both palms below the highest place of the rims on their way back, beside the wheels. */
 function below(sets: string, top: number): NonNullable<Parameters<typeof beat>[2]> {
   return {
-    sets, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("chair"), place: { x: side === "left" ? 0.36 : -0.36, y: top - 0.115, z: 0.02 }, spread: { distance: 0.06, angle: 60 } })),
+    sets, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("chair"), place: { x: 0.36 * outOf(side), y: top - 0.115, z: 0.02 }, spread: { distance: 0.06, angle: 60 } })),
   };
 }
 

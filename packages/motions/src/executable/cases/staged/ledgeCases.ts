@@ -14,6 +14,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -106,7 +107,7 @@ function hangs(): IStagedCase {
   const kept = ["set/hang", "set/held"] as const;
   return setCase("climb-ledge-hang", {
     beside: () => [PIPE.thing()], balanced: BALANCED, positions: [...TAKES, { ...hung(), name: "held", arrives: 1 }], contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: null, sets: "still" }))],
-    also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, kept, { least: limbs.metre(0.01) }), seen.past(`${side}Palm`, "crown", seen.UP, kept, { least: limbs.metre(0.1) })]),
+    also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, kept, { least: limbs.metre(0.01) }), seen.past(`${side}Palm`, "crown", AXES.up, kept, { least: limbs.metre(0.1) })]),
   });
 }
 
@@ -138,7 +139,7 @@ function drops(name: string, rim: IRim): IStagedCase {
       ...stood(), ...SIDES.map((side) => holds(rim, side, { from: "reaches", to: "releases", sets: "still" })),
       ...SIDES.flatMap((side) => [footing(`${side}ToePads`, { z: 0.1 }, { from: "lands", to: null, sets: "releases" }), footing(`${side}Heel`, { z: 0.1 }, { from: "absorbed", to: null, sets: "lands" })]),
     ],
-    also: [...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "set/releases", { least: limbs.metre(0.01) })), seen.leans("hips", "neck", seen.UP, "set/stood", { most: 15 })],
+    also: [...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, "set/releases", { least: limbs.metre(0.01) })), seen.leans("hips", "neck", AXES.up, "set/stood", { most: 15 })],
   });
 }
 
@@ -167,7 +168,7 @@ function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): I
     ],
     contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: "second", sets: "still" })), steps(lead, "first", "pressed"), steps(other, "second", "first")],
     also: [
-      ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("landing", "top"), seen.UP, ["set/second", "set/kept"], { least: -0.01, most: 0.02 })),
+      ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("landing", "top"), AXES.up, ["set/second", "set/kept"], { least: -0.01, most: 0.02 })),
       ...(crouches ? SIDES.map((side) => legSeen.bent(side, "set/kept", 90, 140)) : []),
     ],
   });
@@ -199,8 +200,8 @@ function scrambles(name: string, knee: AutoMovieBodySide): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "freed", to: null }],
     also: [
-      seen.past(`${knee}Knee`, top, seen.UP, ["set/knee", "set/step"], { least: -0.01, most: 0.02 }), ...SIDES.map((side) => seen.past(`${side}Sole`, top, seen.UP, ["set/feet", "set/kept"], { least: -0.01, most: 0.02 })),
-      seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 }),
+      seen.past(`${knee}Knee`, top, AXES.up, ["set/knee", "set/step"], { least: -0.01, most: 0.02 }), ...SIDES.map((side) => seen.past(`${side}Sole`, top, AXES.up, ["set/feet", "set/kept"], { least: -0.01, most: 0.02 })),
+      seen.leans("hips", "neck", AXES.up, "set/kept", { most: 15 }),
     ],
   });
 }
@@ -224,6 +225,6 @@ function slidesOff(): IStagedCase {
       ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * outOf(side), z: feet }, 0, { from: "lands", to: null, sets: "slides" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "braced" }, { bodies: ["a"], from: "stood", to: null }],
-    also: [seen.past("seat", top, seen.UP, "set/braced", { least: -0.01, most: 0.03 }), seen.past("seat", top, seen.UP, "set/kept", { least: limbs.metre(0.1) }), seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 })],
+    also: [seen.past("seat", top, AXES.up, "set/braced", { least: -0.01, most: 0.03 }), seen.past("seat", top, AXES.up, "set/kept", { least: limbs.metre(0.1) }), seen.leans("hips", "neck", AXES.up, "set/kept", { most: 15 })],
   });
 }

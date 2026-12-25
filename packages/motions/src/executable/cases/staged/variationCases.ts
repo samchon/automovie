@@ -113,7 +113,7 @@ function waved(): IStagedCase {
       const swings = Array.from({ length: 3 }, () => [hand(person, -0.42, 1.55, 0.2), hand(person, -0.3, 1.58, 0.2)]).flat();
       return [
         ...moments, propAct.passes(`${person} waves`, at(STAGE_START.id, 0.3), [hand(person, -0.3, 1.58, at(`raised ${person}`)), ...swings]), manner(person, moments.map(({ id }) => id), 3),
-        seen.past(onPart(person, "rightPalm"), onPart(person, "chest"), seen.UP, `${person} waves/arrival0`, { least: limbs.metre(0.1, person) }),
+        seen.past(onPart(person, "rightPalm"), onPart(person, "chest"), AXES.up, `${person} waves/arrival0`, { least: limbs.metre(0.1, person) }),
       ];
     }),
   });

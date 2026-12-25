@@ -7,6 +7,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barLift as lift } from "./barLift";
 import { bodySeen as seen } from "./bodySeen";
@@ -42,7 +43,7 @@ function pushPress(variant: string, dips: number, sinks: { readonly least: numbe
     ...pressed(n, dips), { ...OVER, name: `held${n}`, arrives: 0.5 }, { ...RACK, name: `bottom${n}`, arrives: 1.4 }, { ...RACK, name: `rest${n}`, arrives: 0.3 },
   ]), {
     also: TWICE.flatMap((n) => [
-      seen.moved("hips", `set/dip${n}`, `set/drive${n}`, { least: limbs.metre(sinks.least), most: limbs.metre(sinks.most) }, seen.UP), seen.leans("hips", "neck", seen.UP, `set/dip${n}`, { most: 15 }), ...onShoulders(`set/dip${n}`), ...overhead(`set/top${n}`),
+      seen.moved("hips", `set/dip${n}`, `set/drive${n}`, { least: limbs.metre(sinks.least), most: limbs.metre(sinks.most) }, AXES.up), seen.leans("hips", "neck", AXES.up, `set/dip${n}`, { most: 15 }), ...onShoulders(`set/dip${n}`), ...overhead(`set/top${n}`),
       ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 18)),
     ]),
   });
@@ -75,7 +76,7 @@ function dumbbellThruster(): IStagedCase {
     contacts: STANDS, balanced: [{ bodies: ["a", "left", "right"], from: "begin", to: null }], fingers: FINGERS.gripped, beside: () => SIDES.map((side) => weight.dumbbell(side, 6)),
     also: [
       ...SIDES.map(weight.inHand),
-      ...TWICE.flatMap((n) => [...squatted(`set/bottom${n}`), ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, "crown", seen.UP, `set/top${n}`, { least: limbs.arm(0.173) }), seen.past(`${side}Palm`, "chin", seen.UP, `set/bottom${n}`, { least: limbs.arm(-0.603), most: limbs.arm(0.172) })])]),
+      ...TWICE.flatMap((n) => [...squatted(`set/bottom${n}`), ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, "crown", AXES.up, `set/top${n}`, { least: limbs.arm(0.173) }), seen.past(`${side}Palm`, "chin", AXES.up, `set/bottom${n}`, { least: limbs.arm(-0.603), most: limbs.arm(0.172) })])]),
     ],
   });
 }
@@ -90,10 +91,10 @@ function uprightRow(to: string, { bar, elbow }: { readonly bar: number; readonly
   ]), {
     grip,
     also: TWICE.flatMap((n) => [
-      seen.leans("hips", "neck", seen.UP, `set/top${n}`, { most: 15 }),
+      seen.leans("hips", "neck", AXES.up, `set/top${n}`, { most: 15 }),
       ...SIDES.flatMap((side) => [
-        seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, `set/top${n}`, { least, most }), seen.past(`${side}LowerArm`, `${side}Hand`, seen.UP, `set/top${n}`, { least: limbs.arm(0.035) }),
-        seen.moved(gripOf(side), `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.35) }, seen.UP), seen.past(gripOf(side), "sternum", seen.AHEAD, `set/top${n}`, { least: limbs.metre(-0.1), most: limbs.metre(0.18) }),
+        seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, `set/top${n}`, { least, most }), seen.past(`${side}LowerArm`, `${side}Hand`, AXES.up, `set/top${n}`, { least: limbs.arm(0.035) }),
+        seen.moved(gripOf(side), `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.35) }, AXES.up), seen.past(gripOf(side), "sternum", AXES.ahead, `set/top${n}`, { least: limbs.metre(-0.1), most: limbs.metre(0.18) }),
       ]),
     ]),
   });
@@ -124,10 +125,10 @@ function sumoDeadlift(): IStagedCase {
     also: [
       seen.apart("leftSole", "rightSole", ["set/wide", "set/rest2"], { least: limbs.leg(0.538), most: limbs.leg(0.967) }),
       ...TWICE.flatMap((n) => [
-        seen.leans("hips", "neck", seen.UP, `set/top${n}`, { most: 15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, { least: limbs.leg(0.216) }, seen.UP),
+        seen.leans("hips", "neck", AXES.up, `set/top${n}`, { most: 15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, { least: limbs.leg(0.216) }, AXES.up),
         ...SIDES.flatMap((side) => [
-          seen.past(`${side}LowerLeg`, `${side}Hand`, side === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 }, `set/bottom${n}`, { least: limbs.arm(0.035) }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 20),
-          seen.past(gripOf(side), onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 }),
+          seen.past(`${side}LowerLeg`, `${side}Hand`, side === "left" ? AXES.left : { x: -1, y: 0, z: 0 }, `set/bottom${n}`, { least: limbs.arm(0.035) }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 20),
+          seen.past(gripOf(side), onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 }),
         ]),
       ]),
     ],
@@ -157,7 +158,7 @@ function cleanAndJerk(): IStagedCase {
     // Both feet leave the ground for a moment as the body goes down under the bar.
     feet: splitFeet(side, TWICE.map((n) => [`extended${n}`, `caught${n}`, `power${n}`])), balanced: [],
     also: TWICE.flatMap((n) => [
-      ...splitSeen(n, side), ...onShoulders(`set/caught${n}`), ...onShoulders(`set/returned${n}`), ...SIDES.map((hand) => seen.past(gripOf(hand), onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 })),
+      ...splitSeen(n, side), ...onShoulders(`set/caught${n}`), ...onShoulders(`set/returned${n}`), ...SIDES.map((hand) => seen.past(gripOf(hand), onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 })),
       seen.bent(`${side}LowerLeg`, `set/caught${n}`, 50, 110),
     ]),
   });
@@ -215,24 +216,24 @@ function splitFeet(lead: AutoMovieBodySide, hops: readonly (readonly [leaves: st
 function splitSeen(n: number, lead: AutoMovieBodySide): NonNullable<setCase.ISet["also"]> {
   const rear: AutoMovieBodySide = otherOf(lead);
   return [
-    ...onShoulders(`set/dip${n}`), ...overhead(`set/split${n}`), ...overhead(`set/top${n}`), seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, `set/split${n}`, { least: limbs.leg(0.431) }), seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, `set/top${n}`, { least: limbs.leg(-0.064), most: limbs.leg(0.064) }),
-    seen.bent(`${lead}LowerLeg`, `set/split${n}`, 45, 100), seen.bent(`${rear}LowerLeg`, `set/split${n}`, 10, 70), seen.leans("hips", "neck", seen.UP, `set/split${n}`, { most: 18 }),
+    ...onShoulders(`set/dip${n}`), ...overhead(`set/split${n}`), ...overhead(`set/top${n}`), seen.past(`${lead}Sole`, `${rear}Sole`, AXES.ahead, `set/split${n}`, { least: limbs.leg(0.431) }), seen.past(`${lead}Sole`, `${rear}Sole`, AXES.ahead, `set/top${n}`, { least: limbs.leg(-0.064), most: limbs.leg(0.064) }),
+    seen.bent(`${lead}LowerLeg`, `set/split${n}`, 45, 100), seen.bent(`${rear}LowerLeg`, `set/split${n}`, 10, 70), seen.leans("hips", "neck", AXES.up, `set/split${n}`, { most: 18 }),
   ];
 }
 
 /** The bar lies on the front of the shoulders, with the elbows ahead of them. */
 function onShoulders(when: string): NonNullable<setCase.ISet["also"]> {
-  return SIDES.flatMap((side) => [seen.past(gripOf(side), `${side}UpperArm`, seen.UP, when, { least: limbs.metre(-0.18), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.AHEAD, when, { least: limbs.arm(0.087) })]);
+  return SIDES.flatMap((side) => [seen.past(gripOf(side), `${side}UpperArm`, AXES.up, when, { least: limbs.metre(-0.18), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.ahead, when, { least: limbs.arm(0.087) })]);
 }
 
 /** The bar is over the head on straight arms. */
 function overhead(when: string): NonNullable<setCase.ISet["also"]> {
-  return SIDES.flatMap((side) => [seen.past(gripOf(side), "crown", seen.UP, when, { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, when, -2, 25)]);
+  return SIDES.flatMap((side) => [seen.past(gripOf(side), "crown", AXES.up, when, { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, when, -2, 25)]);
 }
 
 /** The hips are about as low as the knees. */
 function squatted(when: string): NonNullable<setCase.ISet["also"]> {
-  return SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: limbs.leg(-0.322), most: limbs.leg(0.064) }));
+  return SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.leg(-0.322), most: limbs.leg(0.064) }));
 }
 
 function gripOf(side: AutoMovieBodySide): seen.IPart {

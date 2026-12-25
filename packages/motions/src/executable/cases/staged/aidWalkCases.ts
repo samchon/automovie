@@ -15,6 +15,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { aidWay } from "./aidWay";
 import { beat } from "../../../internal/whole-body/beat";
@@ -30,6 +31,7 @@ import { rollsOn } from "./rollsOn";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 
@@ -134,7 +136,7 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
           stanceWay.placed("right", { z: step }, { from: "footDown1", to: "footUp2", sets: null }), stanceWay.placed("right", { z: 2 * step }, { from: "footDown2", to: null, sets: null }), ...SIDES.flatMap(planted),
         ],
       }),
-      seen.past("leftSole", onPart("ground", "top"), seen.UP, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
+      seen.past("leftSole", onPart("ground", "top"), AXES.up, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
     ],
   });
 }
@@ -148,7 +150,7 @@ function taken(side: AutoMovieBodySide): IAutoMovieStagingStatement {
 }
 
 function crutchAt(side: AutoMovieBodySide, z: number): IAutoMovieVector3 {
-  return { x: side === "left" ? 0.28 : -0.28, y: 0, z };
+  return { x: 0.28 * outOf(side), y: 0, z };
 }
 
 /** Two metres behind the rollator, which stands still again. Then the walker may turn round and sit down on it. */

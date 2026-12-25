@@ -11,7 +11,6 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
@@ -81,17 +80,6 @@ export namespace inCar {
       }, 1), at: place, fixed: true,
     });
     return { ...placed, body: { ...body, start: { ...body.start!, values } } };
-  }
-
-  /** A catch keeps a joint of the car where it begins, until something else moves it. */
-  export function waits(of: string, value: number, until: IAutoMovieInstantReference): IAutoMovieStagingGroup {
-    const values: readonly [IAutoMovieStagingValue] = [{ of, value }];
-    return AutoMovieMotionPosture.play({ id: `${of} waits`, location: here(), from: STAGE_START, body: "car", pace: { type: "keyed" }, keys: [{ when: 0, values }, { when: until, values }] });
-  }
-
-  /** A catch keeps a joint of the car where it is, to the end. */
-  export function stays(of: string, value: number, from: IAutoMovieInstantReference = STAGE_START): IAutoMovieStagingGroup {
-    return AutoMovieMotionPosture.show({ id: `${of} stays`, location: here(), from, bends: [{ coordinate: { body: "car", of }, value }], arrives: 0, lasts: null });
   }
 
   /** Where the seat of a person rests on a cushion, facing ahead. */

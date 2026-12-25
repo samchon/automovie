@@ -18,10 +18,12 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovieMotionVehicleCabin";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { companyCase } from "./companyCase";
 import { inCar } from "./inCar";
 import { limbs } from "./limbs";
@@ -49,7 +51,7 @@ function getIn(): IStagedCase {
     seconds: 4.6, persons: [{ id: "a", at: { x: 0.75, y: 0, z: -0.2 }, facing: 90, moves: true }],
     things: () => [inCar.sedan("key", [{ of: "driverDoor", value: 50 }])],
     does: () => [
-      inCar.stays("driverDoor", 50), ducks("gets in/settled"), playRows("bows", 0.3, [[0, trunk(0)], [0.5, trunk(35)], [0.9, trunk(35)], [1.8, trunk(0)]]),
+      jointKept("car", "driverDoor", 50), ducks("gets in/settled"), playRows("bows", 0.3, [[0, trunk(0)], [0.5, trunk(35)], [0.9, trunk(35)], [1.8, trunk(0)]]),
       AutoMovieMotionVehicleCabin.operate({
         id: "gets in", location: here(), from: STAGE_START, bearings: [], returns: [], drives: [], aims: [],
         goes: {
@@ -86,7 +88,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
       AutoMovieMotionVehicleCabin.operate({
         id: "gets out", location: here(), from: STAGE_START, bearings: [], aims: [],
         // Both arms hang beside the hips again.
-        returns: SIDES.map((side, index) => ({ end: onPart("a", `${side}Palm`), target: shifted(onPart("a"), { x: side === "left" ? 0.28 : -0.28, y: -0.05, z: 0.08 }), arrives: index === 0 ? 0.5 : 0, stance: UNSTATED })),
+        returns: SIDES.map((side, index) => ({ end: onPart("a", `${side}Palm`), target: shifted(onPart("a"), { x: 0.28 * outOf(side), y: -0.05, z: 0.08 }), arrives: index === 0 ? 0.5 : 0, stance: UNSTATED })),
         goes: {
           balanced: [{ bodies: ["a"], from: "begin", to: null }],
           beats: [
@@ -119,7 +121,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
           },
         ],
       }),
-      ...(shuts ? [] : [inCar.stays(hinge, 60, at("gets out/way/goes/upright"))]),
+      ...(shuts ? [] : [jointKept("car", hinge, 60, { from: at("gets out/way/goes/upright") })]),
       // No contact says how far both legs are stretched.
       straight(at("gets out/way/goes/lifted"), at("gets out/way/goes/upright")),
       promised("the breastbone comes up", here(), at("gets out/way/goes/upright"), { type: "distance", from: held(onPart("a", "sternum"), STAGE_START), to: onPart("a", "sternum"), along: AXES.up }, { least: limbs.metre(0.3) }),

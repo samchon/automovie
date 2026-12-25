@@ -45,8 +45,8 @@ function figureEight(): IStagedCase {
         pass({ x: -0.25, y: 1.14, z: 0.4 }, { x: -0.55, y: -0.45, z: 0.7 }, 0.22), pass({ x: -0.28, y: 1.28, z: 0.35 }, { x: -0.5, y: 0.55, z: 0.67 }, 0.25),
       ]),
       propAct.home(at("swings/end"), "right", 0.35),
-      ...["arrival1", "arrival4"].map((moment) => seen.past(point, hilt, seen.AHEAD, `swings/${moment}`, { least: 0.6 })),
-      ...["arrival2", "arrival3"].map((moment) => seen.past(point, hilt, seen.LEFT, `swings/${moment}`, { least: 0.2 })), seen.past(point, hilt, seen.LEFT, "swings/arrival5", { most: -0.2 }),
+      ...["arrival1", "arrival4"].map((moment) => seen.past(point, hilt, AXES.ahead, `swings/${moment}`, { least: 0.6 })),
+      ...["arrival2", "arrival3"].map((moment) => seen.past(point, hilt, AXES.left, `swings/${moment}`, { least: 0.2 })), seen.past(point, hilt, AXES.left, "swings/arrival5", { most: -0.2 }),
     ],
   });
 }
@@ -57,7 +57,7 @@ function shown(): IStagedCase {
     seconds: 2.6, things: () => [sword()],
     does: () => [
       ...inRightHand(null), propAct.brings("shows", BEGIN, [propAct.comes(HILT, bodyWish.aimed("a", { x: -0.2, y: 1.4, z: 0.35 }, AXES.up), 0.6, propAct.nearly(8))], 0.8), propAct.home(at("shows/end"), "right", 0.6),
-      seen.past(onPart("sword", "tip"), HILT, seen.UP, "shows/brought", { least: 0.6 }), seen.past("rightPalm", "hips", seen.UP, "shows/brought", { least: limbs.arm(0.518) }),
+      seen.past(onPart("sword", "tip"), HILT, AXES.up, "shows/brought", { least: 0.6 }), seen.past("rightPalm", "hips", AXES.up, "shows/brought", { least: limbs.arm(0.518) }),
     ],
   });
 }
@@ -70,7 +70,7 @@ function dropped(): IStagedCase {
     does: () => [
       inHand.round("right", "sword", "grip", GRIP, {}, opens), propAct.shapes("right holds", STAGE_START, "right", FINGERS.gripped, 0.2, opens), propAct.shapes("right opens", opens, "right", FINGERS.flat, 0.15, null),
       metBy(["sword"], ["ground"], { type: "solid" }), { ...after("lies", STAGE_START, 1.8), location: here() },
-      seen.past(HILT, onPart("ground", "top"), seen.UP, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), onPart("ground", "top"), seen.UP, "lies", { least: -0.005, most: 0.12 }),
+      seen.past(HILT, onPart("ground", "top"), AXES.up, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), onPart("ground", "top"), AXES.up, "lies", { least: -0.005, most: 0.12 }),
     ],
   });
 }
@@ -83,7 +83,7 @@ function carried(): IStagedCase {
     does: () => [
       ...inRightHand(null), standsUntil("a", BEGIN), goesAlong({ id: "walks", from: BEGIN, ...walk, carries: ["sword"] }),
       propAct.keeps("carries", STAGE_START, propAct.comes(HILT, shifted(onPart("a"), { x: -0.27, y: 0.12, z: 0.25 }, bodyWish.turnTo({ x: 0, y: 0.85, z: 0.53 })), 0.3, propAct.nearly(12))),
-      seen.past(onPart("sword", "tip"), HILT, seen.UP, ["walks/off1", "walks/land5"], { least: 0.45 }), seen.moved(HILT, "walks/off1", "walks/end", { least: 1.9, most: 2.1 }, seen.AHEAD),
+      seen.past(onPart("sword", "tip"), HILT, AXES.up, ["walks/off1", "walks/land5"], { least: 0.45 }), seen.moved(HILT, "walks/off1", "walks/end", { least: 1.9, most: 2.1 }, AXES.ahead),
     ],
   });
 }

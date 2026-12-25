@@ -76,7 +76,7 @@ function shot(): IStagedCase {
         kicks: [], springs: [], recovers: [propAct.comes(BUTT, atShoulder(), 0.4, propAct.within(4))], stance: UNSTATED,
       }),
       metBy(["bolt"], ["target"], { type: "stick" }), { ...after("soon", left, 0.1), location: here() },
-      seen.moved(onPart("bolt", "nock"), "looses/launch", "soon", { least: 4 }, seen.AHEAD), seen.apart(FORE_END, "leftPalm", "looses/end", { most: 0.06 }),
+      seen.moved(onPart("bolt", "nock"), "looses/launch", "soon", { least: 4 }, AXES.ahead), seen.apart(FORE_END, "leftPalm", "looses/end", { most: 0.06 }),
     ],
   });
 }
@@ -101,7 +101,7 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
         ? [propAct.shapes("left hooks", BEGIN, "left", FINGERS.claw, 0.5, at("spans/end")), ...propAct.steadies("left spans", "left", at("steps/land1"), propAct.worked(hooks("left")), 0.9, "spans/end")]
         : propAct.steadies("left steadies", "left", at("steps/land1"), propAct.worked(gripOf({ side: "left", on: BUTT, before: { y: 0, z: 0.02 }, hold: propAct.nearly(25) })), 0.7, "spans/end")),
       seen.apart("leftSole", onPart("crossbow", "stirrup"), ["steps/land1", spanned], { most: 0.02 }), seen.apart("rightPalm", NOCK, spanned, { most: 0.13 }),
-      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", seen.AHEAD, "spans/contact", { least: limbs.leg(0.162) }),
+      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", AXES.ahead, "spans/contact", { least: limbs.leg(0.162) }),
     ],
   });
 }
@@ -133,7 +133,7 @@ function loaded(): IStagedCase {
       AutoMovieMotionHandling.putDown({
         id: "loads", location: here(), from: BEGIN, grip: null, place: { a: NOCK, b: nock, clear: 0.04 }, arrives: 0.9, releases: 0.15, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, seen.AHEAD, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: limbs.metre(0.3) }),
+      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, AXES.ahead, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: limbs.metre(0.3) }),
     ],
   });
 }

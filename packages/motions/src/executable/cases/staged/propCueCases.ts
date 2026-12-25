@@ -37,6 +37,7 @@ import { standsStill } from "./standsStill";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
 import { still } from "../../../internal/expression/still";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * A cup that somebody holds up to show it, to whom another one answers at that moment, or from the
@@ -95,7 +96,7 @@ function fell(): IStagedCase {
 /** The one who sees it turns to the right and goes out of the door. */
 function left(): IStagedCase {
   /** The soles of somebody who has come so far to the right and faces there. */
-  const step = (side: AutoMovieBodySide, far: number, degrees: number): stepsTo.IStep => ({ side, to: shifted(worldAt({ x: -far, y: 0, z: 0 }), { x: 0, z: side === "left" ? 0.1 : -0.1 }, turnedBy("y", degrees)) });
+  const step = (side: AutoMovieBodySide, far: number, degrees: number): stepsTo.IStep => ({ side, to: shifted(worldAt({ x: -far, y: 0, z: 0 }), { x: 0, z: 0.1 * outOf(side) }, turnedBy("y", degrees)) });
   const way: Pick<stepsTo.IWay, "steps" | "seconds"> = { steps: [step("right", 0.2, -60), step("left", 0.65, -90), step("right", 1.15, -90), step("left", 1.65, -90), step("right", 1.65, -90)], seconds: 0.55 };
   return shown("scene-prop-cue-exit", SHOWN + stepsTo.lasts(way) + 0.5, () => [
     standsUntil("a", at("shows/brought")), stepsTo({ id: "leaves", from: at("shows/brought"), ...way }), seen.moved("hips", "shows/brought", "leaves/land5", { least: limbs.leg(1.56), most: limbs.leg(1.881) }, AXES.right), seen.turned("hips", { type: "world" }, "leaves/end", { least: -110, most: -70 }),

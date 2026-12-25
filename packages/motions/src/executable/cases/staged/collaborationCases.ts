@@ -30,6 +30,8 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
+import { bounded } from "../../../internal/statement/bounded";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { footing } from "./footing";
@@ -105,7 +107,7 @@ function throughDoor(): IStagedCase {
   const under = (person: string, side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => {
     const end: number = person === "a" ? 1 : -1;
     // Whoever looks toward -X has the left hand on +Z.
-    const across: number = end * (side === "left" ? 0.2 : -0.2);
+    const across: number = end * (0.2 * outOf(side));
     return { grip: gripOf({ person, side, on: onPart("table"), at: { x: (end * length) / 2, y: height - top, z: across }, out: AXES.down, fingers: { x: -end, y: 0, z: 0 }, before: { z: 0.06 } }), closes: null };
   };
   // The table before the follower with the axes of the world, leaned about the way.
@@ -193,12 +195,12 @@ const LANDING: string = "landing";
 /** Who hangs from the edge gets a hand at the wrist, is drawn up over it in two heaves, and stands on top. */
 function hauledUp(): IStagedCase {
   const HANGING = [150, 10] as const;
-  const bar = (side: AutoMovieBodySide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: side === "left" ? 0.3 : -0.3 });
+  const bar = (side: AutoMovieBodySide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: 0.3 * outOf(side) });
   const hung = { arms: HANGING, hands: { left: {}, right: {} } } as const;
   /** Drawn up, so far under where the hips stand on top. */
   const up = { ...hung, over: { y: EDGE } } as const;
   const onTop = (part: string, x: number, z: number, from: string, sets: string) => ({
-    a: shifted(worldAt({ x, y: EDGE, z }), undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { turnX: { type: "open" }, turnY: { type: "bounded", least: -30, most: 30 } }, from, to: null, sets,
+    a: shifted(worldAt({ x, y: EDGE, z }), undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { turnX: { type: "open" }, turnY: bounded(30) }, from, to: null, sets,
   } as const);
   return setCase("collaboration-haul-up", {
     fingers: FINGERS.cupped,

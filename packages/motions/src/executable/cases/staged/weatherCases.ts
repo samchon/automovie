@@ -84,7 +84,7 @@ function opens(): IStagedCase {
       ...held(), propAct.brings("comes", BEGIN, [palm(BEFORE, 0.7)], at("runs/end", 0.5)), ...runs(at("comes/brought"), 180),
       propAct.keeps("rises", at("comes/end"), palm(ALOFT, 0.8)),
       seen.moved(onPart("umbrella", "grip"), "runs/contact", ["runs/contact", "runs/value0"], { most: 0.03 }),
-      seen.past(onPart("umbrella", "grip"), "sternum", seen.UP, "rises/arrival", { least: 0 }),
+      seen.past(onPart("umbrella", "grip"), "sternum", AXES.up, "rises/arrival", { least: 0 }),
     ],
   });
 }
@@ -96,7 +96,7 @@ function closes(): IStagedCase {
     does: () => [
       ...held(), propAct.brings("comes", BEGIN, [palm(BEFORE, 0.7)], at("runs/end", 0.5)), ...runs(at("comes/brought"), 0),
       propAct.home(at("comes/end"), "right", 0.8),
-      seen.past("sternum", onPart("umbrella", "grip"), seen.UP, "right hand goes home/arrival0", { least: 0 }),
+      seen.past("sternum", onPart("umbrella", "grip"), AXES.up, "right hand goes home/arrival0", { least: 0 }),
     ],
   });
 }
@@ -110,8 +110,8 @@ function carriedAlong(): IStagedCase {
       ...held(), goesAlong({ id: "walk", from: STAGE_START, carries: ["umbrella"], ...walk }),
       // The shaft leans by 15 degrees, and so do the fingers that are square to it.
       propAct.keeps("covers", STAGE_START, palm({ ...ALOFT, fingers: { x: 0, y: -0.26, z: 0.97 } }, 0.5)),
-      seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "walk/end"], { least: limbs.metre(0.1) }),
-      seen.moved("sternum", "covers/arrival", "walk/end", { least: limbs.leg(2.151) }, seen.AHEAD),
+      seen.past(onPart("umbrella", "canopy"), "crown", AXES.up, ["covers/arrival", "walk/end"], { least: limbs.metre(0.1) }),
+      seen.moved("sternum", "covers/arrival", "walk/end", { least: limbs.leg(2.151) }, AXES.ahead),
     ],
   });
 }
@@ -122,8 +122,8 @@ function carriedStanding(): IStagedCase {
     seconds: 3, things: umbrella(true),
     does: () => [
       ...held(), propAct.keeps("covers", STAGE_START, palm({ ...ALOFT, fingers: { x: 0.05, y: -0.16, z: 0.97 }, palm: { x: -0.91, y: 0.28, z: -0.05 } }, 0.5)),
-      seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "covers/end"], { least: limbs.metre(0.1) }),
-      seen.past(onPart("umbrella", "canopy"), onPart("umbrella", "grip"), seen.LEFT, "covers/arrival", { least: 0.1 }),
+      seen.past(onPart("umbrella", "canopy"), "crown", AXES.up, ["covers/arrival", "covers/end"], { least: limbs.metre(0.1) }),
+      seen.past(onPart("umbrella", "canopy"), onPart("umbrella", "grip"), AXES.left, "covers/arrival", { least: 0.1 }),
     ],
   });
 }
@@ -138,7 +138,7 @@ function shakes(): IStagedCase {
       ...held(),
       propAct.passes("shakes", BEGIN, [palm(low(0), 0.8), ...Array.from({ length: count }).flatMap(() => [palm(low(0.1), cycle * 0.4), palm(low(0), cycle * 0.6)])]),
       propAct.home(at("shakes/end"), "right", 0.8),
-      ...Array.from({ length: count }, (_, n) => seen.moved(onPart("umbrella", "grip"), `shakes/arrival${2 * n}`, `shakes/arrival${2 * n + 1}`, { least: 0.03 }, seen.UP)),
+      ...Array.from({ length: count }, (_, n) => seen.moved(onPart("umbrella", "grip"), `shakes/arrival${2 * n}`, `shakes/arrival${2 * n + 1}`, { least: 0.03 }, AXES.up)),
     ],
   });
 }
@@ -186,7 +186,7 @@ function goesCold(): IStagedCase {
   const seconds: number = goesAlong.lasts(walk) + 0.5;
   const shown = feltCase("weather-cold-walk", {
     approach: 0.7, lasts: seconds - 2, recover: 0.6, wears: HUNCHED, touches: ARMS_CROSSED,
-    also: [shivers("shivers", 1.8, 0.75), shivers("shivers again", 4.4, 1), seen.moved("sternum", "touch0/contact", "walk/end", { least: limbs.leg(6.452) }, seen.AHEAD)],
+    also: [shivers("shivers", 1.8, 0.75), shivers("shivers again", 4.4, 1), seen.moved("sternum", "touch0/contact", "walk/end", { least: limbs.leg(6.452) }, AXES.ahead)],
   });
   return {
     name: shown.name,
@@ -240,7 +240,7 @@ function standsInWind(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "gust" }, { bodies: ["a"], from: "bears", to: null }],
     also: [
       gust(1.4, "flexion", -8), playRows("turns away", 0.3, [[0, still(face)], [0.6, face], [3.4, face]]),
-      seen.past("sternum", onPart("a"), seen.AHEAD, ["set/leans", "set/gust"], { least: limbs.leg(0.05) }),
+      seen.past("sternum", onPart("a"), AXES.ahead, ["set/leans", "set/gust"], { least: limbs.leg(0.05) }),
     ],
   });
 }
@@ -262,7 +262,7 @@ function goesInWind(): IStagedCase {
       propAct.shapes("spreads", STAGE_START, "right", FINGERS.cupped, 0.6, null),
       propAct.keeps("keeps the hat", STAGE_START, propAct.comes(onPart("a", "rightPalm"), facing(onPart("hat", "crownTop")), 0.7, propAct.nearly(20))),
       playRows("leans", 0, [[0, still(face)], [0.7, face], [seconds - 0.8, face]]),
-      seen.moved("sternum", "keeps the hat/arrival", "walk/end", { least: limbs.leg(6.452) }, seen.AHEAD),
+      seen.moved("sternum", "keeps the hat/arrival", "walk/end", { least: limbs.leg(6.452) }, AXES.ahead),
     ],
   });
 }

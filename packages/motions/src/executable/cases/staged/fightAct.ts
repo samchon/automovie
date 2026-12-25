@@ -17,6 +17,7 @@ import { AutoMovieMotionStriking } from "../../../templates/activity/striking/Au
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -31,12 +32,12 @@ export namespace fightAct {
 
   /** The little finger's side of a fist. */
   export function bottomOf(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameOffset {
-    return shifted(onPart(person, `${side}Palm`), limbs.metres({ x: side === "left" ? -0.045 : 0.045, y: -0.01 }, person));
+    return shifted(onPart(person, `${side}Palm`), limbs.metres({ x: -0.045 * outOf(side), y: -0.01 }, person));
   }
 
   /** The place of a part, with the axes of the world, whatever the attitude of the part is. */
   export function placeOf(part: IAutoMovieFrameReference): IAutoMovieFrameReference {
-    return { type: "aimed", from: part, axis: UP, toward: worldAt({ x: 0, y: 1000, z: 0 }), upright: { axis: AHEAD, toward: AHEAD } };
+    return { type: "aimed", from: part, axis: AXES.up, toward: worldAt({ x: 0, y: 1000, z: 0 }), upright: { axis: AXES.ahead, toward: AXES.ahead } };
   }
 
   /** A blow. */
@@ -140,6 +141,3 @@ export namespace fightAct {
     readonly lasts?: Partial<Readonly<Record<AutoMovieBodySide, AutoMovieMotionWhen>>>;
   }
 }
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

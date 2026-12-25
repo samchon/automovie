@@ -137,7 +137,7 @@ function scoopsAndServes(): IStagedCase {
       // The scoop comes up out of the food with its cup full.
       ...runsOut("sack", at("scoops/arrival1"), 0.3, 0.03),
       propAct.puts({ id: "puts scoop", from: at("scoops/end"), thing: "scoop", on: bowlAt(lies), arrives: 0.8, returns: null }),
-      seen.moved(inside, "scoops/arrival0", "scoops/arrival1", { most: -0.12 }, seen.UP), seen.moved(inside, "scoops/arrival1", "scoops/arrival2", { least: 0.16 }, seen.UP),
+      seen.moved(inside, "scoops/arrival0", "scoops/arrival1", { most: -0.12 }, AXES.up), seen.moved(inside, "scoops/arrival1", "scoops/arrival2", { least: 0.16 }, AXES.up),
       ...serves(0.16, emptied),
     ],
   });
@@ -179,7 +179,7 @@ function pets(z: number, begins?: IAutoMovieInstantReference): Omit<goesOn.IMore
           id: `strokes ${n}`, from: n === 1 ? (begins ?? from) : at(`strokes ${n - 1}/end`), on: worldAt({ x: 0, y: BACK, z }), end: onPart("a", "rightPalm"),
           arrives: n === 1 ? 0.9 : OVER, points: [[withers, 0], [loin, 0, ALONG]],
         }),
-        seen.moved("rightPalm", `strokes ${n}/contact`, `strokes ${n}/end`, { least: limbs.arm(0.69) }, seen.LEFT),
+        seen.moved("rightPalm", `strokes ${n}/contact`, `strokes ${n}/end`, { least: limbs.arm(0.69) }, AXES.left),
       ]),
       propAct.home(at(`strokes ${STROKES}/end`), "right", 0.9),
     ],

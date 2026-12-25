@@ -164,7 +164,7 @@ function hats(): readonly IStagedCase[] {
   const side: IGrip = ["grip", AXES.down, AXES.back];
   const hat = (name: string, from: number, to: number, grip: IGrip, within: Parameters<typeof seen.moved>[3], second?: IGrip): IStagedCase => adjusted(`habit-${name}`, {
     thing, id: "hat", from: wornOn.crown({ tips: from }), to: wornOn.crown({ tips: to }), grip, ...(second === undefined ? {} : { second }), pace: [0.6, 0.35, 0.6],
-    also: [seen.moved(onPart("hat", "frontBrim"), "takes/contact", "puts/leaves", within, seen.UP)],
+    also: [seen.moved(onPart("hat", "frontBrim"), "takes/contact", "puts/leaves", within, AXES.up)],
   });
   return [
     hat("pull-brim", 0, 12, front, { most: -0.02 }), hat("pull-brim-at-side", 0, 12, side, { most: -0.02 }), hat("tilt-hat-back", 0, -15, front, { least: 0.025 }),
@@ -192,7 +192,7 @@ function ties(): readonly IStagedCase[] {
           }),
           propAct.home(at("slides/end"), "left", 0.6),
         ] : []),
-        seen.moved(onPart("tie", "knot"), "slides/contact", way === "straighten" ? "slides/value0" : "slides/end", within, seen.UP),
+        seen.moved(onPart("tie", "knot"), "slides/contact", way === "straighten" ? "slides/value0" : "slides/end", within, AXES.up),
       ],
     });
   };

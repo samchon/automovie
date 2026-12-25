@@ -5,6 +5,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { v } from "../../../internal/statement/v";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -127,13 +128,13 @@ function struck(name: string, stated: IBlow, lead: AutoMovieBodySide): IStagedCa
       }),
       ...(kicks && !["leftFootTop", "rightFootTop", "leftFoot", "rightFoot"].includes(on) ? [liftedAt(side, "blow/contact")] : []),
       // Half way round, the back looks at the partner.
-      ...(spins ? [seen.past("upperBack", "sternum", seen.AHEAD, "blow/turn", { least: limbs.leg(0.054) }), seen.past("sternum", "upperBack", seen.AHEAD, "goes/lands", { least: limbs.leg(0.054) })] : []),
+      ...(spins ? [seen.past("upperBack", "sternum", AXES.ahead, "blow/turn", { least: limbs.leg(0.054) }), seen.past("sternum", "upperBack", AXES.ahead, "goes/lands", { least: limbs.leg(0.054) })] : []),
     ],
   });
 }
 
 function liftedAt(side: AutoMovieBodySide, when: string): IAutoMovieStagingStatement {
-  return seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: limbs.leg(0.054) });
+  return seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, when, { least: limbs.leg(0.054) });
 }
 
 /** The partner is five metres away, so the fist stops where the arm ends and the report says so. */
@@ -166,7 +167,7 @@ function chain(): IStagedCase {
           preparation: n === 1 ? first : each, delivery: each, finish: 0.1, returns: n > 2 ? [fightAct.raised(side)] : [],
         });
       }),
-      ...[2, 3, 4].map((n) => seen.past(fightAct.knuckles(n % 2 === 1 ? "left" : "right"), fightAct.knuckles(n % 2 === 1 ? "right" : "left"), seen.AHEAD, `chain${n}/contact`, { least: limbs.metre(0.02) })),
+      ...[2, 3, 4].map((n) => seen.past(fightAct.knuckles(n % 2 === 1 ? "left" : "right"), fightAct.knuckles(n % 2 === 1 ? "right" : "left"), AXES.ahead, `chain${n}/contact`, { least: limbs.metre(0.02) })),
     ],
   });
 }
@@ -180,7 +181,7 @@ function kneeInTheAir(): IStagedCase {
       return [
         fightWay({ lead: "left", kicks: "right", drives, faces, push }), ...fightAct.guards({ arrives: at("goes/guard") }),
         ...fightAct.blows({ from: at("goes/bears"), end: onPart("a", "rightKnee"), on: { type: "offset", from: { type: "world" }, by: { position: v(0, 1.05, 0.85), rotation: { x: 0, y: 0, z: 0, w: 1 } } }, struck: { bodies: ["ground"] }, back, along, speed: 5, preparation: at("goes/winds"), delivery: at("goes/drives") }),
-        liftedAt("right", "blow/contact"), seen.past("rightKnee", "hips", seen.UP, "blow/contact", { least: 0 }),
+        liftedAt("right", "blow/contact"), seen.past("rightKnee", "hips", AXES.up, "blow/contact", { least: 0 }),
       ];
     },
   });

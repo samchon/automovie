@@ -15,6 +15,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { v } from "../../../internal/statement/v";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -22,6 +23,7 @@ import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { limbs } from "./limbs";
 
 type IAnswer = AutoMovieMotionStriking.IDefend.IAnswer;
@@ -39,7 +41,7 @@ export function defenceCases(): readonly IStagedCase[] {
     // The palm of the side to which the fist comes is a forearm before the chin.
     defence("parry", { blow: JAB, on: "chin", hands: ["right"], shape: "flat", answers: [before("rightPalm", { x: 0.02, y: 0.3, z: 0.34 }, { x: 0.3, y: 0, z: 1 })], shows: [seen.apart(own("rightPalm"), own("chin"), "defend/arrival", { least: limbs.metre(0.18, "b"), most: limbs.metre(0.34, "b") })] }),
     defence("highBlock", {
-      blow: HOOK, on: "rightTemple", hands: ["right"], answers: [before("rightPalm", { x: -0.13, y: 0.46, z: 0.1 }, { x: 1, y: 0, z: 0 })], shows: [seen.past(own("rightPalm"), own("rightTemple"), seen.UP, "defend/arrival", { least: 0 })],
+      blow: HOOK, on: "rightTemple", hands: ["right"], answers: [before("rightPalm", { x: -0.13, y: 0.46, z: 0.1 }, { x: 1, y: 0, z: 0 })], shows: [seen.past(own("rightPalm"), own("rightTemple"), AXES.up, "defend/arrival", { least: 0 })],
     }),
     defence("elbowBlock", { blow: ROUND_KICK, on: "leftRibs", hands: ["left"], answers: [{ end: own("leftElbow"), target: shifted(own("leftRibs"), { y: 0.03 }), stance: UNSTATED }], shows: [seen.apart(own("leftElbow"), own("leftRibs"), "defend/arrival", { most: limbs.metre(0.06, "b") })] }),
     // The knee comes to the height of the hip over a folded shin.
@@ -47,12 +49,12 @@ export function defenceCases(): readonly IStagedCase[] {
       blow: ROUND_KICK, on: "leftThighOuter", hands: [], lifts: "left", answers: [
         { end: own("leftKnee"), target: bodyWish.spot("b", { x: 0.14, y: 0.93, z: 0.36 }), stance: UNSTATED }, { end: own("leftSole"), target: bodyWish.spot("b", { x: 0.14, y: 0.44, z: 0.32 }), stance: UNSTATED },
       ],
-      shows: [seen.past(own("leftKnee"), own("leftUpperLeg"), seen.UP, "defend/arrival", { least: limbs.metre(-0.09, "b") }), seen.past(own("leftSole"), onPart("ground", "top"), seen.UP, "defend/arrival", { least: limbs.metre(0.1, "b") })],
+      shows: [seen.past(own("leftKnee"), own("leftUpperLeg"), AXES.up, "defend/arrival", { least: limbs.metre(-0.09, "b") }), seen.past(own("leftSole"), onPart("ground", "top"), AXES.up, "defend/arrival", { least: limbs.metre(0.1, "b") })],
     }),
     // The head leaves the line sideways, down under it, or back out of its reach.
     defence("slip", { blow: CROSS, on: "chin", hands: [], evades: true, answers: [headTo({ x: 0.2, y: -0.06, z: 0.06 })], shows: [headGoes({ x: -1, y: 0, z: 0 }, 0.12)] }),
     defence("roll", { blow: HOOK, on: "rightJaw", hands: [], evades: true, answers: [headTo({ x: 0.04, y: -0.3, z: 0.1 })], shows: [headGoes({ x: 0, y: -1, z: 0 }, 0.18)] }),
-    defence("sway", { blow: JAB, on: "chin", hands: [], evades: true, answers: [headTo({ y: -0.04, z: -0.2 })], shows: [headGoes(seen.AHEAD, 0.12)] }),
+    defence("sway", { blow: JAB, on: "chin", hands: [], evades: true, answers: [headTo({ y: -0.04, z: -0.2 })], shows: [headGoes(AXES.ahead, 0.12)] }),
     // One hand alone, with times of its own.
     defence("authored", { blow: JAB, on: "chin", hands: ["left"], times: [0.12, 0.25], answers: [before("leftPalm", { x: -0.02, y: 0.3, z: 0.32 }, { x: -0.3, y: 0, z: 1 })], shows: [] }),
   ];
@@ -131,7 +133,7 @@ function bearsOn(lifts: AutoMovieBodySide): readonly IAutoMovieStagingStatement[
   return [
     stands("b bears", otherOf(lifts), at(STAGE_START.id, 0), null), stands("b waits", lifts, at(STAGE_START.id, 0), at("defend/read")), stands("b is down", lifts, at("defend/end"), null),
     // The weight goes over the foot that bears before the other one leaves.
-    bodyWish.goes("the weight goes over", "b", undefined, { at: at("defend/read"), from: at("goes/guard") }, { x: lifts === "left" ? -0.08 : 0.08 }),
+    bodyWish.goes("the weight goes over", "b", undefined, { at: at("defend/read"), from: at("goes/guard") }, { x: -0.08 * outOf(lifts) }),
   ];
 }
 

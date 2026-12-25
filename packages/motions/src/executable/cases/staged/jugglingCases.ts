@@ -13,6 +13,8 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { bounded } from "../../../internal/statement/bounded";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -54,7 +56,7 @@ function twoBalls(): IStagedCase {
     ...SIDES.map((side) => propAct.shapes(`${side} hand opens`, STAGE_START, side, FINGERS.eased, 0.3, null)), ...SIDES.map((side) => inHand.holds(ballOf(side), ballGrip.join(side, on(ballOf(side))), at("juggle/thrown"))), { ...after("high", at("juggle/thrown"), 0.32), location: here() },
     ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
-    seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, seen.UP),
+    seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
   ], undefined, () => SIDES.map((side) => inHand.placed(placeModel({ declaration: AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", id: ballOf(side) }, 1), at: { x: 0, y: 0, z: 0 } }))));
 }
 
@@ -94,5 +96,5 @@ const OUTER: handAt.IPlace = { ...limbs.reach(0.414, -0.207, 0.552), ...UPWARD }
 const INNER: handAt.IPlace = { ...limbs.reach(0.172, -0.207, 0.552), ...UPWARD };
 const LOW: handAt.IPlace = { ...limbs.reach(0.293, -0.293, 0.552), ...UPWARD };
 
-const SOME = { type: "bounded", least: -20, most: 20 } as const;
+const SOME = bounded(20);
 const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };

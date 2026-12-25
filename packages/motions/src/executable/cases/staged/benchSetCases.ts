@@ -19,6 +19,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FEET } from "../../../internal/whole-body/FEET";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -58,8 +59,8 @@ export function benchSetCases(): readonly IStagedCase[] {
 /** The bar goes from the upper chest to straight arms over the shoulders. */
 function barPress(name: string, incline: number, top: IPlace, low: IPlace, [least, most]: readonly [number, number] = [0.35, 0.7]): IStagedCase {
   return barSet(name, { incline, grip: 0.6 }, top, low, (n) => SIDES.flatMap((side) => [
-    seen.moved(gripOf(side), `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(least), most: limbs.metre(most) }, seen.UP), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), seen.past(gripOf(side), `${side}UpperArm`, seen.UP, `set/top${n}`, { least: limbs.metre(0.4) }),
-    seen.past(gripOf(side), `${side}UpperArm`, seen.AHEAD, `set/top${n}`, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), ...(most < 0.35 ? [] : [seen.past(gripOf(side), "sternum", seen.UP, `set/bottom${n}`, { least: 0, most: limbs.metre(0.25) })]),
+    seen.moved(gripOf(side), `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(least), most: limbs.metre(most) }, AXES.up), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), seen.past(gripOf(side), `${side}UpperArm`, AXES.up, `set/top${n}`, { least: limbs.metre(0.4) }),
+    seen.past(gripOf(side), `${side}UpperArm`, AXES.ahead, `set/top${n}`, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), ...(most < 0.35 ? [] : [seen.past(gripOf(side), "sternum", AXES.up, `set/bottom${n}`, { least: 0, most: limbs.metre(0.25) })]),
   ]));
 }
 
@@ -72,7 +73,7 @@ function benchPress(name: string, shaft?: number): IStagedCase {
     ...set,
     positions: [...positions, { ...long, name: "ready", arrives: 0.8 }, { ...touches, name: "chest1", arrives: 0.75 }, { ...touches, name: "press1", arrives: 0.24 }, { ...long, name: "locked", arrives: 0.65 }],
     also: [weight.onSkin("sternum", 0.6, at("set/ready"), at("set/chest1"), at("set/press1"), shaft), ...SIDES.flatMap((side) => [
-      seen.moved(gripOf(side), "set/press1", "set/locked", { least: limbs.metre(0.3) }, seen.UP), seen.past(gripOf(side), "sternum", seen.UP, "set/chest1", { least: 0, most: limbs.metre(0.12) }), seen.bent(`${side}LowerArm`, "set/locked", -2, 25),
+      seen.moved(gripOf(side), "set/press1", "set/locked", { least: limbs.metre(0.3) }, AXES.up), seen.past(gripOf(side), "sternum", AXES.up, "set/chest1", { least: 0, most: limbs.metre(0.12) }), seen.bent(`${side}LowerArm`, "set/locked", -2, 25),
     ])],
   });
 }
@@ -80,15 +81,15 @@ function benchPress(name: string, shaft?: number): IStagedCase {
 /** Nearly straight arms go back beside the head with the bar and return. */
 function pullover(): IStagedCase {
   return barSet("bench-set-pullover", { incline: 0, grip: 0.4, load: 5 }, [0.66, -0.5], [0.13, -1.03], (n) => SIDES.flatMap((side) => [
-    seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 40), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 45), seen.past("crown", gripOf(side), seen.AHEAD, `set/bottom${n}`, { least: limbs.metre(0.1) }), seen.past(gripOf(side), `${side}UpperArm`, seen.UP, `set/bottom${n}`, { least: limbs.metre(-0.25), most: limbs.metre(0.25) }),
+    seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 40), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 45), seen.past("crown", gripOf(side), AXES.ahead, `set/bottom${n}`, { least: limbs.metre(0.1) }), seen.past(gripOf(side), `${side}UpperArm`, AXES.up, `set/bottom${n}`, { least: limbs.metre(-0.25), most: limbs.metre(0.25) }),
   ]));
 }
 
 /** The forearms alone go down to over the forehead, under upper arms that stay upright. */
 function tricepsExtension(): IStagedCase {
   return barSet("bench-set-lying-triceps-extension", { incline: 0, grip: 0.4, load: 5 }, [0.66, -0.5], [0.31, -0.8], (n) => SIDES.flatMap((side) => [
-    seen.leans(`${side}UpperArm`, `${side}LowerArm`, seen.UP, `set/bottom${n}`, { most: 22 }), seen.leans(`${side}UpperArm`, `${side}LowerArm`, seen.UP, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, 85, 135),
-    seen.past(gripOf(side), "forehead", seen.UP, `set/bottom${n}`, { least: limbs.metre(0.01), most: limbs.metre(0.25) }),
+    seen.leans(`${side}UpperArm`, `${side}LowerArm`, AXES.up, `set/bottom${n}`, { most: 22 }), seen.leans(`${side}UpperArm`, `${side}LowerArm`, AXES.up, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, 85, 135),
+    seen.past(gripOf(side), "forehead", AXES.up, `set/bottom${n}`, { least: limbs.metre(0.01), most: limbs.metre(0.25) }),
   ]), SIDES.map((side) => partOver(`${side}LowerArm`, { y: 0.38, z: -0.51 })));
 }
 
@@ -101,8 +102,8 @@ function dumbbellPress(incline: number): IStagedCase {
   const top: handAt.IPlace = { out: limbs.metre(0.18), up: limbs.metre(0.2 + 0.56 * sin), ahead: limbs.metre(0.56 * cos), fingers: upright, palm: toFeet };
   const low: handAt.IPlace = { out: limbs.metre(0.44), up: limbs.metre(0.12 + 0.2 * sin), ahead: limbs.metre(0.2 * cos), fingers: upright, palm: toFeet };
   return pairSet(`bench-set-dumbbell-press-${incline}`, incline, top, low, (n) => SIDES.flatMap((side) => [
-    seen.leans(`${side}UpperArm`, `${side}Hand`, seen.UP, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans(`${side}LowerArm`, `${side}Hand`, seen.UP, when, { most: 25 })),
-    seen.past(`${side}Palm`, "sternum", { x: outOf(side), y: 0, z: 0 }, `set/bottom${n}`, { least: limbs.metre(0.12) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.3) }, seen.UP),
+    seen.leans(`${side}UpperArm`, `${side}Hand`, AXES.up, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans(`${side}LowerArm`, `${side}Hand`, AXES.up, when, { most: 25 })),
+    seen.past(`${side}Palm`, "sternum", { x: outOf(side), y: 0, z: 0 }, `set/bottom${n}`, { least: limbs.metre(0.12) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.3) }, AXES.up),
   ]));
 }
 
@@ -112,7 +113,7 @@ function chestFly(): IStagedCase {
   const low: handAt.IPlace = { out: limbs.metre(0.74), up: limbs.metre(0.18), ahead: limbs.metre(0.04), fingers: { x: 1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } };
   return pairSet("bench-set-chest-fly", 0, top, low, (n) => [
     seen.apart("leftPalm", "rightPalm", `set/top${n}`, { most: limbs.metre(0.45) }), seen.apart("leftPalm", "rightPalm", `set/bottom${n}`, { least: limbs.metre(1.1) }),
-    ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 40), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 40), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, `set/bottom${n}`, { least: limbs.metre(-0.18), most: limbs.metre(0.18) })]),
+    ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 40), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 40), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, `set/bottom${n}`, { least: limbs.metre(-0.18), most: limbs.metre(0.18) })]),
   ]);
 }
 
@@ -144,8 +145,8 @@ function supportedRow(side: AutoMovieBodySide): IStagedCase {
     also: [
       weight.inHand(side),
       ...TWICE.flatMap((n) => [
-        ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans("hips", "neck", seen.UP, when, { least: 70, most: 105 })), seen.leans(`${side}Hand`, `${side}UpperArm`, seen.UP, `set/bottom${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20),
-        seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, `set/top${n}`, { least: limbs.metre(-0.08), most: limbs.metre(0.25) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.25) }, seen.UP), seen.moved(`${side}UpperArm`, `set/bottom${n}`, `set/top${n}`, { most: limbs.metre(0.08) }),
+        ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans("hips", "neck", AXES.up, when, { least: 70, most: 105 })), seen.leans(`${side}Hand`, `${side}UpperArm`, AXES.up, `set/bottom${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20),
+        seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, `set/top${n}`, { least: limbs.metre(-0.08), most: limbs.metre(0.25) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.25) }, AXES.up), seen.moved(`${side}UpperArm`, `set/bottom${n}`, `set/top${n}`, { most: limbs.metre(0.08) }),
       ]),
     ],
   });
@@ -163,7 +164,7 @@ function hipThrust(): IStagedCase {
     contacts: [...down.contacts, down.on("seat", "leans"), ...FEET.map((part) => down.on(part, null)), back({ from: "leans", to: null, sets: "seated" })], balanced: down.balanced,
     beside: () => [placeModel({ declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: 0.42, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: -0.96 }, facing: -90, fixed: true })],
     also: TWICE.flatMap((n) => [
-      seen.moved("hips", `set/lower${n}`, `set/thrust${n}`, { least: limbs.metre(0.2) }, seen.UP), seen.past("hips", "neck", seen.UP, `set/thrust${n}`, { least: limbs.metre(-0.12), most: limbs.metre(0.06) }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, `set/thrust${n}`, 70, 120)),
+      seen.moved("hips", `set/lower${n}`, `set/thrust${n}`, { least: limbs.metre(0.2) }, AXES.up), seen.past("hips", "neck", AXES.up, `set/thrust${n}`, { least: limbs.metre(-0.12), most: limbs.metre(0.06) }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, `set/thrust${n}`, 70, 120)),
     ]),
   });
 }
@@ -259,7 +260,7 @@ function barOver(grip: number, [y, z]: IPlace): IAutoMovieMotionPlacing {
 
 /** The trunk lies as the pad does. */
 function lies(incline: number): NonNullable<setCase.ISet["also"]> {
-  return TWICE.flatMap((n) => [`set/top${n}`, `set/bottom${n}`]).map((when) => seen.leans("hips", "neck", seen.UP, when, { least: 72 - incline, most: 105 - incline }));
+  return TWICE.flatMap((n) => [`set/top${n}`, `set/bottom${n}`]).map((when) => seen.leans("hips", "neck", AXES.up, when, { least: 72 - incline, most: 105 - incline }));
 }
 
 function adjustable(incline: number): IPlacedModel {

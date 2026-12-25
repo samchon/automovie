@@ -43,6 +43,7 @@ import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { shoulders } from "../../../internal/expression/shoulders";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -102,7 +103,7 @@ function seatedMoods(): readonly IStagedCase[] {
     // Forward over the knees, with a nod.
     sits("idle-seated-attentive", DINING, {
       pose: { chest: limbs.legs({ z: 0.07 }), ...ON_THIGHS }, plays: [{ id: "rests", rest: { "spine.flexion": 14, "chest.flexion": 8, "neck.flexion": -8, ...FACES.listening } }, { id: "nods", rest: { "head.flexion": -6 }, stirs: stir({ "head.flexion": -6 }, { "head.flexion": 1 }, [1.5, 0.2, 0.05, 0.3]) }],
-      also: [...laid, seen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.05) }, seen.AHEAD)],
+      also: [...laid, seen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.05) }, AXES.ahead)],
     }),
     // The right heel bounces 215 times in a minute over the ball of its foot.
     sits("idle-seated-nervous", DINING, {
@@ -111,7 +112,7 @@ function seatedMoods(): readonly IStagedCase[] {
         { id: "rests", rest: { "chest.flexion": 6, ...FACES.worried } }, { id: "darts", rest: glance(0, 0), stirs: [...stir(glance(0, 0), glance(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(glance(0, 0), glance(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
         { id: "bounces", rest: { "rightFoot.flexion": 0 }, stirs: beats({ "rightFoot.flexion": 0 }, { "rightFoot.flexion": -12 }, { after: 0, count: 17, seconds: 60 / 215 }) },
       ],
-      also: [joined, seen.moved("rightHeel", "bounces/key1", "bounces/key2", { least: limbs.leg(0.011) }, seen.UP), seen.moved("leftSole", "set/begin", "set/home", { most: limbs.leg(0.002) })],
+      also: [joined, seen.moved("rightHeel", "bounces/key1", "bounces/key2", { least: limbs.leg(0.011) }, AXES.up), seen.moved("leftSole", "set/begin", "set/home", { most: limbs.leg(0.002) })],
     }),
     // The toes of the right foot tap over a heel that stays.
     sits("idle-seated-impatient", DINING, {
@@ -149,7 +150,7 @@ function legsOut(kind: "stretched" | "crossed"): idleCase.ILegs {
   };
 }
 const legsSeen = (kind: "stretched" | "crossed"): readonly IAutoMovieStagingStatement[] => [
-  seen.moved("leftSole", "set/begin", "set/settled", { least: limbs.leg(0.11) }, seen.AHEAD), seen.past("rightSole", "leftSole", kind === "crossed" ? seen.LEFT : AXES.right, ["set/settled", "set/kept"], { least: limbs.leg(0.05) }),
+  seen.moved("leftSole", "set/begin", "set/settled", { least: limbs.leg(0.11) }, AXES.ahead), seen.past("rightSole", "leftSole", kind === "crossed" ? AXES.left : AXES.right, ["set/settled", "set/kept"], { least: limbs.leg(0.05) }),
 ];
 
 /** The back of the seat bears the trunk wherever it comes to it. */
@@ -182,7 +183,7 @@ function curls(): IStagedCase {
     settles, leaves: 0.8, lasts, pose: { chest: limbs.legs({ z: -0.05 }), hands: { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } },
     beside: () => [inHand.loose(AutoMovieArchetypePillow.create({ location: here(), id: "cushion", kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion }, 1))],
     legs: { sides: SIDES, through: [footRaised("left", limbs.legs({ x: 0.22, y: 0.55, z: -0.02 })), footRaised("right", limbs.legs({ x: 0.22, y: 0.55, z: -0.02 }))], on: [onSofa("left", 0.45), onSofa("right", 0.32)] },
-    also: SIDES.map((side) => seen.moved(`${side}Sole`, "set/begin", "set/settled", { least: limbs.leg(0.22) }, seen.UP)),
+    also: SIDES.map((side) => seen.moved(`${side}Sole`, "set/begin", "set/settled", { least: limbs.leg(0.22) }, AXES.up)),
   });
   return goesOn(shown.name, shown, {
     seconds: 0,
@@ -206,7 +207,7 @@ function hugsKnees(chin: boolean): IStagedCase {
     plays: [{ id: "bows", rest: { "spine.flexion": 12, "chest.flexion": 10 } }],
     legs: { sides: SIDES, through: SIDES.map((side) => footRaised(side, limbs.legs({ y: 0.02, z: -0.05 }))), on: SIDES.flatMap(inward) },
     also: [
-      seen.moved("leftKnee", "set/begin", "set/settled", { least: limbs.leg(0.022) }, seen.UP), seen.apart("leftPalm", "rightShin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) }), seen.apart("rightPalm", "leftShin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) }),
+      seen.moved("leftKnee", "set/begin", "set/settled", { least: limbs.leg(0.022) }, AXES.up), seen.apart("leftPalm", "rightShin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) }), seen.apart("rightPalm", "leftShin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) }),
       ...(chin ? [seen.apart("chin", "leftKnee", ["set/settled", "set/kept"], { most: limbs.leg(0.032) })] : []),
     ],
   }));
@@ -256,14 +257,14 @@ function lounges(): IStagedCase {
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, until), propAct.home(until, side, 0.8)]),
       AutoMovieMotionContact.rest({ id: "crosses", location: here(), from: BEGIN, a: shifted(onPart("a", "rightShin"), limbs.legs({ z: -0.15 })), b: ankle, hold: tilted(60), arrives: 0.9, lasts: until, stance: UNSTATED }),
       AutoMovieMotionContact.rest({ id: "uncrosses", location: here(), from: until, a: ground, b: onPart("a", "leftHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN }, arrives: 0.8, lasts: null, stance: UNSTATED }),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, "headBack", ["reclines/brought", "reclines/end"], { most: limbs.arm(0.206) })), seen.moved("leftHeel", "crosses/begin", "crosses/contact", { least: limbs.leg(0.033) }, seen.UP), seen.past("leftHeel", "leftKnee", AXES.right, "crosses/contact", { least: 0 }),
+      ...SIDES.map((side) => seen.apart(`${side}Palm`, "headBack", ["reclines/brought", "reclines/end"], { most: limbs.arm(0.206) })), seen.moved("leftHeel", "crosses/begin", "crosses/contact", { least: limbs.leg(0.033) }, AXES.up), seen.past("leftHeel", "leftKnee", AXES.right, "crosses/contact", { least: 0 }),
     ],
   });
 }
 
 /** The palms side by side on the back of the head. Its +X goes to the left. */
 function behind(side: AutoMovieBodySide) {
-  return facing(shifted(onPart("a", "headBack"), limbs.arms({ x: side === "left" ? 0.09 : -0.09 })));
+  return facing(shifted(onPart("a", "headBack"), limbs.arms({ x: 0.09 * outOf(side) })));
 }
 
 /** The seat of an office chair turns with its sitter while the balls of the feet stay, and its back gives way by some degrees. */
@@ -296,9 +297,9 @@ function swivels(): IStagedCase {
       propAct.brings("reaches back", BEGIN, [propAct.comes(onPart("a", "leftPalm"), behind("left"), 0.6, tilted(50)), propAct.comes(onPart("a", "rightPalm"), behind("right"), 0.6, tilted(50))], 4.8),
       ...SIDES.map((side) => propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, at("reaches back/end"))),
       ...SIDES.map((side) => propAct.home(at("reaches back/end"), side, 0.6)),
-      seen.moved("sternum", "reaches back/begin", "reaches back/brought", { most: limbs.leg(-0.022) }, seen.AHEAD),
+      seen.moved("sternum", "reaches back/begin", "reaches back/brought", { most: limbs.leg(-0.022) }, AXES.ahead),
       // The back of the chair stands behind the axis, so it goes the other way.
-      seen.moved(onPart(SEAT, "back"), "swivels/key1", "swivels/key2", { most: -0.04 }, seen.LEFT), seen.moved(onPart(SEAT, "back"), "swivels/key3", "swivels/key4", { least: 0.08 }, seen.LEFT),
+      seen.moved(onPart(SEAT, "back"), "swivels/key1", "swivels/key2", { most: -0.04 }, AXES.left), seen.moved(onPart(SEAT, "back"), "swivels/key3", "swivels/key4", { least: 0.08 }, AXES.left),
     ],
   });
 }
@@ -310,7 +311,7 @@ function greets(): IStagedCase {
     recline: 0, swivel: [[0, 0], [0.8, 0], [0.8, 35], [2.5, 35]],
     does: () => [
       idleCase.played({ id: "greets", rest: { ...gaze, ...FACES.smile } }, { settles: 0.5, between: 1.6, leaves: 0.8 }),
-      seen.moved(onPart(SEAT, "back"), "swivels/key1", "swivels/key2", { most: -0.04 }, seen.LEFT), seen.past("sternum", "upperBack", seen.LEFT, ["swivels/key2", "swivels/key3"], { least: limbs.leg(0.05) }),
+      seen.moved(onPart(SEAT, "back"), "swivels/key1", "swivels/key2", { most: -0.04 }, AXES.left), seen.past("sternum", "upperBack", AXES.left, ["swivels/key2", "swivels/key3"], { least: limbs.leg(0.05) }),
     ],
   });
 }

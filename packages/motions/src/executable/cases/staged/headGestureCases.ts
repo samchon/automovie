@@ -8,6 +8,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -29,7 +30,7 @@ export function headGestureCases(): readonly IStagedCase[] {
     ...SIDES.map((side): IStagedCase => signCase(`head-gesture-shake-${side}`, "shake", {
       side,
       // It turns about the neck and does not lie over to a shoulder.
-      also: [watches(), promised("it stays upright", here(), at("gesture/shown"), { type: "angle", a: { type: "world" }, axisA: UP, b: onPart("a", "head"), axisB: UP }, { most: 1 })],
+      also: [watches(), promised("it stays upright", here(), at("gesture/shown"), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a", "head"), axisB: AXES.up }, { most: 1 })],
     })),
     signCase("head-gesture-chin-lift", "liftChin", { also: [promised("the face looks up", here(), at("gesture/leaves"), FACE_DOWN, { most: -10 })] }),
     signCase("head-gesture-tilt", "tilt"),
@@ -46,8 +47,5 @@ function bows(): IAutoMovieStagingStatement {
   return promised("the nod is seen", here(), at("gesture/shown"), FACE_DOWN, { least: 7 });
 }
 
-const UP = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
-
 /** Degrees by which the face looks below the horizon. */
-const FACE_DOWN = { type: "angle", a: { type: "world" }, axisA: AHEAD, b: onPart("a", "head"), axisB: AHEAD, about: { x: 1, y: 0, z: 0 } } as const;
+const FACE_DOWN = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: { x: 1, y: 0, z: 0 } } as const;

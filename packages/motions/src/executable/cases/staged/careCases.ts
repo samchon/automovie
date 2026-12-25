@@ -20,6 +20,7 @@ import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying
 import { AXES } from "./AXES";
 import { CHEST_START } from "./CHEST_START";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
@@ -109,7 +110,7 @@ function movesTable(): IStagedCase {
   const under = (person: string, side: AutoMovieBodySide): IAutoMovieMotionJoin => {
     const across: number = person === "a" ? -1 : 1;
     return gripOf({
-      person, side, on: onPart("table"), at: { x: (side === "left" ? -0.25 : 0.25) * across, y: height - top, z: (across * depth) / 2 }, out: AXES.down, fingers: { x: 0, y: 0, z: -across }, before: { z: 0.06 },
+      person, side, on: onPart("table"), at: { x: (-0.25 * outOf(side)) * across, y: height - top, z: (across * depth) / 2 }, out: AXES.down, fingers: { x: 0, y: 0, z: -across }, before: { z: 0.06 },
     });
   };
   const others = ([["a", "right"], ["b", "left"], ["b", "right"]] as const).map(([person, side]) => ({ grip: under(person, side), closes: null }));

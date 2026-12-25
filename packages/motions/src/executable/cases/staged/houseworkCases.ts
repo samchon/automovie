@@ -21,6 +21,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { bounded } from "../../../internal/statement/bounded";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -158,7 +159,7 @@ function makesBed(): IStagedCase {
       ...SIDES.flatMap((side) => {
         const hem = onPart("cover", `${side}Hem`);
         return [
-          ...takesMatter({ id: `${side} draws`, side, site: hem, from: BEGIN, reaches: 0.9, closes: 0.2, places: [[worldAt({ x: side === "left" ? 0.26 : -0.26, y: BED + 0.015, z: 0.55 - drawn }), 0.7]], until: at(`${side} draws/arrival2`) }),
+          ...takesMatter({ id: `${side} draws`, side, site: hem, from: BEGIN, reaches: 0.9, closes: 0.2, places: [[worldAt({ x: 0.26 * outOf(side), y: BED + 0.015, z: 0.55 - drawn }), 0.7]], until: at(`${side} draws/arrival2`) }),
         ];
       }),
       ...SIDES.map((side) => {
@@ -267,8 +268,8 @@ function irons(): IStagedCase {
       ...steadies("holds the cloth", "left", BEGIN, { a: spot, b: facing(onPart("a", "leftPalm")), hold: nearly(10) }, 0.9, "irons/end"),
       propAct.joins("cloth is held", at("holds the cloth/contact"), { a: onPart("linen", "held"), b: spot, hold: ANYHOW }, at("irons/end")),
       propAct.puts({ id: "stands", from: at("irons/end"), thing: "iron", base: "heelRest", on: stand, arrives: 0.9, clear: 0.05, returns: { arrives: 0.6 } }),
-      seen.past(sole, on, seen.UP, ["irons/contact", "irons/end"], { least: -0.003, most: 0.003 }), seen.past("leftPalm", sole, seen.LEFT, ["irons/contact", "irons/end"], { least: limbs.metre(0.15) }),
-      seen.past(sole, onPart("iron", "heelRest"), seen.UP, ["stands/contact", "stands/end"], { least: 0.1 }),
+      seen.past(sole, on, AXES.up, ["irons/contact", "irons/end"], { least: -0.003, most: 0.003 }), seen.past("leftPalm", sole, AXES.left, ["irons/contact", "irons/end"], { least: limbs.metre(0.15) }),
+      seen.past(sole, onPart("iron", "heelRest"), AXES.up, ["stands/contact", "stands/end"], { least: 0.1 }),
     ],
   });
 }
@@ -315,7 +316,7 @@ function watersPlants(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       ...poured("pours", at("takes/end"), [...plant(place[0]), ...plant(place[1])]), propAct.puts({ id: "puts", from: at("pours/arrival13"), thing: "can", on: spot, arrives: 0.9, clear: 0.1, returns: { arrives: 0.6 } }),
-      seen.moved(onPart("can", "rearGrip"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, seen.UP),
+      seen.moved(onPart("can", "rearGrip"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, AXES.up),
     ],
   });
 }
@@ -328,7 +329,7 @@ function watersWithBoth(): IStagedCase {
     does: () => [
       inHand.round("right", "can", "topGrip", 0.011), grips("right"), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
       ...poured("pours", BEGIN, [[x + sweep, 0, 1.2], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.7], [x + sweep, tilt, 0.7], [x + sweep, 0, 0.6]]),
-      seen.apart("leftPalm", rear, ["bears/contact", "bears/end"], { most: 0.03 }), seen.moved(rear, "pours/arrival0", "pours/arrival1", { least: 0.12 }, seen.UP),
+      seen.apart("leftPalm", rear, ["bears/contact", "bears/end"], { most: 0.03 }), seen.moved(rear, "pours/arrival0", "pours/arrival1", { least: 0.12 }, AXES.up),
     ],
   });
 }
@@ -361,7 +362,7 @@ function operates(name: string, { side = "right", join, joint: [thing, of], valu
 /** Both edges of a curtain are drawn apart. That of its own left side is at the right hand. */
 function drawsCurtains(): IStagedCase {
   const [way, right, left] = [0.42, onPart("curtain", "leftDrawEdge"), onPart("curtain", "rightDrawEdge")];
-  const give = { type: "bounded", least: -40, most: 40 } as const;
+  const give = bounded(40);
   /** The palm looks ahead at the edge from before it, with the fingers up. */
   const edge = (side: AutoMovieBodySide): IAutoMovieMotionJoin =>
     worked(gripOf({ side, on: side === "right" ? right : left, out: side === "right" ? AXES.ahead : AXES.back, fingers: AXES.left, hold: { turnX: give, turnY: give, turnZ: give } }));
@@ -395,7 +396,7 @@ function liftsBlinds(): IStagedCase {
   const [way, cord, bar] = [0.4, onPart("blinds", "liftCord"), onPart("blinds", "bottomBar")];
   return operates("housework-blinds-lift", {
     side: "left", join: barGrip.join("left", { on: cord, radius: 0.003, turn: 180 }), joint: ["blinds", "cordPull"], values: [[way, 1]], things: () => [covering("blinds", -0.3, "cordPull")],
-    sees: [seen.moved(bar, "moves/contact", "moves/value1", { least: way - 0.01 }, seen.UP)],
+    sees: [seen.moved(bar, "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.up)],
   });
 }
 
@@ -431,8 +432,8 @@ function polishesMirror(): IStagedCase {
       propAct.slides({ id: "wipes", from: BEGIN, on: shifted(GLASS, { y: thick }), end: palm, arrives: 0.9, tilt: 3, points: [wiped(side, 0.2), wiped(-side, 0.2, row), wiped(-side, 0.1, down), wiped(side, 0.1, row), wiped(side, 0, down), wiped(-side, 0, row)] }),
       propAct.leads("crosses", at("wipes/end"), palm, [[onGlass(-side, 0, clear), 0.3], [onGlass(-0.05 - radius, -0.15, clear), 0.4], [round(radius, 0), 0.2]], nearly(8)),
       propAct.rounds({ id: "buffs", from: at("crosses/arrival2"), end: palm, places: propAct.circle(round, radius), count: 3, seconds: 0.6, hold: nearly(5) }), propAct.leads("leaves", at("buffs/end"), palm, [[onGlass(-0.05 - radius, -0.15, clear), 0.3]], nearly(12)),
-      seen.past(palm, GLASS, seen.AHEAD, ["wipes/contact", "wipes/end"], { least: -thick - 0.003, most: -thick + 0.003 }), seen.moved(palm, "wipes/contact", "wipes/end", { least: 0.19 }, AXES.down),
-      seen.past(palm, GLASS, seen.AHEAD, ["buffs/begin", "buffs/end"], { least: -thick - 0.005, most: -thick + 0.005 }), seen.past(palm, GLASS, AXES.back, "leaves/arrival0", { least: clear - 0.01 }),
+      seen.past(palm, GLASS, AXES.ahead, ["wipes/contact", "wipes/end"], { least: -thick - 0.003, most: -thick + 0.003 }), seen.moved(palm, "wipes/contact", "wipes/end", { least: 0.19 }, AXES.down),
+      seen.past(palm, GLASS, AXES.ahead, ["buffs/begin", "buffs/end"], { least: -thick - 0.005, most: -thick + 0.005 }), seen.past(palm, GLASS, AXES.back, "leaves/arrival0", { least: clear - 0.01 }),
     ],
   });
 }

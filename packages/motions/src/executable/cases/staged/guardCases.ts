@@ -8,6 +8,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -79,10 +80,10 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
         ],
       }),
       ...(hands ? fightAct.guards({ arrives: at("goes/guard") }) : []),
-      seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, "goes/guard", { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) }),
+      seen.past(`${lead}Sole`, `${rear}Sole`, AXES.ahead, "goes/guard", { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) }),
       ...(steps === 0 ? [] : SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: limbs.metre(steps * metres - 0.03), most: limbs.metre(steps * metres + 0.03) }, { x: way.x, y: 0, z: way.z }))),
       ...(hands ? SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, `${side}Jaw`, seen.AHEAD, "goes/guard", { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, seen.UP, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: limbs.arm(0.087) }),
+        seen.past(`${side}Palm`, `${side}Jaw`, AXES.ahead, "goes/guard", { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, AXES.up, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: limbs.arm(0.087) }),
       ]) : []),
     ],
   });

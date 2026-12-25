@@ -15,6 +15,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -71,7 +72,7 @@ function resting(): readonly IStagedCase[] {
       ],
     }),
     // The back of the head looks back, so its +X goes to the left.
-    kept("behind-head", SIDES.map((side): IMeet => [`${side}Palm`, facing(shifted(onPart("a", "headBack"), limbs.arms({ x: side === "left" ? 0.07 : -0.07, y: 0, z: 0 }))), tilted(50)]), eased, SIDES.map((side) => elbowOut(side, STANDS, 0.1))),
+    kept("behind-head", SIDES.map((side): IMeet => [`${side}Palm`, facing(shifted(onPart("a", "headBack"), limbs.arms({ x: 0.07 * outOf(side), y: 0, z: 0 }))), tilted(50)]), eased, SIDES.map((side) => elbowOut(side, STANDS, 0.1))),
     kept("chin-on-fist", [lies("leftPalm", "rightElbow")], {
       left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.fist, at: { from: "head", out: 0, up: limbs.arm(-0.24), ahead: limbs.arm(0.16), fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } },
     }),
@@ -109,7 +110,7 @@ function folding(): readonly IStagedCase[] {
         { arrives: uncross, hands: hands({ at: UNCROSSED }), meets: [tucked] },
       ],
       also: [
-        promised("one forearm is before the other", here(), during(at("gesture/stroke1"), at("gesture/left1")), { type: "distance", from: onPart("a", `${under}Forearm`), to: onPart("a", `${top}Forearm`), along: AHEAD }, { least: 0 }),
+        promised("one forearm is before the other", here(), during(at("gesture/stroke1"), at("gesture/left1")), { type: "distance", from: onPart("a", `${under}Forearm`), to: onPart("a", `${top}Forearm`), along: AXES.ahead }, { least: 0 }),
         ...also,
       ],
     });
@@ -157,7 +158,7 @@ function boast(): IStagedCase {
 function behind(): readonly IStagedCase[] {
   const eased: handCase.IStroke["hands"] = onSides({ fingers: FINGERS.eased });
   const round = (moments: readonly string[]): readonly IAutoMovieStagingStatement[] => moments.flatMap((moment) => SIDES.map((side) =>
-    promised(`the ${side} hand passes behind the hip at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("a", `${side}Hip`), to: onPart("a", `${side}Palm`), along: AHEAD }, { most: 0 })));
+    promised(`the ${side} hand passes behind the hip at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("a", `${side}Hip`), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { most: 0 })));
   return [
     handCase("rest-hands-behind-back-promenade", {
       back: 0.5, wears: { "chest.flexion": -4, ...shoulders({ ahead: -8 }), ...FACES.content },
@@ -238,7 +239,7 @@ function worn(wears: playRows.IShown, arrives: number, lasts: number, back: numb
 function hipsSeen(thumbs: "back" | "ahead"): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     elbowOut(side, at("set/stroke")),
-    promised(`the ${side} thumb points ${thumbs}`, here(), at("set/stroke"), { type: "distance", from: onPart("a", `${side}ThumbTip`), to: onPart("a", `${side}MiddleTip`), along: AHEAD }, thumbs === "back" ? { least: 0 } : { most: 0 }),
+    promised(`the ${side} thumb points ${thumbs}`, here(), at("set/stroke"), { type: "distance", from: onPart("a", `${side}ThumbTip`), to: onPart("a", `${side}MiddleTip`), along: AXES.ahead }, thumbs === "back" ? { least: 0 } : { most: 0 }),
   ]);
 }
 
@@ -257,7 +258,6 @@ function turned(share: number): playRows.IShown {
 }
 
 const HANGING = [0, 5] as const;
-const AHEAD = { x: 0, y: 0, z: 1 };
 
 /** While a hand that has come once rests. */
 const STANDS: IAutoMovieStagingInterval = during(at("gesture/stroke0"), at("gesture/left0"));

@@ -69,7 +69,7 @@ function foldsTowel(): IStagedCase {
     seconds: 0.3 + REACHES + CLOSES + 1.4 + 0.2 + 0.7 + 0.3, tables: [workBench()], boxes: [clothOn("towel", "terry")],
     does: () => SIDES.flatMap((side) => [
       ...takesAlong(`${side} folds`, side, cornerOf("towel", "near", side), BEGIN, [[own(side) * 0.2, 0.2, CLOTH.middle, 0.7], [own(side) * 0.2, gap, FAR - 0.01, 0.7]], laid), propAct.home(laid, side, 0.7),
-      seen.past(cornerOf("towel", "near", side), top, seen.UP, `${side} folds/arrival2`, { least: 0.18 }),
+      seen.past(cornerOf("towel", "near", side), top, AXES.up, `${side} folds/arrival2`, { least: 0.18 }),
       seen.apart(cornerOf("towel", "near", side), cornerOf("towel", "far", side), [`${side} folds/arrival3`, `${side} hand goes home/end`], { most: 0.04 }),
     ]),
   });
@@ -84,7 +84,7 @@ function snapsSheet(): IStagedCase {
     does: () => SIDES.flatMap((side) => {
       const [taken, hangs, id] = [cornerOf("sheet", "near", side), cornerOf("sheet", "far", side), `${side} snaps`] as const;
       return [
-        ...takesAlong(id, side, taken, BEGIN, ways.map(([up, when]): IStop => [own(side) * 0.2, up, 0.4, when]), null), seen.past(taken, hangs, seen.UP, `${id}/arrival2`, { least: 0.25 }),
+        ...takesAlong(id, side, taken, BEGIN, ways.map(([up, when]): IStop => [own(side) * 0.2, up, 0.4, when]), null), seen.past(taken, hangs, AXES.up, `${id}/arrival2`, { least: 0.25 }),
       ];
     }),
   });
@@ -107,7 +107,7 @@ function wavesFlag(): IStagedCase {
       inHand.holds("flag", barGrip.join("right", { on: upright(staff), radius, hold: "firm" })), propAct.shapes("right grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       propAct.leads("raises", BEGIN, staff, [[left, 0.9]], propAct.within(8)), propAct.rounds({ id: "waves", from: at("raises/arrival0"), end: staff, places: [[right, 0.5], [left, 1]], count: 3, seconds: 1.6, hold: propAct.within(8) }),
       propAct.leads("stands", at("waves/end"), staff, [[leaning(0), 0.7]], propAct.within(5)),
-      seen.leans(bottom, top, seen.UP, "raises/arrival0", { least: 20, most: 40 }), seen.leans(bottom, top, seen.UP, "stands/end", { most: 6 }),
+      seen.leans(bottom, top, AXES.up, "raises/arrival0", { least: 20, most: 40 }), seen.leans(bottom, top, AXES.up, "stands/end", { most: 6 }),
       seen.apart(fast, top, ["raises/arrival0", "stands/end"], { most: radius + 0.005 }), seen.apart(onPart("flag", "top fly"), fast, ["raises/arrival0", "stands/end"], { least: 0.05 }),
     ],
   });
@@ -155,7 +155,7 @@ function crossesLace(): IStagedCase {
       // Each hand now takes the end on its own side.
       ...takesAlong("right lifts", "right", one, laid, [[-0.02, 0.14, 0.43, 0.4], [-0.02, 0.14, 0.43, 0.8], [-0.02, 0.14, 0.43, 0.9]], done, inward("right")),
       ...takesAlong("left threads", "left", other, laid, [[0.06, 0.03, 0.46, 0.4], [-0.06, 0.03, 0.46, 0.8], [-0.06, 0.03, 0.46, 0.9]], done, AXES.right),
-      seen.past(one, other, seen.UP, ["left threads/arrival2", "left threads/arrival3"], { least: 0.09 }), seen.moved(other, "left threads/arrival2", "left threads/arrival3", { least: 0.11 }, AXES.right),
+      seen.past(one, other, AXES.up, ["left threads/arrival2", "left threads/arrival3"], { least: 0.09 }), seen.moved(other, "left threads/arrival2", "left threads/arrival3", { least: 0.11 }, AXES.right),
       propAct.joins("shuts", at("left threads/arrival3", 0.1), { a: first, b: second, hold: propAct.ANYHOW, closes: 0.5 }, null),
       ...SIDES.map((side) => propAct.home(done, side, 0.7)), seen.apart(first, second, ["left hand goes home/begin", "left hand goes home/end"], { most: 0.005 }),
     ],

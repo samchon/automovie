@@ -21,6 +21,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -80,7 +81,7 @@ function javelin(side: AutoMovieBodySide): IStagedCase {
     declaration: AutoMovieArchetypeJavelin.create({ location: here(), id: "missile", kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT }, 1),
     held, grip: barGrip.join(side, { on: held, radius: SHAFT + 0.003, turn: side === "left" ? 180 : 0 }), fingers: "gripped",
     release: { x: -0.22, y: 1.9, z: 0.72 }, back: { x: -0.1, y: -0.24, z: -0.95 }, leaves: speed(side, { x: 0, y: 10, z: 17.3 }), stride: 0.75, seconds: 2.2,
-    also: [looks("the point looks ahead at the turn", "throw/turn", "throw/begin"), looks("the point looks ahead at the release", "throw/release", "throw/turn"), seen.past(tip, held, seen.AHEAD, "throw/release", { least: 0.5 })],
+    also: [looks("the point looks ahead at the turn", "throw/turn", "throw/begin"), looks("the point looks ahead at the release", "throw/release", "throw/turn"), seen.past(tip, held, AXES.ahead, "throw/release", { least: 0.5 })],
   });
 }
 
@@ -105,7 +106,7 @@ function grenade(side: AutoMovieBodySide): IStagedCase {
     held: BODY, grip: inPalm(side, radius), fingers: "cupped", release: { x: -0.24, y: 1.95, z: 0.45 }, back: { x: -0.06, y: -0.3, z: -0.75 },
     leaves: { type: "place", target: worldAt(place), arrives: 1.4 }, stride: 0.55, seconds: 3.4,
     also: [
-      metBy(["missile"], ["ground"], { type: "solid" }), { ...after("top", at("throw/release"), 0.6), location: here() }, seen.moved(BODY, "throw/release", "top", { least: 0.8 }, seen.UP),
+      metBy(["missile"], ["ground"], { type: "solid" }), { ...after("top", at("throw/release"), 0.6), location: here() }, seen.moved(BODY, "throw/release", "top", { least: 0.8 }, AXES.up),
       seen.apart(BODY, worldAt(place), "throw/arrival", { most: 0.05 }),
     ],
   });
@@ -142,8 +143,8 @@ function thrown(name: string, side: AutoMovieBodySide, { declaration, held, grip
         },
         opens: { bends: [first!, ...others], arrives: 0.08 }, returns: [ballAct.hangs("a", side, 0.85 * stride)],
       }),
-      seen.moved(held, "throw/turn", "throw/release", { least: limbs.metre(0.5) }, seen.AHEAD), seen.apart(held, `${side}Palm`, "throw/turn", { most: 0.06 }), seen.apart(held, `${side}Palm`, "throw/finish", { least: limbs.metre(0.5) }),
-      seen.past(`${side}Palm`, "head", seen.AHEAD, "throw/turn", { most: 0 }), seen.moved(`${front}Heel`, STAGE_START.id, "throw/release", { least: limbs.metre(stride - 0.03), most: limbs.metre(stride + 0.03) }, seen.AHEAD), ...also,
+      seen.moved(held, "throw/turn", "throw/release", { least: limbs.metre(0.5) }, AXES.ahead), seen.apart(held, `${side}Palm`, "throw/turn", { most: 0.06 }), seen.apart(held, `${side}Palm`, "throw/finish", { least: limbs.metre(0.5) }),
+      seen.past(`${side}Palm`, "head", AXES.ahead, "throw/turn", { most: 0 }), seen.moved(`${front}Heel`, STAGE_START.id, "throw/release", { least: limbs.metre(stride - 0.03), most: limbs.metre(stride + 0.03) }, AXES.ahead), ...also,
     ],
   });
 }

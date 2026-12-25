@@ -4,6 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import { signCase } from "./signCase";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -57,7 +58,7 @@ function holds(): readonly IStagedCase[] {
   return [
     // Each palm lies on the other arm, so the forearms cross over the chest.
     signCase("self-hug", "hugSelf", {
-      also: [promised("the forearm is before the chest", here(), during(at("gesture/shown"), at("gesture/leaves")), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "leftForearm"), along: AHEAD }, { least: 0 })],
+      also: [promised("the forearm is before the chest", here(), during(at("gesture/shown"), at("gesture/leaves")), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "leftForearm"), along: AXES.ahead }, { least: 0 })],
     }),
     signCase("self-cover-ears", "coverEars"),
   ];
@@ -75,7 +76,7 @@ function neckRoll(): IStagedCase {
 /** The arms go over the head and stay there, or a fist goes up as often as asked. */
 function raises(): readonly IStagedCase[] {
   const over = (side: AutoMovieBodySide, moment: string) =>
-    promised(`the ${side} palm is over the crown`, here(), at(moment), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: UP }, { least: 0 });
+    promised(`the ${side} palm is over the crown`, here(), at(moment), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: 0 });
   const pumped = (up: number): handCase.IHand => ({ fingers: FINGERS.fist, at: { out: limbs.arm(0.38), up: limbs.arm(up), ahead: limbs.arm(0.42), fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } } });
   return [
     handCase("self-stretch", {
@@ -90,10 +91,7 @@ function raises(): readonly IStagedCase[] {
     // The fist rises from beside the chest to the height of the face at every pump.
     handCase("self-fist-pump", {
       back: 0.35, strokes: [{ arrives: 0.45, hands: { right: pumped(0.63) } }, ...[0, 1].flatMap((): readonly handCase.IStroke[] => [{ arrives: 0.25, hands: { right: pumped(0.17) } }, { arrives: 0.25, hands: { right: pumped(0.63) } }]), { arrives: 0.25, hands: { right: pumped(0.17) } }],
-      also: [0, 2, 4].map((stroke) => promised(`the fist is up at ${stroke}`, here(), at(`gesture/stroke${stroke}`), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "rightPalm"), along: UP }, { least: limbs.arm(0.259) })),
+      also: [0, 2, 4].map((stroke) => promised(`the fist is up at ${stroke}`, here(), at(`gesture/stroke${stroke}`), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.259) })),
     }),
   ];
 }
-
-const UP = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };

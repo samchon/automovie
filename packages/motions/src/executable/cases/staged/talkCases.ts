@@ -23,6 +23,7 @@ import { pulsed } from "./pulsed";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
 import { still } from "../../../internal/expression/still";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { touchCase } from "./touchCase";
 import { says } from "./says";
 
@@ -119,7 +120,7 @@ function propped(name: string, side: AutoMovieBodySide): IStagedCase {
 /** The eyes drift up and aside while a fingertip lies on the face, and the answer lifts brows and chin. */
 function ponder(name: string, { looks, on, from = 0.3 }: { readonly looks: AutoMovieBodySide; readonly on?: string; readonly from?: number }): IStagedCase {
   const [seeks, thinks, finds, rests] = [0.4, 2.5, 0.4, 0.4];
-  const aside: number = looks === "left" ? 15 : -15;
+  const aside: number = 15 * outOf(looks);
   const thought: playRows.IShown = { ...pair({ browDown: 0.25 }), "leftEye.twist": aside, "rightEye.twist": aside, "leftEye.flexion": -12, "rightEye.flexion": -12 };
   const answer: playRows.IShown = { ...pair({ browOuterUp: 0.5 }), browInnerUp: 0.5, "head.flexion": -8 };
   const none: playRows.IShown = { ...still(thought), ...still(answer) };

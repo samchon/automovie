@@ -87,7 +87,7 @@ function calls(): IStagedCase {
       says("greets", "a", at("listens/brought"), 0.7), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2.8)), propAct.home(at("hangs up/end"), "right", 0.6),
       playRows("nods", RINGS - 0.5, [[0, low], [0.5, tilts], [1.2, tilts], [0.4, nods], [0.4, tilts], [0.4, nods], [0.4, tilts], [0.5, low]]),
       // The microphone is ahead of the ear and under it, by the mouth.
-      seen.past(onPart("phone", "microphone"), EARPIECE, seen.AHEAD, "listens/brought", { least: 0.05 }), seen.past(onPart("phone", "microphone"), EARPIECE, seen.UP, "listens/brought", { most: -0.05 }),
+      seen.past(onPart("phone", "microphone"), EARPIECE, AXES.ahead, "listens/brought", { least: 0.05 }), seen.past(onPart("phone", "microphone"), EARPIECE, AXES.up, "listens/brought", { most: -0.05 }),
     ],
   });
 }
@@ -98,7 +98,7 @@ function callsWalking(): IStagedCase {
     seconds: 0.3 + goesAlong.lasts(gait) + 0.8, persons: [{ id: "a", moves: true }], things: () => [phone()],
     does: () => [
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: BEGIN }), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2)), says("says", "a", at("listens/brought"), 2), propAct.passes("hangs", at("hangs up/end"), [handHangs("right", 0.6)]),
-      seen.moved(onPart("a"), "listens/brought", "listens/end", { least: limbs.leg(1.613) }, seen.AHEAD),
+      seen.moved(onPart("a"), "listens/brought", "listens/end", { least: limbs.leg(1.613) }, AXES.ahead),
     ],
   });
 }
@@ -138,7 +138,7 @@ function earbuds(way: "on" | "off"): IStagedCase {
       propAct.takes({ id: `takes ${side}`, from, thing, grip: gripOf({ on: onPart(thing, "stemGrip") }), lies: null, arrives: 0.6, loads: 0.1, closes: { digits: ["Thumb", "Index"] }, holds: at(`puts ${side}/leaves`) }),
       way === "on" ? propAct.puts({ ...put, base: "wear", on: onPart("a", `${side}Ear`), hold: nearly(20) }) : propAct.puts({ ...put, on: slot(side) }),
       // The stem hangs under the ear.
-      ...(way === "on" ? [seen.past(onPart(thing, "stemGrip"), onPart(thing, "wear"), seen.UP, `puts ${side}/end`, { most: 0 })] : [seen.apart(onPart(thing, "stemGrip"), onPart("case", `${side}Slot`), `puts ${side}/end`, { most: 0.03 })]),
+      ...(way === "on" ? [seen.past(onPart(thing, "stemGrip"), onPart(thing, "wear"), AXES.up, `puts ${side}/end`, { most: 0 })] : [seen.apart(onPart(thing, "stemGrip"), onPart("case", `${side}Slot`), `puts ${side}/end`, { most: 0.03 })]),
     ];
   };
   return companyCase(`tech-earbuds-${way}`, {
@@ -152,7 +152,7 @@ function earbuds(way: "on" | "off"): IStagedCase {
       propAct.brings("offers", BEGIN, [propAct.comes(onPart("case"), outAt({ x: 0.05, y: 1.15, z: 0.32 }, AXES.up, AXES.ahead), 0.5, SQUARE)], at("lid/end")), propAct.home(at("offers/end"), "left", 0.6),
       propAct.drives({ id: "lid", from: BEGIN, join: { a: onPart("case", "lidPush"), b: facing(onPart("a", "leftThumbPad")), hold: tilted(60) }, joint: ["case", "lid"], arrives: 0.4, values: [[100, 0.2], [100, at("puts left/end")], [0, 0.2]], lasts: 0.05 }),
       ...goes("right", at("lid/value0")), ...goes("left", at("puts right/end")), propAct.home(at("puts left/end"), "right", 0.5),
-      seen.moved(onPart("case", "lidPush"), "lid/contact", "lid/value0", { least: 0.01 }, seen.UP), seen.moved(onPart("case", "lidPush"), "lid/value1", "lid/value2", { most: -0.01 }, seen.UP),
+      seen.moved(onPart("case", "lidPush"), "lid/contact", "lid/value0", { least: 0.01 }, AXES.up), seen.moved(onPart("case", "lidPush"), "lid/value1", "lid/value2", { most: -0.01 }, AXES.up),
     ],
   });
 }
@@ -220,7 +220,7 @@ function slipsToNeck(): IStagedCase {
 function takesOff(): IStagedCase {
   return headphones("off", true, 4.2, () => [
     ...onCups(null, at("puts/leaves")), propAct.leads("goes", at("takes/end"), BAND, [[over(0.06), 0.3], [over(0.1, 0.18), 0.35]]), propAct.puts({ id: "puts", from: at("goes/arrival1"), thing: "headphones", on: REST, arrives: 0.7 }),
-    ...ears("takes/contact", EARS.on), seen.moved(TOP, "takes/contact", "puts/contact", { most: limbs.metre(-0.4) }, seen.UP),
+    ...ears("takes/contact", EARS.on), seen.moved(TOP, "takes/contact", "puts/contact", { most: limbs.metre(-0.4) }, AXES.up),
   ]);
 }
 
@@ -229,6 +229,6 @@ function freesOneEar(): IStagedCase {
   const slipped: IAutoMovieFrameReference = shifted(over(0), undefined, turnedBy("y", -20));
   return headphones("one-ear", true, 2.8, () => [
     ...onCups(null, at("stays/begin"), true), propAct.leads("goes", at("takes/end"), BAND, [[slipped, 0.4]]), joins("stays", at("goes/arrival0"), { a: BAND, b: slipped }, null), propAct.home(at("stays/begin"), "right", 0.5),
-    ...ears("takes/contact", EARS.on), seen.moved(onPart("headphones", "rightCup"), "takes/contact", "goes/arrival0", { most: -0.02 }, seen.AHEAD),
+    ...ears("takes/contact", EARS.on), seen.moved(onPart("headphones", "rightCup"), "takes/contact", "goes/arrival0", { most: -0.02 }, AXES.ahead),
   ]);
 }

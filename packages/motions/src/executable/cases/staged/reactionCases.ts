@@ -76,7 +76,7 @@ function gives(name: string, how: AutoMovieMotionReaction.Name, way: IAutoMovieV
   const [goes, sinks, lean] = SEEN[how].map((size) => size * share) as [number, number, number];
   return alone(name, BEGIN + 2.4, [
     AutoMovieMotionReaction.give({ ...START, id: "gives", how, way, share }),
-    seen.moved("hips", STAGE_START.id, "gives/given", { least: limbs.leg(goes - NEAR), most: limbs.leg(goes + NEAR) }, way), seen.moved("hips", STAGE_START.id, "gives/given", { least: limbs.leg(-sinks - NEAR), most: limbs.leg(-sinks + NEAR) }, seen.UP),
+    seen.moved("hips", STAGE_START.id, "gives/given", { least: limbs.leg(goes - NEAR), most: limbs.leg(goes + NEAR) }, way), seen.moved("hips", STAGE_START.id, "gives/given", { least: limbs.leg(-sinks - NEAR), most: limbs.leg(-sinks + NEAR) }, AXES.up),
     promised("the chest leans", here(), at("gives/given"), { type: "angle", a: { type: "world" }, axisA: way, b: onPart("a", "chest"), axisB: AXES.up }, { least: 90 - lean - 4, most: 90 - lean + 4 }),
     ...(how === "flinch" ? SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, "gives/given", { most: FIST + NEAR })) : how === "duck" ? SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, ["gives/given", "gives/leaves"], { most: limbs.arm(0.051) })) : []),
     ...["hips", "neck", "leftPalm", "rightPalm"].map((part) => seen.moved(part, STAGE_START.id, "gives/end", { most: 0.03 })),
@@ -98,7 +98,7 @@ function staggers(name: string, away: IAutoMovieVector3, steps?: AutoMovieMotion
   return alone(name, BEGIN + 2.2, [
     AutoMovieMotionReaction.stagger({ ...START, id: "staggers", way: away, ...(steps === undefined ? {} : { steps }) }), seen.moved("hips", STAGE_START.id, "staggers/tipped", { least: limbs.leg(0.022) }, away),
     ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "staggers/stands", { least: limbs.leg(ends - 0.08), most: limbs.leg(ends + 0.08) }, away)),
-    ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, "staggers/stands", { most: limbs.leg(0.01) })),
+    ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, "staggers/stands", { most: limbs.leg(0.01) })),
   ]);
 }
 
@@ -109,12 +109,12 @@ function falls(name: string, onto: AutoMovieMotionReaction.IFall["onto"], rises:
   return alone(name, lain + (rises ? up : 0), [
     AutoMovieMotionReaction.fall({ ...START, id: "falls", onto, ...(rises ? { until: gone } : {}) }),
     ...(onto === "back" ? [
-      seen.past("neck", "hips", seen.UP, "falls/seated", { least: limbs.leg(0.269) }), ...SIDES.map((side) => seen.past(`${side}Heel`, "hips", seen.AHEAD, "falls/seated", { least: limbs.leg(0.108) })),
+      seen.past("neck", "hips", AXES.up, "falls/seated", { least: limbs.leg(0.269) }), ...SIDES.map((side) => seen.past(`${side}Heel`, "hips", AXES.ahead, "falls/seated", { least: limbs.leg(0.108) })),
       // The head lies behind the seat, and the face looks up.
-      seen.past("head", "hips", AXES.back, "falls/supine", { least: limbs.leg(0.431) }), seen.past("noseBridge", "headBack", seen.UP, "falls/supine", { least: limbs.leg(0.108) }),
+      seen.past("head", "hips", AXES.back, "falls/supine", { least: limbs.leg(0.431) }), seen.past("noseBridge", "headBack", AXES.up, "falls/supine", { least: limbs.leg(0.108) }),
     ] : [
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), seen.UP, "falls/kneels", { least: limbs.arm(0.087) })), seen.past("sternum", onPart("ground", "top"), seen.UP, "falls/braced", { least: limbs.leg(0.108) }),
-      seen.past("head", "hips", seen.AHEAD, "falls/prone", { least: limbs.leg(0.431) }), seen.past("headBack", "noseBridge", seen.UP, "falls/prone", { least: 0 }),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), AXES.up, "falls/kneels", { least: limbs.arm(0.087) })), seen.past("sternum", onPart("ground", "top"), AXES.up, "falls/braced", { least: limbs.leg(0.108) }),
+      seen.past("head", "hips", AXES.ahead, "falls/prone", { least: limbs.leg(0.431) }), seen.past("headBack", "noseBridge", AXES.up, "falls/prone", { least: 0 }),
     ]),
     ...(rises ? [AutoMovieMotionFloor.up({ ...START, id: "rises", from: gone, off: "back" }), ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "rises/stands", { most: 0.05 }))] : []),
   ]);
@@ -153,8 +153,8 @@ function thrown(): IStagedCase {
           { end: chest, target: shifted(held(chest, STAGE_START), limbs.legs({ y: -0.31, z: 0.22 }, "b")), arrives: at("set/over"), stance: UNSTATED }, { end: chest, target: held(chest, STAGE_START), arrives: at("set/lies"), stance: UNSTATED },
         ],
       }),
-      seen.past("leftSole", onPart("ground", "top"), seen.UP, "set/over", { least: limbs.leg(0.538) }), seen.past("hips", hips, seen.AHEAD, "set/lies", { least: limbs.metre(0.3) }),
-      seen.past("noseBridge", "headBack", seen.UP, "set/lies", { least: limbs.leg(0.054) }), promised("the thrower stands", here(), at("set/lies"), { type: "distance", from: held(hips, STAGE_START), to: hips }, { most: limbs.metre(0.1) }),
+      seen.past("leftSole", onPart("ground", "top"), AXES.up, "set/over", { least: limbs.leg(0.538) }), seen.past("hips", hips, AXES.ahead, "set/lies", { least: limbs.metre(0.3) }),
+      seen.past("noseBridge", "headBack", AXES.up, "set/lies", { least: limbs.leg(0.054) }), promised("the thrower stands", here(), at("set/lies"), { type: "distance", from: held(hips, STAGE_START), to: hips }, { most: limbs.metre(0.1) }),
     ],
   });
 }

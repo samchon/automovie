@@ -16,6 +16,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -49,7 +50,7 @@ function lands(): IStagedCase {
           beat("absorbed", GIVES, { root: below(setCase.hipsAt(limbs.legs({ y: -0.42, z: -0.25 }))), named: [below(setCase.chestAt(limbs.legs({ z: 0.03 })))] }),
           beat("stood", RISES, { root: below(setCase.hipsAt({})) }),
         ],
-        contacts: SIDES.map((side) => ({ a: shifted(onPart("ground", "top"), { x: limbs.stance(side === "left" ? 0.5 : -0.5) }), b: onPart("a", `${side}Sole`), from: "land", to: null, sets: "nears" })),
+        contacts: SIDES.map((side) => ({ a: shifted(onPart("ground", "top"), { x: limbs.stance(0.5 * outOf(side)) }), b: onPart("a", `${side}Sole`), from: "land", to: null, sets: "nears" })),
       }),
       AutoMovieMotionForce.immerse({
         id: "air bears", location: here(), from: STAGE_START, lasts: null,

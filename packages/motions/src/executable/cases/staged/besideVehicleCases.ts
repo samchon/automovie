@@ -25,6 +25,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { goesWay } from "./goesWay";
@@ -137,7 +138,7 @@ function dodged(): IStagedCase {
         id: "dives", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "crouched" }],
         beats: [beat("crouched", 0.4, { root: hips(0.05, 0.65) }), beat("off", 0.25, { root: hips(0.45, 0.75) }), beat("landed", 0.45), beat("down", 0.25), beat("lain", 0.5)],
         contacts: [
-          ...SIDES.flatMap(stands), ...SIDES.map((side): IContact => ({ a: floor(2.45, side === "left" ? 0.22 : -0.22), b: onPart("a", `${side}Palm`), hold: LYING, from: "landed", to: null, sets: "off" })),
+          ...SIDES.flatMap(stands), ...SIDES.map((side): IContact => ({ a: floor(2.45, 0.22 * outOf(side)), b: onPart("a", `${side}Palm`), hold: LYING, from: "landed", to: null, sets: "off" })),
           lies("sternum", 2.15, "down"), lies("abdomen", 1.85, "down"),
         ],
       }),

@@ -14,6 +14,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import type { fingerBends } from "./fingerBends";
@@ -114,7 +115,7 @@ function brisk(): readonly IStagedCase[] {
     walkCase("runway", { step: 0.8, seconds: 0.53, wide: -0.07, passes: 0.054, hands: swings([16, 12, 5]), wears: { ...FACES.smirk, "chest.flexion": -4 } }),
     walkCase("joyful-bounce", {
       step: 0.76, seconds: 0.51, lifts: 0.129, lowers: -0.074, bobs: 0.058, hands: swings([22, 20, 10]), wears: { ...FACES.smile, "chest.flexion": -4 },
-      also: [promised("the hips go up between the landings", here(), at("walk/mid3"), { type: "distance", from: held(onPart("a"), at("walk/land2")), to: onPart("a"), along: UP }, { least: limbs.leg(0.022) })],
+      also: [promised("the hips go up between the landings", here(), at("walk/mid3"), { type: "distance", from: held(onPart("a"), at("walk/land2")), to: onPart("a"), along: AXES.up }, { least: limbs.leg(0.022) })],
     }),
   ];
 }
@@ -137,7 +138,7 @@ function weary(): readonly IStagedCase[] {
       hands: swings([4, 8, 0]), wears: { ...FACES.panting, "chest.flexion": 20, "neck.flexion": 12, "head.flexion": 10 },
       also: [
         playRows("pitches", stumbles, [[0, { "spine.flexion": 0 }], [0.2, { "spine.flexion": 14 }], [0.15, { "spine.flexion": 14 }], [0.5, { "spine.flexion": 0 }]]),
-        promised("the trunk pitches ahead", here(), at("pitches/key1"), { type: "angle", a: { type: "world" }, axisA: UP, b: onPart("a", "chest"), axisB: UP }, { least: 25 }),
+        promised("the trunk pitches ahead", here(), at("pitches/key1"), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a", "chest"), axisB: AXES.up }, { least: 25 }),
       ],
     }),
   ];
@@ -186,9 +187,8 @@ function glances(begins: number, seconds: number, twists: readonly number[]): IA
 
 /** Neither heel comes down before the walk is over. */
 function heelsUp(): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => promised(`the ${side} heel stays up`, here(), during(at("walk/land1"), at("walk/land4")), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Heel`), along: UP }, { least: limbs.leg(0.011) }));
+  return SIDES.map((side) => promised(`the ${side} heel stays up`, here(), during(at("walk/land1"), at("walk/land4")), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Heel`), along: AXES.up }, { least: limbs.leg(0.011) }));
 }
 
-const UP = { x: 0, y: 1, z: 0 };
 const LEVEL: playRows.IShown = { "neck.twist": 0, "head.twist": 0 };
 const FACELESS: playRows.IShown = { mouthStretchLeft: 0, mouthStretchRight: 0, noseSneerLeft: 0, noseSneerRight: 0 };

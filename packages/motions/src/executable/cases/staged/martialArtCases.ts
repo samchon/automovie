@@ -8,6 +8,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -73,7 +74,7 @@ function chokuZuki(name: string, first: AutoMovieBodySide, [extends_, pause]: re
       const out: IPose = { ...HORSE.pose, hands: punched(side) };
       return [{ ...out, name: `stroke${n}`, arrives: extends_ }, { ...out, name: `draw${n}`, arrives: pause }];
     }),
-    also: [...wide(0.86), ...punches.flatMap(({ n, side }) => [...extended(side, `set/stroke${n}`), ...chambered(otherOf(side), `set/stroke${n}`), seen.past(`${side}Palm`, `${otherOf(side)}Palm`, seen.AHEAD, `set/stroke${n}`, { least: limbs.arm(0.604) })])],
+    also: [...wide(0.86), ...punches.flatMap(({ n, side }) => [...extended(side, `set/stroke${n}`), ...chambered(otherOf(side), `set/stroke${n}`), seen.past(`${side}Palm`, `${otherOf(side)}Palm`, AXES.ahead, `set/stroke${n}`, { least: limbs.arm(0.604) })])],
   });
 }
 
@@ -84,7 +85,7 @@ function taiChiPush(): IStagedCase {
   return form("martial-tai-chi-push", {
     stance: { left: { x: 0.032, z: 0.667 }, right: { turn: -40 }, first: "right", pose }, positions: [{ ...FORE, hands: far, name: "stroke", arrives: 2 }, { ...pose, name: "relax", arrives: 2 }],
     also: [
-      ...ahead("left", 0.667), ...shifts(), ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, `${side}UpperArm`, seen.AHEAD, "set/stroke", { least: limbs.arm(0.69) }), seen.past(`${side}Palm`, `${side}UpperArm`, seen.AHEAD, "set/relax", { most: limbs.arm(0.603) })]),
+      ...ahead("left", 0.667), ...shifts(), ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, `${side}UpperArm`, AXES.ahead, "set/stroke", { least: limbs.arm(0.69) }), seen.past(`${side}Palm`, `${side}UpperArm`, AXES.ahead, "set/relax", { most: limbs.arm(0.603) })]),
     ],
   });
 }
@@ -103,7 +104,7 @@ function wingChun(): IStagedCase {
   const pose: IPose = { hips: limbs.legs({ y: -0.075, z: 0.14 }), arms: LOOSE, hands: { left: on(0.02, 0.2, 0.43), right: on(0.03, 0.12, 0.25) } };
   return form("martial-wing-chun-stance", {
     stance: { left: { z: 0.28 }, pose }, positions: [{ ...pose, name: "kept", arrives: 0.8 }],
-    also: [...ahead("left", 0.28), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/kept", 15, 55)), seen.past("leftPalm", "rightPalm", seen.AHEAD, "set/kept", { least: limbs.arm(0.207) })],
+    also: [...ahead("left", 0.28), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/kept", 15, 55)), seen.past("leftPalm", "rightPalm", AXES.ahead, "set/kept", { least: limbs.arm(0.207) })],
   });
 }
 
@@ -114,7 +115,7 @@ function karateTransfer(): IStagedCase {
     stance: { ...LONG, pose }, positions: [{ ...pose, hips: limbs.legs({ y: -0.172, z: 0.194 }), name: "stroke", arrives: 0.6 }, { ...pose, hands: punched("right"), name: "relax", arrives: 0.5 }],
     also: [
       ...ahead("left", 0.72), seen.bent("leftLowerLeg", "set/stance", 50, 80), seen.bent("leftLowerLeg", "set/stroke", -5, 30), seen.bent("rightLowerLeg", "set/stroke", 50, 85), seen.bent("rightLowerLeg", "set/relax", -5, 22),
-      seen.past("leftUpperArm", "leftPalm", seen.UP, "set/stance", { least: limbs.arm(0.432) }), ...extended("right", "set/relax"), ...chambered("left", "set/relax"),
+      seen.past("leftUpperArm", "leftPalm", AXES.up, "set/stance", { least: limbs.arm(0.432) }), ...extended("right", "set/relax"), ...chambered("left", "set/relax"),
     ],
   });
 }
@@ -128,7 +129,7 @@ function taiChiTransfer(): IStagedCase {
   const pose: IPose = { ...BACK, hands: at(-0.12, 0.36) };
   return form("martial-tai-chi-transfer", {
     stance: { left: { x: 0.032, z: 0.667 }, right: { turn: -40 }, first: "right", pose }, positions: [{ ...FORE, hands: at(0.14, 0.42), name: "stroke", arrives: 2 }, { ...pose, name: "relax", arrives: 2 }],
-    also: [...ahead("left", 0.667), ...shifts(), ...SIDES.flatMap((side) => [seen.moved(`${side}Palm`, "set/stance", "set/stroke", { least: limbs.arm(0.173) }, seen.UP), seen.moved(`${side}Palm`, "set/stroke", "set/relax", { most: limbs.arm(-0.173) }, seen.UP)])],
+    also: [...ahead("left", 0.667), ...shifts(), ...SIDES.flatMap((side) => [seen.moved(`${side}Palm`, "set/stance", "set/stroke", { least: limbs.arm(0.173) }, AXES.up), seen.moved(`${side}Palm`, "set/stroke", "set/relax", { most: limbs.arm(-0.173) }, AXES.up)])],
   });
 }
 
@@ -139,8 +140,8 @@ function taekwondo(): IStagedCase {
   return form("martial-taekwondo-reset", {
     stance: { left: { z: 0.462 }, right: { turn: -45 }, first: "right", pose }, positions: [{ ...guard, hips: limbs.legs({ y: -0.118, z: 0.215 }), name: "stroke", arrives: 0.35 }, { ...guard, name: "relax", arrives: 0.4 }],
     also: [
-      ...ahead("left", 0.462), seen.moved("hips", "set/stroke", "set/relax", { least: limbs.leg(0.011) }, seen.UP), seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/stroke", { least: limbs.leg(0.162) }),
-      ...["set/stroke", "set/relax"].flatMap((when) => [seen.past("leftUpperArm", "leftPalm", seen.UP, when, { least: limbs.arm(0.259) }), seen.past("leftPalm", "rightPalm", seen.AHEAD, when, { least: limbs.arm(0.087) })]),
+      ...ahead("left", 0.462), seen.moved("hips", "set/stroke", "set/relax", { least: limbs.leg(0.011) }, AXES.up), seen.past("leftUpperArm", "rightUpperArm", AXES.ahead, "set/stroke", { least: limbs.leg(0.162) }),
+      ...["set/stroke", "set/relax"].flatMap((when) => [seen.past("leftUpperArm", "leftPalm", AXES.up, when, { least: limbs.arm(0.259) }), seen.past("leftPalm", "rightPalm", AXES.ahead, when, { least: limbs.arm(0.087) })]),
     ],
   });
 }
@@ -151,8 +152,8 @@ function muayThai(): IStagedCase {
   return form("martial-muay-thai-reset", {
     stance: { left: { z: 0.366 }, right: { turn: -30 }, first: "right", pose }, positions: [{ ...pose, hips: limbs.legs({ y: -0.054, z: 0.097 }), name: "stroke", arrives: 0.35 }, { ...pose, name: "relax", arrives: 0.35 }],
     also: [
-      ...ahead("left", 0.366), seen.moved("hips", "set/stance", "set/stroke", { most: limbs.leg(-0.054) }, seen.AHEAD), seen.moved("hips", "set/stroke", "set/relax", { least: limbs.leg(0.054) }, seen.AHEAD),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}UpperArm`, seen.UP, ["set/stance", "set/relax"], { least: limbs.arm(0.069) })), seen.past("leftPalm", "rightPalm", seen.AHEAD, "set/relax", { least: 0 }),
+      ...ahead("left", 0.366), seen.moved("hips", "set/stance", "set/stroke", { most: limbs.leg(-0.054) }, AXES.ahead), seen.moved("hips", "set/stroke", "set/relax", { least: limbs.leg(0.054) }, AXES.ahead),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}UpperArm`, AXES.up, ["set/stance", "set/relax"], { least: limbs.arm(0.069) })), seen.past("leftPalm", "rightPalm", AXES.ahead, "set/relax", { least: 0 }),
     ],
   });
 }
@@ -167,8 +168,8 @@ function ginga(lead: AutoMovieBodySide): IStagedCase {
   return form(`martial-ginga-${lead}`, {
     stance: { [lead]: { x: 0.08 * outOf(lead), z: -0.6 }, first: lead, pose }, positions: [{ ...pose, hips: limbs.legs({ y: -0.29, z: -0.28 }), name: "stroke", arrives: 0.45 }, { ...pose, name: "relax", arrives: 0.45 }],
     also: [
-      ...ahead(front, 0.645), ...["set/stance", "set/stroke", "set/relax"].map((when) => seen.bent(`${front}LowerLeg`, when, 45, 120)), seen.moved("hips", "set/stance", "set/stroke", { most: limbs.leg(-0.022) }, seen.UP),
-      seen.past(`${lead}Palm`, `${front}Palm`, seen.AHEAD, "set/stroke", { least: limbs.arm(0.207) }), seen.past(`${lead}Palm`, `${front}Palm`, seen.UP, "set/stroke", { least: limbs.arm(0.5) }), seen.past(`${lead}Palm`, `${lead}UpperArm`, seen.UP, "set/stroke", { least: 0 }),
+      ...ahead(front, 0.645), ...["set/stance", "set/stroke", "set/relax"].map((when) => seen.bent(`${front}LowerLeg`, when, 45, 120)), seen.moved("hips", "set/stance", "set/stroke", { most: limbs.leg(-0.022) }, AXES.up),
+      seen.past(`${lead}Palm`, `${front}Palm`, AXES.ahead, "set/stroke", { least: limbs.arm(0.207) }), seen.past(`${lead}Palm`, `${front}Palm`, AXES.up, "set/stroke", { least: limbs.arm(0.5) }), seen.past(`${lead}Palm`, `${lead}UpperArm`, AXES.up, "set/stroke", { least: 0 }),
     ],
   });
 }
@@ -187,8 +188,8 @@ function shiko(lead: AutoMovieBodySide): IStagedCase {
       { ...pose, hips: limbs.legs({ y: -0.29, z: -0.065 }), name: "plants", arrives: 0.5 }, { ...pose, hips: limbs.legs({ y: -0.452, z: -0.129 }), chest: limbs.legs({ z: 0.108 }), name: "stroke", arrives: 0.35 }, { ...pose, name: "relax", arrives: 0.5 },
     ],
     also: [
-      seen.past(`${lead}Sole`, `${other}Sole`, seen.UP, "set/raised", { least: limbs.leg(0.323) }), seen.leans(`${lead}UpperLeg`, `${lead}LowerLeg`, { x: 0, y: -1, z: 0 }, "set/raised", { least: 50 }), seen.apart("leftSole", "rightSole", "set/stroke", { least: limbs.leg(1.022), most: limbs.leg(1.129) }),
-      ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/stroke", 80, 125)), seen.moved("hips", "set/stance", "set/stroke", { most: limbs.leg(-0.033) }, seen.UP), seen.moved("hips", "set/stroke", "set/relax", { least: limbs.leg(0.033) }, seen.UP),
+      seen.past(`${lead}Sole`, `${other}Sole`, AXES.up, "set/raised", { least: limbs.leg(0.323) }), seen.leans(`${lead}UpperLeg`, `${lead}LowerLeg`, { x: 0, y: -1, z: 0 }, "set/raised", { least: 50 }), seen.apart("leftSole", "rightSole", "set/stroke", { least: limbs.leg(1.022), most: limbs.leg(1.129) }),
+      ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, "set/stroke", 80, 125)), seen.moved("hips", "set/stance", "set/stroke", { most: limbs.leg(-0.033) }, AXES.up), seen.moved("hips", "set/stroke", "set/relax", { least: limbs.leg(0.033) }, AXES.up),
     ],
   });
 }
@@ -204,7 +205,7 @@ function linked(): IStagedCase {
 
 /** One foot is as far ahead of the other one as stated, from the stance to the end. */
 function ahead(front: AutoMovieBodySide, legs: number): readonly IAutoMovieStagingStatement[] {
-  return [seen.past(`${front}Sole`, `${otherOf(front)}Sole`, seen.AHEAD, "set/stance", { least: limbs.leg(legs - 0.043), most: limbs.leg(legs + 0.043) })];
+  return [seen.past(`${front}Sole`, `${otherOf(front)}Sole`, AXES.ahead, "set/stance", { least: limbs.leg(legs - 0.043), most: limbs.leg(legs + 0.043) })];
 }
 
 function wide(legs: number, when: string = "stance"): readonly IAutoMovieStagingStatement[] {
@@ -214,17 +215,17 @@ function wide(legs: number, when: string = "stance"): readonly IAutoMovieStaging
 /** The hips go ahead and come back, and the knee of the leg that bears them bends. */
 function shifts(): readonly IAutoMovieStagingStatement[] {
   return [
-    seen.moved("hips", "set/stance", "set/stroke", { least: limbs.leg(0.054) }, seen.AHEAD), seen.moved("hips", "set/stroke", "set/relax", { most: limbs.leg(-0.054) }, seen.AHEAD),
+    seen.moved("hips", "set/stance", "set/stroke", { least: limbs.leg(0.054) }, AXES.ahead), seen.moved("hips", "set/stroke", "set/relax", { most: limbs.leg(-0.054) }, AXES.ahead),
     seen.bent("leftLowerLeg", "set/stroke", 38, 85), seen.bent("rightLowerLeg", "set/relax", 38, 85),
   ];
 }
 
 function chambered(side: AutoMovieBodySide, when: string): readonly IAutoMovieStagingStatement[] {
-  return [seen.past(`${side}UpperArm`, `${side}Palm`, seen.UP, when, { least: 0 }), seen.bent(`${side}LowerArm`, when, 70, 148)];
+  return [seen.past(`${side}UpperArm`, `${side}Palm`, AXES.up, when, { least: 0 }), seen.bent(`${side}LowerArm`, when, 70, 148)];
 }
 
 function extended(side: AutoMovieBodySide, when: string): readonly IAutoMovieStagingStatement[] {
-  return [seen.past(`${side}Palm`, `${side}UpperArm`, seen.AHEAD, when, { least: limbs.arm(0.794) })];
+  return [seen.past(`${side}Palm`, `${side}UpperArm`, AXES.ahead, when, { least: limbs.arm(0.794) })];
 }
 
 /** One fist straight out before the chest and the other one at the ribs. */

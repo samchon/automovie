@@ -18,6 +18,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling/AutoMovieMotionPropActs";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -51,7 +52,7 @@ function bent(): IStagedCase {
   const sides: readonly AutoMovieBodySide[] = Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? "left" : "right"));
   /** A place behind the bar, where the trolley is when the foot lands. */
   const steps = sides.map((side, index): stepsTo.IStep => ({
-    side, to: shifted(held(onPart("trolley"), at(`walks/land${index + 1}`)), { x: side === "left" ? 0.1 : -0.1, z: index < sides.length - 2 ? -0.7 : -TROLLEY_AT }),
+    side, to: shifted(held(onPart("trolley"), at(`walks/land${index + 1}`)), { x: 0.1 * outOf(side), z: index < sides.length - 2 ? -0.7 : -TROLLEY_AT }),
   }));
   const way = { seconds: 0.55, steps: [steps[0]!, ...steps.slice(1)] } as const;
   return companyCase("pushed-trolley-bend", {

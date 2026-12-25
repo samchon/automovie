@@ -18,6 +18,8 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { withJoints } from "./withJoints";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { barGrip } from "./barGrip";
@@ -31,7 +33,6 @@ import { onSides } from "./onSides";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
-import { starting } from "./starting";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -74,8 +75,8 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
     also: turns.flatMap((side) => {
       const [n, other]: readonly [string, AutoMovieBodySide] = [named(side), otherOf(side)];
       return [
-        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, seen.UP),
-        seen.past(`${side}Foot`, onPart("ground", "top"), seen.UP, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, seen.AHEAD, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
+        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), AXES.up, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, AXES.up),
+        seen.past(`${side}Foot`, onPart("ground", "top"), AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
         seen.bent(`${side}UpperLeg`, `set/takeoff${n}`, 72, 88), seen.bent(`${side}LowerLeg`, `set/takeoff${n}`, 82, 98),
       ];
     }),
@@ -95,7 +96,7 @@ function cycling(): IStagedCase {
       ]),
     ],
     balanced: [], fingers: FINGERS.eased,
-    beside: () => [starting(placeModel({
+    beside: () => [withJoints(placeModel({
       declaration: AutoMovieArchetypeExerciseBike.create({
         location: here(), id: "machine", saddleHeight: 0.8, handlebarWidth: 0.48, crank: CRANK, handlebarHeight: 1.075, saddleWidth: 0.16, bracket: 0.3, reach: 0.45, setback: 0.2, stance: 0.16, grip: 0.03, hand: 0.12,
         pedalWidth: 0.09, pedalDepth: 0.08, pedalThickness: 0.02, saddleDepth: 0.26, saddleThickness: 0.03, baseHeight: 0.06, tube: 0.025, crankRadius: 0.01,
@@ -134,7 +135,7 @@ function rowing(): IStagedCase {
       ]),
     ],
     balanced: [], fingers: FINGERS.eased,
-    beside: () => [starting(placeModel({
+    beside: () => [withJoints(placeModel({
       declaration: AutoMovieArchetypeRowingMachine.create({
         location: here(), id: "machine", legs: "standard", handleWidth: 0.5, rail: 0.08, seatWidth: 0.3, seatDepth: 0.25, seatThickness: 0.05, reach: 0.8, plateWidth: 0.12, plateHeight: 0.28, plateThickness: 0.02, tilt: 40, grip: 0.032, footDepth: 0.06,
         caseWidth: 0.5, caseHeight: 0.5, caseDepth: 0.3, handleRise: 0.35, handleInset: 0.32, plateInset: 0.55, plateGap: 0.04, seatTravel: 0.8, handleTravel: 1.1,
@@ -170,13 +171,13 @@ function jumpRope(): IStagedCase {
       barGrip.touch("right", { on: onPart("rope", "rightGrip"), radius: 0.01, hold: "firm" }, { from: "takes", to: null, sets: "still" }),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood", to: null }], fingers: FINGERS.gripped,
-    beside: () => [inHand.placed(starting(placeModel({ declaration: AutoMovieArchetypeJumpRope.create({ location: here(), id: "rope", mass: 0.15, gripDiameter: 0.02, cable: "10ft", handle: "SR-1", swing: { separation: 0.6, reach: 0.95 } }, 1), at: ORIGIN }), []))],
+    beside: () => [inHand.placed(withJoints(placeModel({ declaration: AutoMovieArchetypeJumpRope.create({ location: here(), id: "rope", mass: 0.15, gripDiameter: 0.02, cable: "10ft", handle: "SR-1", swing: { separation: 0.6, reach: 0.95 } }, 1), at: ORIGIN }), []))],
     also: [
       inHand.round("left", "rope", "leftGrip", 0.01),
       // Behind the heels at first, then over the head and down before the feet.
       turning("rope", "ropeTurn", [[0, 250], [1.3, 250], [0.7, 540], [0.6, 900], [0.6, 1260], [0.5, 1400]]),
-      ...THRICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}Sole`, onPart("rope", "cordTop"), seen.UP, `set/ropeUnder${n}`, { least: 0 }))),
-      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", seen.UP, `set/ropeUnder${n}`, { most: limbs.metre(-0.7) })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, seen.UP)),
+      ...THRICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}Sole`, onPart("rope", "cordTop"), AXES.up, `set/ropeUnder${n}`, { least: 0 }))),
+      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", AXES.up, `set/ropeUnder${n}`, { most: limbs.metre(-0.7) })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, AXES.up)),
     ],
   });
 }

@@ -20,6 +20,7 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { rollWay } from "./rollWay";
 import { still } from "../../../internal/expression/still";
+import { bounded } from "../../../internal/statement/bounded";
 import { tumbleWay } from "./tumbleWay";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -34,7 +35,7 @@ export function floorRollCases(): readonly IStagedCase[] {
     lying("floor-log-roll-one-half-turn", { turns: [0, 180], x: [0, 0.45], seconds: 1.8, arms: { left: OVER, right: OVER } }, [rollWay.faces("down", "rolls/rested")]),
     lying("floor-log-roll-two-half-turns", { turns: [0, 360], x: [0, 0.9], seconds: 3.2, arms: { left: OVER, right: OVER } }, [rollWay.faces("down", "rolls/on180"), rollWay.faces("up", "rolls/rested")]),
     // One turn that slides a little farther than the skin is long.
-    lying("floor-log-roll-to-place", { turns: [0, 360], x: [0, 1], seconds: 3.2, arms: { left: OVER, right: OVER } }, [seen.moved("hips", "rolls/begin", "rolls/rested", { least: limbs.leg(1.022), most: limbs.leg(1.129) }, seen.LEFT)]),
+    lying("floor-log-roll-to-place", { turns: [0, 360], x: [0, 1], seconds: 3.2, arms: { left: OVER, right: OVER } }, [seen.moved("hips", "rolls/begin", "rolls/rested", { least: limbs.leg(1.022), most: limbs.leg(1.129) }, AXES.left)]),
     turnsOver("supine-to-prone", "left", 180), turnsOver("supine-to-prone-right", "right", 180), turnsOver("supine-to-lateral", "left", 90),
     overHead("forward"), overHead("backward"),
   ];
@@ -114,8 +115,8 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     seconds: total, persons: [{ id: "a", moves: true }],
     does: () => [
       rolls, playRows("tucks", READY, [[0, still(TUCK)], [tucks - READY, TUCK], [opens - tucks, TUCK], [0.6, still(TUCK)]]),
-      seen.past("hips", "crown", seen.UP, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
-      seen.leans("hips", "neck", seen.UP, `rolls/${last}`, { most: 15 }),
+      seen.past("hips", "crown", AXES.up, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
+      seen.leans("hips", "neck", AXES.up, `rolls/${last}`, { most: 15 }),
     ],
   });
 }
@@ -128,7 +129,7 @@ const READY: number = 0.3;
 const OVER: handAt.IPlace = { ...limbs.reach(0.276, 1.276, 0.069), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
 
 /** The back rolls about the level across it. */
-const ROUND: IAutoMovieDirections = { x: { type: "open" }, y: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "bounded", least: -25, most: 25 } };
+const ROUND: IAutoMovieDirections = { x: { type: "open" }, y: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: bounded(25) };
 
 /** The chin at the breast, a round back and the knees at the body. */
 const TUCK: playRows.IShown = {

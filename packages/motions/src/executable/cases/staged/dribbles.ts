@@ -15,6 +15,7 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -52,7 +53,7 @@ export function dribbles(side: AutoMovieBodySide, count: number): readonly IAuto
     bodyWish.goes("the hips sink", "a", undefined, { at: at("dribble/thrown"), from: at(STAGE_START.id, 0.3) }, { y: 0.84, z: -0.06 }), metBy(["ball"], ["ground"], { type: "solid" }),
     ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", { x: out, y: 0, z: 0 }, "dribble/thrown", { least: limbs.metre(0.25) }),
     // It never sinks into the ground and comes back to the hand.
-    seen.past(ball, onPart("ground", "top"), seen.UP, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
+    seen.past(ball, onPart("ground", "top"), AXES.up, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
   ];
 }
 export namespace dribbles {

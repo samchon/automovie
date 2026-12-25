@@ -109,7 +109,7 @@ function rocks(name: string, sizes: typeof EICHENLAUB | typeof LONG_KNIFE, arm: 
       ...wields("knife", sizes.gripDiameter / 2), propAct.leads("comes", BEGIN, edge, [[outAt({ x: CUT.x, y: TOP + 0.001, z: CUT.z }, AXES.down, AXES.ahead), 0.8]], nearly(8)),
       propAct.slides({ id: "stays", from: at("comes/arrival0"), on: shifted(workBench.spot(CUT.x, CUT.z), { z: arm }), end: tip, arrives: 0.02, tilt: 120, points: [[0, 0], [4 * CUT.feed, 0, 4 * CUT.seconds - 0.02]] }),
       propAct.leads("cuts", at("comes/arrival0"), edge, [first!, ...others], height), ...guides(at("comes/arrival0"), CUT.z - arm), propAct.home(at("cuts/arrival7"), "right", 0.6),
-      seen.moved(tip, "comes/arrival0", "cuts/arrival0", { most: 0.01 }, seen.UP),
+      seen.moved(tip, "comes/arrival0", "cuts/arrival0", { most: 0.01 }, AXES.up),
     ],
   });
 }
@@ -177,7 +177,7 @@ function kneads(): IStagedCase {
         rounds({ id: `${side} kneads`, from: at(`${side} comes/arrival0`), end: onPart("a", `${side}Palm`), count: 2, seconds, hold: nearly(20), places: [[palm(side, 0.03, 0.55, 0.05), 0.385], [palm(side, 0.06, 0.41, 0.05), 0.69], [palm(side, 0.06, 0.42, 0.09), 1]] }),
         propAct.home(at(`${side} kneads/end`), side, 0.6),
       ]),
-      playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })), seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, seen.AHEAD),
+      playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })), seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, AXES.ahead),
       pressed("under left", at("left kneads/begin", 0.385 * seconds), 0.03),
     ],
   });
@@ -197,7 +197,7 @@ function rollsDough(): IStagedCase {
     does: () => [
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
       propAct.leads("rolls", at("left holds/contact"), pin, [[on(far), 0.6], [on(near), 0.5], [on(far), 0.6], [on(near), 0.5]]), playRows("leans", 1.1, pulsed(still(leans), [leans], { count: 2, seconds: 1.1, rise: 0.6 })),
-      seen.moved(pin, "left holds/contact", "rolls/arrival0", { least: 0.13 }, seen.AHEAD),
+      seen.moved(pin, "left holds/contact", "rolls/arrival0", { least: 0.13 }, AXES.ahead),
       pressed("middle", at("rolls/arrival0"), thin),
     ],
   });
@@ -266,7 +266,7 @@ function flips(): IStagedCase {
     flown("peaks", first, Math.SQRT2), flown("lands", first, 2 * Math.SQRT2), flown("lands again", second, 2 * Math.SQRT2),
     // Nothing holds the slice between two of these, so it flies.
     propAct.joins("lies", STAGE_START, lies, first), propAct.joins("lies turned", at("lands"), over, second), propAct.joins("lies back", at("lands again"), lies, null),
-    seen.moved(onPart("food"), "tosses/arrival2", "peaks", { least: THROWN / 2 }, seen.UP),
+    seen.moved(onPart("food"), "tosses/arrival2", "peaks", { least: THROWN / 2 }, AXES.up),
     propAct.leads("tosses", from, thing, [[place(0, 0.07, 0), 0.5], ...toss, ...toss]),
   ], "tosses/arrival6", [loose(AutoMovieArchetypeFoodPortion.create({ location: here(), id: "food", kind: "steak", fixed: { width: 0.1, height: 0.012, depth: 0.1, mass: 0.12 } }))]);
 }

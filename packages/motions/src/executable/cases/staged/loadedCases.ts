@@ -8,6 +8,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barLift as lift } from "./barLift";
@@ -45,10 +46,10 @@ function farmersCarry(aside: number): IStagedCase {
   const style: walkCase.IStyle = { step: 0.6, seconds: 0.6, steps, shared: 0.28, lowers: -0.059, bobs: 0.016, hands: () => ({ fingers: FINGERS.gripped, at: hangs }) };
   const name: string = `loaded-farmers-carry-${aside}`;
   return withThings(name, walkCase(name, style), () => SIDES.map((side) => weight.dumbbell(side, 20)), () => [
-    ...SIDES.map(weight.inHand), seen.moved("hips", "walk/still", "walk/settled", { least: (steps - 1) * style.step - 0.08, most: (steps - 1) * style.step + 0.08 }, seen.AHEAD),
+    ...SIDES.map(weight.inHand), seen.moved("hips", "walk/still", "walk/settled", { least: (steps - 1) * style.step - 0.08, most: (steps - 1) * style.step + 0.08 }, AXES.ahead),
     ...["walk/land3", "walk/settled"].flatMap((when) => [
-      seen.leans("hips", "neck", seen.UP, when, { most: 15 }),
-      ...SIDES.flatMap((side) => [seen.leans(`${side}Hand`, `${side}UpperArm`, seen.UP, when, { most: aside + 10 }), seen.bent(`${side}LowerArm`, when, -2, 25), seen.past(onPart(side, "grip"), onPart("ground", "top"), seen.UP, when, { least: limbs.metre(0.4) })]),
+      seen.leans("hips", "neck", AXES.up, when, { most: 15 }),
+      ...SIDES.flatMap((side) => [seen.leans(`${side}Hand`, `${side}UpperArm`, AXES.up, when, { most: aside + 10 }), seen.bent(`${side}LowerArm`, when, -2, 25), seen.past(onPart(side, "grip"), onPart("ground", "top"), AXES.up, when, { least: limbs.metre(0.4) })]),
     ]),
   ]);
 }
@@ -88,10 +89,10 @@ function slam(name: string, rises: 0 | 1): IStagedCase {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeExerciseBall.create({ location: here(), id: "ball", fill: "solid", diameter: 2 * RADIUS, mass: 4, material: "rubber", rebound: { drop: 1.8, rise: rises } }), at: { x: 0, y: 0, z: AWAY } })],
     also: [
       metBy(["ball"], ["ground"], { type: "solid", rebound: rises === 1 ? 0.745 : 0 }), ...counts.flatMap((n) => [
-        seen.past(onPart("ball", "grip"), "crown", seen.UP, `set/overhead${n}`, { least: 0 }), seen.past("crown", onPart("ball", "grip"), seen.AHEAD, `set/overhead${n}`, { least: 0 }), seen.moved("hips", `set/overhead${n}`, `set/thrown${n}`, { least: limbs.leg(-0.645), most: limbs.leg(-0.108) }, seen.UP),
-        ...SIDES.flatMap((side) => [seen.past(`${side}Heel`, onPart("ground", "top"), seen.UP, `set/overhead${n}`, { least: limbs.leg(0.033) }), seen.bent(`${side}LowerLeg`, `set/thrown${n}`, 35, 85), seen.bent(`${side}LowerLeg`, `set/overhead${n}`, -5, 15)]),
+        seen.past(onPart("ball", "grip"), "crown", AXES.up, `set/overhead${n}`, { least: 0 }), seen.past("crown", onPart("ball", "grip"), AXES.ahead, `set/overhead${n}`, { least: 0 }), seen.moved("hips", `set/overhead${n}`, `set/thrown${n}`, { least: limbs.leg(-0.645), most: limbs.leg(-0.108) }, AXES.up),
+        ...SIDES.flatMap((side) => [seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, `set/overhead${n}`, { least: limbs.leg(0.033) }), seen.bent(`${side}LowerLeg`, `set/thrown${n}`, 35, 85), seen.bent(`${side}LowerLeg`, `set/overhead${n}`, -5, 15)]),
         ...(rises === 1 ? SIDES.map((side) => seen.apart(`${side}Palm`, onPart("ball", "grip"), `set/top${n}`, { least: RADIUS - 0.02, most: RADIUS + 0.03 }))
-          : [seen.past(onPart("ball", "grip"), onPart("ground", "top"), seen.UP, "set/relax", { least: RADIUS - 0.03, most: RADIUS + 0.05 }), seen.leans("hips", "neck", seen.UP, "set/relax", { most: 15 })]),
+          : [seen.past(onPart("ball", "grip"), onPart("ground", "top"), AXES.up, "set/relax", { least: RADIUS - 0.03, most: RADIUS + 0.05 }), seen.leans("hips", "neck", AXES.up, "set/relax", { most: 15 })]),
       ]),
     ],
   });
@@ -108,7 +109,7 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
   /** The weight over the shoulder, which is at a place of the world, and the free hand. */
   const under = (own: number, y: number, ahead: number, other?: handAt.IPlace): Pick<IPose, "arms" | "hands"> => ({
     arms: lift.LOOSE, hands: {
-      [side]: { fingers: FINGERS.gripped, at: { from: "world", out: own, up: y + 0.565, ahead, fingers: seen.UP, palm: { x: -1, y: 0, z: 0 } } }, [free]: other === undefined ? { fingers: FINGERS.flat } : { fingers: FINGERS.flat, at: other },
+      [side]: { fingers: FINGERS.gripped, at: { from: "world", out: own, up: y + 0.565, ahead, fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }, [free]: other === undefined ? { fingers: FINGERS.flat } : { fingers: FINGERS.flat, at: other },
     },
   });
   const beside: handAt.IPlace = { ...limbs.reach(0.776, -0.517, 0), fingers: { x: 0.6, y: -0.8, z: 0 }, palm: { x: 0, y: 0, z: 1 } };
@@ -140,10 +141,10 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
     balanced: [...down.balanced, { bodies: ["a", side], from: "rose", to: "rising" }, { bodies: ["a", side], from: "top", to: "held" }],
     beside: () => [weight.dumbbell(side, 8)],
     also: [
-      weight.inHand(side), ...["ready", "propped", "bridged", "knelt", "rose", "top", "lowered", "handed", "sat", "bottom"].flatMap((when) => [seen.leans(`${side}UpperArm`, `${side}Hand`, seen.UP, `set/${when}`, { most: 15 }), seen.bent(`${side}LowerArm`, `set/${when}`, -2, 22)]),
-      seen.moved("hips", "set/propped", "set/bridged", { least: limbs.leg(0.13) }, seen.UP), seen.moved("hips", "set/knelt", "set/top", { least: limbs.leg(0.323) }, seen.UP), seen.moved("hips", "set/top", "set/bottom", { least: limbs.leg(-1.29), most: limbs.leg(-0.646) }, seen.UP),
-      ...["rose", "top", "lowered"].map((when) => seen.leans("hips", "neck", seen.UP, `set/${when}`, { most: 15 })), ...["rose", "lowered"].map((when) => seen.bent(`${side}LowerLeg`, `set/${when}`, 70, 110)),
-      ...SIDES.map((leg) => seen.bent(`${leg}LowerLeg`, "set/top", -5, 15)), ...["ready", "bottom"].map((when) => seen.past("head", "hips", seen.UP, `set/${when}`, { least: limbs.leg(-0.129), most: limbs.leg(0.129) })), seen.moved(`${side}Sole`, "set/ready", ["set/ready", "set/bottom"], { most: limbs.leg(0.032) }),
+      weight.inHand(side), ...["ready", "propped", "bridged", "knelt", "rose", "top", "lowered", "handed", "sat", "bottom"].flatMap((when) => [seen.leans(`${side}UpperArm`, `${side}Hand`, AXES.up, `set/${when}`, { most: 15 }), seen.bent(`${side}LowerArm`, `set/${when}`, -2, 22)]),
+      seen.moved("hips", "set/propped", "set/bridged", { least: limbs.leg(0.13) }, AXES.up), seen.moved("hips", "set/knelt", "set/top", { least: limbs.leg(0.323) }, AXES.up), seen.moved("hips", "set/top", "set/bottom", { least: limbs.leg(-1.29), most: limbs.leg(-0.646) }, AXES.up),
+      ...["rose", "top", "lowered"].map((when) => seen.leans("hips", "neck", AXES.up, `set/${when}`, { most: 15 })), ...["rose", "lowered"].map((when) => seen.bent(`${side}LowerLeg`, `set/${when}`, 70, 110)),
+      ...SIDES.map((leg) => seen.bent(`${leg}LowerLeg`, "set/top", -5, 15)), ...["ready", "bottom"].map((when) => seen.past("head", "hips", AXES.up, `set/${when}`, { least: limbs.leg(-0.129), most: limbs.leg(0.129) })), seen.moved(`${side}Sole`, "set/ready", ["set/ready", "set/bottom"], { most: limbs.leg(0.032) }),
     ],
   });
 }

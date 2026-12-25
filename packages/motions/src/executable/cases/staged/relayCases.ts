@@ -13,6 +13,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -66,7 +67,7 @@ function relay(name: string, things: ReturnType<NonNullable<companyCase.ICompany
     does: () => [
       ...runner("a", 0), ...runner("b", LATER), ...does(),
       // Neither slows down.
-      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: limbs.leg(5.377) }, seen.AHEAD), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD),
+      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: limbs.leg(5.377) }, AXES.ahead), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, AXES.ahead),
     ],
   });
 }

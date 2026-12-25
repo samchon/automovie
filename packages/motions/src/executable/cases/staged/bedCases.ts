@@ -31,6 +31,7 @@ import { still } from "../../../internal/expression/still";
 import { takesMatter } from "./takesMatter";
 import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -76,11 +77,11 @@ function wakes(): IStagedCase {
       // The seat slides over the mattress to its edge.
       lain("seat", { from: "begin", to: "sat", sets: null }, { x: OPEN, y: ZERO, z: OPEN, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
       // Faced to the right, the left foot is toward the foot end.
-      ...SIDES.map((side): IContact => ({ a: shifted(onPart("ground", "top"), { x: feet, z: z + (side === "left" ? 0.09 : -0.09) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
+      ...SIDES.map((side): IContact => ({ a: shifted(onPart("ground", "top"), { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
     ],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [
-      playRows("wakes", setCase.BEGIN, [[0, still(groggy)], [2, groggy], [2.5, groggy], [2, still(groggy)]]), seen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, seen.UP), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, seen.UP),
+      playRows("wakes", setCase.BEGIN, [[0, still(groggy)], [2, groggy], [2.5, groggy], [2, still(groggy)]]), seen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, AXES.up), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, AXES.up),
     ],
   });
   return {

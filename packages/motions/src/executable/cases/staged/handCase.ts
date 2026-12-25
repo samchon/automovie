@@ -16,6 +16,7 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
+import { bounded } from "../../../internal/statement/bounded";
 
 /**
  * The person `a` stands, shows strokes of the hands one after another in the act `gesture`, and
@@ -115,7 +116,7 @@ function palmOf(side: AutoMovieBodySide): IAutoMovieFrameReference {
 const BEGIN: number = 0.3;
 
 /** A hand in the air says the same within ten degrees. */
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const NEARLY: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };
 
 /** A tip points that way and may turn about itself. */

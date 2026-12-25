@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -174,7 +175,7 @@ function yawns(): readonly IStagedCase[] {
     handCase("distress-morning-stretch", {
       back: 1.4, wears: { ...BREATH_FACES.yawn, "chest.flexion": -6, "head.flexion": -8 },
       strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: limbs.arm(0.28), up: limbs.arm(1.29), ahead: limbs.arm(0.14), fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } }])) }],
-      also: SIDES.map((side) => promised(`the ${side} wrist is over the crown`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Wrist`), along: UP }, { least: 0 })),
+      also: SIDES.map((side) => promised(`the ${side} wrist is over the crown`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Wrist`), along: AXES.up }, { least: 0 })),
     }),
   ];
 }
@@ -261,8 +262,6 @@ function flank(site: string, side: AutoMovieBodySide, down: number, out: number)
   const right: number = side === "right" ? 1 : -1;
   return { type: "offset", from: onPart("a", site), by: { position: { x: right * out, y: -0.05, z: down }, rotation: { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 } } };
 }
-
-const UP = { x: 0, y: 1, z: 0 };
 
 /** Seconds between the breath in and the breath out of a sigh. */
 const PAUSE: number = 0.15;

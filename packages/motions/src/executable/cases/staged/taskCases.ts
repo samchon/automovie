@@ -18,6 +18,8 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { bounded } from "../../../internal/statement/bounded";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -112,7 +114,7 @@ function hoes(): IStagedCase {
       ...SIDES.map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, FINGERS.gripped, 0.8, null)),
     ],
     end: blade, first: place(0.15, 0.1), hold: propAct.within(12), stops: [[place(0.005, 0), 0.4], [place(0.005, -0.2), 0.6], [place(0.1, -0.22), 0.4]],
-    also: [seen.moved(blade, "works/arrival0", "works/arrival1", { most: -0.19 }, seen.AHEAD)],
+    also: [seen.moved(blade, "works/arrival0", "works/arrival1", { most: -0.19 }, AXES.ahead)],
   });
 }
 
@@ -129,7 +131,7 @@ function vacuums(): IStagedCase {
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       propAct.slides({ id: "goes", from: BEGIN, on: shifted(onPart("ground", "top"), { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
-      seen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, seen.AHEAD),
+      seen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, AXES.ahead),
     ],
   });
 }
@@ -165,7 +167,7 @@ function bandages(): IStagedCase {
       inHand.pinched("roll", { at: { x: 0, y: -0.03, z: 0 }, out: AXES.back, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
     ],
     end: onPart("roll", "top"), first: round(-160), hold: propAct.nearly(20), stops: [[round(-80), 0.3], [round(0), 0.3], [round(80), 0.3], [round(160), 0.3]],
-    also: [seen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), seen.UP, "works/arrival1", { least: 0.045 })],
+    also: [seen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), AXES.up, "works/arrival1", { least: 0.045 })],
   });
 }
 
@@ -183,7 +185,7 @@ function sews(): IStagedCase {
   return lined("task-sew-stitch", {
     things: () => [craftTool("needle", "needle")], boxes: [hangs("thread", { x: -0.2, y: 1, z: 0.2 })], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
     stops: [[on(-0.003, 0.005), 0.3], [on(-0.006, 0.012), 0.3], [on(0, 0.02), 0.3], [on(0.06, 0.05), 0.4]],
-    also: [seen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, seen.UP)],
+    also: [seen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, AXES.up)],
   });
 }
 
@@ -238,7 +240,7 @@ function carriesPlank(): IStagedCase {
       propAct.shapes("a grips", STAGE_START, "left", FINGERS.gripped, 0.2, null),
       propAct.brings("levels", STAGE_START, [comesTo(plank, worldAt(place), 0.3)], at("a goes/begin")),
       // It rides along with the hips of the one, level.
-      propAct.keeps("rides", at("levels/end"), { ...comesTo(plank, { type: "offset", from: onPart("a"), by: { position: { x: aside, y: 0, z: place.z }, rotation: turnedBy("y", 0) } }, 0.4), hold: { ...propAct.SQUARE, y: { type: "bounded", least: -0.05, most: 0.05 } } }),
+      propAct.keeps("rides", at("levels/end"), { ...comesTo(plank, { type: "offset", from: onPart("a"), by: { position: { x: aside, y: 0, z: place.z }, rotation: turnedBy("y", 0) } }, 0.4), hold: { ...propAct.SQUARE, y: bounded(0.05) } }),
     ],
   });
 }
@@ -249,14 +251,14 @@ function worksBelow(): IStagedCase {
   /** The lower side of the floor, which is so many metres thick. */
   const under: number = raised + AutoMovieArchetypeCar.FLOOR - AutoMovieArchetypeCar.BUILD.sheet.floor;
   const runway = (side: "left" | "right"): IPlacedModel => placeModel({
-    declaration: AutoMovieArchetypeKerb.create({ location: here(), id: `${side}Runway`, form: { name: "runway", bedded: false }, height: raised, length: 0.4, depth: 5, mass: 2000 }), at: { x: side === "left" ? 0.77 : -0.77, y: 0, z: -2.5 }, fixed: true,
+    declaration: AutoMovieArchetypeKerb.create({ location: here(), id: `${side}Runway`, form: { name: "runway", bedded: false }, height: raised, length: 0.4, depth: 5, mass: 2000 }), at: { x: 0.77 * outOf(side), y: 0, z: -2.5 }, fixed: true,
   });
   return companyCase("task-work-under-car", {
     seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } }), inCar.sedan("button", [], { x: 0, y: raised, z: 0 }), runway("left"), runway("right")],
     does: () => [
       liesOnBack.stays("a"), propAct.shapes("opens", BEGIN, "right", FINGERS.flat, 0.4, at("pushes/end")),
       propAct.presses("pushes", BEGIN, "rightPalm", [[outAt({ x: -0.2, y: under, z: -0.45 }, AXES.down, AXES.ahead), 0.8, 0.6]], { hold: propAct.nearly(20), clear: 0.05 }), propAct.home(at("pushes/end"), "right", 0.8),
-      seen.past("rightPalm", "sternum", seen.UP, ["pushes/contact0", "pushes/leave0"], { least: limbs.arm(0.52) }),
+      seen.past("rightPalm", "sternum", AXES.up, ["pushes/contact0", "pushes/leave0"], { least: limbs.arm(0.52) }),
     ],
   });
 }
@@ -270,7 +272,7 @@ function placesPalms(): IStagedCase {
       propAct.brings("places", from, [
         comesTo(onPart("a", "leftPalm"), outAt({ x: 0, y: 0.6, z: 0 }, AXES.down, AXES.ahead), 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftHandBack")), 0.7, propAct.nearly(25)),
       ], 0.8),
-      seen.past("rightPalm", "leftPalm", seen.UP, ["places/brought", "places/end"], { least: limbs.arm(0.026) }),
+      seen.past("rightPalm", "leftPalm", AXES.up, ["places/brought", "places/end"], { least: limbs.arm(0.026) }),
     ],
   });
 }

@@ -13,6 +13,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { AutoMovieMotionToolUse } from "../../../templates/interaction/handling/AutoMovieMotionToolUse";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -39,7 +40,7 @@ function hammers(): IStagedCase {
   const top: number = workBench.TOP + PLANK.thickness;
   const spot: IAutoMovieVector3 = { x: -0.2, y: top, z: 0.5 };
   return worked("hammer", {
-    tool: AutoMovieArchetypeHammer.create({ location: here(), id: "tool", length: 0.33, gripDiameter: 2 * RADIUS, mass: 0.7, headMass: 0.45 }), period: 0.6, on: spot, out: seen.UP, hold: propAct.nearly(15),
+    tool: AutoMovieArchetypeHammer.create({ location: here(), id: "tool", length: 0.33, gripDiameter: 2 * RADIUS, mass: 0.7, headMass: 0.45 }), period: 0.6, on: spot, out: AXES.up, hold: propAct.nearly(15),
     tables: [workBench()], work: () => [placeModel({ declaration: AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", ...PLANK }), at: { x: 0, y: workBench.TOP, z: 0.5 }, fixed: true })],
     // Back over the wrist, the face looks ahead.
     places: [[0.6, facing(shifted(worldAt(spot), { y: 0.22, z: -0.08 }, turnedBy("x", -60)))], [1, facing(worldAt(spot))]],
@@ -53,7 +54,7 @@ function screws(): IStagedCase {
   /** The tool points ahead, turned to the right about its own length, some metres off the wall. */
   const turned = (degrees: number, off: number) => shifted(shifted(worldAt(spot), { z: -off }, turnedBy("x", 90)), undefined, turnedBy("y", degrees));
   return worked("screwdriver", {
-    tool: AutoMovieArchetypeScrewdriver.create({ location: here(), id: "tool", length: 0.24, blade: 0.13, tipLength: 0.008, tipThickness: 0.0016, gripDiameter: 2 * RADIUS, mass: 0.14 }), period: 0.8, on: spot, out: seen.AHEAD, hold: propAct.SQUARE,
+    tool: AutoMovieArchetypeScrewdriver.create({ location: here(), id: "tool", length: 0.24, blade: 0.13, tipLength: 0.008, tipThickness: 0.0016, gripDiameter: 2 * RADIUS, mass: 0.14 }), period: 0.8, on: spot, out: AXES.ahead, hold: propAct.SQUARE,
     tables: [], work: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.2, length: 1, thickness: 0.1, mass: 150 }), at: { x: 0, y: 0, z: spot.z + 0.05 }, facing: 180, fixed: true })],
     places: [[0.45, turned(60, 0)], [0.6, turned(60, OUT)], [0.85, turned(0, OUT)], [1, turned(0, 0)]], also: [],
   });

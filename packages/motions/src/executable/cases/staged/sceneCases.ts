@@ -31,10 +31,11 @@ import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
 import { still } from "../../../internal/expression/still";
+import { bounded } from "../../../internal/statement/bounded";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { tableAt } from "./tableAt";
 import { turnCase } from "./turnCase";
 import { says } from "./says";
-
 
 /**
  * Moments that join two acts of a scene: a listener who answers a speaker, a cup that is cleared
@@ -167,7 +168,7 @@ function cameTo(answer: "touch" | "stand"): IStagedCase {
   const [call, gap, pats] = [0.5, 0.5, 2] as const;
   const lead = onPart("dog", "lead");
   // The lead runs level to the right of whoever comes, and its site looks up. Its +Z then comes toward them.
-  const sole = (side: AutoMovieBodySide): IAutoMovieFrameReference => ({ type: "projected", from: shifted(lead, { x: side === "left" ? -0.1 : 0.1, z: gap + 0.06 }, turnedBy("y", 180)), onto: ["ground"] });
+  const sole = (side: AutoMovieBodySide): IAutoMovieFrameReference => ({ type: "projected", from: shifted(lead, { x: -0.1 * outOf(side), z: gap + 0.06 }, turnedBy("y", 180)), onto: ["ground"] });
   /** A share of the way there. */
   const step = (side: AutoMovieBodySide, share: number): stepsTo.IStep => ({ side, to: { type: "between", members: [{ frame: facing(held(onPart("a", `${side}Sole`), STAGE_START)), weight: 1 - share }, { frame: sole(side), weight: share }] } });
   const way: Pick<stepsTo.IWay, "steps" | "seconds"> = { steps: [step("right", 0.33), step("left", 0.67), { side: "right", to: sole("right") }, { side: "left", to: sole("left") }], seconds: 0.6 };
@@ -187,4 +188,4 @@ function cameTo(answer: "touch" | "stand"): IStagedCase {
   });
 }
 
-const ABOUT = { type: "bounded", least: -12, most: 12 } as const;
+const ABOUT = bounded(12);
