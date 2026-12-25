@@ -472,4 +472,91 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     };
     assert.ok(Clearance.partOutside(tiltedCapsule, STILL, capSolids) > 2e-5);
   });
+
+  test("skinDrawn records exact 0 clearance for fully enclosed skinned meshes (same-owner and mixed-owner triangles)", (): void => {
+    const ownerA: IAutoMovieRigLink = {
+      id: "owner",
+      mass: null,
+      solids: [
+        {
+          kind: "box",
+          id: "boxA",
+          material: "mat",
+          transform: STILL,
+          halfExtents: { x: 1, y: 1, z: 1 },
+        },
+      ],
+    };
+    const ownerB: IAutoMovieRigLink = {
+      id: "other",
+      mass: null,
+      solids: [
+        {
+          kind: "box",
+          id: "boxB",
+          material: "mat",
+          transform: STILL,
+          halfExtents: { x: 1, y: 1, z: 1 },
+        },
+      ],
+    };
+    const solidsByLink = Clearance.linkSolids([ownerA, ownerB]);
+    const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map([
+      ["owner", STILL],
+      ["other", STILL],
+    ]);
+
+    const enclosedSameOwner: IAutoMovieModelPart = {
+      id: "innerSame",
+      name: "innerSame",
+      attachedBone: null,
+      material: "mat",
+      transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions: [0, 0, 0, 0.2, 0, 0, 0, 0.2, 0],
+          indices: [0, 1, 2],
+          normals: null,
+          uvs: null,
+          skin: {
+            joints: ["owner"],
+            influences: 1,
+            boneIndices: [0, 0, 0],
+            weights: [1, 1, 1],
+          },
+        },
+      },
+    };
+    const sameRes = Clearance.skinDrawn([ownerA], [enclosedSameOwner], null, frames, solidsByLink);
+    assert.equal(sameRes.lost, false);
+    assert.equal(sameRes.far.get("owner"), 0);
+
+    const enclosedMixed: IAutoMovieModelPart = {
+      id: "innerMixed",
+      name: "innerMixed",
+      attachedBone: null,
+      material: "mat",
+      transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions: [0, 0, 0, 0.2, 0, 0, 0, 0.2, 0],
+          indices: [0, 1, 2],
+          normals: null,
+          uvs: null,
+          skin: {
+            joints: ["owner", "other"],
+            influences: 1,
+            boneIndices: [0, 0, 1],
+            weights: [1, 1, 1],
+          },
+        },
+      },
+    };
+    const mixedRes = Clearance.skinDrawn([ownerA, ownerB], [enclosedMixed], null, frames, solidsByLink);
+    assert.equal(mixedRes.lost, false);
+    assert.equal(mixedRes.far.get("owner"), 0);
+    assert.equal(mixedRes.far.get("other"), 0);
+  });
 });

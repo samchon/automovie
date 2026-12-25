@@ -118,12 +118,12 @@ test("environmentInput preserves object prop parts and body for environmentObjec
         name: "block",
         attachedBone: null,
         material: "wood",
-        transform: { translation: { x: 0, y: 0.25, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+        transform: { translation: { x: 0, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
         geometry: { type: "primitive", shape: { type: "box", width: 0.5, height: 0.5, depth: 0.5 } },
       }],
       materials: [],
       affordances: [],
-      body: { mass: 50, centerOfMass: { x: 0, y: 0.25, z: 0 } },
+      body: { mass: 50, centerOfMass: { x: 0, y: 0, z: 0 } },
       asset: null,
     },
   };
@@ -197,18 +197,24 @@ test("environmentInput preserves object prop parts and body for environmentObjec
     return { state, faults };
   }
 
-  // Seated crate (mass 50 kg on load-1 N host site) must preserve host ground depth=0
-  // (fails if parts: []) and report the overweight load fault (fails if body: null).
-  const seated = runEnvironment(1);
+  // Centered crate (local y in [-0.25, 0.25]) seated at y = 1.25 rests flush on host top (y = 1):
+  // must preserve host ground depth=0 (fails if parts: []), report no support gap fault
+  // (fails with 0.25 m gap if parts: []), and report the overweight load fault (fails if body: null).
+  const seated = runEnvironment(1.25);
   assert.equal(seated.state.grounds[0]?.depth, 0);
+  assert.equal(
+    seated.faults.some((m) => /^Support gap/.test(m)),
+    false,
+    `expected no support gap when seated at y=1.25, got ${JSON.stringify(seated.faults)}`,
+  );
   assert.ok(
     seated.faults.some((m) => /weighs .* N, and it bears 1 N/.test(m)),
     `expected load fault for 50 kg crate on 1 N site, got ${JSON.stringify(seated.faults)}`,
   );
 
-  // Crate placed 0.5 m above the host top must derive its box from model.parts and report
-  // the 0.5 m support gap (fails if parts: [] collapses extent).
-  const floating = runEnvironment(1.5);
+  // Centered crate placed at y = 1.75 (bottom at y = 1.5, 0.5 m above host top at y = 1) must
+  // derive its box from model.parts and report a 0.5 m gap (fails with 0.75 m gap if parts: []).
+  const floating = runEnvironment(1.75);
   assert.ok(
     floating.faults.some((m) => /^Support gap is 0\.5/.test(m)),
     `expected 0.5 m support gap fault, got ${JSON.stringify(floating.faults)}`,

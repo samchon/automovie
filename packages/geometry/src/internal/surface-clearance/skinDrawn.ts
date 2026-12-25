@@ -240,7 +240,8 @@ export function skinDrawn(
       const ob: string | null = vertexOwner[b] ?? null;
       const oc: string | null = vertexOwner[c] ?? null;
       if (oa !== null && oa === ob && oa === oc) {
-        const currentMost: number = far.get(oa) ?? 0;
+        const existing: number | undefined = far.get(oa);
+        const currentMost: number = existing ?? 0;
         if (currentMost === Infinity) continue;
         const solidCount: number = vertexSolidCount[a]!;
         const offA: number = a * distStride;
@@ -257,13 +258,14 @@ export function skinDrawn(
             if (least <= currentMost) break;
           }
         }
-        if (least > currentMost) far.set(oa, least);
+        if (existing === undefined || least > currentMost) far.set(oa, least);
       } else {
         for (let k: number = 0; k < 3; ++k) {
           const corner: number = k === 0 ? a : k === 1 ? b : c;
           const owner: string | null = vertexOwner[corner] ?? null;
           if (owner === null) continue;
-          const currentMost: number = far.get(owner) ?? 0;
+          const existing: number | undefined = far.get(owner);
+          const currentMost: number = existing ?? 0;
           if (currentMost === Infinity) continue;
           const solidCount: number = vertexSolidCount[corner]!;
           const off: number = corner * distStride;
@@ -275,7 +277,7 @@ export function skinDrawn(
               if (least <= currentMost) break;
             }
           }
-          if (least > currentMost) far.set(owner, least);
+          if (existing === undefined || least > currentMost) far.set(owner, least);
         }
       }
     }
