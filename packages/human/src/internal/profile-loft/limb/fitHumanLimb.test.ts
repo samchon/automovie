@@ -108,4 +108,77 @@ describe("the skin of a trunk", (): void => {
       near(skin.radius(2, direction), bare.radius(2, direction), 1e-9);
     assert.deepEqual(told.map(([measure, place, asked]) => [measure, place, asked]), [["chestCircumference", 2, 700]]);
   });
+
+  test("constructs the raised breast skin once per round instead of once per tape direction", (): void => {
+    const measureCounts = (more: Partial<IHumanLimbMeasures>): {
+      readonly skin: IHumanLimbSkin;
+      readonly told: Told[];
+      readonly rounds: number;
+      readonly moundDraws: number;
+    } => {
+      let moundDraws: number = 0;
+      let swellingReads: number = 0;
+      const countedForm: IHumanLimbForm = {
+        ...FORM,
+        breast: {
+          ...FORM.breast!,
+          get half(): number {
+            ++moundDraws;
+            return FORM.breast!.half;
+          },
+        },
+      };
+      const countedSwellings: Record<string, number> = {};
+      Object.defineProperty(countedSwellings, "muscle", {
+        enumerable: true,
+        get(): number {
+          ++swellingReads;
+          return MEASURES.swellings.muscle!;
+        },
+      });
+      const told: Told[] = [];
+      const skin: IHumanLimbSkin = fitHumanLimb(
+        countedForm,
+        { ...MEASURES, ...more, swellings: countedSwellings },
+        (...entry) => told.push(entry),
+      );
+      // Paired swelling reads twice per shapeHumanLimb call; each mounded draw shapes bare + mounded skins (2 calls),
+      // while each round's bare draw shapes 1 skin.
+      const shapeCalls: number = swellingReads / 2;
+      const rounds: number = shapeCalls - 2 * moundDraws;
+      return { skin, told, rounds, moundDraws };
+    };
+
+    const withBreast = measureCounts({});
+    assert.ok(withBreast.rounds >= 1);
+    assert.equal(withBreast.moundDraws, 2 * withBreast.rounds + 1);
+
+    const own: IHumanLimbSkin = withBreast.skin;
+    const [breadth, depth]: [number, number] = [spanHumanSkin(at(own, 2), 0), spanHumanSkin(at(own, 2), 90)];
+    const withChest = measureCounts({ chest: [breadth * 0.99, depth * 0.99] });
+    assert.ok(withChest.rounds >= 1);
+    assert.equal(withChest.moundDraws, 3 * withChest.rounds + 1);
+
+    const withoutBreast = measureCounts({ breast: undefined });
+    assert.ok(withoutBreast.rounds >= 1);
+    assert.equal(withoutBreast.moundDraws, 0);
+
+    // Confirm tapeHumanSkin still evaluates all 360 directions and fit output is bit-identical across runs.
+    let radiusReads: number = 0;
+    const taped: number = tapeHumanSkin((direction) => {
+      ++radiusReads;
+      return own.radius(2, direction);
+    });
+    assert.equal(radiusReads, 360);
+    const repeat = fit({});
+    assert.deepEqual(repeat.told, withBreast.told);
+    assert.ok(Object.is(tapeHumanSkin(at(repeat.skin, 2)), taped));
+    for (const { place } of FORM.stations) {
+      const [ax, ay] = own.middle(place);
+      const [bx, by] = repeat.skin.middle(place);
+      assert.ok(Object.is(ax, bx) && Object.is(ay, by));
+      for (let direction: number = 0; direction < 360; direction += 15)
+        assert.ok(Object.is(own.radius(place, direction), repeat.skin.radius(place, direction)));
+    }
+  });
 });

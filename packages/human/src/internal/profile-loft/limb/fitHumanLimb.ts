@@ -138,7 +138,8 @@ export function fitHumanLimb(
     if (breast && form.breast) {
       const { place } = form.breast;
       const drawn: number = tapeHumanSkin(fullBust!);
-      const slope: number = tapeHumanSkin((direction) => draw({ ...state, height: height + 1 }, false, true).radius(place, direction)) - drawn;
+      const raised: IHumanLimbSkin = draw({ ...state, height: height + 1 }, false, true);
+      const slope: number = tapeHumanSkin((direction) => raised.radius(place, direction)) - drawn;
       // Where the breadth and the depth over the breasts hold the section, it gives way under a breast that grows, and the
       // tape rises by a part only. Two rounds tell that part.
       const { before } = state;
