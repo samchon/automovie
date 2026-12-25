@@ -173,7 +173,7 @@ export function buildingStairs(
       return [{ x: x0, y, z: z0 }, { x: x1, y, z: z0 }, { x: x1, y, z: z1 }, { x: x0, y, z: z1 }];
     }
 
-    /** The legs of a flight over some places, as `environmentPassage` lays a way. */
+    /** The legs of a flight over some places, as `layPassage` lays a way. */
     function waysOf(from: P, over: readonly (P & { radius?: number; landing?: number })[], to: P) {
       const stops = [{ ...from, index: -1 }, ...over.map((stop, index) => ({ ...stop, index }))]
         .filter((stop, i, all) => {

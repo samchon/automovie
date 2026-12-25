@@ -113,6 +113,7 @@ function expand(
     const len: number = vecLen(vp.x, vp.y, vp.z);
     if (len > scale) scale = len;
   }
+  // The search ends where a further support adds less than this share of the greatest distance.
   const tolerance: number = 1e-10 * scale;
   const roundoff: number = PLANE_ROUNDOFF * scale;
 

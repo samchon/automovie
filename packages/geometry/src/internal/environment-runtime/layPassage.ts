@@ -39,7 +39,7 @@ import { wayTurn } from "./wayTurn";
  *
  * @param stops Where the stated places between the ends are, `undefined` for one that is not found.
  */
-export function environmentPassage(
+export function layPassage(
   builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentPassage,
   stops: readonly (IAutoMovieVector3 | undefined)[],
 ): void {

@@ -36,10 +36,10 @@ import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentKind } from "./environmentKind";
 import { environmentLights } from "./environmentLights";
-import { environmentPassage } from "./environmentPassage";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
+import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
@@ -326,7 +326,7 @@ export function environmentLayout(
       publish([id], environmentFrame(start.position, angle * 180 / Math.PI));
       publish([id, "from"], start);
       publish([id, "to"], end);
-      emitters.set(id, () => environmentPassage(builder, id, body, stops));
+      emitters.set(id, () => layPassage(builder, id, body, stops));
       return;
     }
     const body = entry.content;

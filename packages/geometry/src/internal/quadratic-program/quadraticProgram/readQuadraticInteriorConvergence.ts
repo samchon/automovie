@@ -3,7 +3,12 @@ import type { IQuadraticProgress } from "./IQuadraticProgress";
 /**
  * Convergence threshold of an interior reading.
  *
- * Full and reduced thresholds keep feasible optima apart from certificates.
+ * Full and reduced thresholds keep feasible optima apart from certificates. They are the
+ * defaults of Clarabel, except for the full gap and feasibility, which ask for ten times
+ * as much: 1e-9 of the scaled problem and not 1e-8.
+ *
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
  *
  * @param reading The scalar diagnostics of an iterate.
  * @param reduced Whether the reduced-accuracy thresholds apply.
