@@ -510,17 +510,83 @@ interface IVertexLinks {
   readonly weights: Float64Array;
 }
 
+/** Maximum hash-table bucket count (`2^28`), preventing signed 32-bit shift overflow. */
+const MAX_WELD_BUCKETS: number = 268435456;
+
+/** Maximum chain probes before switching to exact O(N log N) lexicographic welding. */
+const MAX_WELD_CHAIN: number = 16;
+
+/**
+ * Exact O(N log N) lexicographic fallback when a hash bucket chain exceeds
+ * {@link MAX_WELD_CHAIN}, preserving exact IEEE-754 equality (`-0 === +0`,
+ * `NaN` unmerged) and first-index representative selection.
+ */
+function weldVerticesSorted(positions: Float64Array): Int32Array {
+  const vertexCount: number = positions.length / 3;
+  const same: Int32Array = new Int32Array(vertexCount);
+  const order: Int32Array = new Int32Array(vertexCount);
+  let validCount: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    const x: number = positions[o]!;
+    const y: number = positions[o + 1]!;
+    const z: number = positions[o + 2]!;
+    if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(z)) {
+      same[v] = v;
+    } else {
+      order[validCount++] = v;
+    }
+  }
+  const sortable: Int32Array = order.subarray(0, validCount);
+  sortable.sort((a: number, b: number): number => {
+    const ao: number = 3 * a;
+    const bo: number = 3 * b;
+    const ax: number = positions[ao]! + 0;
+    const bx: number = positions[bo]! + 0;
+    if (ax !== bx) return ax < bx ? -1 : 1;
+    const ay: number = positions[ao + 1]! + 0;
+    const by: number = positions[bo + 1]! + 0;
+    if (ay !== by) return ay < by ? -1 : 1;
+    const az: number = positions[ao + 2]! + 0;
+    const bz: number = positions[bo + 2]! + 0;
+    if (az !== bz) return az < bz ? -1 : 1;
+    return a - b;
+  });
+  let rep: number = -1;
+  let rx: number = 0;
+  let ry: number = 0;
+  let rz: number = 0;
+  for (let i: number = 0; i < validCount; ++i) {
+    const v: number = sortable[i]!;
+    const o: number = 3 * v;
+    const x: number = positions[o]!;
+    const y: number = positions[o + 1]!;
+    const z: number = positions[o + 2]!;
+    if (rep !== -1 && x === rx && y === ry && z === rz) {
+      same[v] = rep;
+    } else {
+      rep = v;
+      rx = x;
+      ry = y;
+      rz = z;
+      same[v] = v;
+    }
+  }
+  return same;
+}
+
 /**
  * Map every vertex to the first vertex at the exact same `(x, y, z)` using
- * numeric IEEE-754 hashing (`-0` normalized to `+0`) with exact equality
- * collision resolution and zero string allocations.
+ * numeric IEEE-754 hashing (`-0` normalized to `+0`) with bounded chain probing
+ * and exact O(N log N) lexicographic fallback on adversarial collisions.
  */
 function weldVertices(positions: Float64Array): Int32Array {
   const vertexCount: number = positions.length / 3;
   const same: Int32Array = new Int32Array(vertexCount);
   if (vertexCount === 0) return same;
   let buckets: number = 16;
-  while (buckets < vertexCount * 2) buckets <<= 1;
+  const target: number = vertexCount * 2;
+  while (buckets < target && buckets < MAX_WELD_BUCKETS) buckets *= 2;
   const mask: number = buckets - 1;
   const head: Int32Array = new Int32Array(buckets).fill(-1);
   const next: Int32Array = new Int32Array(vertexCount).fill(-1);
@@ -537,15 +603,21 @@ function weldVertices(positions: Float64Array): Int32Array {
     view.setFloat64(0, z + 0, false);
     h = Math.imul(h ^ view.getUint32(0, false), 0xc2b2ae35) ^ view.getUint32(4, false);
     h ^= h >>> 16;
+    h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
     const bucket: number = h & mask;
     let rep: number = head[bucket]!;
     let found: number = -1;
+    let steps: number = 0;
     while (rep !== -1) {
       const ro: number = 3 * rep;
       if (positions[ro] === x && positions[ro + 1] === y && positions[ro + 2] === z) {
         found = rep;
         break;
       }
+      if (++steps >= MAX_WELD_CHAIN) return weldVerticesSorted(positions);
       rep = next[rep]!;
     }
     if (found === -1) {
@@ -577,21 +649,27 @@ function linkVertices({ positions, triangles }: ILoftSolid): IVertexLinks {
     rawOffsets[v + 1] = rawOffsets[v]! + counts[v]!;
   const totalRaw: number = rawOffsets[vertexCount]!;
   const rawTo: Int32Array = new Int32Array(totalRaw);
+  const rawTwin: Int32Array = new Int32Array(totalRaw);
   const cursor: Int32Array = rawOffsets.slice(0, vertexCount);
-  // Pass 2: fill raw adjacency in exact triangle traversal order without evaluating norms yet.
+  // Pass 2: fill raw adjacency with paired twin indices in exact triangle traversal order.
   for (let i: number = 0; i < triangles.length; ++i) {
     const a: number = same[triangles[i]!]!;
     const b: number = same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!;
     if (a === b) continue;
     const pa: number = cursor[a]!;
     cursor[a] = pa + 1;
-    rawTo[pa] = b;
     const pb: number = cursor[b]!;
     cursor[b] = pb + 1;
+    rawTo[pa] = b;
     rawTo[pb] = a;
+    rawTwin[pa] = pb;
+    rawTwin[pb] = pa;
   }
-  // Pass 3: compact in-place into duplicate-free rows preserving exact first-insertion order.
+  // Pass 3: compact in-place into duplicate-free rows preserving exact first-insertion order,
+  // evaluating each unique undirected welded edge norm once (`u < nb`) and mirroring in O(1) via `rawTwin`.
   const seen: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const rawSlot: Int32Array = new Int32Array(totalRaw);
+  const rawWeights: Float64Array = new Float64Array(totalRaw);
   const offsets: Int32Array = new Int32Array(vertexCount + 1);
   let write: number = 0;
   for (let u: number = 0; u < vertexCount; ++u) {
@@ -602,39 +680,26 @@ function linkVertices({ positions, triangles }: ILoftSolid): IVertexLinks {
       const nb: number = rawTo[k]!;
       if (seen[nb] === u) continue;
       seen[nb] = u;
-      rawTo[write++] = nb;
-    }
-  }
-  offsets[vertexCount] = write;
-  const neighbors: Int32Array = rawTo.subarray(0, write);
-  // Pass 4: evaluate each unique undirected welded edge norm once (`u < nb`) and mirror to `(nb, u)`.
-  const weights: Float64Array = new Float64Array(write);
-  for (let u: number = 0; u < vertexCount; ++u) {
-    const rowEnd: number = offsets[u + 1]!;
-    for (let k: number = offsets[u]!; k < rowEnd; ++k) {
-      const nb: number = neighbors[k]!;
+      const slot: number = write++;
+      rawTo[slot] = nb;
+      rawSlot[k] = slot;
       if (u < nb) {
-        weights[k] = hypotBinary64(
+        rawWeights[slot] = hypotBinary64(
           positions[3 * u]! - positions[3 * nb]!,
           positions[3 * u + 1]! - positions[3 * nb + 1]!,
           positions[3 * u + 2]! - positions[3 * nb + 2]!,
         );
       } else {
-        const nbEnd: number = offsets[nb + 1]!;
-        for (let m: number = offsets[nb]!; m < nbEnd; ++m) {
-          if (neighbors[m] === u) {
-            weights[k] = weights[m]!;
-            break;
-          }
-        }
+        rawWeights[slot] = rawWeights[rawSlot[rawTwin[k]!]!]!;
       }
     }
   }
+  offsets[vertexCount] = write;
   return {
     same,
     offsets,
-    neighbors,
-    weights,
+    neighbors: rawTo.subarray(0, write),
+    weights: rawWeights.subarray(0, write),
   };
 }
 

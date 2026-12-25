@@ -173,26 +173,89 @@ function oracleAdler32(bytes: Uint8Array): number {
   return ((b << 16) | a) >>> 0;
 }
 
-void test("slice-by-8 CRC-32 and 4-byte Adler-32 match bitwise/byte oracles across all tail residues 0..7", () => {
-  // Cover every CRC-32 mod-8 tail residue and Adler-32 mod-4 tail residue across widths 1..16.
+/** Independent reference stored-DEFLATE PNG encoder using bitwise CRC-32 and byte Adler-32. */
+function referenceEncodePng(
+  width: number,
+  height: number,
+  channels: 1 | 2 | 3 | 4,
+  pixels: Uint8Array,
+): Uint8Array {
+  const colorTypes: Record<1 | 2 | 3 | 4, number> = { 1: 0, 2: 4, 3: 2, 4: 6 };
+  const stride: number = width * channels;
+  const raw: Uint8Array = new Uint8Array(height * (stride + 1));
+  for (let y: number = 0; y < height; ++y) {
+    raw[y * (stride + 1)] = 0;
+    raw.set(pixels.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  }
+  const blocks: number = Math.max(1, Math.ceil(raw.length / 65535));
+  const idat: Uint8Array = new Uint8Array(2 + blocks * 5 + raw.length + 4);
+  idat[0] = 0x78;
+  idat[1] = 0x01;
+  let dst: number = 2;
+  let src: number = 0;
+  for (let b: number = 0; b < blocks; ++b) {
+    const len: number = Math.min(65535, raw.length - src);
+    idat[dst++] = b + 1 === blocks ? 1 : 0;
+    idat[dst++] = len & 0xff;
+    idat[dst++] = (len >>> 8) & 0xff;
+    const nlen: number = len ^ 0xffff;
+    idat[dst++] = nlen & 0xff;
+    idat[dst++] = (nlen >>> 8) & 0xff;
+    idat.set(raw.subarray(src, src + len), dst);
+    dst += len;
+    src += len;
+  }
+  const adler: number = oracleAdler32(raw);
+  idat[dst++] = (adler >>> 24) & 0xff;
+  idat[dst++] = (adler >>> 16) & 0xff;
+  idat[dst++] = (adler >>> 8) & 0xff;
+  idat[dst++] = adler & 0xff;
+  const chunk = (type: string, data: Uint8Array): Uint8Array => {
+    const out: Uint8Array = new Uint8Array(12 + data.length);
+    const v: DataView = new DataView(out.buffer);
+    v.setUint32(0, data.length);
+    for (let i: number = 0; i < 4; ++i) out[4 + i] = type.charCodeAt(i);
+    out.set(data, 8);
+    v.setUint32(8 + data.length, oracleCrc32(out.subarray(4, 8 + data.length)));
+    return out;
+  };
+  const ihdrData: Uint8Array = new Uint8Array(13);
+  const iv: DataView = new DataView(ihdrData.buffer);
+  iv.setUint32(0, width);
+  iv.setUint32(4, height);
+  ihdrData[8] = 8;
+  ihdrData[9] = colorTypes[channels];
+  const sig: Uint8Array = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  const c1: Uint8Array = chunk("IHDR", ihdrData);
+  const c2: Uint8Array = chunk("IDAT", idat);
+  const c3: Uint8Array = chunk("IEND", new Uint8Array(0));
+  const out: Uint8Array = new Uint8Array(sig.length + c1.length + c2.length + c3.length);
+  out.set(sig, 0);
+  out.set(c1, sig.length);
+  out.set(c2, sig.length + c1.length);
+  out.set(c3, sig.length + c1.length + c2.length);
+  return out;
+}
+
+void test("slice-by-8 CRC-32 and 4-byte Adler-32 match full reference PNG bytes across channels, residues 0..7, and window boundaries", () => {
+  // Cover every channel count (1, 2, 3, 4), CRC-32 mod-8 / Adler-32 mod-4 residues,
+  // and payload lengths straddling ADLER_NMAX (5552±1) and MAX_STORED (65535±1).
   for (let width: number = 1; width <= 16; ++width) {
-    for (const channels of [1, 3, 4] as const) {
+    for (const channels of [1, 2, 3, 4] as const) {
       const pixels: Uint8Array = new Uint8Array(width * 2 * channels);
       for (let i: number = 0; i < pixels.length; ++i) pixels[i] = (i * 97 + width * 13 + 5) & 0xff;
-      const file: Uint8Array = decode(encodePng({ width, height: 2, channels, pixels }));
-      const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-      let pos: number = 8;
-      while (pos < file.length) {
-        const len: number = view.getUint32(pos);
-        const type: string = String.fromCharCode(...file.subarray(pos + 4, pos + 8));
-        assert.equal(view.getUint32(pos + 8 + len), oracleCrc32(file.subarray(pos + 4, pos + 8 + len)));
-        if (type === "IDAT") {
-          const idat: Uint8Array = file.subarray(pos + 8, pos + 8 + len);
-          const inflated: Uint8Array = inflateSync(idat);
-          assert.equal(view.getUint32(pos + 8 + len - 4), oracleAdler32(inflated));
-        }
-        pos += 12 + len;
-      }
+      const actual: Uint8Array = decode(encodePng({ width, height: 2, channels, pixels }));
+      const expected: Uint8Array = referenceEncodePng(width, 2, channels, pixels);
+      assert.deepEqual(actual, expected);
     }
+  }
+  for (const rawTarget of [5551, 5552, 5553, 65534, 65535, 65536] as const) {
+    // 1-row grayscale image has raw length = width + 1.
+    const width: number = rawTarget - 1;
+    const pixels: Uint8Array = new Uint8Array(width);
+    for (let i: number = 0; i < width; ++i) pixels[i] = (i * 131 + 17) & 0xff;
+    const actual: Uint8Array = decode(encodePng({ width, height: 1, channels: 1, pixels }));
+    const expected: Uint8Array = referenceEncodePng(width, 1, 1, pixels);
+    assert.deepEqual(actual, expected);
   }
 });
