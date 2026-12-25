@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMaterial } from "../../material/AutoMovieGeometryMaterial";
 import { weldDistance } from "../mesh-topology/weldDistance";
-import { cross } from "./cross";
+import { cross } from "../vectors/tuple3/cross";
 import { unit } from "./unit";
 
 export function proceduralFrame(
