@@ -64,16 +64,18 @@ export function prepareFlameSurface(
     };
   }
 
-  const levels: number[] = [];
-  const widths: number[] = [];
+  const levels: Float64Array = new Float64Array(RINGS);
+  const widths: Float64Array = new Float64Array(RINGS);
   // Closer rings near the ends, where the outline turns fastest.
   for (let i: number = 1; i < RINGS; ++i) {
     const s: number = (1 - AutoMovieGeometryMath.cos((Math.PI * i) / RINGS)) / 2;
-    levels.push(s);
+    levels[i - 1] = s;
     // The widest place is 1 / e of the height.
-    widths.push(Math.sqrt(-Math.E * s * AutoMovieGeometryMath.log(s)));
+    widths[i - 1] = Math.sqrt(-Math.E * s * AutoMovieGeometryMath.log(s));
   }
-  const still: number = Math.PI / 4 * silhouette(levels, widths);
+  levels[RINGS - 1] = 1;
+  widths[RINGS - 1] = 0;
+  const still: number = (Math.PI / 4) * silhouette(levels, widths);
   const rx: Float64Array = new Float64Array(RINGS);
   const ry: Float64Array = new Float64Array(RINGS);
   const rz: Float64Array = new Float64Array(RINGS);
@@ -84,13 +86,13 @@ export function prepareFlameSurface(
     const indices: number[] = buildFlameIndices(1);
     const gain: number = 0.6 * AutoMovieGeometryGravity.STANDARD * gravity * (1500 / 300 - 1);
     for (let i: number = 0; i < RINGS; ++i) {
-      const s: number = i < levels.length ? levels[i]! : 1;
+      const s: number = levels[i]!;
       const y: number = s * height;
-      const risen: number = Math.sqrt(2 * y / gain);
+      const risen: number = Math.sqrt((2 * y) / gain);
       rx[i] = east * risen;
       ry[i] = y;
       rz[i] = south * risen;
-      rr[i] = bed * (widths[i] ?? 0);
+      rr[i] = bed * widths[i]!;
     }
     revolveInto(positions, normals, 0, 0, 0, 0, rx, ry, rz, rr);
     const mesh: IAutoMovieMesh = {
@@ -121,21 +123,21 @@ export function prepareFlameSurface(
     AutoMovieGeometryMath.pow(gravity, 0.4);
   const swing: number = (0.2 - 0.08) / (0.2 + 0.08);
   // The gas at the highest tip left the bed this many pulses ago.
-  const ahead: number = Math.ceil(rate * height * (1 + swing) / speed);
+  const ahead: number = Math.ceil((rate * height * (1 + swing)) / speed);
   const layout: (index: number) => number = AutoMovieGeometryRandom.createRandom(
     seed("layout"),
   ).float;
   const phase: number = 2 * Math.PI * layout(0);
   const outer: number = height * AutoMovieGeometryMath.pow(7, -0.4);
   const tongues: ITongue[] = Array.from({ length: 7 }, (_, i): ITongue => {
-    const angle: number = 2 * Math.PI * (i + layout(1)) / 6;
-    const away: number = i ? 2 * bed / 3 : 0;
+    const angle: number = (2 * Math.PI * (i + layout(1))) / 6;
+    const away: number = i ? (2 * bed) / 3 : 0;
     return {
       x: away * AutoMovieGeometryMath.cos(angle),
       z: away * AutoMovieGeometryMath.sin(angle),
       height: i ? outer : height,
-      east: eddies(seed(String(i), "east")),
-      south: eddies(seed(String(i), "south")),
+      eastDraw: AutoMovieGeometryRandom.createRandom(seed(String(i), "east")).float,
+      southDraw: AutoMovieGeometryRandom.createRandom(seed(String(i), "south")).float,
     };
   });
   const radius: number = bed / 3;
@@ -147,7 +149,7 @@ export function prepareFlameSurface(
   const sharedIndices: number[] = buildFlameIndices(tongues.length);
   const totalFloats: number = tongues.length * TONGUE_FLOATS;
   const ringRadii: Float64Array = new Float64Array(RINGS);
-  for (let i: number = 0; i < RINGS; ++i) ringRadii[i] = radius * (widths[i] ?? 0);
+  for (let i: number = 0; i < RINGS; ++i) ringRadii[i] = radius * widths[i]!;
   const invSpeed: number = 1 / speed;
   const windEastPerY: number = east * invSpeed;
   const windSouthPerY: number = south * invSpeed;
@@ -155,37 +157,85 @@ export function prepareFlameSurface(
     rise,
     mean,
     read(second: number): IFlameSurface.ISample {
-      const positions: number[] = new Array<number>(totalFloats);
-      const normals: number[] = new Array<number>(totalFloats);
       const swell: number =
         1 + swing * AutoMovieGeometryMath.sin(2 * Math.PI * rate * second + phase);
-      for (let t: number = 0; t < tongues.length; ++t) {
-        const item: ITongue = tongues[t]!;
-        const scaledHeight: number = item.height * swell;
-        for (let i: number = 0; i < RINGS; ++i) {
-          const s: number = i < levels.length ? levels[i]! : 1;
-          const y: number = s * scaledHeight;
-          const at: number = ahead + rate * (second - y * invSpeed);
-          rx[i] = item.x + 0.19 * y * item.east(at) + windEastPerY * y;
-          ry[i] = y;
-          rz[i] = item.z + 0.19 * y * item.south(at) + windSouthPerY * y;
-        }
-        revolveInto(
-          positions,
-          normals,
-          t * TONGUE_FLOATS,
-          item.x,
-          0,
-          item.z,
-          rx,
-          ry,
-          rz,
-          ringRadii,
-        );
-      }
+      const area: number = mean * swell;
+      let built: IAutoMovieMesh | null = null;
       return {
-        mesh: { positions, normals, indices: sharedIndices, uvs: null, skin: null },
-        area: mean * swell,
+        area,
+        get mesh(): IAutoMovieMesh {
+          if (built !== null) return built;
+          const positions: number[] = new Array<number>(totalFloats);
+          const normals: number[] = new Array<number>(totalFloats);
+          for (let t: number = 0; t < tongues.length; ++t) {
+            const item: ITongue = tongues[t]!;
+            const scaledHeight: number = item.height * swell;
+            const eastDraw: (index: number) => number = item.eastDraw;
+            const southDraw: (index: number) => number = item.southDraw;
+            // Strictly intra-call cache of the last integer pulse bracket per
+            // tongue: `at` moves monotonically over ~1 pulse across all 24 rings.
+            let lastIndex: number = NaN;
+            let e0: number = 0;
+            let e1: number = 0;
+            let s0: number = 0;
+            let s1: number = 0;
+            for (let i: number = 0; i < RINGS; ++i) {
+              const y: number = levels[i]! * scaledHeight;
+              const at: number = ahead + rate * (second - y * invSpeed);
+              const index: number = Math.floor(at);
+              if (index !== lastIndex) {
+                if (index === lastIndex - 1) {
+                  e1 = e0;
+                  e0 = eastDraw(index);
+                  s1 = s0;
+                  s0 = southDraw(index);
+                } else if (index === lastIndex + 1) {
+                  e0 = e1;
+                  e1 = eastDraw(index + 1);
+                  s0 = s1;
+                  s1 = southDraw(index + 1);
+                } else {
+                  e0 = eastDraw(index);
+                  e1 = eastDraw(index + 1);
+                  s0 = southDraw(index);
+                  s1 = southDraw(index + 1);
+                }
+                lastIndex = index;
+              }
+              const part: number = at - index;
+              const turn: number = HALF_PI * part * part * (3 - 2 * part);
+              const cosTurn: number = AutoMovieGeometryMath.cos(turn);
+              const sinTurn: number = AutoMovieGeometryMath.sin(turn);
+              const eastEddy: number =
+                SQRT12 * ((e0 - 0.5) * cosTurn + (e1 - 0.5) * sinTurn);
+              const southEddy: number =
+                SQRT12 * ((s0 - 0.5) * cosTurn + (s1 - 0.5) * sinTurn);
+              rx[i] = item.x + 0.19 * y * eastEddy + windEastPerY * y;
+              ry[i] = y;
+              rz[i] = item.z + 0.19 * y * southEddy + windSouthPerY * y;
+            }
+            revolveInto(
+              positions,
+              normals,
+              t * TONGUE_FLOATS,
+              item.x,
+              0,
+              item.z,
+              rx,
+              ry,
+              rz,
+              ringRadii,
+            );
+          }
+          built = {
+            positions,
+            normals,
+            indices: sharedIndices,
+            uvs: null,
+            skin: null,
+          };
+          return built;
+        },
       };
     },
   };
@@ -198,6 +248,10 @@ const CORNERS: number = 32;
 const TONGUE_VERTICES: number = 2 + (RINGS - 1) * CORNERS;
 
 const TONGUE_FLOATS: number = TONGUE_VERTICES * 3;
+
+const HALF_PI: number = Math.PI / 2;
+
+const SQRT12: number = Math.sqrt(12);
 
 const COS_TABLE: Float64Array = Float64Array.from(
   { length: CORNERS },
@@ -216,49 +270,26 @@ interface ITongue {
   readonly x: number;
   readonly z: number;
   readonly height: number;
-  /** Sideways speed over its standard deviation, after a count of pulses. */
-  readonly east: (pulses: number) => number;
-  readonly south: (pulses: number) => number;
-}
-
-/**
- * A smooth random signal with one independent value for each unit, an expected
- * value of 0 and a variance of exactly 1 everywhere.
- */
-function eddies(seed: string): (at: number) => number {
-  const draw: (index: number) => number = AutoMovieGeometryRandom.createRandom(
-    seed,
-  ).float;
-  return (at: number): number => {
-    const index: number = Math.floor(at);
-    const part: number = at - index;
-    const turn: number = Math.PI / 2 * part * part * (3 - 2 * part);
-    // A uniform value has a variance of 1 / 12.
-    return (
-      Math.sqrt(12) *
-      ((draw(index) - 0.5) * AutoMovieGeometryMath.cos(turn) +
-        (draw(index + 1) - 0.5) * AutoMovieGeometryMath.sin(turn))
-    );
-  };
+  /** Independent uniform draws in `[0, 1)` per integer pulse index. */
+  readonly eastDraw: (index: number) => number;
+  readonly southDraw: (index: number) => number;
 }
 
 /** Width over the relative height, by the trapezoid rule on the drawn rings. */
 function silhouette(
-  levels: readonly number[],
-  radii: readonly number[],
+  levels: Float64Array,
+  radii: Float64Array,
 ): number {
   let area: number = 0;
-  for (let i: number = 0; i <= levels.length; ++i)
-    area +=
-      ((radii[i -
-      1] ??
-      0) +
-      (radii[i] ??
-      0)) * ((levels[i] ??
-      1) -
-      (levels[i -
-      1] ??
-      0));
+  let prevLevel: number = 0;
+  let prevRadius: number = 0;
+  for (let i: number = 0; i < RINGS; ++i) {
+    const level: number = levels[i]!;
+    const radius: number = radii[i]!;
+    area += (prevRadius + radius) * (level - prevLevel);
+    prevLevel = level;
+    prevRadius = radius;
+  }
   return area;
 }
 
@@ -335,6 +366,7 @@ function revolveInto(
     const aboveZ: number = rz[i + 1]!;
     const aboveR: number = rr[i + 1]!;
     const rise: number = aboveY - belowY;
+    const rise2: number = rise * rise;
     const dr: number = aboveR - belowR;
     const dx: number = aboveX - belowX;
     const dz: number = aboveZ - belowZ;
@@ -345,31 +377,29 @@ function revolveInto(
       positions[cursor + 1] = ringY;
       positions[cursor + 2] = ringZ + ringR * sin;
       // The cross product of the tangents up the outline and round the ring.
+      // Well-scaled metre quantities: exact IEEE-754 Math.sqrt avoids hypot overhead.
       const out: number = dr + dx * cos + dz * sin;
-      const length: number = AutoMovieGeometryMath.hypot(rise, out);
-      normals[cursor] = (rise * cos) / length;
-      normals[cursor + 1] = -out / length;
-      normals[cursor + 2] = (rise * sin) / length;
+      const invLen: number = 1 / Math.sqrt(rise2 + out * out);
+      const scaleRise: number = rise * invLen;
+      normals[cursor] = scaleRise * cos;
+      normals[cursor + 1] = -out * invLen;
+      normals[cursor + 2] = scaleRise * sin;
       cursor += 3;
     }
   }
   const tipX: number = rx[innerRings]!;
   const tipY: number = ry[innerRings]!;
   const tipZ: number = rz[innerRings]!;
-  const underX: number = rx[innerRings - 1]!;
-  const underY: number = ry[innerRings - 1]!;
-  const underZ: number = rz[innerRings - 1]!;
-  const end: number = AutoMovieGeometryMath.hypot(
-    tipX - underX,
-    tipY - underY,
-    tipZ - underZ,
-  );
+  const tx: number = tipX - rx[innerRings - 1]!;
+  const ty: number = tipY - ry[innerRings - 1]!;
+  const tz: number = tipZ - rz[innerRings - 1]!;
+  const invEnd: number = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz);
   positions[cursor] = tipX;
   positions[cursor + 1] = tipY;
   positions[cursor + 2] = tipZ;
-  normals[cursor] = (tipX - underX) / end;
-  normals[cursor + 1] = (tipY - underY) / end;
-  normals[cursor + 2] = (tipZ - underZ) / end;
+  normals[cursor] = tx * invEnd;
+  normals[cursor + 1] = ty * invEnd;
+  normals[cursor + 2] = tz * invEnd;
 }
 
 function disc(radius: number): IAutoMovieMesh {
