@@ -50,6 +50,16 @@ describe("compileLoop", () => {
     near(loop.point(0.5, -0.875), 1, 0, "previous turn");
   });
 
+  test("reads a row as the loop reads the place", () => {
+    const loop: ICompiledLoop = compileLoop([square(1), square(3)], [0, 1], 0);
+    const row = loop.prepareRow(0.5);
+    for (const v of [0, 0.125, 0.4, 0.875, 1.3, -0.2]) {
+      const { x, y } = loop.point(0.5, v);
+      assert.deepEqual(row.point(v), { x, y });
+      assert.equal(row.radius(v), Math.hypot(x, y));
+    }
+  });
+
   test("refuses radial sections and stations unlike station 0", () => {
     assert.throws(
       () =>

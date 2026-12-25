@@ -12,12 +12,13 @@ import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
  * placed in rotation-minimizing frames transported from `normal` at the start,
  * so the path itself adds no twist. `tangents` can set the directions the path
  * leaves its first point and reaches its last, as a curve that must meet a
- * surface tangentially does.
+ * surface tangentially does. Where the path turns back on itself, its section stands
+ * square at that point, and the point is told.
  */
 export interface IAutoMovieSweepSpine {
   /**
-   * Points the path passes through, in metres, at least two, no two consecutive
-   * ones equal.
+   * Points the path passes through, in metres, at least two of them in different
+   * places. One that falls on the point before it is told and counts once.
    *
    * @minItems 2
    */
@@ -25,8 +26,8 @@ export interface IAutoMovieSweepSpine {
 
   /**
    * Direction of the section plane's first axis at the start, in metres' frame;
-   * its component along the path's first tangent is removed, so it must not be
-   * parallel to that tangent.
+   * its component along the path's first tangent is removed. One that leaves nothing
+   * is told, and a direction across the tangent takes its place.
    */
   normal: IAutoMovieVector3;
 
@@ -43,14 +44,12 @@ export namespace IAutoMovieSweepSpine {
   /** Optional directions at the first and last spine points. */
   export interface IEndpointTangents {
     /**
-     * Direction at the first point. Supply a finite nonzero direction, or omit
-     * it to use the spline's own.
+     * Direction at the first point. Omitted, the spline's own.
      */
     start?: IAutoMovieVector3;
 
     /**
-     * Direction at the last point. Supply a finite nonzero direction, or omit
-     * it to use the spline's own.
+     * Direction at the last point. Omitted, the spline's own.
      */
     end?: IAutoMovieVector3;
   }

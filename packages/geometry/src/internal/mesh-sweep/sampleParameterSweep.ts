@@ -3,17 +3,17 @@ import type { IAutoMovieSweepSurface } from "@automovie/interface";
 import type { IAutoMovieSampleParameterSweep } from "../../geometry/sweep/IAutoMovieSampleParameterSweep";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { averageParameterSweepPoints } from "./averageParameterSweepPoints";
-import { parameterSweepTentWeights } from "./parameterSweepTentWeights";
+import { sweepTentWeights } from "./sweepTentWeights";
 
 /** Bind a fixed-cell writer for parameter-corresponding sweep sections. */
 export function sampleParameterSweep(
   props: IAutoMovieSampleParameterSweep.IProps,
 ): (out: Float64Array, offset: number) => void {
-  const us: Array<[number, number]> = parameterSweepTentWeights(
+  const us: Array<[number, number]> = sweepTentWeights(
     props.cell[0],
     props.cell[1],
   );
-  const vs: Array<[number, number]> = parameterSweepTentWeights(
+  const vs: Array<[number, number]> = sweepTentWeights(
     props.cell[2],
     props.cell[3],
   );

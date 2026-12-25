@@ -40,12 +40,16 @@ export interface IAutoMovieSweepTransport {
    * Recompile the path and optional frame table from the current control
    * buffers.
    *
-   * @throws Error for unsupported spine geometry, including coincident adjacent
-   *   controls, a reversal or unavailable frame tangent.
+   * @throws Error when all controls lie in one place.
    */
   update(): void;
 
-  /** Compile the current controls and report an unavailable chart or frame. */
+  /**
+   * Compile the current controls, and tell where they turn back or fall together and
+   * where the normal gives no first axis.
+   *
+   * It fails only when all controls lie in one place.
+   */
   updateChecked(): IAutoMovieResult<null, IAutoMovieGeometryError, null>;
 
   /**
@@ -67,13 +71,12 @@ export interface IAutoMovieSweepTransport {
   point(u: number, out: Float64Array, at: number): void;
 
   /**
-   * Write the unit tangent in increasing chord-parameter direction. A vanishing
-   * derivative throws.
+   * Write the unit tangent in increasing chord-parameter direction. Where the path
+   * turns back, that is the direction in which it goes on.
    *
    * @param u Normalized chord coordinate, clamped to [0, 1].
    * @param out Borrowed destination with three writable scalars from at.
    * @param at Scalar starting offset in out.
-   * @throws Error when the tangent vanishes.
    */
   tangent(u: number, out: Float64Array, at: number): void;
 

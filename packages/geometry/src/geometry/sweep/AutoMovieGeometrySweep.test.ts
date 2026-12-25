@@ -1561,8 +1561,8 @@ describe("AutoMovieGeometrySweep.transportSweepSpine", (): void => {
    *    1e-9 at 50 points, the frame orthonormal; on a helix the first axis turns
    *    without spin about the tangent (its rate has no second-axis part, within
    *    1e-6).
-   * 4. Coinciding points, a reversal, a normal along the first tangent, one point
-   *    and a frame read without frames are refused.
+   * 4. Points that all coincide, one point and a frame read without frames are
+   *    refused.
    * 5. The authored spine reads the same frames as the transport.
    */
   test("`transportSweepSpine(count, frames)` compiles a spine into the centripetal Catmull-Rom curve through its points (Yuksel, Schaefer and Keyser 2011), parameterized by chord-length share, and transports its first axis by double reflection (Wang, Juttler, Zheng and Liu 2008)", (): void => {
@@ -1676,36 +1676,10 @@ describe("AutoMovieGeometrySweep.transportSweepSpine", (): void => {
             [
               [0, 0, 0],
               [0, 0, 0],
-              [0, 1, 0],
             ],
             [1, 0, 0],
           ),
-        "sweep spine points 0 and 1 coincide",
-      ],
-      [
-        "reversal",
-        () =>
-          build(
-            [
-              [0, 0, 0],
-              [0, 1, 0],
-              [0, 0.5, 0],
-            ],
-            [1, 0, 0],
-          ),
-        "sweep spine doubles back at point 1",
-      ],
-      [
-        "parallel",
-        () =>
-          build(
-            [
-              [0, 0, 0],
-              [0, 1, 0],
-            ],
-            [0, 3, 0],
-          ),
-        "normal must not be parallel to its first tangent",
+        "sweep spine points all coincide",
       ],
       [
         "one point",

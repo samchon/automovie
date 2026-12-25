@@ -28,7 +28,7 @@ import { prepareSweepVolumeGrid } from "../sweep-volume/prepareSweepVolumeGrid";
 import { readSweepVolumeScales } from "../sweep-volume/readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "../sweep-volume/settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "../sweep-volume/sumSweepVolume";
-import type { IPoseSweepMotionResult } from "./IPoseSweepMotionResult";
+import type { IBoneMotion } from "./IBoneMotion";
 import { compileSweep } from "./compileSweep";
 import { compileSweepProfile } from "./compileSweepProfile";
 import { createBoneMotion } from "./createBoneMotion";
@@ -41,14 +41,14 @@ import { createBoneMotion } from "./createBoneMotion";
  */
 export function poseBoundSweep(
   props: IAutoMoviePoseSweep.IProps,
-  networkMotion?: (joint: string) => IPoseSweepMotionResult,
+  networkMotion?: (joint: string) => IBoneMotion,
 ): IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> {
   const { sweep, binding }: typeof props = props;
   if (binding.points.length !== sweep.spine.points.length)
     throw new Error("sweep binding needs one joint per spine point");
   if (binding.stations.length !== sweep.stations.length)
     throw new Error("sweep binding needs the joints of every station");
-  const motion: (joint: string) => IPoseSweepMotionResult =
+  const motion: (joint: string) => IBoneMotion =
     networkMotion ?? createBoneMotion({ rest: props.rest, posed: props.posed });
   // declared end tangents turn with the joints of the first and last points
   function turnTangents(

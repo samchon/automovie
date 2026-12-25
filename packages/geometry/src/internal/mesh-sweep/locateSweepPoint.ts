@@ -4,6 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
 import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
@@ -104,9 +106,9 @@ export function locateSweepPoint(
     };
     const x: number = d.x * f.x.x + d.y * f.x.y + d.z * f.x.z;
     const y: number = d.x * f.y.x + d.y * f.y.y + d.z * f.y.z;
-    const turn: number = Math.atan2(y, x) / (2 * Math.PI);
+    const turn: number = atan2Binary64(y, x) / (2 * Math.PI);
     const v: number = turn - Math.floor(turn);
-    const offset: number = Math.hypot(x, y) - surface.radius(u, v);
+    const offset: number = hypotBinary64(x, y) - surface.radius(u, v);
     if (best === null || Math.abs(offset) < Math.abs(best.offset))
       best = { u, v, offset };
   }

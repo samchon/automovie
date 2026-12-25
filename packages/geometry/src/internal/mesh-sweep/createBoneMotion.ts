@@ -21,10 +21,11 @@ import type { IBoneMotion } from "./IBoneMotion";
  * origin `O_b` and rotation `R_b` and posed origin `P_b` and rotation `Q_b` in
  * model space, the rigid transform `skinMesh` applies per joint.
  * Directions take the rotation `Q_b R_b^-1` alone.
- * Parameter props.rest: Bones at rest, from `resolvePose` of an empty pose.
- * Parameter props.posed: The same bones in the pose.
- * Returns: A lookup giving a bone's rotation and point map.
- * Error from the lookup when a bone is missing from either list.
+ *
+ * @param props.rest Bones at rest, from `resolvePose` of an empty pose.
+ * @param props.posed The same bones in the pose.
+ * @returns A lookup of a bone's rotation and point map, which throws for a bone that is
+ *   missing from either list.
  */
 export function createBoneMotion(
   props: IAutoMovieCreateBoneMotion.IProps,

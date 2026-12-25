@@ -419,8 +419,9 @@ export namespace AutoMovieGeometrySweep {
    * (2008). Authored end tangents set direction.
    *
    * @param spine The spine, only read.
-   * @returns The compiled path or the finding at its unsupported control,
-   *   tangent or start normal.
+   * @returns The compiled path, with a warning at each point where it turns back or that
+   *   falls on the one before, and at a normal or end tangent that gives no direction. It
+   *   fails when the points are all one place.
    */
   export function frameSweepSpine(
     spine: IAutoMovieSweepSpine,
@@ -548,8 +549,8 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Prepare a spine transport from the authored path.
    *
-   * The frame table is optional. Refusals locate an inadmissible tangent or
-   * transport premise on the authored spine.
+   * The frame table is optional. Findings locate their cause on the authored spine, as
+   * those of `frameSweepSpine` do.
    *
    * @param spine The spine, only read.
    * @param frames Whether the transport builds its frame table.
@@ -670,9 +671,8 @@ export namespace AutoMovieGeometrySweep {
    *   without it.
    * @param props.caps Whether to close both ends; omitted, true.
    * @param props.shading `flat` or `smooth`; omitted, `flat`.
-   * @returns A new mesh with normals and metric UVs, or a chart or ring finding.
-   * @throws Error when a section kernel cannot evaluate, or cap triangulation
-   *   cannot find a numerical bridge or ear.
+   * @returns A new mesh with normals and metric UVs, or what the spine, a station, a
+   *   guide, the scale, a feature or a row lacks.
    */
   export function meshSweep(
     props: IAutoMovieMeshSweep.IProps,
@@ -871,7 +871,7 @@ export namespace AutoMovieGeometrySweep {
    *
    * At sweep endpoints use the local tangent plane. Bound through points and
    * direction references follow their bone. Refuse a normal approach or
-   * invalid spine transport during update.
+   * spine whose points all lie in one place during update.
    *
    * @param props.name The curve's name, for diagnostics.
    * @param props.curve The curve, only read.
@@ -1033,16 +1033,14 @@ export namespace AutoMovieGeometrySweep {
    *
    * Use centripetal Catmull-Rom from Yuksel, Schaefer and Keyser (2011) and
    * optional double-reflection frames from Wang, Juttler, Zheng and Liu
-   * (2008). Degenerate geometry or nonfinite input throws on update.
+   * (2008). A point where the path turns back takes the direction in which it goes on.
    *
    * @param count Number of spine points, at least two.
    * @param frames Whether to build the frame table; a curve sampled for points
    *   only omits it.
    * @returns The transport, its arrays zero until written.
-   * @throws Error when `count` is below two; and from `update` when a point,
-   *   the normal or an end tangent is not finite, two consecutive points
-   *   coincide, the path reverses at a point, the normal is parallel to the
-   *   first tangent, or the tangent vanishes somewhere on the path.
+   * @throws Error when `count` is below two; and from `update` when all points lie
+   *   in one place.
    */
   export function transportSweepSpine(
     count: number,

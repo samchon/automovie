@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieSweep, IAutoMovieSweepBinding, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IPoseSweepMotionResult } from "./IPoseSweepMotionResult";
+import type { IBoneMotion } from "./IBoneMotion";
 import { poseBoundSweep } from "./poseBoundSweep";
 
 const SECTION: IAutoMovieSweep.IStation["section"] = {
@@ -34,7 +34,7 @@ function binding(stations: readonly (readonly string[])[]): IAutoMovieSweepBindi
   };
 }
 
-function still(): IPoseSweepMotionResult {
+function still(): IBoneMotion {
   return { rotation: IDENTITY, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => p };
 }
 
@@ -53,7 +53,7 @@ describe("poseBoundSweep", (): void => {
   test("moves spine points by their own bones and turns the normal by the first", (): void => {
     // A quarter turn about +y carries +x to -z.
     const quarter: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
-    const motion = (bone: string): IPoseSweepMotionResult =>
+    const motion = (bone: string): IBoneMotion =>
       bone === "chassis"
         ? { rotation: quarter, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, x: p.x + 1 }) }
         : { rotation: IDENTITY, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, z: p.z + 2 }) };
@@ -76,7 +76,7 @@ describe("poseBoundSweep", (): void => {
   test("three joints turn a station by their shares, one that slides like any other", (): void => {
     // Quarter turns about y of "a" and "b", against "slide", which only moves.
     const s: number = Math.SQRT1_2;
-    const motion = (joint: string): IPoseSweepMotionResult =>
+    const motion = (joint: string): IBoneMotion =>
       joint === "slide"
         ? { rotation: IDENTITY, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, x: p.x + 0.2 }) }
         : { rotation: { x: 0, y: s, z: 0, w: s }, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => p };
@@ -107,7 +107,7 @@ describe("poseBoundSweep", (): void => {
   test("brings the nearest sweep with the miss where the joints cannot keep the volume", (): void => {
     // The only joint stands at the free end. The spine is drawn out to 1,000 times its length, and
     // however far that joint closes, the section at the other end keeps the volume above the rest.
-    const far = (bone: string): IPoseSweepMotionResult => ({
+    const far = (bone: string): IBoneMotion => ({
       rotation: IDENTITY,
       apply: (p: IAutoMovieVector3): IAutoMovieVector3 => (bone === "chassis" ? p : { ...p, y: 1000 * p.y }),
     });
