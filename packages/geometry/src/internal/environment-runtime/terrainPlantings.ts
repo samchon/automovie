@@ -26,10 +26,13 @@ import type { ITerrainExclusion } from "./ITerrainExclusion";
 import { environmentDimension } from "./environmentDimension";
 import { plantingPoints } from "./plantingPoints";
 
-// ProcThreeTree 68fe2ed88194767072116e310b6050d09053c706 src/forest/plan.js:257-303,
-// test/forest.test.js:71-87. Independent counters keep variation from advancing
-// the location stream or changing the chosen species. A row that asks for more plants
-// than fit has those that do.
+/**
+ * Place the plants of a terrain. A row that asks for more than fit has those that do.
+ *
+ * Counters of their own keep a variation from moving the places or changing the species.
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): a forest from seeded counters
+ */
 export function terrainPlantings(
   builder: IEnvironmentBuilder, entry: string, frame: IAutoMovieRigidTransform, seed: string | undefined,
   rows: readonly IAutoMovieEnvironmentPlanting[], drawing: IEnvironmentState.ITerrain, exclusions: readonly ITerrainExclusion[],

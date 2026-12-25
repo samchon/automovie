@@ -1,6 +1,10 @@
 import type { IAutoMovieEnvironmentSpan } from "@automovie/interface";
 
-// build123d 1b696a9 geometry.py to_align_offset. The two origins are independent.
+/**
+ * Where the middle of a span of `width` lies along one of `length`, by a place of each.
+ *
+ * @reference [build123d](https://github.com/gumyr/build123d): an alignment of each side by itself
+ */
 export function environmentSpan(
   length: number, width: number, spec: IAutoMovieEnvironmentSpan | undefined, tell: (
     reason: string,

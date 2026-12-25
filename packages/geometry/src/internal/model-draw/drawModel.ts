@@ -42,7 +42,7 @@ import { wrongSide } from "./wrongSide";
  * size leaves. An error names a size that the object cannot have: past its limit, broken
  * where a count is due, on the wrong side of zero for its band, or against a row.
  *
- * @reference GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): sizes that depend on others
  */
 export function drawModel(
   draw: Draw, measured?: IAutoMovieCompilerModelProvider.ICarrier["measured"],

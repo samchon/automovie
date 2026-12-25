@@ -2,9 +2,12 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { cutMeet } from "./cutMeet";
 
-// GarmentCode d44962997902 pygarment/garmentcode/edge_factory.py:187-219.
-// Solve the tangent constraints directly. In the one-dimensional case
-// project the chord-relative initial guess onto the admissible line.
+/**
+ * The control point of a curve with a stated direction at its ends, solved directly. Where
+ * only one is stated, the usual point beside the chord is moved onto the line it allows.
+ *
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): a curve from its tangents
+ */
 export function cutTangent(
   a: IAutoMovieVector2,
   b: IAutoMovieVector2,

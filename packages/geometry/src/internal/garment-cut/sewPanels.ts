@@ -272,9 +272,7 @@ export function sewPanels(
     pieces.map(({ id, fabric }) => [id, fabric?.density ?? density]),
   );
   const masses: number[] = new Array<number>(count).fill(0);
-  // Newton f895949fd4a4 newton/_src/sim/builder.py:13646-13651
-  // and newton/tests/test_cloth.py:331. Distribute each material triangle's
-  // mass in thirds, including all incident panels at a welded particle.
+  // Each corner takes a third of its triangle's mass, a welded one from every panel it joins.
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;

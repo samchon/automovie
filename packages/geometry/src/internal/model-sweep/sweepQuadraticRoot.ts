@@ -10,10 +10,13 @@ import { primitive } from "../exact-polynomials/solveUnitPolynomialRoots/primiti
 import type { ISweepRoot } from "./ISweepRoot";
 import { SWEEP_SCALE } from "./SWEEP_SCALE";
 
-// FCL ae86ecde math/detail/polysolver-inl.h:66-97, solveQuadric.
-// The Sturm enclosure identifies the root. Refine the radical on the
-// angle conversion grid to prevent cancellation against the start angle.
-// A perfect square makes a rational tie decidable across different axes.
+/**
+ * Refine a root of a quadratic that its enclosure names. The radical is taken on the grid on
+ * which angles become ways, so that nothing cancels against the start angle. A perfect square
+ * decides a rational tie between axes.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the roots of a quadratic
+ */
 export function sweepQuadraticRoot(
   p: readonly [F, F, F],
   root: IGridRoot,

@@ -2,8 +2,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 
-// Box2D 8c661469 src/manifold.c:680-716,771-775. Both rings are convex.
-// Positive depth denotes intersecting interiors. Touching has zero depth.
+/**
+ * How deep two convex rings lie in one another: positive where their insides meet and zero
+ * where they touch.
+ *
+ * @reference [Box2D](https://github.com/erincatto/box2d): the least depth over the edges of both
+ */
 export function planOverlap(
   a: readonly IAutoMovieVector3[],
   b: readonly IAutoMovieVector3[],

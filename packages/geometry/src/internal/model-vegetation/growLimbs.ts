@@ -38,8 +38,8 @@ import { growthRoots } from "./growthRoots";
  * limb draws from a stream of its address.
  *
  * @reference [Prusinkiewicz and Lindenmayer 1990](http://algorithmicbotany.org/papers/abop/abop.pdf): the grammar with parameters
- * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/tree.js:297-421,435-505`: section frames, taper, pull and the seeded places of limbs
- * @reference SamG-Coder/ProcThreeTree `68fe2ed` (MIT), `src/grow.js`: a stream for each branch
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): section frames, taper, pull and the seeded places of limbs
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): a stream for each branch
  */
 export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
   const { seed, limbs, pull, radius: base, rounds, least = 0, most = Infinity, age } = rule;

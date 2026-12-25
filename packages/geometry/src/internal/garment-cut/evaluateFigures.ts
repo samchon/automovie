@@ -9,9 +9,12 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
 
-// GarmentCode d44962997902 pygarment/garmentcode/params.py:11–54.
-// Dependents see earlier figures only. An unresolved figure has no value, so
-// what reads it has none either. The figures that do not read it keep theirs.
+/**
+ * Read the figures of a garment in their order, each by the ones before it. One that cannot
+ * be read has no value, and neither has what reads it. The others keep theirs.
+ *
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): figures that depend on others
+ */
 export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieResult<
   Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>
 > {

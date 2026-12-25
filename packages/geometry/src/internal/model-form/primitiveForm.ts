@@ -12,9 +12,12 @@ import { tessellate } from "../primitive-meshing/tessellate";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
 
-// Newton f895949fd4a4 newton/_src/geometry/inertia.py:169-389,
-// tests/test_inertia.py:109,165-212,308. Rotate the symmetry axis to Y.
-// Here the cone's base is at +height/2 so the centroid has positive Y.
+/**
+ * The form of a primitive about the Y axis. The base of a cone is at half its height, so its
+ * centroid has a positive Y.
+ *
+ * @reference [Newton](https://github.com/newton-physics/newton): the inertia of each primitive
+ */
 export function primitiveForm(
   shape: Exclude<IAutoMoviePrimitiveShape, { type: "plane" }>,
   frame: IAutoMovieTransform = identity(),

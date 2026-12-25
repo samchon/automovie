@@ -15,9 +15,9 @@ import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTrian
  * and the two sides of a seam stay on the seam. The copies of a sewn particle share its
  * place evenly.
  *
- * The transfer by barycentric weights of a cage triangle is that of Blender
- * d812e0543394, `source/blender/modifiers/intern/MOD_surfacedeform.cc`, `bindVert`, here
- * without a distance from the face because both meshes are one flat cloth.
+ * Both meshes are one flat cloth, so a place has no distance from its triangle.
+ *
+ * @reference [Blender](https://github.com/blender/blender): a surface deformed by the weights of a cage triangle, the method alone
  */
 export function placeGarmentParticles(
   from: IAutoMovieGarmentTopology,

@@ -6,9 +6,14 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { cutLength } from "./cutLength";
 import { cutPoint } from "./cutPoint";
 
-// GarmentCode d44962997902 pygarment/garmentcode/edge.py:516–547
-// distinguishes arc fractions from parameter fractions. On a coordinate
-// cut, isolate all roots including tangencies before selecting the point.
+/**
+ * The parameter at which a curve is cut by a coordinate, a length or a share of its length.
+ *
+ * A coordinate can be met several times, so all roots are found, tangencies too, before one
+ * is taken.
+ *
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): a share of the length told from one of the parameter
+ */
 export function cutParameter(
   control: readonly IAutoMovieVector2[],
   mode: "x" | "y" | "length" | "fraction",

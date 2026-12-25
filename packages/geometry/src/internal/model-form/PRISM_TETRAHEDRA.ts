@@ -3,8 +3,8 @@
  * the other, and every side quad is cut from its earlier corner at the first end to its later
  * one at the second.
  *
- * Gmsh cd8e5ab src/mesh/meshGRegionExtruded.cpp:325-367 cuts each side quad of a prism from
- * its lowest node, a choice the prisms on both sides share.
+ * @reference [Gmsh](https://gitlab.onelab.info/gmsh/gmsh): each side quad cut by a choice that the prisms on both sides
+ *   share, the method alone
  */
 export const PRISM_TETRAHEDRA: readonly (readonly number[])[] = [
   [0, 1, 2, 5],

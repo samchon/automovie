@@ -29,9 +29,12 @@ import type { IResolvedLine } from "./IResolvedLine";
 import type { ILaidLine } from "./ILaidLine";
 import { layLine } from "./layLine";
 
-// MuJoCo da8449a12f4c src/engine/engine_core_smooth.c:721-854 (sites and
-// round bodies in order), test/engine/engine_core_smooth_test.cc:217-267,341-369.
-// Both grips face from first to last. Their tails extend in opposite directions.
+/**
+ * Lay a line of a model by the places of what it hangs on. Both grips face from the first end
+ * to the last, and their tails run away from one another.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): a tendon through sites and over round bodies in their order
+ */
 export function measureLine(
   line: IAutoMovieCompiledModel.ILine,
   part: (id: string) => IAutoMovieTransform | null | undefined,

@@ -17,10 +17,12 @@ import {
   type IMotionKeyFraction as F,
 } from "../exact-polynomials/motionKeyFraction";
 
-// Bullet d3afe761 btBoxBoxDetector.cpp:274-404, dBoxBox2. Retain
-// unnormalised axes and signed half-edge projections. Manifold depth
-// ranking and its margins do not apply to a first touch. FCL ae86ecde
-// test/test_fcl_box_box.cpp:397-459 exercises the edge cross axes.
+/**
+ * Project two boxes on the axes that can part them. The axes keep their lengths and the half
+ * edges their signs, for a first touch needs no depth.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the fifteen axes of two boxes
+ */
 export function prepareBoxProjections(
   moving: IAutoMoviePhysicalShapeBox | readonly [IAutoMovieVector3, IAutoMovieVector3],
   obstacle: IAutoMoviePhysicalShapeBox,
@@ -148,7 +150,6 @@ export function prepareBoxProjections(
     ];
   }
 
-  // Bullet d3afe761 LinearMath/btMatrix3x3.h:215-220, setRotation.
   // Dividing by q.q preserves orthogonality even for a rounded unit q.
   function rotation(q: IAutoMovieQuaternion, inverse: boolean): (v: V) => V {
     const u: V = vector(q);

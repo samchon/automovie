@@ -103,9 +103,7 @@ export function drapeForms(
   let prevNz: number = Infinity;
   let prevSupport: number = -Infinity;
   let prevRot: IAutoMovieQuaternion = planeRot;
-  // trimesh b185452cfbb1 trimesh/creation.py:777-839,1198-1229,
-  // tests/test_creation.py:9-25,92-111. Here +X follows the chord and
-  // the box's inner face lies on the support over its entire width.
+  // +X follows the chord, and the box's inner face lies on the support over its entire width.
   for (let i: number = 0; i < count; ++i) {
     const a: IAutoMovieVector3 = points[i]!;
     const b: IAutoMovieVector3 = points[i + 1]!;

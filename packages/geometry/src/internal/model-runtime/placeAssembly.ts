@@ -27,8 +27,12 @@ import { invertFrame } from "./invertFrame";
 import type { modelJoints } from "./modelJoints";
 import { nestedMaterials } from "./nestedMaterials";
 
-// CadQuery 037c089c891b cadquery/assembly.py Assembly.add and _flatten.
-// Retain ancestor tuples directly. Render ids are allocated separately from paths.
+/**
+ * Lay a nested model into the one that carries it. Its parts keep the path of their ancestors,
+ * and their ids are given apart from it.
+ *
+ * @reference [CadQuery](https://github.com/CadQuery/cadquery): a flattened assembly
+ */
 export function placeAssembly(
   { element, frame, forms }: IModelPlacement, child: IModelRecord,
   output: {

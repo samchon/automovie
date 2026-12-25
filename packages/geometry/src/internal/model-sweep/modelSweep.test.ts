@@ -125,8 +125,7 @@ test("a grazing slide distinguishes the next representable positive gap", (): vo
 });
 
 test("a skew cube meets the slider on an edge cross axis", (): void => {
-  // FCL ae86ecde test/test_fcl_box_box.cpp:420-447. The two unit
-  // cubes meet when their centres differ by (1, 0, 1). The slider
+  // The two unit cubes meet when their centres differ by (1, 0, 1). The slider
   // first covers 1/8 m of its 4 m stroke.
   const cube = block(1.125, 1, 1);
   const s: number = Math.sin(Math.PI / 8);

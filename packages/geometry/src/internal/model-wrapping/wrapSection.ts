@@ -99,7 +99,6 @@ export function wrapSection(
     project,
   };
 
-  // Bullet d3afe76132fc src/BulletCollision/CollisionShapes/btPolyhedralConvexShape.cpp:74-89.
   // The 3D supporting planes are offset before they are cut, so a tilted flank
   // clears the full radius. This is a mitered envelope, including at corners.
   function cutHull(

@@ -7,9 +7,12 @@ import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysical
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 
-// Three.js 7817146e973c src/math/Ray.js:449-511 and Ray.tests.js:347-387.
-// Clip against each supporting half-space. Keep both signed limits and the
-// limiting normals so an interior origin never becomes a new entry.
+/**
+ * Where a line enters and leaves a solid, clipped at each of its half-spaces. Both ways are
+ * signed, so a line that begins inside enters behind its origin.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): a ray against a box
+ */
 export function solidInterval(
   shape: IAutoMoviePhysicalShape, origin: IAutoMovieVector3, direction: IAutoMovieVector3,
 ): { enter: number; exit: number; entryNormal: IAutoMovieVector3; exitNormal: IAutoMovieVector3 } | null {

@@ -98,8 +98,7 @@ export function stoneForm(
  * The corners of an icosahedron on its pole without the lowest one, standing on their
  * lower ring, with one seeded azimuth in each sector of the two pentagons.
  *
- * Three.js 7817146e973c src/geometries/IcosahedronGeometry.js:26-41 and
- * test/unit/src/geometries/IcosahedronGeometry.tests.js:19-21,57-59.
+ * @reference [three.js](https://github.com/mrdoob/three.js): the corners and faces of an icosahedron
  */
 function rings(random: IAutoMovieRandom): IAutoMovieVector3[] {
   // Both rings have the radius 2/√5 and lie that far apart. Each corner stays in its

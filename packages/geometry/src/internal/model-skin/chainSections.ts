@@ -16,9 +16,12 @@ import {
 import type { ISkinSection } from "./ISkinSection";
 import { skinBar } from "./skinBar";
 
-// Blender 93044e114a5b source/blender/modifiers/intern/MOD_skin.cc:1029-1051
-// interpolates both radii and vertex groups at the same station. IBlend
-// supplies equal distances and the two groups meet at half weight.
+/**
+ * The sections of a skin along a chain of bars. Two bars meet at a joint in equal steps, and
+ * each has half of the weight in the middle.
+ *
+ * @reference [Blender](https://github.com/blender/blender): radii and weights blended at one station, the method alone
+ */
 export function chainSections(
   chain: IAutoMovieModelShapeSkin.IChain,
   part: (id: string) => IModelPlacement,

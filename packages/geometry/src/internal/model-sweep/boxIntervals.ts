@@ -30,7 +30,6 @@ export function boxIntervals(
     // cross axis: rotate both moving factors back in the scalar triple
     // product. Values at 0, 90, 180 degrees give a+b, a+c, a-b.
     // For t = tan(theta/2), multiply through by positive 1+t^2.
-    // OCCT e9852726 math_TrigonometricFunctionRoots.cxx:367-376,452-453.
     const terms: Polynomial[] = row.map((a: F, j: number): Polynomial => {
       const b: F = next[i]![j]!;
       const c: F | undefined = opposite?.[i]?.[j];

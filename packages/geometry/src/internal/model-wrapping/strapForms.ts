@@ -56,9 +56,7 @@ export function strapForms(
   const circuit: boolean = equals(from.point, to.point);
   const toward: IAutoMovieVector3 = cut.direction(shape.toward) ??
     shorterSide();
-  // MuJoCo da8449a12f4c src/engine/engine_util_misc.c:85-179,
-  // test/engine/engine_util_misc_test.cc:349-410. Use the winding of
-  // start -> side -> end to distinguish a long arc from its complement.
+  // The winding of start -> side -> end tells a long arc from its complement.
   const a: IAutoMovieVector3 = subtract(from.point, center);
   const b: IAutoMovieVector3 = subtract(to.point, center);
   const angle: number = turn(a, toward) + turn(toward, b);
@@ -68,9 +66,7 @@ export function strapForms(
     !circuit && Math.abs(angle - turn(a, b)) < Math.PI ? straightEnd() : null;
   if (direct) path.push(direct);
   else {
-    // OpenSim 7e60ab548bd7 OpenSim/Simulation/Wrap/WrapEllipsoid.cpp:535-550,
-    // tests/testGeometryPathWrapping.cpp:216-267. Join the two tangencies
-    // within one plane. Here its boundary consists of straight hull edges.
+    // Join the two tangencies within one plane, along the straight edges of the hull.
     const start: number = sign > 0 ? from.entry : from.exit;
     let end: number = sign > 0 ? to.exit : to.entry;
     if (sign * (end -

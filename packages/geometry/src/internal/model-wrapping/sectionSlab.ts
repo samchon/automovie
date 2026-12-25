@@ -11,8 +11,9 @@ import { addScaled, subtract } from "../vectors/vector3";
 
 /**
  * The corners of a form between two planes at `half` on either side of the plane of `frame`: its own
- * and those where its edges pass the two planes, as in trimesh b185452cfbb1
- * `trimesh/intersections.py:292-340`.
+ * and those where its edges pass the two planes.
+ *
+ * @reference [trimesh](https://github.com/mikedh/trimesh): a mesh cut by a plane
  */
 export function sectionSlab(
   form: IModelForm,

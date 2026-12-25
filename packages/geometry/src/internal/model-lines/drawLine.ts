@@ -14,9 +14,7 @@ import type { IResolvedLine } from "./IResolvedLine";
 import { lineMesh } from "./lineMesh";
 import { lineSection } from "./lineSection";
 
-// MuJoCo da8449a12f4c src/engine/engine_vis_visualize.c:273-311,
-// test/engine/engine_vis_visualize_test.cc:282-348. Our cylinder uses
-// local Y and full height. Its mass stays with the rest assembly.
+/** Draw a line as it lies in a pose. Its mass stays that of the rest. */
 export function drawLine(
   part: IAutoMovieModelPart, line: IAutoMovieCompiledModel.ILine, resolved: IResolvedLine,
   turn: (direction: IAutoMovieVector3) => IAutoMovieQuaternion,

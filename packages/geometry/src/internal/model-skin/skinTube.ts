@@ -23,10 +23,12 @@ import {
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
 
-// Blender 93044e114a5b source/blender/modifiers/intern/MOD_skin.cc:585-614
-// and tests/python/modeling/modifiers/skin_modifier.py:32-37
-// place a joint frame halfway through the turn. The normalized sum of
-// the two unit tangents gives that plane even for unequal bar lengths.
+/**
+ * Lay the surface of a tube through its sections. The section of a joint lies in the plane that
+ * halves the turn, which the sum of both unit directions gives for bars of any length.
+ *
+ * @reference [Blender](https://github.com/blender/blender): a joint's frame halfway through the turn, the method alone
+ */
 export function skinTube(
   target: ISkinSurface,
   tube: IAutoMovieModelShapeSkin.ITube,
@@ -117,9 +119,7 @@ export function skinTube(
         indices.push(previous + j, previous + (j + 1) % sides, pole);
     }
 
-    // Three.js 7817146e973c src/geometries/CapsuleGeometry.js:29,77-114,
-    // 134-177 and CylinderGeometry.js:194-269. Scale the quarter circle
-    // axially by depth and radially by the section's two semi-axes.
+    // A quarter circle, as long as the depth and as wide as the section's two half axes.
     function dome(depth: number, k: number): void {
       const angle: number = (Math.PI / 2) * (k / latitudes);
       ring(

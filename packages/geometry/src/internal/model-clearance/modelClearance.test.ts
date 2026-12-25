@@ -81,7 +81,6 @@ test("a diagonal cast reaches the first corner of a box from either side", (): v
 });
 
 test("a sphere clears a box edge by Euclidean distance even with a nominal overlap", (): void => {
-  // JoltPhysics 7f019b736a UnitTests/Physics/CastShapeTests.cpp:655-695.
   const model: Layout = placed([cube, { ...ball, shape: { type: "sphere", radius: 4 } }], [
     { parent: { part: null, offset: { x: 4 } }, child: { part: "ball" }, clear: { ...clear, gap: 1 } },
   ]);
@@ -98,7 +97,6 @@ test("a ball rests on the inclined face of a convex prism", (): void => {
 });
 
 test("a flat cylinder end meets a capsule cap without adding a second cap", (): void => {
-  // JoltPhysics 7f019b736a UnitTests/Physics/CastShapeTests.cpp:201-221.
   const model: Layout = placed([
     { id: "support", shape: { type: "capsule", height: 2, radius: 1 } },
     { id: "beam", shape: { type: "cylinder", height: 1, radius: 0.25 } },

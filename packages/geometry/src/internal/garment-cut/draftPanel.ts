@@ -21,9 +21,11 @@ import { cutPresent } from "./cutPresent";
 import { cutStation } from "./cutStation";
 import { cutTangent } from "./cutTangent";
 
-// FreeSewing 8a8de5a271d9 packages/core/src/point.mjs:177-250 and
-// tests/point.test.mjs:119,184. Chart Y points up here, reversing the
-// sign of the sine terms used by the screen-coordinate construction.
+/**
+ * Draft a panel from its landmarks. Y of the chart points up.
+ *
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): points shifted and turned about others, on a screen whose Y points down
+ */
 export function draftPanel(
   piece: IAutoMovieGarmentDeclaration.IPiece,
   values: ReadonlyMap<string, number>,

@@ -50,7 +50,6 @@ export function linearForms(
   }
   const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   if (shape.type === "bar") {
-    // MuJoCo 8de9b4e4e3 src/user/user_composite.cc:247-313,318-447.
     const bend: number = shape.bend ?? 0;
     const span: number = Math.sqrt(
       (shape.length - bend) * (shape.length + bend),

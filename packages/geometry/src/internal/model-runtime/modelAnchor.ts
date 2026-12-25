@@ -45,8 +45,12 @@ import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { placementExtent } from "./placementExtent";
 import { turnToPlane } from "./turnToPlane";
 
-// build123d fce780c8c0 src/build123d/geometry.py (Location, Rotation).
-// Keep the location and the axes separate until the final reach is applied.
+/**
+ * The frame an anchor names. Its place and its axes are kept apart until its last reach is
+ * applied.
+ *
+ * @reference [build123d](https://github.com/gumyr/build123d): a location and a rotation
+ */
 export function modelAnchor(
   anchor: IAutoMovieModelAnchor,
   part: (id: string) => IModelPlacement,

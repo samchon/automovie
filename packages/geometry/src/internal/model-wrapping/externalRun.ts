@@ -94,9 +94,7 @@ export function externalRun(
     const s1: number = bounds[i]! - (bx * p.x + bz * p.z);
     const shift: number = s0 > s1 ? s0 : s1;
     if (shift <= 0) continue;
-    // Clipper2 4be4655694d7 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,
-    // CPP/Tests/TestOffsets.cpp:378-395. Each unit normal projects their
-    // sum to 1 + a.b. Use the larger of the two required offsets.
+    // Each unit normal projects their sum to 1 + a.b. Use the larger of the two required offsets.
     const divisor: number = 1 + (ax * bx + az * bz);
     if (divisor <= 0) {
       missed(

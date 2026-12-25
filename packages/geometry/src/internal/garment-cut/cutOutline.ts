@@ -10,9 +10,12 @@ import { cutGaps } from "./cutGaps";
 import { cutHoles } from "./cutHoles";
 import { cutMeet } from "./cutMeet";
 
-// FreeSewing 8a8de5a271d9 packages/core/src/path.mjs:1519-1524.
-// Offset to the right of each oriented segment. Intersect adjacent
-// displaced lines, retaining the step between collinear unequal offsets.
+/**
+ * The line a panel is cut along: each edge offset to its right by its allowance, and two
+ * neighbours met. Edges in one line with unequal allowances keep the step between them.
+ *
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): an offset by segments
+ */
 export function cutOutline(
   panel: IAutoMovieGarmentPanel,
 ): IAutoMovieGarmentCut.IOutline {

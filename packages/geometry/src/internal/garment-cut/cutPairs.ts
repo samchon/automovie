@@ -9,7 +9,7 @@ import type { ICutStitch } from "./ICutStitch";
  * finest spacing of the pieces that they belong to.
  *
  * @param mark Whether `b` receives each notch of `a` at the same distance.
- * @reference GarmentCode d44962997902 (MIT), `pygarment/garmentcode/connector.py` 7-119.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): a seam cut at the notches of both sides
  */
 export function cutPairs(
   id: string,

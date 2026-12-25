@@ -3,8 +3,11 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-// Jolt QuadTree.cpp:1137-1188 and AABox.h:164-168. Keep touching bounds
-// and restore publication order after traversing spatially partitioned leaves.
+/**
+ * Find the shapes whose bounds meet those of a query, touching ones too, in the order given.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): a tree over the bounds
+ */
 export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShape, "bounds"> = IAutoMovieEnvironmentCollisionShape>(
   shapes: readonly T[],
 ): (query: IAutoMovieWorldBounds) => readonly T[] {

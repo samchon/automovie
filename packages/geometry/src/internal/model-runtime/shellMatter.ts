@@ -19,8 +19,7 @@ import { insetHull } from "./insetHull";
  * What a hollow form is made of: the solid less the solid that lies a wall's
  * thickness within it.
  *
- * @reference newton/_src/geometry/inertia.py:169-205 of Newton at f895949fd4a4
- *   takes a thick spherical shell as the outer solid less the inner.
+ * @reference [Newton](https://github.com/newton-physics/newton): a thick spherical shell is the outer solid less the inner
  */
 export function shellMatter(
   form: IModelForm,

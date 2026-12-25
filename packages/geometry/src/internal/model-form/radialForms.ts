@@ -20,10 +20,13 @@ import { roundSegments } from "./roundSegments";
 import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
 
-// OpenJSCAD 4375468d31b1 packages/modeling/src/primitives/ellipsoid.js:44-92
-// and ellipsoid.test.js:18. Manifold 84d02588223e src/constructors.cpp:307-440.
-// A sector owns both radial end planes. Never fill the empty central hole.
-// A stretch without a volume is left out and told.
+/**
+ * The convex sectors of a round form. Each has both of its radial end planes, and a hole in
+ * the middle stays open. A stretch without a volume is left out and told.
+ *
+ * @reference [OpenJSCAD](https://github.com/jscad/OpenJSCAD.org): the rings of an ellipsoid
+ * @reference [Manifold](https://github.com/elalish/manifold): a profile turned in sectors
+ */
 export function radialForms(
   shape: IAutoMovieModelShapeDome | IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeRing |
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,

@@ -16,8 +16,8 @@ import { distance } from "../vectors/vector3/distance";
  * is split between its forms. A surface that encloses none has its area in its place, so
  * such a part states its mass.
  *
- * @reference newton/_src/geometry/inertia.py:169-205 of Newton at f895949fd4a4 takes a thin
- *   spherical shell's moment about any diameter as 2/3 of its mass times its radius squared.
+ * @reference [Newton](https://github.com/newton-physics/newton): a thin spherical shell's moment about any diameter is 2/3 of its
+ *   mass times its radius squared
  */
 export function thinShells(forms: readonly IModelForm[], part: string): Matter[] {
   const [first] = forms;

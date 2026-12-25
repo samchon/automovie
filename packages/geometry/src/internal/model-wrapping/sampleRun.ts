@@ -1,8 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-// trimesh b185452cfbb1 trimesh/path/traversal.py:250-307,353-410,
-// tests/test_path_sample.py:4-17,57-73. Equal distances on the original
-// polyline need not give equal chord lengths across a corner.
+/**
+ * Points at equal ways along a run. Across a corner their chords are shorter than the way.
+ *
+ * @reference [trimesh](https://github.com/mikedh/trimesh): a path sampled by its length
+ */
 export function sampleRun(
   path: readonly IAutoMovieVector3[], segments: number, length?: number,
 ): IAutoMovieVector3[] {
