@@ -59,7 +59,7 @@ export function declareProjectileCartridge(
       },
     ]),
     physics: params.material === undefined
-      ? { mass, material: "composite", acoustic: "metal" }
+      ? { mass, material: "composite", acoustic: "soft" }
       : { mass, material: params.material },
   };
 }
