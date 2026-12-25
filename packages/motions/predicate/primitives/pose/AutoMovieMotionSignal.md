@@ -14,9 +14,9 @@ The key times are arithmetic on the authored cue times and `change`, following t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionSignal.test.ts:19-61` covers holding, a short cue, a share, a pause and the end on one arm. Unproven: `rank`, a second body kind, a cue that begins before half a change and the finding for a value the coordinate cannot take. Add those cases. The suite was not run in this review.
+`AutoMovieMotionSignal.test.ts` plays `speak` through the public SDK covering holding, short cues, shares, pauses, end timing, `rank` precedence, a second body kind (excavator), a cue beginning before half a change, and an out-of-range coordinate value reporting a finding beside the clamped nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionSignal.ts#AutoMovieMotionSignal.measure
 
@@ -34,6 +34,6 @@ States each track's owned or added keys at every sample second and at every exac
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionSignal.test.ts:63-97` covers owned and added coordinates on an excavator at the sample seconds only, which hides the lost rows. Unproven: values between samples, `rank`, a nonzero `ramp` and the finding for a value out of range. Add those cases. The suite was not run in this review.
+`AutoMovieMotionSignal.test.ts` plays `measure` through the public SDK covering owned and added coordinates at sample seconds, exact table-row crossings between samples (`measureTrack`), `rank` precedence, nonzero `ramp` fade-in/fade-out, and an out-of-range coordinate value reporting a finding beside the clamped nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true

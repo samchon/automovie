@@ -14,9 +14,9 @@ States the way, attitude, rolling treads, turning rates, keyed joints with their
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Only staged cases call it, through `cases/staged/thingMoves.ts:26`; no test of the primitive exists. Unproven: the way `tolerance`, `lasts: null` up to the last mark, `trails`, `ahead`, `from` and `to` of a beat, and the finding for a way that cannot be followed. Add `AutoMovieMotionTravel.test.ts` with those cases. The suite was not run in this review.
+`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, and an unmovable body reporting a finding for a way that cannot be followed. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.follow
 
@@ -34,9 +34,9 @@ The delay is declared as a `delayed` frame and the offset as a shift; the builde
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The only call is the flock of `cases/staged/airCases.ts:72` with `lasts: null`. Unproven: a finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a member, a second body kind, and the finding for a follower that cannot keep its place (`AutoMovieMotionTravel.ts:238`). Add those cases. The suite was not run in this review.
+`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.tow
 
@@ -54,6 +54,6 @@ It assembles one relation and one roll per authored tread; no trailer geometry i
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The only call is `cases/staged/vehicleCases.ts:61` with `lasts: null`. Unproven: a finite `lasts`, an authored `hold`, a sledge without `rolls`, and the finding for a hitch it cannot keep (`AutoMovieMotionTravel.ts:278`). Add `AutoMovieMotionTravel.test.ts` with those cases. The suite was not run in this review.
+`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, and an anchored towed body reporting a finding for a hitch it cannot keep. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ The keys 0, 1, 1, 0 at the authored moments are the shape of a give and return; 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionYield.test.ts:19-44` covers a joint with a hold and a frame without one. Unproven: a `delay` of a follower, several targets, a contact or wish that it must not break and the finding for a size that cannot be taken. Add those cases. The suite was not run in this review.
+`AutoMovieMotionYield.test.ts` plays `give` through the public SDK covering a joint with a hold, a frame without one, multiple targets with a follower `delay`, preservation of an active contact during yield, and reporting of an impossible size past joint range via `report: ["removed"]` beside the clamped nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true

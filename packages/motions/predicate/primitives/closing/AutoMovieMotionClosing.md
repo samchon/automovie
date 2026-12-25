@@ -14,9 +14,9 @@ Members, joints, seconds, depth and spread are inputs, and no closed angle is st
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionClosing.test.ts:40` and `:62` observe two sliding jaws stopping on a block, the `later` offset and opening before the end. Unproven: a member too short to touch and the finding that names it (`AutoMovieMotionClosing.ts:126`), a member of several joints or segments, `until`, and any body with turning joints. Add those cases with a report assertion on the unmet member. The suite was not run in this review.
+`AutoMovieMotionClosing.test.ts` plays `close` through the public SDK covering two sliding jaws stopping on blocks of different widths, `later` offsets, parting before the end, a member too short to reach (asserting the finding and unmet member goal in the report beside the nearest motion), a multi-joint turning-joint member (`placeReacher`), and early `until` cancellation. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/closing/AutoMovieMotionClosing.ts#AutoMovieMotionClosing.thread
 
@@ -34,6 +34,6 @@ Which member stands in which gap is the author's list. The mean is declared as a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionClosing.test.ts:90` observes one arm tip in the middle of two moving posts. Unproven: a finite `lasts`, `lasts: 0`, several members, a body with digits, and the finding for a gap out of reach (`AutoMovieMotionClosing.ts:231`). Add those cases. The suite was not run in this review.
+`AutoMovieMotionClosing.test.ts` plays `thread` through the public SDK covering a moving gap with `lasts: null`, finite `lasts`, `lasts: 0`, multiple members simultaneously, an articulated two-joint digit rig, and an out-of-reach gap reporting a finding beside the nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true

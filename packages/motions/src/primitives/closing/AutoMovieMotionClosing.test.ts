@@ -6,10 +6,12 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
+import { turnedBy } from "../../internal/statement/turnedBy";
 import { AutoMovieMotionClosing } from "./AutoMovieMotionClosing";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -103,5 +105,131 @@ describe("Members that close and members that stand between others", (): void =>
     for (const second of [1, 1.5, 2]) {
       assertNear(distanceOf(played.frame("arm", "tip", second).position, { x: 0.05, y: 0.7, z: 0.7 + 0.05 * second }), 0, `gap at ${second}`);
     }
+  });
+
+  test("a member too short to reach names itself in a finding while stopping at its nearest limit", (): void => {
+    const shortVice: IAutoMovieRig = {
+      ...VICE,
+      id: "shortVice",
+      joints: SIDES.map(({ id, sign }): IAutoMovieRigJoint => ({
+        id, parent: "bed", child: `${id}Jaw`, frame: { position: ORIGIN, rotation: STILL },
+        motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: sign, y: 0, z: 0 }, range: { least: 0.04, most: 0.1 }, rest: 0.08 }] },
+      })),
+    };
+    const { played, errors } = drawActs({
+      seconds: 2,
+      bodies: [
+        { id: "vice", rig: shortVice, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        placeBox({ id: "block", half: { x: 0.01, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
+      ],
+      statements: [AutoMovieMotionClosing.close({
+        id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.3, closes: 0.5, depth: 0.001, lasts: null,
+        opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.09, spread: 0.001 }],
+        members: [member("left", 0), member("right", 0)], parts: null,
+      })],
+    });
+    assert.ok(errors.length > 0, "short member must produce a finding");
+    const missed = played.report.statements.filter(({ statement, answers }) =>
+      statement.path.join("/").startsWith("grips/way/close") && answers.some(({ outcome }) => outcome.type !== "met"),
+    );
+    assert.ok(missed.length > 0, "report must name the unmet member goal");
+    assertNear(played.value("vice", "left", 1.2), 0.04, "left stops at nearest limit", 0.002);
+  });
+
+  test("a turning-joint multi-joint member closes onto a block and respects until", (): void => {
+    const block = placeBox({ id: "block", half: { x: 0.08, y: 0.08, z: 0.08 }, mass: null, at: { x: 0, y: 0.72, z: 0.72 } });
+    const closeAct = (until?: { readonly type: "instant"; readonly id: string; readonly offset: number }) => AutoMovieMotionClosing.close({
+      id: "clamps", from: STAGE_START, ...(until === undefined ? {} : { until }), on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.002, lasts: null,
+      opens: [{ coordinate: { body: "arm", of: "lift" }, value: 55, spread: 0.5 }, { coordinate: { body: "arm", of: "bend" }, value: -60, spread: 0.5 }],
+      members: [{ solid: { body: "arm", part: "far" }, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], later: 0, spread: 0.002 }],
+      parts: null,
+    });
+    const full = playActs({ seconds: 1.6, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), block], statements: [closeAct()] });
+    assertNear(full.second("clamps/closed"), 1, "closed");
+    assert.ok(full.value("arm", "lift", 1.2) < 50, "turning joints closed downward onto block");
+
+    const cut = playActs({ seconds: 1.6, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), block], statements: [closeAct({ type: "instant", id: "start", offset: 0.45 })] });
+    assert.ok(Math.abs(cut.value("arm", "lift", 1.2) - full.value("arm", "lift", 1.2)) > 2, "until stops closing before contact");
+  });
+
+  test("thread supports finite lasts, lasts: 0, multiple members, articulated digits, and reports out-of-reach gaps", (): void => {
+    const post = (id: string, x: number, z: number = 0.7) => placeBox({ id, half: { x: 0.02, y: 0.1, z: 0.02 }, mass: null, at: { x, y: 0.7, z } });
+    const finite = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "one", length: 0.5, at: { x: -0.3, y: 0, z: 0 } }), placeReacher({ id: "two", length: 0.5, at: { x: 0.3, y: 0, z: 0 } }), post("p1", -0.4), post("p2", -0.2), post("p3", 0.2), post("p4", 0.4)],
+      statements: [AutoMovieMotionClosing.thread({
+        id: "threads", from: STAGE_START, arrives: 0.8, lasts: 0.4,
+        members: [
+          { frame: onPart("one", "tip"), gap: [onPart("p1", "middle"), onPart("p2", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "one", of })), hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } } },
+          { frame: onPart("two", "tip"), gap: [onPart("p3", "middle"), onPart("p4", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "two", of })), hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } } },
+        ],
+      })],
+    });
+    assertNear(finite.second("threads/end"), 1.2, "finite end");
+    for (const second of [0.8, 1, 1.2]) {
+      assertNear(distanceOf(finite.frame("one", "tip", second).position, { x: -0.3, y: 0.7, z: 0.7 }), 0, `one at ${second}`);
+      assertNear(distanceOf(finite.frame("two", "tip", second).position, { x: 0.3, y: 0.7, z: 0.7 }), 0, `two at ${second}`);
+    }
+
+    const zero = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), post("one", -0.05), post("two", 0.15)],
+      statements: [AutoMovieMotionClosing.thread({
+        id: "instant", from: STAGE_START, arrives: 0.7, lasts: 0,
+        members: [{ frame: onPart("arm", "tip"), gap: [onPart("one", "middle"), onPart("two", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "arm", of })), hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } } }],
+      })],
+    });
+    assertNear(zero.second("instant/end"), 0.7, "zero lasts ends at arrival");
+    assertNear(distanceOf(zero.frame("arm", "tip", 0.7).position, { x: 0.05, y: 0.7, z: 0.7 }), 0, "zero lasts reaches gap");
+
+    // A lightweight articulated two-joint digit rig threading a gap between two posts.
+    const digitRig: IAutoMovieRig = {
+      type: "rig", id: "hand",
+      materials: [{ id: "skin", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "palm", mass: null, solids: [] },
+        { id: "proximal", mass: { mass: 0.05, centre: { x: 0, y: 0, z: 0.05 }, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+        { id: "distal", mass: { mass: 0.03, centre: { x: 0, y: 0, z: 0.04 }, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+      ],
+      joints: [
+        {
+          id: "knuckle", parent: "palm", child: "proximal", frame: { position: ORIGIN, rotation: STILL },
+          motion: { type: "axes", axes: [
+            { id: "abduction", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -45, most: 45 }, rest: 0 },
+            { id: "flexion", motion: "turn", direction: { x: -1, y: 0, z: 0 }, range: { least: -30, most: 90 }, rest: 10 },
+          ] },
+        },
+        {
+          id: "pip", parent: "proximal", child: "distal", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: STILL },
+          motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: -1, y: 0, z: 0 }, range: { least: -90, most: 0 }, rest: -20 }] },
+        },
+      ],
+      sites: [{ id: "pad", surface: { type: "point" }, on: { type: "link", id: "distal", frame: { position: { x: 0, y: 0, z: 0.08 }, rotation: turnedBy("x", 0) } } }],
+    };
+    const digitPlayed = playActs({
+      seconds: 1.5,
+      bodies: [
+        { id: "hand", rig: digitRig, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        placeBox({ id: "left", half: { x: 0.01, y: 0.02, z: 0.01 }, mass: null, at: { x: -0.02, y: 0.02, z: 0.15 } }),
+        placeBox({ id: "right", half: { x: 0.01, y: 0.02, z: 0.01 }, mass: null, at: { x: 0.04, y: 0.02, z: 0.15 } }),
+      ],
+      statements: [AutoMovieMotionClosing.thread({
+        id: "digit", from: STAGE_START, arrives: 0.6, lasts: 0.3,
+        members: [{
+          frame: onPart("hand", "pad"), gap: [onPart("left", "middle"), onPart("right", "middle")],
+          by: [{ body: "hand", of: "knuckle", axis: "abduction" }, { body: "hand", of: "knuckle", axis: "flexion" }, { body: "hand", of: "pip" }],
+          hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } },
+        }],
+      })],
+    });
+    assertNear(distanceOf(digitPlayed.frame("hand", "pad", 0.75).position, { x: 0.01, y: 0.02, z: 0.15 }), 0, "digit threads gap");
+
+    const unreachable = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), post("far1", -0.05, 3), post("far2", 0.15, 3)],
+      statements: [AutoMovieMotionClosing.thread({
+        id: "far", from: STAGE_START, arrives: 0.6, lasts: 0.3,
+        members: [{ frame: onPart("arm", "tip"), gap: [onPart("far1", "middle"), onPart("far2", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "arm", of })), hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } } }],
+      })],
+    });
+    assert.ok(unreachable.errors.length > 0, "out-of-reach gap must report a finding");
+    assert.ok(unreachable.played.frame("arm", "tip", 0.75).position.z > 0.9, "arm reaches toward the unreachable gap");
   });
 });

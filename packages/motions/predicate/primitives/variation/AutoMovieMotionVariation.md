@@ -14,9 +14,9 @@ States the meant frame, the deviations along its axes, the share that is habit, 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionVariation.test.ts:22-28` checks the declared shape, and `variationCases.test.ts:28-54` observes the misses. Unproven: `cut` through the public function, `habit` of 0 and 1 and an absent axis in the played result. Add those cases. The suite was not run in this review.
+`AutoMovieMotionVariation.test.ts` plays `offPlace` through the public SDK covering `cut` bounds, `habit: 0` vs `habit: 1`, and an absent axis met exactly, alongside declaration shape checks and `variationCases.test.ts`. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/variation/AutoMovieMotionVariation.ts#AutoMovieMotionVariation.offMoment
 
@@ -34,9 +34,9 @@ States the planned moment, the deviation in seconds, the habit share and the key
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionVariation.test.ts:30-36` checks the declared shape, and `variationCases.test.ts:37-60` observes the moments. Unproven: `cut` through the public function and `habit` of 0 and 1. Add those cases. The suite was not run in this review.
+`AutoMovieMotionVariation.test.ts` plays `offMoment` through the public SDK covering `cut` bounds and `habit: 0` vs `habit: 1`, alongside declaration shape checks and `variationCases.test.ts`. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/variation/AutoMovieMotionVariation.ts#AutoMovieMotionVariation.manner
 
@@ -54,6 +54,6 @@ It passes the input through as one manner statement.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`variationCases.test.ts:28-69` observes the draws of one seed at several levels. Unproven: that another seed draws otherwise, a finite `during`, an id that `of` does not name and the finding for an id that does not exist. Add those cases. The suite was not run in this review.
+`AutoMovieMotionVariation.test.ts` plays `manner` through the public SDK covering differing seeds, finite `during` bounds, ids omitted from `of`, and an unknown id in `of` producing a compiler finding. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true

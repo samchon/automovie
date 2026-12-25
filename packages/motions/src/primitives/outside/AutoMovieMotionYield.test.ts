@@ -1,10 +1,17 @@
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
+import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionYield } from "./AutoMovieMotionYield";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -39,5 +46,51 @@ describe("A body that gives way", (): void => {
     assertNear(played.second("gives/leaves"), 0.6, "it leaves at once");
     assertNear(played.frame("arm", "tip", 0.6).position.z, before - 0.04, "farthest", 0.002);
     assertNear(played.frame("arm", "tip", 1.2).position.z, before, "back", 0.002);
+  });
+
+  test("several targets follow with a stated delay, respect an active contact, and report an impossible size", (): void => {
+    const delayed = playActs({
+      seconds: 2.2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionYield.give({
+        id: "gives", from, rises: 0.1, holds: 0.2, returns: 0.4,
+        on: [
+          { type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 10 },
+          { type: "coordinate", coordinate: { body: "arm", of: "lift" }, factor: 8, delay: 0.2 },
+        ],
+      })],
+    });
+    assertNear(delayed.value("arm", "turn", 0.6), 10, "lead target peaks at given", 0.1);
+    assertNear(delayed.value("arm", "lift", 0.6), 40, "delayed follower has not peaked yet", 0.1);
+    assertNear(delayed.value("arm", "lift", 0.8), 48, "delayed follower peaks after delay", 0.1);
+
+    const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
+    const held = playActs({
+      seconds: 2.2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
+      statements: [
+        AutoMovieMotionContact.rest({
+          id: "holds", from: STAGE_START, a: onPart("table", "top"), b: onPart("arm", "tip"),
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, arrives: 0.4, lasts: null, stance: UNSTATED,
+        }),
+        AutoMovieMotionYield.give({
+          id: "gives", from: { ...STAGE_START, offset: 0.6 }, rises: 0.15, holds: 0.2, returns: 0.3,
+          on: [{ type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 15 }],
+        }),
+      ],
+    });
+    for (const second of [0.75, 0.85, 1.25]) {
+      assertNear(distanceOf(held.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.65 }), 0, `contact holds at ${second}`);
+    }
+
+    // `bend` rests at -80 deg with upper limit -5 deg; asking for +120 deg exceeds the limit.
+    const over = drawActs({
+      seconds: 2, report: ["removed"], bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionYield.give({
+        id: "tooFar", from, rises: 0.1, holds: 0.2, returns: 0.4,
+        on: [{ type: "coordinate", coordinate: { body: "arm", of: "bend" }, factor: 120 }],
+      })],
+    });
+    assertNear(over.played.value("arm", "bend", 0.7), -5, "clamped at joint upper limit", 0.5);
+    const removed = over.played.report.statements.find(({ statement }) => statement.path.join("/") === "tooFar/way/gives")?.removed;
+    assert.ok(over.errors.length > 0 || (removed !== null && removed !== undefined && removed > 0), "excess yield size must be reported");
   });
 });
