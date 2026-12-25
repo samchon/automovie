@@ -589,6 +589,26 @@ describe("deriveHumanTongueRig", (): void => {
     assert.ok(raised[1] > still[1], "tongueTipUp lifts the tip");
   });
 
+  test("licks from the left corner over the upper lip to the right one and comes home", (): void => {
+    const at = (weight: number): IValues => rig.expressionJoints
+      .filter((j) => j.channel === "tongueLickSweep")
+      .flatMap(({ joint, way, ...end }) => {
+        const { flexion, abduction, twist, translation } = way!.find((stage) => stage.at === weight) ?? end;
+        return Object.entries({
+          flexion, abduction, twist,
+          slideX: translation!.x, slideY: translation!.y, slideZ: translation!.z,
+        }).flatMap(([axis, value]) => value === 0 ? [] : [{ coordinate: { of: joint, axis }, value }]);
+      });
+    const tip = (weight: number) => place(at(weight)).get("tongueTip")!.position;
+    const still = place().get("tongueTip")!.position;
+    const [left, middle, right] = [tip(0.2), tip(0.5), tip(0.8)] as const;
+    assert.ok(left[2] < still[2] - 0.005 && right[2] > still[2] + 0.005);
+    assert.ok(Math.abs(middle[2] - still[2]) < 1e-12);
+    for (const out of [left, middle, right]) assert.ok(out[0] > still[0]);
+    assert.ok(middle[1] > left[1] && middle[1] > right[1]);
+    assert.deepEqual(at(1), []);
+  });
+
   test("weighs every tongue point bilaterally, the tip to the tip and the root to the root", (): void => {
     const { back, tip, dorsum } = rest();
     const sample = (share: number, y: number, z: number): Map<string, number> =>

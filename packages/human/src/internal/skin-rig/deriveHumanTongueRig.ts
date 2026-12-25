@@ -260,20 +260,19 @@ export function deriveHumanTongueRig(
     ),
   });
 
-  // Each channel of the face: every control that it sets at its weight.
-  const expressionJoints: IHumanChannelMotion[] = [];
-  for (const [channel, fields] of Object.entries(law.channels) as [
-    string,
-    Partial<Record<keyof IAutoMovieHumanTonguePose, number>>,
-  ][]) for (const p of placed) {
-    const sum: number[] = [0, 0, 0, 0, 0, 0];
+  /** What the controls of a pose do together to one joint. */
+  function pose(
+    joint: string,
+    fields: IHumanTongueLaw.IStage["pose"],
+  ): Omit<IHumanChannelMotion.IStage, "at"> {
+    const sum: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
     for (const [field, weight] of Object.entries(fields) as [
       keyof IAutoMovieHumanTonguePose,
       number,
     ][])
       for (const m of motions)
         if (
-          m.joint === p.helper &&
+          m.joint === joint &&
           m.field === field &&
           m.direction === Math.sign(weight)
         ) {
@@ -285,16 +284,28 @@ export function deriveHumanTongueRig(
           sum[4] += w * m.translation!.y;
           sum[5] += w * m.translation!.z;
         }
-    if (sum.every((v: number): boolean => v === 0)) continue;
-    expressionJoints.push({
-      channel,
-      joint: p.helper,
-      flexion: sum[0]!,
-      abduction: sum[1]!,
-      twist: sum[2]!,
-      translation: { x: sum[3]!, y: sum[4]!, z: sum[5]! },
-    });
+    const [flexion, abduction, twist, x, y, z]: typeof sum = sum;
+    return { flexion, abduction, twist, translation: { x, y, z } };
   }
+  const still = ({ flexion, abduction, twist, translation }: Omit<IHumanChannelMotion.IStage, "at">): boolean =>
+    [flexion, abduction, twist, translation!.x, translation!.y, translation!.z].every((v: number): boolean => v === 0);
+
+  // Each channel of the face: every control that it sets at its weight.
+  const expressionJoints: IHumanChannelMotion[] = [];
+  for (const [channel, stages] of Object.entries(law.channels))
+    for (const { helper } of placed) {
+      const way: readonly IHumanChannelMotion.IStage[] = stages.slice(0, -1).map(
+        ({ at, pose: fields }): IHumanChannelMotion.IStage => ({ at, ...pose(helper, fields) }),
+      );
+      const full: Omit<IHumanChannelMotion.IStage, "at"> = pose(helper, stages.at(-1)!.pose);
+      if ([...way, full].every(still)) continue;
+      expressionJoints.push({
+        channel,
+        joint: helper,
+        ...full,
+        ...(way.length > 0 && { way }),
+      });
+    }
 
   const base: IHumanHelper = {
     bone: "tongueBase",

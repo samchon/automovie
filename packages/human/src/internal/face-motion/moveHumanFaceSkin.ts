@@ -159,9 +159,22 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   }
 
   return Object.entries(HUMAN_FACE_MOTIONS).flatMap(([name, motion]): IAutoMovieMeshMorphTarget[] => {
-    if (motion.sides === "together") {
-      const right: IStated[] = state(motion.shifts, 1);
-      return [move(name, [...right, ...state(motion.shifts, -1).filter(({ place }) => !single(place))])];
+    if (motion.sides !== "each") {
+      const all: readonly IStated[] = [
+        ...state(motion.shifts, 1),
+        ...state(motion.shifts, -1).filter(({ place }) => !single(place)),
+      ];
+      // One side states the same places, so its field is a part of the whole one: its own shifts,
+      // half of those between the sides, and none across.
+      const part = (side: 1 | -1): readonly IStated[] => all.map((one: IStated): IStated => {
+        const share: number = single(one.place) ? 0.5 : one.side === side ? 1 : 0;
+        const [x, y, z]: AutoMovieVector3Tuple = one.shift;
+        return { ...one, shift: [share * x, share * y, share * z] };
+      });
+      return [
+        move(name, all),
+        ...(motion.sides === "both" ? [move(`${name}Right`, part(1)), move(`${name}Left`, part(-1))] : []),
+      ];
     }
     return ([[1, "Right"], [-1, "Left"]] as const).map(([side, suffix]): IAutoMovieMeshMorphTarget =>
       move(`${name}${suffix}`, [

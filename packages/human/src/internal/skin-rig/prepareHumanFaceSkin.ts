@@ -18,6 +18,7 @@ import { prepareHumanLidTargets } from "../eye-rig/prepareHumanLidTargets";
 import { weighHumanLids } from "../eye-rig/weighHumanLids";
 import type { IHumanFaceRegion } from "../face-motion/IHumanFaceRegion";
 import { moveHumanFaceSkin } from "../face-motion/moveHumanFaceSkin";
+import { raiseHumanNeckCords } from "../face-motion/raiseHumanNeckCords";
 import { readHumanFaceRegion } from "../face-motion/readHumanFaceRegion";
 import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
 import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
@@ -281,6 +282,15 @@ export function prepareHumanFaceSkin(
         ? 0
         : region.head[row]! * (1 - (lids?.influence.get(v) ?? 0))),
   }, notes);
+  const lined: ReadonlySet<number> = new Set(region.lining);
+  carried.push(...raiseHumanNeckCords({
+    accuracy,
+    positions,
+    normals,
+    stations: faceLandmarks,
+    joints: rig.jointPositions,
+    outer: (v: number): boolean => !hidden[mesh.coordinates[3 * v]!] && !lined.has(v),
+  }, notes));
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",

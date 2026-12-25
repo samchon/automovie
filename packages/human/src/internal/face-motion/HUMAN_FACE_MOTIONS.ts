@@ -3,15 +3,15 @@ import type { IHumanFaceMotion } from "./IHumanFaceMotion";
 /**
  * The motions of the face's skin under its muscles, each at full strength.
  *
- * Twenty-three motions carry the direct channels of the face, for a channel of the left side
- * mirrors the one of the right. The jaw's channels turn its joint (`deriveHumanJawRig`), the gaze
+ * A channel of the left side mirrors the one of the right. The jaw's channels turn its joint (`deriveHumanJawRig`), the gaze
  * turns the eyes and takes the lids along (`deriveHumanLidRig`), and `mouthClose` seals the lips
  * (`HUMAN_LIP_CLOSURE`), so none of them has a motion here. The `shifts` of a motion of the lids are
  * what its muscle draws of the skin round them, and its `lids` the way of the lids themselves.
  *
  * Derived: the shifts are those of the CC0 face targets of MakeHuman at the same places, over the
  * distance between that head's eyes, rounded to a hundredth. Of the places that a target moves, only
- * those are stated without which the skin between them comes out otherwise. The ways of the lids are
+ * those are stated without which the skin between them comes out otherwise. No target was measured
+ * for the muscles that the 52 channels do not separate, so their shifts are marked as estimates. The ways of the lids are
  * the turns that the margins of a sculpted face make about the centre of its globe, over the opening
  * of that face, rounded to a hundredth.
  *
@@ -38,7 +38,7 @@ export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
 
   /** The medial frontalis. The forehead under the hair holds. */
   browInnerUp: {
-    sides: "together",
+    sides: "both",
     shifts: {
       glabella: [0, 0.05, 0],
       browInner: [0, 0.06, 0],
@@ -124,6 +124,18 @@ export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
     sides: "each",
     shifts: { lidFold: [0.02, -0.04, 0], infraorbital: [0, 0.02, 0], browMiddle: [0, 0, 0] },
     lids: { upper: 1, lower: 0 },
+  },
+
+  /**
+   * The levator of the upper lid, let go.
+   *
+   * ESTIMATE: the margin comes halfway down, to the middle of the pupil, and the fold falls half as
+   * far as in a blink. No muscle pulls, so the lower lid and the brow hold.
+   */
+  eyeDroop: {
+    sides: "each",
+    shifts: { lidFold: [0.01, -0.02, 0], infraorbital: [0, 0, 0], browMiddle: [0, 0, 0] },
+    lids: { upper: 0.5, lower: 0 },
   },
 
   /** The buccinator. */
@@ -326,6 +338,151 @@ export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
       browInner: [0.01, -0.06, -0.04],
       foreheadSide: [0, -0.02, -0.01],
       cheek: [0, 0, -0.02],
+    },
+  },
+
+  /**
+   * The alar part of the nasalis, which flares the wing of the nose. The lip and the cheek hold.
+   *
+   * ESTIMATE: the wing goes 2.5 mm outward on an adult. Bounds: 0 and 0.08, a third of its way from
+   * the median plane.
+   */
+  nostrilDilate: {
+    sides: "each",
+    shifts: {
+      ala: [0, 0.01, 0.04],
+      noseBase: [0, 0, 0],
+      noseTip: [0, 0, 0],
+      noseSide: [0, 0, 0],
+      nasolabial: [0, 0, 0],
+      upperBorderSide: [0, 0, 0],
+      infraorbital: [0, 0, 0],
+    },
+    across: { ala: [0, 0, 0] },
+  },
+
+  /**
+   * The transverse part of the nasalis, which presses the wing of the nose to the septum.
+   *
+   * ESTIMATE: the wing goes 1.9 mm inward on an adult, less than it flares, for the cartilage
+   * stands against it. Bounds: 0 and 0.08, where the nostril would be shut.
+   */
+  nostrilCompress: {
+    sides: "each",
+    shifts: {
+      ala: [0, -0.01, -0.03],
+      noseBase: [0, 0, 0],
+      noseTip: [0, 0, 0],
+      noseSide: [0, 0, 0],
+      nasolabial: [0, 0, 0],
+      upperBorderSide: [0, 0, 0],
+      infraorbital: [0, 0, 0],
+    },
+    across: { ala: [0, 0, 0] },
+  },
+
+  /**
+   * The lesser zygomatic, which draws the fold beside the mouth in and lays the cheek over it.
+   *
+   * ESTIMATE: the fold sinks by 1.9 mm on an adult and the cheek beside it rises by as much. Bounds:
+   * 0 and twice that, the lift of `mouthUpperUp`, which would bare the teeth.
+   */
+  nasolabialDeepen: {
+    sides: "each",
+    shifts: {
+      nasolabial: [-0.03, 0.02, 0.01],
+      cornerFold: [0.02, 0.02, 0],
+      cheek: [0.03, 0.04, 0],
+      infraorbital: [0.01, 0.02, 0],
+      ala: [0, 0.01, 0],
+      upperBorderSide: [0, 0.01, 0],
+      corner: [0, 0, 0],
+    },
+  },
+
+  /**
+   * The lower lip drawn under the upper front teeth.
+   *
+   * ESTIMATE: its edge goes back twice as far as in `mouthRollLower`, which is behind those teeth,
+   * and the skin of the chin follows by half as much. The upper lip holds.
+   */
+  lipBiteLower: {
+    sides: "together",
+    shifts: {
+      lowerEdge: [-0.14, 0.08, 0],
+      lowerEdgeSide: [-0.08, 0.03, 0],
+      lowerBorder: [-0.06, 0.1, 0],
+      lowerBorderSide: [-0.03, 0.07, 0],
+      sublabial: [0.02, 0.06, 0],
+      chin: [0.02, 0.03, 0],
+      corner: [0, 0, 0],
+      upperEdge: [0, 0, 0],
+      upperBorder: [0, 0, 0],
+    },
+  },
+
+  /**
+   * The upper lip drawn behind the lower front teeth.
+   *
+   * ESTIMATE: its edge goes a fifth farther back than in `mouthRollUpper` and nearly twice as far
+   * down, for the lower teeth stand behind the upper ones. The lower lip holds.
+   */
+  lipBiteUpper: {
+    sides: "together",
+    shifts: {
+      upperEdge: [-0.17, -0.09, 0],
+      upperEdgeSide: [-0.09, -0.04, -0.01],
+      upperBorder: [-0.1, -0.13, 0],
+      upperBorderSide: [-0.13, -0.07, -0.01],
+      noseBase: [-0.02, -0.06, 0],
+      ala: [0, -0.02, 0],
+      corner: [-0.02, 0, 0],
+      lowerEdge: [0, 0, 0],
+      lowerBorder: [0, 0, 0],
+    },
+  },
+
+  /**
+   * Both lips and the cheeks drawn in by the breath.
+   *
+   * ESTIMATE: the edges go back as far as in the two rolls of the lips, but neither lip slides past
+   * the other. The hollow of the cheek sinks by 7 mm on an adult, half of what `cheekPuff` lifts it.
+   */
+  lipSuckInward: {
+    sides: "together",
+    shifts: {
+      upperEdge: [-0.14, -0.03, 0],
+      upperEdgeSide: [-0.09, -0.01, -0.02],
+      upperBorder: [-0.08, -0.06, 0],
+      upperBorderSide: [-0.09, -0.03, -0.02],
+      lowerEdge: [-0.12, 0.03, 0],
+      lowerEdgeSide: [-0.08, 0.01, -0.02],
+      lowerBorder: [-0.06, 0.05, 0],
+      lowerBorderSide: [-0.06, 0.03, -0.02],
+      corner: [-0.05, 0, -0.03],
+      cheekHollow: [-0.11, 0, -0.04],
+      cheekBack: [0, 0, 0],
+      noseBase: [0, 0, 0],
+      chin: [0, 0, 0],
+    },
+  },
+
+  /**
+   * The mentalis alone, which bunches the skin of the chin and leaves the lip.
+   *
+   * ESTIMATE: the chin rises by 3 mm on an adult, half as far as with the lip in
+   * `mouthShrugLower`, the fold above it deepens, and a pit sinks to each side.
+   */
+  chinDimple: {
+    sides: "together",
+    shifts: {
+      sublabial: [-0.02, 0.01, 0],
+      chin: [0.02, 0.05, 0],
+      chinSide: [-0.03, 0.03, -0.01],
+      lowerBorder: [0, 0, 0],
+      lowerBorderSide: [0, 0, 0],
+      lowerEdge: [0, 0, 0],
+      underCorner: [0, 0, 0],
     },
   },
 };

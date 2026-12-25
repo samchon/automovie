@@ -6,9 +6,10 @@ import type { HUMAN_FACE_PLACES } from "./HUMAN_FACE_PLACES";
 export interface IHumanFaceMotion {
   /**
    * Whether both sides of the face move together, under one channel of the motion's name, or each
-   * by a channel of its own, whose name ends with `Left` or `Right`.
+   * by a channel of its own, whose name ends with `Left` or `Right`. With `both` it has all three
+   * channels, and the two of the sides add up to the one of the whole.
    */
-  readonly sides: "together" | "each";
+  readonly sides: "together" | "each" | "both";
 
   /**
    * The shift of each place forward, up and away from the median plane, in distances between the

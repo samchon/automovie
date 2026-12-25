@@ -34,13 +34,31 @@ export function stateSkinFollowers({ joints, expressionJoints, helpers }: {
     const key: string = keyOf(of, axis);
     terms.set(key, [...(terms.get(key) ?? []), term]);
   };
-  for (const { channel, joint, flexion, abduction, twist, translation } of expressionJoints) {
+  for (const motion of expressionJoints) {
+    const { channel, joint, way = [] } = motion;
     const coordinate = { of: channel };
-    give(joint, "flexion", { coordinate, factor: flexion });
-    give(joint, "abduction", { coordinate, factor: abduction });
-    give(joint, "twist", { coordinate, factor: twist });
-    for (const { id, axis } of SKIN_SLIDES)
-      give(joint, id, { coordinate, factor: translation?.[axis] ?? 0 });
+    const move = (axis: string, read: (stage: Omit<IHumanChannelMotion.IStage, "at">) => number): void => {
+      const full: number = read(motion);
+      const passed: readonly number[] = way.map(read);
+      // A straight way is one factor.
+      give(joint, axis, passed.every((value, i) => value === full * way[i]!.at)
+        ? { coordinate, factor: full }
+        : {
+            coordinate,
+            factor: 1,
+            table: {
+              rows: [
+                { at: 0, value: 0 },
+                ...passed.map((value, i) => ({ at: way[i]!.at, value })),
+                { at: 1, value: full },
+              ],
+            },
+          });
+    };
+    move("flexion", ({ flexion }) => flexion);
+    move("abduction", ({ abduction }) => abduction);
+    move("twist", ({ twist }) => twist);
+    for (const { id, axis } of SKIN_SLIDES) move(id, ({ translation }) => translation?.[axis] ?? 0);
   }
   for (const { bone, follow } of helpers)
     for (const { from, to, positive, negative } of follow?.terms ?? []) {

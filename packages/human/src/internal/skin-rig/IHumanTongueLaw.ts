@@ -28,17 +28,25 @@ export interface IHumanTongueLaw {
   /** Each field's motion of each helper. */
   readonly motions: readonly IHumanTongueLaw.IMotion[];
 
-  /** The fields that each channel of the face sets at full weight. */
+  /**
+   * The poses that each channel of the face takes the tongue through, by the weight at which it
+   * stands in each. It starts from rest and goes in a straight line between them, and the last one
+   * stands at the full weight.
+   */
   readonly channels: Readonly<
-    Partial<
-      Record<
-        AutoMovieHumanFaceChannel,
-        Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>
-      >
-    >
+    Partial<Record<AutoMovieHumanFaceChannel, readonly IHumanTongueLaw.IStage[]>>
   >;
 }
 export namespace IHumanTongueLaw {
+  /** A pose of the tongue on the way of a channel. */
+  export interface IStage {
+    /** The weight of the channel, rising from one stage to the next, 1 at the last one. */
+    readonly at: number;
+
+    /** The fields that the pose sets. */
+    readonly pose: Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>;
+  }
+
   /** One helper joint at rest. */
   export interface IJoint {
     readonly helper: string;

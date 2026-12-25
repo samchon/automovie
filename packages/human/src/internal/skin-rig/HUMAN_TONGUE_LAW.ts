@@ -36,6 +36,9 @@ const PRESS: readonly [root: number, body: number, blade: number] = [
   -15, 5, 10,
 ];
 
+/** Share of its whole way out that the tongue stands out by while it passes the lips. */
+const LICK: number = 0.5;
+
 /**
  * The tongue's rig: its joints, and how each control of a tongue pose moves them.
  *
@@ -65,6 +68,10 @@ const PRESS: readonly [root: number, body: number, blade: number] = [
  * - `press` lifts the root and turns the body and the blade back by the same
  *   sum, so the blade stays level against the palate. Bounds: a lift of 0 and
  *   of the `height` pose's 25 degrees.
+ * - `tongueLickSweep` puts the tongue out toward the person's left corner of the mouth, passes
+ *   it over the upper lip to the right corner and takes it in again, so it rests at 0 and at 1.
+ *   It stands out by `LICK` all the way, which brings the tip of the measured tongue 21 mm to
+ *   the side, near the corner of an adult mouth. Bounds: 0 and 1, the whole way out.
  *
  * @reference [mpfb2](https://github.com/makehumancommunity/mpfb2): the joints and
  *   the measured poses of its tongue, public domain.
@@ -158,9 +165,15 @@ export const HUMAN_TONGUE_LAW: IHumanTongueLaw = {
     ),
   ],
   channels: {
-    tongueOut: { protrusion: 1 },
-    tongueTipUp: { tipElevation: 1 },
-    tongueTipLeft: { tipLateral: 1 },
-    tongueTipRight: { tipLateral: -1 },
+    tongueOut: [{ at: 1, pose: { protrusion: 1 } }],
+    tongueTipUp: [{ at: 1, pose: { tipElevation: 1 } }],
+    tongueTipLeft: [{ at: 1, pose: { tipLateral: 1 } }],
+    tongueTipRight: [{ at: 1, pose: { tipLateral: -1 } }],
+    tongueLickSweep: [
+      { at: 0.2, pose: { lateralProtrusion: LICK } },
+      { at: 0.5, pose: { protrusion: LICK, tipElevation: LICK } },
+      { at: 0.8, pose: { lateralProtrusion: -LICK } },
+      { at: 1, pose: {} },
+    ],
   },
 };

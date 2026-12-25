@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
@@ -79,6 +80,18 @@ describe("the rig of a drawn skin", () => {
     assert.ok(turnBetween(still, stated.get("jaw")!.worldRotation) < 1e-6);
   });
 
+  test("takes a joint through the stages of a channel and back", () => {
+    const { place, rest } = prepare([{
+      channel: "tongueLickSweep", joint: "jaw", flexion: 0, abduction: 0, twist: 0,
+      way: [{ at: 0.25, flexion: 8, abduction: 0, twist: 0 }, { at: 0.75, flexion: 4, abduction: 0, twist: 0 }],
+    }]);
+    const still = rest.get("jaw")!.worldRotation;
+    for (const [value, turn] of [[0, 0], [0.125, 4], [0.25, 8], [0.5, 6], [0.75, 4], [1, 0]] as const) {
+      const turned = place({ root: null, values: [{ coordinate: { of: "tongueLickSweep" }, value }] });
+      assert.ok(Math.abs(turnBetween(still, turned.get("jaw")!.worldRotation) - turn) < 1e-6, `${value}`);
+    }
+  });
+
   test("moves alike whatever its links, joints and channels are named", () => {
     const { rig } = prepare();
     const { links, joints = [], channels = [] } = rig.rig;
@@ -111,12 +124,14 @@ describe("the rig of a drawn skin", () => {
   });
 });
 
-function prepare() {
+function prepare(expressionJoints: readonly IHumanChannelMotion[] = [
+  { channel: "jawOpen", joint: "jaw", flexion: 10, abduction: 0, twist: 0 },
+]) {
   const derived: IHumanDerivedSkinRig = deriveHumanTubeRig();
   const rig: IAutoMovieSkinRig = stateHumanSkinRig({
     ...derived,
     skeleton: { ...derived.skeleton, helpers: [], floors: [] },
-    expressionJoints: [{ channel: "jawOpen", joint: "jaw", flexion: 10, abduction: 0, twist: 0 }],
+    expressionJoints,
   });
   const poser = RigPose.prepareRigPoser(rig);
   const place = (pose: IAutoMovieRigPose): Map<string, IAutoMovieResolvedBone> =>

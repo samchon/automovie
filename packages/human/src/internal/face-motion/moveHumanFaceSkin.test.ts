@@ -36,6 +36,35 @@ describe("moveHumanFaceSkin", (): void => {
     }
   });
 
+  test("splits a motion of both sides into two that add up to it, each strongest on its own side", (): void => {
+    const [inner, twinned]: number[] = [1600, 1600].map((y: number, n: number): number => sheet.find(y, n === 0 ? 16 : -16));
+    for (let v: number = 0; v < count; ++v) {
+      const [left, right, whole]: number[][] = ["browInnerUpLeft", "browInnerUpRight", "browInnerUp"].map(
+        (name: string): number[] => shiftOf(name, v));
+      // Each target leaves out a shift below 0.01 mm, so the sum may miss two of them.
+      near([0, 1, 2].map((k: number): number => left![k]! + right![k]!), whole!, 2e-5);
+    }
+    assert.ok(shiftOf("browInnerUpRight", inner!)[1]! > 3 * shiftOf("browInnerUpRight", twinned!)[1]!);
+  });
+
+  test("widens and narrows one nostril, and leaves the other one and the lip", (): void => {
+    const [own, other]: number[] = [15, -15].map((z: number): number => nearest([108 - 0.05 * 64, 1528 + 0.12 * 64, z * 1.07]));
+    const lip: number = sheet.find(1514, 0, 1);
+    for (const [name, way] of [["nostrilDilateRight", 1], ["nostrilCompressRight", -1]] as const) {
+      assert.ok(way * shiftOf(name, own!)[2]! > 0.0015, name);
+      assert.ok(Math.hypot(...shiftOf(name, other!)) < 0.0004, name);
+      assert.ok(Math.hypot(...shiftOf(name, lip)) < 0.0004, name);
+    }
+  });
+
+  test("bites each lip farther in than it rolls, and leaves the other lip", (): void => {
+    for (const [bite, roll, own] of [["lipBiteLower", "mouthRollLower", -1], ["lipBiteUpper", "mouthRollUpper", 1]] as const) {
+      const edge: number = sheet.find(1508, 0, own);
+      assert.ok(shiftOf(bite, edge)[0]! < shiftOf(roll, edge)[0]!, bite);
+      assert.ok(Math.hypot(...shiftOf(bite, sheet.find(1508, 0, own === 1 ? -1 : 1))) < 1e-6, bite);
+    }
+  });
+
   test("parts the lips where they touch, and moves the corner of the mouth as one", (): void => {
     const upper: number[] = shiftOf("mouthFunnel", sheet.find(1508, 0, 1));
     const lower: number[] = shiftOf("mouthFunnel", sheet.find(1508, 0, -1));
@@ -73,7 +102,7 @@ describe("moveHumanFaceSkin", (): void => {
     const stations = { ...sheet.stations, pogonion: sheet.stations.sublabiale };
     const moved: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({ ...sheet, stations, mobility: whole }, told);
     assert.equal(moved.length, targets.size);
-    assert.deepEqual(told.map(({ node }): string => node).sort(), ["mouthLowerDownLeft", "mouthLowerDownRight", "mouthRollLower"]);
+    assert.deepEqual(told.map(({ node }): string => node).sort(), ["chinDimple", "lipBiteLower", "mouthLowerDownLeft", "mouthLowerDownRight", "mouthRollLower"]);
     for (const { detail } of told) assert.match(detail, /^sublabial and chin are one place/u);
     for (const { positions } of moved) assert.ok(Array.from(positions).every(Number.isFinite));
   });

@@ -33,6 +33,7 @@ export const HUMAN_FACE_PLACES = {
   noseSide: { of: { pronasale: 0.35, endocanthion: 0.65 } },
   ala: { of: { subnasale: 1 }, by: [-0.05, 0.12, 0.25] },
   noseBase: { of: { subnasale: 1 } },
+  noseTip: { of: { pronasale: 1 } },
 
   // The cheek.
   cheekTop: { of: { globe: 1 }, by: [-0.05, -0.33, 0.42] },
@@ -56,4 +57,5 @@ export const HUMAN_FACE_PLACES = {
   lowerBorderSide: { of: { labraleInferius: 1 }, by: [-0.05, 0, 0.2], lip: -1 },
   sublabial: { of: { sublabiale: 1 }, lip: -1 },
   chin: { of: { pogonion: 1 } },
+  chinSide: { of: { pogonion: 1 }, by: [-0.05, 0.05, 0.16] },
 } as const satisfies Readonly<Record<string, IHumanFacePlace>>;

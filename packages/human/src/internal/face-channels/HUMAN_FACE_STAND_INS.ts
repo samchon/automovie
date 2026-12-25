@@ -51,7 +51,11 @@ export const HUMAN_FACE_STAND_INS = {
   tongueTipLeft: [],
   /** Turns the tongue's tip to the person's right. */
   tongueTipRight: [],
-  /** Passes the tongue over the lips, from none at 0 to the whole sweep at 1. */
+  /**
+   * Passes the tongue over the lips. The weight is how much of the sweep is done: at 0.2 the tongue
+   * is at the left corner of the mouth, at 0.5 on the upper lip and at 0.8 at the right corner, and
+   * at 0 and at 1 it is in the mouth.
+   */
   tongueLickSweep: [["tongueOut", 0.5]],
 } as const satisfies Readonly<
   Record<string, readonly (readonly [(typeof HUMAN_FACE_BASE_NAMES)[number], number])[]>

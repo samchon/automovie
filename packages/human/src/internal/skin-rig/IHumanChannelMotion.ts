@@ -19,4 +19,17 @@ export interface IHumanChannelMotion {
 
   /** Slide of a helper along the axes of its parent, metres. */
   translation?: IAutoMovieVector3;
+
+  /**
+   * What the channel does to the joint at weights between none and the full one, rising, for a
+   * channel that does not go there in a straight line. It goes in a straight line between them.
+   */
+  way?: readonly IHumanChannelMotion.IStage[];
+}
+export namespace IHumanChannelMotion {
+  /** The joint at one weight of the channel. */
+  export interface IStage extends Pick<IHumanChannelMotion, "flexion" | "abduction" | "twist" | "translation"> {
+    /** The weight, between 0 and 1 and neither of them. */
+    at: number;
+  }
 }
