@@ -93,4 +93,35 @@ describe("Staged case stage equality", (): void => {
     assert.equal(runStagedCasesBucket.sameStage(sharedFnStage, { ...baseStage(), statements: [sharedFn] } as unknown as IStagedCase.IStage), false);
     assert.equal(reads, 0);
   });
+
+  test("declines exotic built-ins, cyclic objects, non-writable array lengths, and typed arrays with extra keys or shadowing constructor getters", (): void => {
+    const withValue = (value: unknown): IStagedCase.IStage => ({ ...baseStage(), statements: [value] }) as unknown as IStagedCase.IStage;
+
+    assert.equal(runStagedCasesBucket.sameStage(withValue(new Date(0)), withValue(new Date(1))), false);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(new Date(0)), withValue(new Date(0))), false);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(new Map([["a", 1]])), withValue(new Map([["a", 1]]))), false);
+
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    assert.equal(runStagedCasesBucket.sameStage(withValue(cyclic), withValue(cyclic)), false);
+
+    const frozenLen: unknown[] = [1];
+    Object.defineProperty(frozenLen, "length", { writable: false });
+    assert.equal(runStagedCasesBucket.sameStage(withValue(frozenLen), withValue([1])), false);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(frozenLen), withValue(frozenLen)), false);
+
+    const plainTyped = new Float64Array([1, 2]);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(plainTyped), withValue(new Float64Array([1, 2]))), true);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(new Float64Array([0])), withValue(new Float64Array([-0]))), false);
+
+    const extraTyped = Object.assign(new Float64Array([1, 2]), { tag: 1 });
+    assert.equal(runStagedCasesBucket.sameStage(withValue(extraTyped), withValue(new Float64Array([1, 2]))), false);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(extraTyped), withValue(extraTyped)), false);
+
+    let ctorReads: number = 0;
+    const getterTyped = new Float64Array([1, 2]);
+    Object.defineProperty(getterTyped, "constructor", { enumerable: false, configurable: true, get: () => (++ctorReads, Float64Array) });
+    assert.equal(runStagedCasesBucket.sameStage(withValue(getterTyped), withValue(getterTyped)), false);
+    assert.equal(ctorReads, 0);
+  });
 });
