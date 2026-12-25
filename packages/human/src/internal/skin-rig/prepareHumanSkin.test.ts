@@ -250,10 +250,9 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
       else assert.equal(part.mesh.targets?.length ?? 0, 0);
     }
-    // This jaw has no registered guidance and opens about its centre alone. The
-    // other channels also slide it, and the tongue's base with it.
-    // Every channel of the jaw turns the jaw joint. The tongue's channels move the
-    // tongue helpers and the gaze turns the eyes.
+    // Opening and lateral shifts turn the jaw joint; protrusion and lateral shifts
+    // slide the tongue's base with it. The tongue's channels move the tongue helpers
+    // and the gaze turns the eyes.
     const channels: ReadonlySet<string> = new Set(rig.channels!.map(({ id }) => id));
     // What follows a channel is the first term of its sum.
     const moved: string[][] = rig.couplings!.flatMap((coupling) =>
@@ -263,7 +262,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(
       [...new Set(moved.filter(([channel]) => !/^(tongue|eyeLook)/u.test(channel!)).map((pair) => pair.join(" ")))].sort(),
       [
-        "jawForward jaw",
         "jawForward tongueBase",
         "jawLeft jaw",
         "jawLeft tongueBase",

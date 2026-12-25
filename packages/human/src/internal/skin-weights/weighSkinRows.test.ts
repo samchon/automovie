@@ -94,8 +94,8 @@ describe("weighSkinRows", (): void => {
   });
 
   test("a vertex that cannot see its nearest bone follows the nearest one that it sees", (): void => {
-    // The rod lies just outside the tube, nearer to its top than the bone inside.
-    const outside = [[{ x: 0.5, y: 0.12, z: 0 }, { x: 1.5, y: 0.12, z: 0 }]] as const;
+    // The rod lies outside the 8-sided tube's tangent planes, nearer to its top (0.05 m) than the bone inside (0.10 m).
+    const outside = [[{ x: 0.5, y: 0.15, z: 0 }, { x: 1.5, y: 0.15, z: 0 }]] as const;
     const inside = [[{ x: 0.05, y: 0, z: 0 }, { x: 1.95, y: 0, z: 0 }]] as const;
     const { weights } = AutoMovieGeometrySkinning.weighBones(tube(), [outside, inside]);
     assert.ok(weights[1]!.every((share) => share > 1 - 1e-9));
