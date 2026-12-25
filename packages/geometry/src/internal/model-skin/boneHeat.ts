@@ -220,12 +220,22 @@ export function boneHeat(
         }
       }
     } else {
-      for (let b: number = 0; b < barCount; ++b) wayOrder[b] = b;
-      wayOrder.sort((a: number, b: number): number => wayDistSq[a]! - wayDistSq[b]!);
+      // Floyd O(B) bottom-up min-heap ordered by `(wayDistSq[b], b)` (stable tie order),
+      // extracting only until the cutoff instead of sorting all B bars.
+      let heapSize: number = 0;
+      for (let b: number = 0; b < barCount; ++b)
+        if (b !== minBar) wayOrder[heapSize++] = b;
+      for (let start: number = (heapSize >> 1) - 1; start >= 0; --start)
+        siftDown(wayOrder, heapSize, start, wayDistSq);
+
       let cutoffSq: number = Infinity;
-      for (let k: number = 0; k < barCount; ++k) {
-        const b: number = wayOrder[k]!;
-        if (b === minBar) continue;
+      while (heapSize > 0) {
+        const b: number = wayOrder[0]!;
+        const lastBar: number = wayOrder[--heapSize]!;
+        if (heapSize > 0) {
+          wayOrder[0] = lastBar;
+          siftDown(wayOrder, heapSize, 0, wayDistSq);
+        }
         const d2: number = wayDistSq[b]!;
         if (d2 > cutoffSq) break;
         const distance: number = Math.sqrt(d2);
@@ -383,6 +393,41 @@ export function boneHeat(
     }
     return at;
   }
+}
+
+/**
+ * Restore the min-heap invariant at `index` under the strict stable key
+ * `(distSq[bar], bar)` so ties extract lower bar indices first.
+ */
+function siftDown(
+  heap: Int32Array,
+  size: number,
+  index: number,
+  distSq: Float64Array,
+): void {
+  let i: number = index;
+  const bar: number = heap[i]!;
+  const d: number = distSq[bar]!;
+  for (;;) {
+    let child: number = (i << 1) + 1;
+    if (child >= size) break;
+    let bestBar: number = heap[child]!;
+    let bestD: number = distSq[bestBar]!;
+    const right: number = child + 1;
+    if (right < size) {
+      const rightBar: number = heap[right]!;
+      const rightD: number = distSq[rightBar]!;
+      if (rightD < bestD || (rightD === bestD && rightBar < bestBar)) {
+        child = right;
+        bestBar = rightBar;
+        bestD = rightD;
+      }
+    }
+    if (d < bestD || (d === bestD && bar < bestBar)) break;
+    heap[i] = bestBar;
+    i = child;
+  }
+  heap[i] = bar;
 }
 
 /**

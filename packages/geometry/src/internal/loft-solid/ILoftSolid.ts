@@ -17,4 +17,9 @@ export interface ILoftSolid {
   readonly nodes: Int32Array;
   /** Area vector, centre and radius per node, seven numbers each. */
   readonly dipoles: Float64Array;
+  /**
+   * Optional precomputed per-triangle projection coefficients (16 `Float64`s
+   * per reordered triangle), matching `prepareLoftTriangleCoeffs`.
+   */
+  readonly triangleCoeffs?: Float64Array;
 }

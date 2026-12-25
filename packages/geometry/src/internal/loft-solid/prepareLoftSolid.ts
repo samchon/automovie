@@ -9,6 +9,7 @@ import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { crossLoftOutline } from "./crossLoftOutline";
 import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
 import { measureLoftOutline } from "./measureLoftOutline";
+import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { weighCubicKnots } from "./weighCubicKnots";
 
@@ -338,5 +339,6 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     rise,
     ...hierarchy,
     dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
+    triangleCoeffs: prepareLoftTriangleCoeffs(positions, hierarchy.triangles),
   };
 }

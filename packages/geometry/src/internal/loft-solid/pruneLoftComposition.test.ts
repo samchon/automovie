@@ -5,6 +5,7 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import { boundLoftSolid } from "./boundLoftSolid";
+import { contourLoftComposition } from "./contourLoftComposition";
 import { crossLoftSolid } from "./crossLoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { pruneLoftComposition } from "./pruneLoftComposition";
@@ -460,5 +461,59 @@ describe("pruneLoftComposition", () => {
     // Root descent (3) + bounded gather cap (64) + windLoftSolid/crossLoftSolid box checks (2) = 69.
     expect(sparseReads).toBeLessThanOrEqual(69);
     expect(readLoftSolid(sparsePruned, 0, 0, 0, 1)).toEqual(readLoftSolid(sparseInput, 0, 0, 0, 1));
+  });
+
+  it("precomputes triangle coefficients once with bit-identical reads, single winding on inside retries, and identical mirrored/creased meshes", () => {
+    const solid: ILoftSolid = ball([4, 0, 0], 10, 1.5);
+    assert(solid.triangleCoeffs !== undefined);
+    expect(solid.triangleCoeffs.length).toBe((solid.triangles.length / 3) * 16);
+
+    // 1. Bit-identical `readLoftSolid` parity with vs without precomputed `triangleCoeffs`.
+    const { triangleCoeffs: _dropped, ...withoutCoeffs } = solid;
+    const withPart: ILoftComposition.IPart = { type: "part", name: "b", solid, frame: null, root: 0 };
+    const rawPart: ILoftComposition.IPart = { type: "part", name: "b", solid: withoutCoeffs, frame: null, root: 0 };
+    for (const [qx, qy, qz, lim] of [
+      [4, 0, 0, 1], // inside no-hit retry (limit=1 < radius=10)
+      [14, 0, 0, 2], // on surface
+      [11, 5, 2, 3], // near interior
+      [16, 4, -3, 10], // exterior
+      [4, 0, 0, Infinity],
+    ] as const) {
+      expect(readLoftSolid(withPart, qx, qy, qz, lim)).toEqual(readLoftSolid(rawPart, qx, qy, qz, lim));
+    }
+
+    // 2. Inside/no-hit retry evaluates winding at most once (carried into retry, not recomputed).
+    let dipoleReads: number = 0;
+    const rawDipoles: Float64Array = solid.dipoles;
+    const trackedSolid: ILoftSolid = { ...solid };
+    Object.defineProperty(trackedSolid, "dipoles", {
+      get(): Float64Array {
+        ++dipoleReads;
+        return rawDipoles;
+      },
+      enumerable: true,
+      configurable: true,
+    });
+    const retryRead = readLoftSolid({ solid: trackedSolid, root: 0 }, 4, 0, 0, 1);
+    assert(retryRead !== null && retryRead.distance < -8);
+    expect(dipoleReads).toBeLessThanOrEqual(1);
+
+    // 3. Bit-identical mirrored/creased `contourLoftComposition` output with vs without `triangleCoeffs`.
+    const stripCoeffs = (node: ILoftComposition): ILoftComposition => {
+      if (node.type !== "part") return { ...node, children: node.children.map(stripCoeffs) };
+      const { triangleCoeffs: _c, ...plain } = node.solid;
+      return { ...node, solid: plain };
+    };
+    const creased: ILoftComposition = {
+      type: "union",
+      radius: 0,
+      children: [part("trunk", solid), part("trunk.right", solid, REFLECTED)],
+    };
+    const fastMesh = contourLoftComposition(creased, true);
+    const slowMesh = contourLoftComposition(stripCoeffs(creased), true);
+    expect(fastMesh.positions).toEqual(slowMesh.positions);
+    expect(fastMesh.normals).toEqual(slowMesh.normals);
+    expect(fastMesh.indices).toEqual(slowMesh.indices);
+    expect(fastMesh.owners).toEqual(slowMesh.owners);
   });
 });

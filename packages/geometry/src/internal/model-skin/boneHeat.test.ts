@@ -1,7 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDetailedMeshRayCaster, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
+import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
 import { boneHeat } from "./boneHeat";
 
 /** Simple closed tetrahedron mesh with two disjoint option. */
@@ -179,5 +181,64 @@ describe("boneHeat", () => {
     assert.ok(hiddenSees <= (vertices.length - held.size) * B);
     // Bone 0 has weight 0 at vertex 24 (held) and decreases across free vertices since it is hidden.
     assert.equal(hiddenRes.blind.length, 0);
+  });
+
+  test("preserves exact ordered sees calls on ties and occlusion via heap extraction and reuses prepared rayCaster", () => {
+    const { vertices, triangles } = tetrahedron(0);
+    // 16 bones: bone 0 is closest at distance 0.1 (occluded), bones 1 and 2 tie at distance 0.2
+    // (bone 1 occluded, bone 2 visible -> fixes least = 0.2), bones 3..15 sit farther away.
+    // Stable `(distance^2, index)` heap must visit bone 0 -> bone 1 -> bone 2 and stop before 3..15.
+    const bones: [IAutoMovieVector3, IAutoMovieVector3][][] = [
+      [[{ x: 0.5, y: 0.5, z: 0.1 }, { x: 0.5, y: 0.5, z: 0.1 }]],
+      [[{ x: 0.5, y: 0.5, z: 0.2 }, { x: 0.5, y: 0.5, z: 0.2 }]],
+      [[{ x: 0.5, y: 0.5, z: 0.2 }, { x: 0.5, y: 0.5, z: 0.2 }]],
+      ...Array.from({ length: 13 }, (_, k): [IAutoMovieVector3, IAutoMovieVector3][] => [
+        [{ x: 0.5, y: 0.5, z: 2 + k }, { x: 0.5, y: 0.5, z: 2 + k }],
+      ]),
+    ];
+    const callsByVertex: number[][] = Array.from({ length: vertices.length }, () => []);
+    const heapResult = boneHeat({
+      vertices,
+      triangles,
+      bones,
+      tolerance: 1e-9,
+      sees: (v, _point, bone) => {
+        callsByVertex[v]!.push(bone);
+        return bone >= 2;
+      },
+    });
+    // For vertex 0..2 on z = 0: nearest is bone 0 (z=0.1, occluded), then exact tie bone 1 (occluded)
+    // followed by bone 2 (visible) — must NEVER probe bones 3..15!
+    assert.deepEqual(callsByVertex[0], [0, 1, 2]);
+    assert.deepEqual(callsByVertex[1], [0, 1, 2]);
+    assert.deepEqual(callsByVertex[2], [0, 1, 2]);
+    assert.equal(heapResult.blind.length, 0);
+
+    // Verify AutoMovieGeometrySkinning.weighBones forwards a prebuilt rayCaster without rebuilding.
+    const positions: number[] = vertices.flatMap((v) => [v.x, v.y, v.z]);
+    const mesh = { positions, indices: triangles, normals: null, uvs: null, skin: null };
+    const caster = createMeshRayCaster(mesh);
+    let blockedCalls: number = 0;
+    const trackedCaster: Pick<IAutoMovieDetailedMeshRayCaster, "blocked"> = {
+      blocked(origin, direction, maxDistance, minDistance): boolean {
+        ++blockedCalls;
+        return caster.blocked(origin, direction, maxDistance, minDistance);
+      },
+    };
+    const twoBones: [IAutoMovieVector3, IAutoMovieVector3][][] = [
+      [[{ x: 0.4, y: 0.4, z: 0.25 }, { x: 0.6, y: 0.4, z: 0.25 }]],
+      [[{ x: 0.5, y: 0.6, z: 0.25 }, { x: 0.5, y: 0.7, z: 0.25 }]],
+    ];
+    const direct = AutoMovieGeometrySkinning.weighBones(mesh, twoBones);
+    const reused = AutoMovieGeometrySkinning.weighBones(
+      mesh,
+      twoBones,
+      undefined,
+      undefined,
+      trackedCaster,
+    );
+    assert.ok(blockedCalls > 0, "expected prebuilt rayCaster.blocked to be invoked");
+    assert.deepEqual(reused.blind, direct.blind);
+    assert.deepEqual(reused.weights, direct.weights);
   });
 });

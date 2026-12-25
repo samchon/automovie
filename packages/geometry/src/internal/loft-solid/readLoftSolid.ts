@@ -24,6 +24,17 @@ export function readLoftSolid(
   z: number,
   limit: number = Infinity,
 ): ILoftSolidReading | null {
+  return readLoftSolidWithWinding(part, x, y, z, limit, undefined);
+}
+
+function readLoftSolidWithWinding(
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach">,
+  x: number,
+  y: number,
+  z: number,
+  limit: number,
+  knownTurns: number | undefined,
+): ILoftSolidReading | null {
   const { solid, root, middle, leaves, reach: prunedReach } = part;
   if (root === null)
     return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
@@ -34,7 +45,7 @@ export function readLoftSolid(
   // Early root AABB reject: strictly outside root AABB implies winding === 0 and no nearby triangle.
   if (limit < Infinity && reach > 0 && boundLoftSolid(solid, 0, x, y, z) >= limit2)
     return null;
-  const { positions, normals, triangles, nodes } = solid;
+  const { positions, normals, triangles, nodes, triangleCoeffs } = solid;
   let nearest: number = -1;
   let s1: number = 0;
   let s2: number = 0;
@@ -54,7 +65,8 @@ export function readLoftSolid(
       const first: number = nodes[2 * leaf]!;
       const end: number = first - nodes[2 * leaf + 1]!;
       for (let k: number = first; k < end; ++k) {
-        measure(solid, k, x, y, z);
+        if (triangleCoeffs !== undefined) measurePrecomputed(triangleCoeffs, k, x, y, z);
+        else measure(solid, k, x, y, z);
         const d: number = shared[0]!;
         if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
           continue;
@@ -103,7 +115,8 @@ export function readLoftSolid(
         }
         const end: number = first - second;
         for (let k: number = first; k < end; ++k) {
-          measure(solid, k, x, y, z);
+          if (triangleCoeffs !== undefined) measurePrecomputed(triangleCoeffs, k, x, y, z);
+          else measure(solid, k, x, y, z);
           const d: number = shared[0]!;
           if (d >= limit2 || d > best || (d === best && nearest >= 0 && k >= nearest))
             continue;
@@ -116,14 +129,19 @@ export function readLoftSolid(
     }
   }
   // No passage lies between the point and a middle closer than every triangle.
+  // Inside/no-hit retries carry the already-evaluated winding at this exact (x, y, z).
   const turns: number =
-    middle &&
-    (middle.x - x) ** 2 + (middle.y - y) ** 2 + (middle.z - z) ** 2 <
-      best * (1 - 1e-12)
-      ? middle.turns
-      : windLoftSolid(part, x, y, z);
+    knownTurns !== undefined
+      ? knownTurns
+      : middle &&
+          (middle.x - x) ** 2 + (middle.y - y) ** 2 + (middle.z - z) ** 2 <
+            best * (1 - 1e-12)
+        ? middle.turns
+        : windLoftSolid(part, x, y, z);
   if (nearest < 0)
-    return turns > 0 ? readLoftSolid({ solid, root: 0, middle }, x, y, z) : null;
+    return turns > 0
+      ? readLoftSolidWithWinding({ solid, root: 0, middle }, x, y, z, Infinity, turns)
+      : null;
   const v0: number = triangles[3 * nearest]!;
   const v1: number = triangles[3 * nearest + 1]!;
   const v2: number = triangles[3 * nearest + 2]!;
@@ -175,6 +193,65 @@ export function readLoftSolid(
     vertices: [v0, v1, v2],
     shares: [w0, s1, s2],
   };
+}
+
+/** Bit-identical triangle closest-point projection reading precomputed coefficients. */
+function measurePrecomputed(
+  coeffs: Float64Array,
+  k: number,
+  x: number,
+  y: number,
+  z: number,
+): void {
+  const o: number = k << 4;
+  const ux: number = coeffs[o + 3]!;
+  const uy: number = coeffs[o + 4]!;
+  const uz: number = coeffs[o + 5]!;
+  const vx: number = coeffs[o + 6]!;
+  const vy: number = coeffs[o + 7]!;
+  const vz: number = coeffs[o + 8]!;
+  const px: number = x - coeffs[o]!;
+  const py: number = y - coeffs[o + 1]!;
+  const pz: number = z - coeffs[o + 2]!;
+  const uu: number = coeffs[o + 9]!;
+  const uv: number = coeffs[o + 10]!;
+  const vv: number = coeffs[o + 11]!;
+  const pu: number = px * ux + py * uy + pz * uz;
+  const pv: number = px * vx + py * vy + pz * vz;
+  const area: number = coeffs[o + 12]!;
+  let s: number = area > 0 ? (vv * pu - uv * pv) / area : -1;
+  let t: number = area > 0 ? (uu * pv - uv * pu) / area : -1;
+  if (s < 0 || t < 0 || s + t > 1) {
+    // The closest place lies on one of the three edges.
+    const e1: number = uu > 0 ? Math.min(1, Math.max(0, pu / uu)) : 0;
+    const e2: number = vv > 0 ? Math.min(1, Math.max(0, pv / vv)) : 0;
+    const ww: number = coeffs[o + 13]!;
+    const e3: number = ww > 0
+      ? Math.min(1, Math.max(0, (coeffs[o + 14]! + pv - pu) / ww))
+      : 0;
+    const d1: number = e1 * e1 * uu - 2 * e1 * pu;
+    const d2: number = e2 * e2 * vv - 2 * e2 * pv;
+    const f3: number = 1 - e3;
+    const d3: number = f3 * f3 * uu + 2 * f3 * e3 * uv + e3 * e3 * vv -
+      2 * f3 * pu -
+      2 * e3 * pv;
+    if (d1 <= d2 && d1 <= d3) {
+      s = e1;
+      t = 0;
+    } else if (d2 <= d3) {
+      s = 0;
+      t = e2;
+    } else {
+      s = f3;
+      t = e3;
+    }
+  }
+  const qx: number = px - s * ux - t * vx;
+  const qy: number = py - s * uy - t * vy;
+  const qz: number = pz - s * uz - t * vz;
+  shared[0] = qx * qx + qy * qy + qz * qz;
+  shared[1] = s;
+  shared[2] = t;
 }
 
 function measure(
