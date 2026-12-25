@@ -10,7 +10,7 @@ import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/SPREADS";
 import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
@@ -113,6 +113,7 @@ export namespace AutoMovieMotionRun {
   /** The beats and the contacts of a run. */
   export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = SIDES, trunk = null, heels = true }: IRun & AutoMovieMotionWalk.IStood): IParts {
     const limbs = limbsOf(person);
+    const spreads = spreadsOf(person);
     const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, place));
@@ -123,34 +124,34 @@ export namespace AutoMovieMotionRun {
     };
     const hipsOver = (index: number, y: number): IAutoMovieMotionPlacing => {
       const { x, z, turn } = placeOf(index);
-      return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x, z }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: SPREADS.going };
+      return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x, z }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: spreads.going };
     };
     /** Turn of the hips as a foot leaves; its place is left open to the way between the feet. */
     const hipsTurn = (index: number, left: number): IAutoMovieMotionPlacing => ({
-      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: SPREADS.going,
+      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: spreads.going,
     });
     const firstStep = placeOf(1);
     const firstFar: number = Math.hypot(firstStep.x, firstStep.z) || 1;
     const firstLean: IAutoMovieMotionPlacing = {
       frame: onPart(person), in: held(onPart(person), stood),
       place: limbs.legs({ x: (0.1 * firstStep.x) / firstFar, y: -0.05, z: (0.1 * firstStep.z) / firstFar }),
-      facing: 0, spread: SPREADS.going,
+      facing: 0, spread: spreads.going,
     };
     /** The chest over a foot, turned to the left. */
     const chest = (index: number, left: number, active: boolean): readonly IAutoMovieMotionPlacing[] =>
-      (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: SPREADS.chest }]);
+      (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: spreads.chest }]);
     /** The arm of the foot that pushes swings ahead, and the other one back. */
     const hands = (step: number): readonly IAutoMovieMotionPlacing[] => {
       const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
       return SIDES.filter((side) => arms.includes(side)).map((side) => {
         const out: number = outOf(side);
-        return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }), spread: SPREADS.hand };
+        return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }), spread: spreads.hand };
       });
     };
     const passes = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index + 1)}Sole`);
       const { x, z } = placeOf(index);
-      return { frame: sole, in: wayFrom(facing(held(sole, stood)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: SPREADS.swinging };
+      return { frame: sole, in: wayFrom(facing(held(sole, stood)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: spreads.swinging };
     };
     const on = (index: number, side: AutoMovieBodySide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);

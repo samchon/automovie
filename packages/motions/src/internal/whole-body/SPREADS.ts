@@ -33,17 +33,3 @@ export function spreadsOf(body: IAutoMovieMotionBody) {
     laid: { distance: leg(0.022), angle: 45 },
   } as const satisfies Record<string, IAutoMovieMotionPlacing.ISpread>;
 }
-
-/**
- * Legacy fixed-metre spreads, retained only while locomotion templates switch to {@link spreadsOf}.
- */
-export const SPREADS = {
-  hips: { distance: 0.04, angle: 8 },
-  going: { distance: 0.05, angle: 12 },
-  over: { distance: 0.1, angle: 20 },
-  chest: { distance: 0.04, angle: 15 },
-  sole: { distance: 0.03, angle: 20 },
-  swinging: { distance: 0.06, angle: 40 },
-  hand: { distance: 0.05, angle: 40 },
-  laid: { distance: 0.02, angle: 45 },
-} as const satisfies Record<string, IAutoMovieMotionPlacing.ISpread>;
