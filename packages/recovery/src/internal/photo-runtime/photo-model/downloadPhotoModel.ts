@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([
   429,
   500,
@@ -101,7 +103,7 @@ function retryAfterMs(
       }
     }
   }
-  return Math.min(idle, backoffMs * 2 ** attempt);
+  return Math.min(idle, backoffMs * AutoMovieGeometryMath.pow(2, attempt));
 }
 
 /** Pause for `ms` milliseconds, ending early if `signal` aborts. */

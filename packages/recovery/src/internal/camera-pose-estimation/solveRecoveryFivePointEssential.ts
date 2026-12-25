@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryConstruction,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
@@ -215,7 +216,9 @@ function solveChart(
     const matrix: number[] = basis[0]!.map(
       (value: number, i: number): number => point[0] * value + point[1] * basis[1]![i]! + point[2] * basis[2]![i]! + basis[3]![i]!,
     );
-    const norm: number = Math.hypot(...matrix);
+    let norm: number = 0;
+    for (let i: number = 0; i < matrix.length; ++i)
+      norm = AutoMovieGeometryMath.hypot(norm, matrix[i]!);
     const unit: number[] = matrix.map((value: number): number => value / norm);
     const known: boolean = found.some(
       (other: number[]): boolean =>
@@ -531,7 +534,8 @@ function polish(
   // The entries of the matrix have the size of the point, and the equations are
   // cubic in them. A double root keeps the square root of the rounding.
   const normSq: number = px * px + py * py + pz * pz;
-  return size <= Math.sqrt(Number.EPSILON) * (1 + normSq) ** 1.5
+  return size <=
+      Math.sqrt(Number.EPSILON) * AutoMovieGeometryMath.pow(1 + normSq, 1.5)
     ? [px, py, pz]
     : null;
 }

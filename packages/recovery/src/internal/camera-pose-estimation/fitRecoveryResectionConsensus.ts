@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieVector2Tuple,
@@ -87,7 +88,7 @@ export function fitRecoveryResectionConsensus(
         continue;
       }
       const target: readonly [number, number] = pixels[at]!;
-      const error: number = Math.hypot(
+      const error: number = AutoMovieGeometryMath.hypot(
         projectedPixel[0] - target[0],
         projectedPixel[1] - target[1],
       );
@@ -386,8 +387,13 @@ function matches(
   b: IAutoMovieRecoveryMapPose,
   tolerance: number,
 ): boolean {
-  return Math.hypot(...a.rotation.map((value: number, at: number): number => value - b.rotation[at]!)) <=
-    tolerance;
+  let distance: number = 0;
+  for (let at: number = 0; at < a.rotation.length; ++at)
+    distance = AutoMovieGeometryMath.hypot(
+      distance,
+      a.rotation[at]! - b.rotation[at]!,
+    );
+  return distance <= tolerance;
 }
 
 /** Three pairs of a world point and a pixel fix the six unknowns of a pose. */
