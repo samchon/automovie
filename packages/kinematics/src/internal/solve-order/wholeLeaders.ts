@@ -46,6 +46,7 @@ export function wholeLeaders(
     const followers: readonly number[] = frameBodies(frames[share]!);
     if (followers.length !== 1) continue;
     const body: number = followers[0]!;
+    if (staging.bodies[body]!.fixed) continue;
     if (
       hasWholeFrame.has(body) &&
       statement.type === "relation" &&

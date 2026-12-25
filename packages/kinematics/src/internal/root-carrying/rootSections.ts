@@ -104,6 +104,7 @@ function giverOf(
     ({ interval }) => interval.start <= start && end <= interval.end,
   );
   if (way !== undefined) return way;
+  if (staging.bodies[body]!.fixed) return "rest";
   const whole = (relation: number): boolean => holdsRoot(
     staging,
     body,
