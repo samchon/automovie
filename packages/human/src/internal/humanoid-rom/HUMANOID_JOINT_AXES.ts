@@ -5,7 +5,7 @@ import type { IHumanJointAxes } from "./IHumanJointAxes";
 /**
  * Per-bone clinical axes for the **canonical humanoid rest pose** (VRM T-pose:
  * arms out along ±X, legs down −Y, facing +Z), parallel to
- * `DEFAULT_HUMANOID_ROM`.
+ * `HUMAN_JOINT_LIMITS`.
  *
  * A T-pose arm points along its local X, so the default basis would make
  * `flexion` roll the arm along its length instead of swinging it fore/aft.

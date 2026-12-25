@@ -15,7 +15,7 @@ import type { IHumanJointFollow } from "./IHumanJointFollow";
  *   "Motion of the shoulder complex during multiplanar humeral elevation",
  *   J. Bone Joint Surg. Am. 91:378-389.
  */
-export const DEFAULT_HUMANOID_FOLLOWS: readonly IHumanJointFollow[] = (
+export const HUMAN_JOINT_FOLLOWS: readonly IHumanJointFollow[] = (
   ["left", "right"] as const
 ).map(
   (side): IHumanJointFollow => ({

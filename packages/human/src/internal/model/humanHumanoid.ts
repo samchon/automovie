@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
 import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
 import type { IHumanHumanoid } from "./IHumanHumanoid";
@@ -46,7 +46,7 @@ export function humanHumanoid(
       pivots.set(carrier, centre);
       const axes = digits.get(bone);
       bones.push({
-        bone: carrier, parent: ancestor, constraint: DEFAULT_HUMANOID_ROM[carrier] ?? null,
+        bone: carrier, parent: ancestor, constraint: HUMAN_JOINT_LIMITS[carrier] ?? null,
         // A direct parent already owns this relative transform. Only a
         // collapsed anatomical link changes the origin of the carrier.
         rest: parent === ancestor ? rest : {

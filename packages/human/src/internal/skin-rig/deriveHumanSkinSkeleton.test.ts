@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
@@ -35,7 +35,7 @@ test("the skin's body moves within the limits that motion reads", (): void => {
   const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();
   for (const { bone, constraint } of rig.skeleton.bones)
     if (bone !== "hips" && !FACE.includes(bone))
-      assert.equal(constraint, DEFAULT_HUMANOID_ROM[bone]);
+      assert.equal(constraint, HUMAN_JOINT_LIMITS[bone]);
   assert.deepEqual(rig.skeleton.follows.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);
   const couplings: readonly IAutoMovieRigCoupling[] = stateHumanSkinRig({
     ...rig, skeleton: { ...rig.skeleton, helpers: [], floors: [] }, expressionJoints: [],

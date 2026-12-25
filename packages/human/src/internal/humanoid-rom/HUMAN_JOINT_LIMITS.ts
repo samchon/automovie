@@ -67,7 +67,7 @@ const GIRDLE: IHumanJointLimits = constraint(
  *   level, the mean and two deviations: 35.
  * - `spine`: the lumbar levels turn 1.2 to 1.7 each, five of them 6 to 8.5: 10.
  * - `upperChest`: 10, an estimate. No study divides the chest at this joint, and
- *   `DEFAULT_HUMANOID_SUM_LIMITS` holds the three together to 45.
+ *   `HUMAN_JOINT_SUM_LIMITS` holds the three together to 45.
  * - `head`: from the skull to the second cervical vertebra, 1.7 and 36.2 +/- 4.5,
  *   the means and two deviations of the greater one: 47.
  * - `neck`: what the means of `head` leave of a whole turn of 69.5: 32. Of it 18.4
@@ -80,7 +80,7 @@ const GIRDLE: IHumanJointLimits = constraint(
  *   and "Kinematics of the subaxial cervical spine in rotation", Spine
  *   29(24):2826-2831.
  */
-export const DEFAULT_HUMANOID_ROM: Partial<
+export const HUMAN_JOINT_LIMITS: Partial<
   Record<string, IHumanJointLimits>
 > = {
   // ── spine / head ──

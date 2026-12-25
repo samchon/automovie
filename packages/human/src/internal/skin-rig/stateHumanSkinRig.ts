@@ -16,7 +16,7 @@ import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
@@ -66,7 +66,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     ARMS.flatMap(({ bone: arm, side }) => {
       const follow: IHumanJointFollow | undefined = follows.find(({ of }) => of === arm);
       return follow && bones.some(({ bone }) => bone === follow.bone)
-        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side, (limits[follow.bone] ?? DEFAULT_HUMANOID_ROM[follow.bone])!) }]
+        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side, (limits[follow.bone] ?? HUMAN_JOINT_LIMITS[follow.bone])!) }]
         : [];
     });
   const arms: ReadonlyMap<string, ReturnType<typeof stateSkinArm>> = new Map(

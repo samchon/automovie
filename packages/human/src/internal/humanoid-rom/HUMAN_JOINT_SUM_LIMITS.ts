@@ -13,7 +13,7 @@ import type { IHumanJointSumLimit } from "./IHumanJointSumLimit";
  *   rotation", Spine 37(21):E1318. Fujii et al. 2007, "Kinematics of the lumbar
  *   spine in trunk rotation", Eur Spine J 16(11):1867-1874.
  */
-export const DEFAULT_HUMANOID_SUM_LIMITS: readonly IHumanJointSumLimit[] = [
+export const HUMAN_JOINT_SUM_LIMITS: readonly IHumanJointSumLimit[] = [
   {
     of: [
       { bone: "spine", axis: "twist", weight: 1 },

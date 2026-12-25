@@ -14,7 +14,7 @@ import type {
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
-import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
@@ -93,7 +93,7 @@ export function deriveHumanSkinSkeleton(
       id: skeleton.id,
       bones,
       // The skin is bound with its arms a little raised, and rests as bound.
-      follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, placeOf),
+      follows: settleHumanFollows(HUMAN_JOINT_FOLLOWS, placeOf),
     },
     jointAxes,
     restFrames: {},

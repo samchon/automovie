@@ -17,7 +17,7 @@ const INWARD: readonly number[] = [
  *   https://github.com/opensim-org/opensim-models: the turn about the long axis
  *   at each bend.
  */
-export const DEFAULT_HUMANOID_TURNS: readonly IHumanJointTurn[] = (
+export const HUMAN_JOINT_TURNS: readonly IHumanJointTurn[] = (
   ["left", "right"] as const
 ).map(
   (side): IHumanJointTurn => ({

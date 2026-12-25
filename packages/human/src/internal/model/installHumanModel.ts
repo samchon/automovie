@@ -35,7 +35,7 @@ import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
-import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
@@ -276,7 +276,7 @@ export function installHumanModel(
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, face, eyeTurn, segments: masses.value?.segments ?? null,
           axes,
           limits: humanJointLimits(jointRanges),
-          follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
+          follows: settleHumanFollows(HUMAN_JOINT_FOLLOWS, (bone) => {
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
           }),

@@ -1,4 +1,4 @@
-import { HUMANOID_SURFACE_REGION_LIST } from "../humanoid-rom/HUMANOID_SURFACE_REGION_LIST";
+import { HUMAN_SURFACE_REGION_LIST } from "../humanoid-rom/HUMAN_SURFACE_REGION_LIST";
 import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
 import { DIGITS } from "../humanoid-surfaces/DIGITS";
 import type { HumanMaterialSiteSpec } from "./HumanMaterialSiteSpec";
@@ -11,7 +11,7 @@ export const HUMAN_MATERIAL_SITES: Readonly<Partial<Record<string, HumanMaterial
   const entries: [string, HumanMaterialSiteSpec][] = [
     ["seat", { kind: "seat" }],
     ["back", { kind: "rearMidpoint" }],
-    ...HUMANOID_SURFACE_REGION_LIST.map(
+    ...HUMAN_SURFACE_REGION_LIST.map(
       ({ region, definition }: IHumanoidSurfaceRegion): [string, HumanMaterialSiteSpec] => [
         region,
         { kind: "region", region: definition },

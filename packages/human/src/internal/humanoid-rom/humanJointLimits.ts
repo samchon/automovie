@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanJointRange } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "./HUMAN_JOINT_LIMITS";
 import type { IHumanAngleRange } from "./IHumanAngleRange";
 import type { IHumanFlexedCeiling } from "./IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "./IHumanJointLimits";
@@ -24,12 +24,12 @@ export function humanJointLimits(
   const own: readonly (readonly [string, IHumanJointLimits])[] = ranges.flatMap((
     { joint, ...stated },
   ) => {
-    const usual: IHumanJointLimits | undefined = DEFAULT_HUMANOID_ROM[joint];
+    const usual: IHumanJointLimits | undefined = HUMAN_JOINT_LIMITS[joint];
     return usual ? [[joint, state(usual, stated)] as const] : [];
   });
   return own.length === 0
-    ? DEFAULT_HUMANOID_ROM
-    : { ...DEFAULT_HUMANOID_ROM, ...Object.fromEntries(own) };
+    ? HUMAN_JOINT_LIMITS
+    : { ...HUMAN_JOINT_LIMITS, ...Object.fromEntries(own) };
 }
 
 function state(

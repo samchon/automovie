@@ -3,7 +3,7 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { HUMANOID_COSTAL_MARGIN } from "./HUMANOID_COSTAL_MARGIN";
 import type { IHumanoidSurfaceRegion } from "./IHumanoidSurfaceRegion";
 
-export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() => {
+export const HUMAN_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() => {
   const head: IHumanoidSurfaceRegion.IStation = {
     type: "station",
     bone: "head",
