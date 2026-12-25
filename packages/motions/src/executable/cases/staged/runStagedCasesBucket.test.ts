@@ -84,5 +84,13 @@ describe("Staged case stage equality", (): void => {
     assert.equal(runStagedCasesBucket.sameStage(sharedGetterStage, sharedGetterStage), false);
     assert.equal(runStagedCasesBucket.sameStage(sharedGetterStage, { ...baseStage(), statements: sharedGetterArray } as unknown as IStagedCase.IStage), false);
     assert.equal(reads, 0);
+
+    // Shared function references (even carrying an accessor) are never plain data and must decline dedup.
+    const sharedFn = (): number => 1;
+    Object.defineProperty(sharedFn, "tag", { enumerable: true, configurable: true, get: () => ++reads });
+    const sharedFnStage = { ...baseStage(), statements: [sharedFn] } as unknown as IStagedCase.IStage;
+    assert.equal(runStagedCasesBucket.sameStage(sharedFnStage, sharedFnStage), false);
+    assert.equal(runStagedCasesBucket.sameStage(sharedFnStage, { ...baseStage(), statements: [sharedFn] } as unknown as IStagedCase.IStage), false);
+    assert.equal(reads, 0);
   });
 });

@@ -109,6 +109,7 @@ function samePlainDescriptor(left: PropertyDescriptor | undefined, right: Proper
 
 /** Exact structural equality on plain stage data using `Object.is` for numbers and `Reflect.ownKeys` for objects/arrays. */
 function sameData(a: unknown, b: unknown): boolean {
+  if (typeof a === "function" || typeof b === "function" || typeof a === "symbol" || typeof b === "symbol") return false;
   if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b);
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
