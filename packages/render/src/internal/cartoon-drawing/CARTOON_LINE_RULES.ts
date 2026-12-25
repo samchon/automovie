@@ -4,9 +4,10 @@
  * subject filling the same part of a picture receives the same line weight.
  *
  * `step` and `crease` are the published defaults of `IAutoMovieRenderStyleLine`
- * and are overridden by the author's style. The remaining dimensionless ratios
- * are algorithmic defaults of the depth/normal edge detector, coherent tangent
- * integration and morphological ink filter.
+ * and are overridden by the author's style. The remaining non-style-overridden
+ * ratios (`lap`, `growth`, `stiff`, `sure`, `hold`, `held`, `end`, `beside`,
+ * `bridge`, `rim`, `open`, `hole`, `wide`, `pore`, `within`, `soft`, `finest`)
+ * are empirical NPR defaults rather than paper-prescribed constants.
  *
  * @reference Decaudin 1996, "Cartoon-Looking Rendering of 3D-Scenes", INRIA
  *   Research Report 2919: depth and normal discontinuity thresholds.

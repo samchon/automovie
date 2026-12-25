@@ -14,10 +14,12 @@
  * seen sixteen texels to a pixel. Its hairs are then finer than a pixel, and their
  * coverage is spread over the bare gaps.
  *
- * Verified in `CARTOON_TUFTS.test.ts` on procedural foliage and strand cards at
- * alpha cutoffs 0.3 and 0.5 across mip levels 1 to 4: `mass.full` keeps open
- * gaps between sparse leaves while closing fine gaps between dense strands into
- * coherent tufts, and `ink.far` preserves sub-pixel hair and brow strokes.
+ * `width`, `full` and `far` are empirical NPR defaults rather than
+ * paper-prescribed constants. Verified in `CARTOON_TUFTS.test.ts` at alpha
+ * cutoffs 0.3 and 0.5: `mass.full` keeps open gaps between sparse leaves while
+ * closing fine gaps between dense strands across mip levels 1 to 4, and
+ * `ink.far` keeps a two-texel stroke visible at mip level 4 (16 texels per
+ * pixel) where the unscaled `ink.full` threshold drops it.
  */
 export const CARTOON_TUFTS: Readonly<
   Record<"mass" | "ink", { readonly width: number; readonly full: number; readonly far: number }>

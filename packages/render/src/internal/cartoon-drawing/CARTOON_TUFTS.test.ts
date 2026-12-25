@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createCoverageMipmaps } from "../material-textures/createCoverageMipmaps";
+import { halveCoverageMipmap } from "../material-textures/halveCoverageMipmap";
 import type { ICoverageMipmap } from "../material-textures/ICoverageMipmap";
 import { CARTOON_TUFTS } from "./CARTOON_TUFTS";
 
@@ -67,5 +68,26 @@ describe("CARTOON_TUFTS", (): void => {
             );
           });
       }
+  });
+
+  test("ink.far keeps a fine stroke visible at mip level 4 where the unscaled threshold drops it", (): void => {
+    const data: Uint8Array = new Uint8Array(4 * SIZE * SIZE);
+    for (let y: number = 128; y < 130; ++y)
+      for (let x: number = 0; x < SIZE; ++x) {
+        const at: number = 4 * (y * SIZE + x);
+        data[at] = 255;
+        data[at + 1] = 255;
+        data[at + 2] = 255;
+        data[at + 3] = 255;
+      }
+    let level: ICoverageMipmap = { data, width: SIZE, height: SIZE };
+    for (let mip: number = 0; mip < 4; ++mip)
+      level = halveCoverageMipmap(level, true);
+    for (const cutoff of [0.3, 0.5]) {
+      const nearLimit: number = CARTOON_TUFTS.ink.full * cutoff;
+      const farLimit: number = nearLimit * CARTOON_TUFTS.ink.far;
+      assert.equal(share(level, nearLimit), 0);
+      assert.ok(share(level, farLimit) > 0);
+    }
   });
 });

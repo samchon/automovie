@@ -5,8 +5,10 @@
  *
  * `edge`, `bright` and `detail` are the published defaults of
  * `IAutoMovieRenderStyleCartoon`, and `width` is the line-width fallback when a
- * style omits `line`. The remaining dimensionless ratios are cel-shading and
- * screen-space filter defaults.
+ * style omits `line`. The remaining non-style-overridden ratios (`marks`,
+ * `steps`, `texels`, `bounce`, `rim`, `side`, `gloss`, `spot`, `shine`, `soft`,
+ * `flat`, `ink`, `band`, `locks`, `strand`) are empirical NPR defaults rather
+ * than paper-prescribed constants.
  *
  * @reference [three-vrm](https://github.com/pixiv/three-vrm): stepped toon
  *   shading ramp and rim lighting.
