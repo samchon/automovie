@@ -331,9 +331,12 @@ export function prepareRelationKinematics(
       if (!touched) continue;
       const law = lawsById.get(lawId)!;
       // Only certify pure additive ratio laws (no tables, no products) whose follower range encloses all outputs.
+      // Because IEEE-754 multiplication by a finite constant and left-to-right addition are monotone,
+      // accumulating [lo, hi] in the exact term order of `modelState.ts` gives exact binary64 extrema.
       let sumLo: number = 0;
       let sumHi: number = 0;
-      for (const term of law.terms) {
+      for (let t: number = 0; t < law.terms.length; ++t) {
+        const term = law.terms[t]!;
         if (term.type !== "ratio" || term.times !== undefined) return false;
         const { ratio } = term;
         if (!Number.isFinite(ratio)) return false;
@@ -349,10 +352,8 @@ export function prepareRelationKinematics(
         if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
         const lo: number = Math.min(a, b);
         const hi: number = Math.max(a, b);
-        const err: number =
-          16 * Number.EPSILON * (Math.abs(lo) + Math.abs(hi) + 1);
-        sumLo += lo - err;
-        sumHi += hi + err;
+        sumLo = t === 0 ? lo : sumLo + lo;
+        sumHi = t === 0 ? hi : sumHi + hi;
       }
       if (!Number.isFinite(sumLo) || !Number.isFinite(sumHi)) return false;
       const followerJoint = jointById.get(lawId);

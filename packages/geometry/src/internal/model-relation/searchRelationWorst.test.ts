@@ -812,4 +812,59 @@ describe("searchRelationWorst and swept-envelope culling", () => {
     ]);
     assert.deepEqual(partialWorst?.at, { d0: [-1], d1: [0] });
   });
+
+  it("certifies exact ratio=1 geared couplings whose follower shares the leader's exact travel stops", () => {
+    // Models a springy band carrying two opposing cups coupled by an exact 1:1 geared swivel
+    // (`swivelR = 1 * swivel`, both with range [0, 90]). IEEE-754 monotone bounds keep
+    // `canPrune` true so the 8-hinge + geared pair discharges at root with 0 narrow evaluations.
+    const layout: Layout = parallelHingeChains(4, 0.24, 8);
+    const parts: IAutoMovieModelElement[] = [
+      ...layout.parts,
+      box("cupL", 0.04, 0.08, 0.08),
+      box("cupR", 0.04, 0.08, 0.08),
+    ];
+    const connections: IAutoMovieModelConnection[] = [
+      ...layout.connections,
+      { parent: { part: "bar-left-3", align: { z: "max" } }, child: { part: "cupL" } },
+      { parent: { part: "bar-right-3", align: { z: "max" } }, child: { part: "cupR" } },
+    ];
+    const joints: IAutoMovieModelJoint[] = [
+      ...(layout.joints ?? []),
+      { id: "swivelL", kind: "hinge", at: { part: "cupL" }, rides: "hinge-left-3", travel: 90, carries: ["cupL"] },
+      { id: "swivelR", kind: "hinge", at: { part: "cupR" }, rides: "hinge-right-3", travel: 90, carries: ["cupR"] },
+    ];
+    const base: IModelRecord = buildRecord({ parts, connections, joints });
+    const coupled: IModelRecord = {
+      ...base,
+      laws: [{ id: "swivelR", reversible: true, terms: [{ type: "ratio", id: "swivelL", ratio: 1 }] }],
+    };
+    const a: IRelationThing = relationThing(coupled, "cupL");
+    const b: IRelationThing = relationThing(coupled, "cupR");
+    const kinematics = prepareRelationKinematics(
+      coupled,
+      modelState(coupled),
+      poseModel(coupled),
+    );
+    const drivers = kinematics.collectDrivers(a, b);
+    assert.equal(kinematics.canPrune(drivers), true);
+    let evaluations: number = 0;
+    const worst = searchRelationWorst(
+      drivers,
+      weldDistance(2),
+      () => {
+        ++evaluations;
+        throw new Error("should be discharged at root");
+      },
+      (assigned, includeInner) => {
+        const sep: number = kinematics.apartLowerBound(a, b, drivers, assigned, includeInner);
+        return sep === -Infinity ? Infinity : 0 - sep;
+      },
+    );
+    assert.equal(worst, undefined);
+    assert.equal(evaluations, 0);
+    assert.deepEqual(
+      runCheck(coupled, [{ type: "apart", things: ["cupL"], from: ["cupR"] }]),
+      [],
+    );
+  });
 });
