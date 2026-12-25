@@ -4,4 +4,7 @@ import type * as THREE from "three";
 export interface IFlowDepthTarget {
   /** The target, replaced when the raster changes. */
   target: THREE.WebGLRenderTarget | undefined;
+
+  /** Grow-only readback scratch buffer (`>= width * height * 4`), reused across calls. */
+  pixels?: Float32Array;
 }

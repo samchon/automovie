@@ -288,7 +288,13 @@ export function installDraw<Props = unknown>(
                 disposeFlowState(loaded.flow.state);
             },
             (): void => {
-              loaded.depth?.target?.dispose();
+              loaded.readBuffer = undefined;
+              loaded.deepReadBuffer = undefined;
+              if (loaded.depth !== undefined) {
+                loaded.depth.target?.dispose();
+                loaded.depth.target = undefined;
+                loaded.depth.pixels = undefined;
+              }
             },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),

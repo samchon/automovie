@@ -44,18 +44,27 @@ export function measureForwardFlow(
   if (rows.length === 0) return flow;
 
   const lines: number = Math.ceil(rows.length / 4 / FLOW_TEXTURE_SIZE);
-  const cells: Float32Array<ArrayBuffer> = new Float32Array(
-    lines * FLOW_TEXTURE_SIZE * 4,
-  );
-  cells.set(rows);
-  const table: THREE.DataTexture = new THREE.DataTexture(
-    cells,
-    FLOW_TEXTURE_SIZE,
-    lines,
-    THREE.RGBAFormat,
-    THREE.FloatType,
-  );
-  table.needsUpdate = true;
+  if (
+    state.table === undefined ||
+    state.tableData === undefined ||
+    state.table.image.height < lines
+  ) {
+    state.table?.dispose();
+    const cells: Float32Array<ArrayBuffer> = new Float32Array(
+      lines * FLOW_TEXTURE_SIZE * 4,
+    );
+    state.tableData = cells;
+    state.table = new THREE.DataTexture(
+      cells,
+      FLOW_TEXTURE_SIZE,
+      lines,
+      THREE.RGBAFormat,
+      THREE.FloatType,
+    );
+  }
+  state.tableData.set(rows);
+  state.table.needsUpdate = true;
+  const table: THREE.DataTexture = state.table;
   const stage: THREE.Scene = new THREE.Scene();
   stage.matrixWorldAutoUpdate = false;
   const drawn: Map<THREE.Object3D, { surface: IFlowSurface; first: number }> = new Map();
@@ -106,7 +115,13 @@ export function measureForwardFlow(
     };
   }
 
-  const read: Float32Array = new Float32Array(width * height * 4);
+  const readLength: number = width * height * 4;
+  if (state.read === undefined || state.read.length < readLength)
+    state.read = new Float32Array(readLength);
+  const read: Float32Array =
+    state.read.length === readLength
+      ? state.read
+      : state.read.subarray(0, readLength);
   const restore: () => void = setPlainRendererState(renderer, 0);
   let primary: IPrimaryFailure | undefined;
   try {
@@ -117,7 +132,7 @@ export function measureForwardFlow(
   } catch (error) {
     primary = { error };
   }
-  const operations: (() => void)[] = [restore, (): void => table.dispose()];
+  const operations: (() => void)[] = [restore];
   if (primary !== undefined) restoreRenderModeState(operations, primary);
   else restoreRenderModeState(operations);
 
