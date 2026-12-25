@@ -1,5 +1,9 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieDeclaration,
@@ -462,7 +466,11 @@ describe("The rig of a declaration", (): void => {
       const indices: number[] = [];
       for (const y of [0.7, 1.2])
         for (let side: number = 0; side < 12; ++side)
-          positions.push(0.06 * Math.cos((Math.PI * side) / 6), y, -0.06 * Math.sin((Math.PI * side) / 6));
+          positions.push(
+            0.06 * AutoMovieGeometryMath.cos((Math.PI * side) / 6),
+            y,
+            -0.06 * AutoMovieGeometryMath.sin((Math.PI * side) / 6),
+          );
       positions.push(0, 0.7, 0, 0, 1.2, 0);
       for (let side: number = 0; side < 12; ++side) {
         const next: number = (side + 1) % 12;

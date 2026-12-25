@@ -20,6 +20,9 @@ const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
  */
 const MIN_ENTRY_BYTES: number = 8;
 
+/** Maximum composite key code units carried inside the base entry charge before charging key bytes explicitly. */
+const INLINE_KEY_LIMIT: number = 128;
+
 /**
  * Create a caller-owned bounded shared store for pure invariant compiler queries
  * (`edges.length === 0`).
@@ -114,9 +117,11 @@ export function createSharedStore(
     chargeBytes: number,
   ): void {
     if (closed || capacity === 0) return;
-    const size: number = chargeBytes > MIN_ENTRY_BYTES ? chargeBytes : MIN_ENTRY_BYTES;
-    if (size > capacity) return;
     const key: string = compositeKey(name, codeVersion, inputVersion);
+    const keyBytes: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
+    const size: number =
+      (chargeBytes > MIN_ENTRY_BYTES ? chargeBytes : MIN_ENTRY_BYTES) + keyBytes;
+    if (size > capacity) return;
     const existing: ISharedEntry | undefined = entries.get(key);
     if (existing) {
       existing.visited = true;

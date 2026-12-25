@@ -64,10 +64,17 @@ describe("The miss of the pieces of a hanging cord", (): void => {
     const [from, to] = [{ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: width }];
     const curvature: number = cordCurvature(from, to, length);
     const [coarse, fine] = [cordError(curvature, 0.04), cordError(curvature, 0.02)];
-    // Its lowest point has the radius a.
+    // Its lowest point has the radius a; exact circular-arc sagitta is R - sqrt(R^2 - (p / 2)^2).
     const sagitta: number = 0.04 ** 2 / (8 * a);
+    const radius: number = 1 / curvature;
+    const exactCoarse: number = radius - Math.sqrt(radius * radius - 0.02 * 0.02);
+    const exactFine: number = radius - Math.sqrt(radius * radius - 0.01 * 0.01);
     assert.ok(coarse >= sagitta && coarse < 1.1 * sagitta);
-    assert.ok(nclose(coarse / fine, 4, 0.001));
+    assert.ok(nclose(coarse, exactCoarse, 1e-12));
+    assert.ok(nclose(fine, exactFine, 1e-12));
+    // In the small-chord regime (p * curvature << 1), halving the chord quarters the sagitta.
+    const [smallCoarse, smallFine] = [cordError(curvature, 0.004), cordError(curvature, 0.002)];
+    assert.ok(nclose(smallCoarse / smallFine, 4, 1e-4));
   });
 
   test("is nothing on a tight cord and half a piece where the cord hangs folded", (): void => {

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { finding } from "../diagnostics/finding";
+import { roundIdentity } from "../diagnostics/roundIdentity";
 
 /**
  * Judge everything that some stagings declare by what their compilations tell.
@@ -35,16 +36,30 @@ export function auditStagings(
       const openWarnings: readonly IAutoMovieCompilerFinding[] = (
         result.warnings ?? []
       ).filter(({ kind }) => kind === "uncalculated" || kind === "undecided");
-      const hasUndecidedFinding: boolean =
-        errors.some(({ kind }) => kind === "undecided") ||
-        openWarnings.some(({ kind }) => kind === "undecided");
-      const roundItems: readonly IAutoMovieStagingAudit.IItem[] = hasUndecidedFinding
-        ? []
-        : (report?.rounds ?? []).map((round) => ({
-            staging,
-            state: "unverified" as const,
-            judged: { type: "finding" as const, entry: roundFinding(round) },
-          }));
+      // Count existing `undecided` round findings by stable round identifier so an
+      // unrelated `undecided` finding never suppresses exhausted rounds, and duplicate
+      // rounds are deduplicated strictly one-for-one.
+      const matchedRounds: Map<string, number> = new Map();
+      for (const entry of [...errors, ...openWarnings]) {
+        if (entry.kind !== "undecided") continue;
+        const id: string | null = extractRoundIdentity(entry.reason);
+        if (id !== null)
+          matchedRounds.set(id, (matchedRounds.get(id) ?? 0) + 1);
+      }
+      const roundItems: IAutoMovieStagingAudit.IItem[] = [];
+      for (const round of report?.rounds ?? []) {
+        const id: string = roundIdentity(round);
+        const remaining: number = matchedRounds.get(id) ?? 0;
+        if (remaining > 0) {
+          matchedRounds.set(id, remaining - 1);
+          continue;
+        }
+        roundItems.push({
+          staging,
+          state: "unverified" as const,
+          judged: { type: "finding" as const, entry: roundFinding(round) },
+        });
+      }
       return [
         ...errors.map((entry) => ({
           staging,
@@ -101,6 +116,8 @@ function stateOf(
     case "undecided":
     case "untested":
       return "unverified";
+    default:
+      return "unverified";
   }
 }
 
@@ -121,6 +138,11 @@ const OPEN: ReadonlySet<string> = new Set([
   "storage",
 ]);
 
+function extractRoundIdentity(reason: string): string | null {
+  const match: RegExpMatchArray | null = /\[(round:[^\]]+)\]/u.exec(reason);
+  return match ? match[1]! : null;
+}
+
 function roundFinding(
   round: IAutoMovieStagingReportRound,
 ): IAutoMovieCompilerFinding<"undecided"> {
@@ -132,7 +154,7 @@ function roundFinding(
       [],
       round.rounds,
       "All meeting rounds settled within the round limit",
-      `The ${round.work} rounds for ${bodies} stopped after ${round.rounds} rounds between ${round.interval.start} s and ${round.interval.end} s with ${round.remains.value} ${round.remains.unit} remaining.`,
+      `The ${round.work} rounds for ${bodies} stopped after ${round.rounds} rounds between ${round.interval.start} s and ${round.interval.end} s with ${round.remains.value} ${round.remains.unit} remaining [${roundIdentity(round)}].`,
       "Give the meeting bodies more room or time so contact rounds settle.",
     ),
     severity: "warning",

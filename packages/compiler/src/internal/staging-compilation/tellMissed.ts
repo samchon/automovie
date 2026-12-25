@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsFindingPlacing } from "@automovie/kinematics";
 
+import { roundIdentity } from "../diagnostics/roundIdentity";
+
 /**
  * Name everything that the played motion does not reach.
  *
@@ -74,7 +76,8 @@ export function tellMissed(props: {
       [answer],
     );
   const roundFindings: readonly IFinding[] = report.rounds.map(
-    ({ work, bodies, interval, rounds, remains }) => {
+    (round) => {
+      const { work, bodies, interval, rounds, remains } = round;
       const firstBody: number = bodies.length > 0 ? bodyNumber(bodies[0]!) : -1;
       return AutoMovieKinematicsFindingPlacing.write({
         kind: "undecided",
@@ -82,7 +85,7 @@ export function tellMissed(props: {
         segments: firstBody >= 0 ? ["bodies", firstBody] : [],
         value: rounds,
         expected: "All meeting rounds settled within the round limit",
-        reason: `The ${work} rounds for ${bodies.join(", ")} stopped after ${rounds} rounds from ${interval.start} s to ${interval.end} s with ${remains.value} ${remains.unit} remaining.`,
+        reason: `The ${work} rounds for ${bodies.join(", ")} stopped after ${rounds} rounds from ${interval.start} s to ${interval.end} s with ${remains.value} ${remains.unit} remaining [${roundIdentity(round)}].`,
         fix: "Give the meeting bodies more room or time so contact rounds settle.",
       });
     },

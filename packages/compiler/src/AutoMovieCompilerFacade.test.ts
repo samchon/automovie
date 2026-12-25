@@ -4,9 +4,12 @@ import type {
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
+import { finding } from "./internal/diagnostics/finding";
+import { roundIdentity } from "./internal/diagnostics/roundIdentity";
 import { createDatabase } from "./internal/records/createDatabase";
 import { box } from "./internal/test/box";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
@@ -265,6 +268,79 @@ describe("AutoMovieCompiler static facades", (): void => {
             item.judged.entry.kind === "undecided",
         ),
       );
+
+      // An unrelated undecided warning must NOT suppress exhausted rounds; deduplication is 1-to-1 by roundIdentity.
+      const roundA = {
+        work: "meeting" as const,
+        bodies: ["barrier"],
+        interval: { start: 0.2, end: 0.2 },
+        rounds: 4,
+        remains: { value: 0.01, unit: "m" as const },
+      };
+      const roundB = {
+        work: "meeting" as const,
+        bodies: ["barrier"],
+        interval: { start: 0.8, end: 0.8 },
+        rounds: 4,
+        remains: { value: 0.03, unit: "m" as const },
+      };
+      const unrelatedUndecided = {
+        ...finding(
+          "undecided",
+          ["statements", 0],
+          [],
+          null,
+          "A settled goal",
+          "An unrelated goal was undecided.",
+          "Simplify it.",
+        ),
+        severity: "warning" as const,
+      };
+      const threeFindingAudit = AutoMovieCompiler.audit([
+        {
+          success: true,
+          value: {
+            ...compiled.value,
+            report: { ...compiled.value.report, rounds: [roundA, roundB] },
+          },
+          warnings: [unrelatedUndecided],
+        },
+      ]);
+      assert.equal(threeFindingAudit.state, "unverified");
+      const undecidedItems = threeFindingAudit.items.filter(
+        (item) => item.judged.type === "finding" && item.judged.entry.kind === "undecided",
+      );
+      assert.equal(undecidedItems.length, 3);
+
+      // When one matching round finding is already present, only that matching round is deduplicated.
+      const matchedRoundA = {
+        ...finding(
+          "undecided",
+          ["bodies", 0],
+          [],
+          roundA.rounds,
+          "All meeting rounds settled",
+          `roundA stopped [${roundIdentity(roundA)}].`,
+          "Give more time.",
+        ),
+        severity: "warning" as const,
+      };
+      const partialDedupAudit = AutoMovieCompiler.audit([
+        {
+          success: true,
+          value: {
+            ...compiled.value,
+            report: { ...compiled.value.report, rounds: [roundA, roundB] },
+          },
+          warnings: [unrelatedUndecided, matchedRoundA],
+        },
+      ]);
+      assert.equal(
+        partialDedupAudit.items.filter(
+          (item) => item.judged.type === "finding" && item.judged.entry.kind === "undecided",
+        ).length,
+        3,
+      );
     } finally {
       compiler.close();
     }
@@ -442,6 +518,115 @@ describe("AutoMovieCompiler static facades", (): void => {
           /A query handle escaped its request/u,
           variant,
         );
+
+      // Imp #1: shadowed `buffer`/`length` own properties and foreign-realm backing buffers cannot escape accounting or handle checks.
+      const tightShared = AutoMovieCompiler.createSharedStore({
+        capacity: 1024,
+        version: "opaque-realm-shadow",
+      });
+      const tightDb = createDatabase({ shared: tightShared });
+      try {
+        const tightRecords = AutoMovieCompilerRecording.create({ registry: tightDb });
+        const shadowedAndForeign = tightRecords.record<string, unknown, never>({
+          name: "test.opaqueShadowAndRealm",
+          opaque: true,
+          shareable: true,
+          compute: (_context, mode) => {
+            if (mode === "shadowedBuffer") {
+              const realBacking = new ArrayBuffer(4096);
+              const view = new Uint8Array(realBacking, 0, 1);
+              Object.defineProperty(view, "buffer", {
+                value: new ArrayBuffer(1),
+                configurable: true,
+              });
+              Object.defineProperty(view, "length", {
+                value: 99999,
+                configurable: true,
+              });
+              return { success: true, value: view };
+            }
+            const foreignBuffer = vm.runInNewContext("new ArrayBuffer(4096)") as ArrayBuffer;
+            return { success: true, value: new Uint8Array(foreignBuffer, 0, 1) };
+          },
+        });
+        for (const mode of ["shadowedBuffer", "foreignRealm"]) {
+          const beforeMem: number = tightDb.memory().retained;
+          const res = read(tightDb, (c) => shadowedAndForeign(c, mode));
+          assert.ok(res.success, mode);
+          assert.ok(
+            tightDb.memory().retained - beforeMem >= 4096,
+            `${mode}: retained delta ${tightDb.memory().retained - beforeMem}`,
+          );
+          // Exceeds 1024-byte shared capacity -> must NOT be admitted!
+          assert.equal(tightShared.size, 0, mode);
+          assert.equal(tightShared.bytes, 0, mode);
+        }
+
+        const foreignLeak = tightRecords.record<null, unknown, never>({
+          name: "test.opaqueForeignLeak",
+          opaque: true,
+          compute: (context) => {
+            const foreignBuffer = vm.runInNewContext("new ArrayBuffer(16)") as ArrayBuffer;
+            Object.defineProperty(foreignBuffer, "leaked", { value: context });
+            const view = new Uint8Array(foreignBuffer, 0, 1);
+            Object.defineProperty(view, "buffer", { value: new ArrayBuffer(1) });
+            return { success: true, value: view };
+          },
+        });
+        assert.throws(
+          () => read(tightDb, (c) => foreignLeak(c, null)),
+          /A query handle escaped its request/u,
+        );
+      } finally {
+        tightDb.close();
+        tightShared.close();
+      }
+
+      // Imp #2: multi-MB primitive string input uses a bounded canonical key, and an oversized entry leaves previous entries untouched.
+      const capShared = AutoMovieCompiler.createSharedStore({
+        capacity: 512,
+        version: "bounded-key",
+      });
+      let scalarRuns: number = 0;
+      const capDb1 = createDatabase({ capacity: 0, shared: capShared });
+      const capDb2 = createDatabase({ capacity: 0, shared: capShared });
+      try {
+        const makeQ = (target: typeof capDb1) =>
+          target.register<string, unknown, never>({
+            name: "test.boundedStringKey",
+            execute: (_context, { input }) => {
+              ++scalarRuns;
+              if (input === "oversized-answer")
+                return { success: true, value: new Uint8Array(2048) };
+              return { success: true, value: input.length };
+            },
+          });
+        const q1 = makeQ(capDb1);
+        const q2 = makeQ(capDb2);
+        const huge: string = "a".repeat(256 * 1024);
+        const firstRes = read(capDb1, (c) => q1(c, { input: huge }));
+        assert.ok(firstRes.success && firstRes.value === huge.length);
+        assert.equal(capShared.size, 1);
+        assert.ok(capShared.bytes <= 512);
+        // Second session hits the bounded digest key with 0 recomputes!
+        const beforeHit: number = scalarRuns;
+        const hitRes = read(capDb2, (c) => q2(c, { input: huge }));
+        assert.ok(hitRes.success && hitRes.value === huge.length);
+        assert.equal(scalarRuns, beforeHit);
+
+        // An oversized answer (> capacity) is rejected without evicting the existing cached entry!
+        const overRes = read(capDb1, (c) => q1(c, { input: "oversized-answer" }));
+        assert.ok(overRes.success);
+        assert.equal(capShared.size, 1);
+        const beforeStillHit: number = scalarRuns;
+        const stillHit = read(capDb2, (c) => q2(c, { input: huge }));
+        assert.ok(stillHit.success && stillHit.value === huge.length);
+        assert.equal(scalarRuns, beforeStillHit);
+      } finally {
+        capDb1.close();
+        capDb2.close();
+        capShared.close();
+      }
     } finally {
       db.close();
       shared.close();

@@ -41,10 +41,16 @@ function versionOf(store: IStore, value: unknown): string {
       return `boolean:${value}`;
     case "number":
       return Object.is(value, -0) ? "number:-0" : `number:${value}`;
-    case "bigint":
-      return `bigint:${value}`;
+    case "bigint": {
+      const text: string = String(value);
+      return text.length > MAX_INLINE_SCALAR_KEY
+        ? `bigint-digest:${AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value).bytes)}`
+        : `bigint:${text}`;
+    }
     case "string":
-      return `string:${value}`;
+      return value.length > MAX_INLINE_SCALAR_KEY
+        ? `string-digest:${AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value).bytes)}`
+        : `string:${value}`;
     case "object": {
       const kept: IKept | undefined = store.kept.get(value);
       if (kept !== undefined) return kept.version;
@@ -67,6 +73,9 @@ interface IKeptWithParts extends WeakMap<object, IKept> {
   [PART_DIGESTS]?: WeakMap<object, { readonly digest: string | null }>;
   [INDEXED_KEPT]?: WeakSet<object>;
 }
+
+/** Maximum scalar string/bigint length kept inline in a record version before hashing to a bounded canonical digest. */
+const MAX_INLINE_SCALAR_KEY: number = 64;
 
 /** Minimum encoded byte size at which `Plain.encodePlainContent` replaces a nested object with its digest. */
 const PLAIN_LARGE_BYTES: number = 1024;

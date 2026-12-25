@@ -10,6 +10,20 @@ import { freezePlain } from "./freezePlain";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
 
+const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+const SHARED_ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
+  typeof SharedArrayBuffer !== "undefined"
+    ? Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")?.get
+    : undefined;
+const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")?.get;
+const TYPED_ARRAY_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "length")?.get;
+const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "buffer")?.get;
+
 /**
  * Put a new answer into its record. An answer that equals the one before leaves
  * that object and its number, so nobody who read it runs again.
@@ -108,11 +122,9 @@ function inspectOpaque(
       for (const [owner, size] of kept.owners) owners.set(owner, size);
       continue;
     }
-    if (
-      item instanceof ArrayBuffer ||
-      (typeof SharedArrayBuffer !== "undefined" && item instanceof SharedArrayBuffer)
-    ) {
-      owners.set(item, item.byteLength);
+    const bufferByteLength: number | null = readBufferByteLength(obj);
+    if (bufferByteLength !== null) {
+      owners.set(obj, bufferByteLength);
     }
     if (item instanceof Map) {
       for (const [k, v] of item) {
@@ -122,24 +134,31 @@ function inspectOpaque(
     } else if (item instanceof Set) {
       for (const v of item) stack.push(v);
     }
-    if (ArrayBuffer.isView(item) && !(item instanceof DataView)) {
-      stack.push(item.buffer);
-      const length: number = (item as { readonly length?: number }).length ?? 0;
-      for (const sym of Object.getOwnPropertySymbols(obj)) {
-        const desc = Object.getOwnPropertyDescriptor(obj, sym);
-        if (desc) pushDescriptor(stack, desc);
+    if (ArrayBuffer.isView(item)) {
+      const dataViewBuffer: ArrayBufferLike | null = readDataViewBuffer(item);
+      if (dataViewBuffer !== null) {
+        stack.push(dataViewBuffer);
+      } else {
+        const backing: ArrayBufferLike =
+          TYPED_ARRAY_BUFFER !== undefined ? TYPED_ARRAY_BUFFER.call(item) : item.buffer;
+        stack.push(backing);
+        const length: number =
+          TYPED_ARRAY_LENGTH !== undefined
+            ? TYPED_ARRAY_LENGTH.call(item)
+            : (item as { readonly length?: number }).length ?? 0;
+        for (const sym of Object.getOwnPropertySymbols(obj)) {
+          const desc = Object.getOwnPropertyDescriptor(obj, sym);
+          if (desc) pushDescriptor(stack, desc);
+        }
+        for (const name of Object.getOwnPropertyNames(obj)) {
+          const idx: number = Number(name);
+          if (Number.isInteger(idx) && idx >= 0 && idx < length && String(idx) === name)
+            continue;
+          const desc = Object.getOwnPropertyDescriptor(obj, name);
+          if (desc) pushDescriptor(stack, desc);
+        }
+        continue;
       }
-      for (const name of Object.getOwnPropertyNames(obj)) {
-        const idx: number = Number(name);
-        if (Number.isInteger(idx) && idx >= 0 && idx < length && String(idx) === name)
-          continue;
-        const desc = Object.getOwnPropertyDescriptor(obj, name);
-        if (desc) pushDescriptor(stack, desc);
-      }
-      continue;
-    }
-    if (item instanceof DataView) {
-      stack.push(item.buffer);
     }
     for (const key of Reflect.ownKeys(obj)) {
       if (Array.isArray(obj) && key === "length") continue;
@@ -148,6 +167,44 @@ function inspectOpaque(
     }
   }
   return bytes;
+}
+
+/** Read intrinsic byteLength across realms via ArrayBuffer/SharedArrayBuffer internal slots, ignoring shadowed own properties. */
+function readBufferByteLength(item: object): number | null {
+  if (ARRAY_BUFFER_BYTE_LENGTH !== undefined) {
+    try {
+      return ARRAY_BUFFER_BYTE_LENGTH.call(item);
+    } catch {
+      // Not an ArrayBuffer internal slot.
+    }
+  } else if (item instanceof ArrayBuffer) {
+    return item.byteLength;
+  }
+  if (SHARED_ARRAY_BUFFER_BYTE_LENGTH !== undefined) {
+    try {
+      return SHARED_ARRAY_BUFFER_BYTE_LENGTH.call(item);
+    } catch {
+      // Not a SharedArrayBuffer internal slot.
+    }
+  } else if (
+    typeof SharedArrayBuffer !== "undefined" &&
+    item instanceof SharedArrayBuffer
+  ) {
+    return item.byteLength;
+  }
+  return null;
+}
+
+/** Read intrinsic backing buffer of a DataView across realms, or null if `item` is a TypedArray. */
+function readDataViewBuffer(item: ArrayBufferView): ArrayBufferLike | null {
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      return DATA_VIEW_BUFFER.call(item);
+    } catch {
+      return null;
+    }
+  }
+  return item instanceof DataView ? item.buffer : null;
 }
 
 function pushDescriptor(stack: unknown[], desc: PropertyDescriptor): void {

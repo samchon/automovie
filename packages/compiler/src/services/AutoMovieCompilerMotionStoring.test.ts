@@ -167,5 +167,83 @@ describe("Storing a motion", (): void => {
     assert.equal(noMotion.value, null);
     assert.equal(noMotion.errors[0]?.kind, "damaged");
     assert.deepEqual(noMotion.errors[0]?.segments, ["motion"]);
+
+    // Empty motion object (missing interval) must be refused cleanly without throwing.
+    const emptyMotion = AutoMovieCompilerMotionStoring.store({
+      compilation: {
+        motion: {},
+        report: SLIDING_COMPILATION.report,
+      } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!emptyMotion.success);
+    assert.equal(emptyMotion.value, null);
+    assert.ok(
+      emptyMotion.errors.some(
+        (error) =>
+          error.kind === "damaged" &&
+          error.segments.join(".") === "motion.interval",
+      ),
+    );
+
+    // Truncated report containing only matching motion and staging ids is refused on store.
+    const truncatedReport = AutoMovieCompilerMotionStoring.store({
+      compilation: {
+        motion: SLIDING_COMPILATION.motion,
+        report: {
+          motion: SLIDING_COMPILATION.motion.digest,
+          staging: SLIDING_COMPILATION.motion.staging,
+        },
+      } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!truncatedReport.success);
+    assert.equal(truncatedReport.value, null);
+    assert.ok(
+      truncatedReport.errors.some(
+        (error) => error.kind === "damaged" && error.segments.join(".") === "report.type",
+      ),
+    );
+    assert.ok(
+      truncatedReport.errors.some(
+        (error) => error.kind === "damaged" && error.segments.join(".") === "report.statements",
+      ),
+    );
+
+    // Unknown outcome tag is refused cleanly at the offending segment.
+    const unknownOutcome = AutoMovieCompilerMotionStoring.store({
+      compilation: {
+        motion: SLIDING_COMPILATION.motion,
+        report: {
+          ...SLIDING_COMPILATION.report,
+          statements: [
+            {
+              statement: { path: ["step"], passes: [] },
+              answers: [
+                {
+                  interval: { start: 0, end: 1 },
+                  part: null,
+                  outcome: { type: "mystery" },
+                  worst: null,
+                },
+              ],
+              unread: [],
+              assumed: [],
+              removed: null,
+            },
+          ],
+        },
+      } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!unknownOutcome.success);
+    assert.equal(unknownOutcome.value, null);
+    assert.ok(
+      unknownOutcome.errors.some(
+        (error) =>
+          error.kind === "damaged" &&
+          error.segments.join(".") === "report.statements.0.answers.0.outcome.type",
+      ),
+    );
   });
 });
