@@ -21,9 +21,9 @@ import { humanMouthCell } from "./humanMouthCell";
  * height. Where a tooth is lost, the gum closes over the ridge without one. Away
  * from the teeth the gum covers `HUMAN_MOUTH_PRIOR_GINGIVA` beyond the neck.
  *
- * ESTIMATE. The gum closes three millimetres behind the last molar. The two
- * outlines are drawn, and their roundest part has 0.6 of the half thickness as
- * radius.
+ * ESTIMATE. The gum closes `BEHIND` the last molar. The two
+ * outlines are drawn, and their roundest part has `ROUNDEST` of the half thickness
+ * as radius.
  *
  * @param teeth Teeth of one jaw, each side from the midline back.
  * @param gum Form of the gums.
@@ -79,13 +79,13 @@ export function sketchHumanGum(
         row(tooth.neck, tooth.out, tooth.axis, half(tooth), MARGIN, bareOf(tooth), BESIDE),
         next
           ? contact(tooth, next, 1)
-          : row(side(tooth, 1), tooth.out, tooth.axis, 0.85 * half(tooth), MARGIN, bareOf(tooth), BESIDE),
+          : row(side(tooth, 1), tooth.out, tooth.axis, LAST * half(tooth), MARGIN, bareOf(tooth), BESIDE),
       ];
     },
   );
   const close = (last: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple => V.combine([
     [1, side(last, 1)],
-    [3, last.along],
+    [BEHIND, last.along],
     [-HUMAN_MOUTH_PRIOR_GINGIVA / 2, last.axis],
   ]);
   const [left, right] = (["left", "right"] as const).map((name): IAutoMovieHumanToothPlacement[] =>
@@ -93,20 +93,38 @@ export function sketchHumanGum(
       IAutoMovieHumanToothPlacement[], IAutoMovieHumanToothPlacement[],
     ];
   return {
-    detail: humanMouthCell(0.6 * Math.min(...teeth.map(half)), accuracy),
+    detail: humanMouthCell(ROUNDEST * Math.min(...teeth.map(half)), accuracy),
     start: close(left.at(-1)!),
     end: close(right.at(-1)!),
     rows: [...run(left).reverse(), contact(right[0]!, left[0]!, -1), ...run(right)],
   };
 }
 
-/** Height of the sketch over the neck inside the crown, mm. */
+/**
+ * ESTIMATE: height of the sketch over the neck inside the crown, mm. Bounds: 0, where
+ * a gap could open between gum and crown, and the height of a papilla.
+ */
 const MARGIN: number = 0.5;
+
+/**
+ * ESTIMATE: half thickness of the gum at the far side of the last molar over the one at
+ * its middle. Bounds: 1, a blunt end, and 0, a point at the crown.
+ */
+const LAST: number = 0.85;
+
+/** ESTIMATE: distance from the last molar to where its gum closes, mm. */
+const BEHIND: number = 3;
+
+/** ESTIMATE: radius of the roundest part of the outlines over the half thickness. */
+const ROUNDEST: number = 0.6;
 
 /**
  * Places round the gum at a tooth and at a contact, from the lip round the
  * crest to the tongue: shares of the half thickness, and of the crest's height
  * above the neck or of the gum's depth below it.
+ *
+ * ESTIMATE, each of them: the gum is drawn a little fuller than round, and the papilla
+ * between two teeth leaner than the margin at a tooth.
  */
 const BESIDE: readonly AutoMovieVector2Tuple[] = [
   [1, -0.4],

@@ -14,14 +14,10 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 /**
  * Draw one tooth as a loft through its crown sketches, in millimetres.
  *
- * The sketches run on under the gum, narrowed to nine tenths of the neck, and
- * close inside it. Where the gum has receded, the root goes on as far. A premolar or molar loses a fossa between its cusps, and a
- * molar also a groove from cheek to tongue.
- *
- * ESTIMATE. The fossa reaches 0.15 of the crown's height below its top and the
- * groove 0.2. They make the biting surface readable when the mouth opens.
- * Bounds: both stay above the contacts, and the fossa ends within the marginal
- * ridges, so neither reaches a neighbour.
+ * The sketches run on under the gum, narrowed to `ROOT` of the neck, and
+ * close inside it. Where the gum has receded, the root goes on as far. A premolar or
+ * molar loses a fossa between its cusps (`FOSSA`), and a molar also a groove from cheek
+ * to tongue (`GROOVE`). They make the biting surface readable when the mouth opens.
  *
  * Derived: three cells lie across the last sketch. Every ball as wide as the
  * diagonal of a cubic lattice's cell holds a lattice point. A ball of
@@ -57,7 +53,7 @@ export function sketchHumanTooth(
     start: crown.at(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 2, [0, 0]),
     end: crown.tip,
     rows: [
-      row(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 4, crown.rows[0]!.outline, 0.9),
+      row(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 4, crown.rows[0]!.outline, ROOT),
       ...crown.rows.map(({ above, outline }): AutoMovieVector3Tuple[] => row(above, outline, 1)),
     ],
   });
@@ -65,42 +61,87 @@ export function sketchHumanTooth(
 
   // A cutter lies along one direction of the biting surface, with its middle
   // above the crown.
-  const middle: number = 1.15 * height;
+  const middle: number = CUTTER * height;
   const cutter = (
     suffix: string,
-    /** Half length to the tips and to the outer sketches. */
-    [reach, outer]: readonly [number, number],
-    /** Half breadth and floor, a share of the height, of a middle and an outer sketch. */
-    sketches: readonly [half: number, floor: number][],
+    { reach, outer, sketches }: ICutter,
+    /** Sizes of the crown along the cutter and across it. */
+    [long, broad]: readonly [number, number],
     put: (along: number, across: number) => AutoMovieVector2Tuple,
   ): AutoMovieGeometryLoftAssembly.INode => part(`${name}.${suffix}`, {
     detail: cell,
-    start: crown.at(middle, put(-reach, 0)),
-    end: crown.at(middle, put(reach, 0)),
+    start: crown.at(middle, put(-reach * long, 0)),
+    end: crown.at(middle, put(reach * long, 0)),
     rows: [-1, 0, 1].map((step: number): AutoMovieVector3Tuple[] => {
-      const [half, floor]: [number, number] = sketches[Math.abs(step)]!;
+      const { half, floor } = sketches[Math.abs(step) as 0 | 1];
       return ROUND.map(
         ([across, up]: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
           crown.at(
             middle + up * (middle - floor * height),
-            put(step * outer, across * half),
+            put(step * outer * long, across * half * broad),
           ),
       );
     }),
   });
   return {
-    type: "difference", radius: 0.3,
+    type: "difference", radius: RIM,
     children: [
       body,
-      cutter("fossa", [0.4 * width, 0.28 * width], [[0.22 * depth, 0.85], [0.16 * depth, 0.9]],
-        (along, across) => [along, across]),
-      ...(kind === "molar" ? [
-        cutter("groove", [0.45 * depth, 0.3 * depth], [[0.07 * width, 0.8], [0.07 * width, 0.84]],
-          (along, across) => [across, along]),
-      ] : []),
+      cutter("fossa", FOSSA, [width, depth], (along, across) => [along, across]),
+      ...(kind === "molar"
+        ? [cutter("groove", GROOVE, [depth, width], (along, across) => [across, along])]
+        : []),
     ],
   };
 }
+
+/** What takes a hollow out of a biting surface, in shares of the crown. */
+interface ICutter {
+  /** Half length to the tips and to the outer sketches, of the crown's size along it. */
+  readonly reach: number;
+  readonly outer: number;
+  /**
+   * The middle and an outer sketch: the half breadth of the crown's size across, and the
+   * height of the floor over the neck.
+   */
+  readonly sketches: readonly [ISketch, ISketch];
+}
+interface ISketch {
+  readonly half: number;
+  readonly floor: number;
+}
+
+/**
+ * ESTIMATE: the fossa between the cusps, 0.15 of the height deep. Bounds: its floor
+ * stays above the contacts, and its tips, at 0.5 of the width, end within the marginal
+ * ridges, so it reaches no neighbour.
+ */
+const FOSSA: ICutter = {
+  reach: 0.4, outer: 0.28,
+  sketches: [{ half: 0.22, floor: 0.85 }, { half: 0.16, floor: 0.9 }],
+};
+
+/**
+ * ESTIMATE: the groove of a molar from cheek to tongue, 0.2 of the height deep. Bounds:
+ * its floor stays above the contacts, and its tips, below 0.5 of the depth, within the
+ * crown.
+ */
+const GROOVE: ICutter = {
+  reach: 0.45, outer: 0.3,
+  sketches: [{ half: 0.07, floor: 0.8 }, { half: 0.07, floor: 0.84 }],
+};
+
+/** ESTIMATE: width of the rounded rim of fossa and groove, mm. */
+const RIM: number = 0.3;
+
+/**
+ * Own: height of the middle of a cutter over the neck, of the crown's height. Above 1 it
+ * cuts with its lower half alone, so its walls open upwards.
+ */
+const CUTTER: number = 1.15;
+
+/** ESTIMATE: breadth of the root under the gum over the neck's. Nobody sees it. */
+const ROOT: number = 0.9;
 
 function part(
   name: string, sketch: AutoMovieGeometryLoftAssembly.ISketch,
@@ -108,7 +149,7 @@ function part(
   return { type: "part", name, sketch, mirrored: false };
 }
 
-/** Places round a cutter: across it and up. */
+/** Places round a cutter: across it and up. Derived: 0.7 is the sine of 45 degrees, rounded. */
 const ROUND: readonly AutoMovieVector2Tuple[] = [
   [1, 0],
   [0.7, 0.7],

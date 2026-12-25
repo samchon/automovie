@@ -340,5 +340,5 @@ function spread(
   });
 }
 
-/** Intervals on the upper and on the lower part of a half sketch. */
+/** Own: intervals on the upper and on the lower part of a half sketch. */
 const POINTS: number = 8;
