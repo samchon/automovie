@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedSamplePresent,
   IAutoMovieStagedState,
 } from "@automovie/interface";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import {
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsTreeSweep,
@@ -73,6 +74,18 @@ describe("adoptState", (): void => {
       assert.equal(adopted.bodies[0]!.rig, after);
       near(adopted, stateOf(after));
     }
+  });
+
+  test("goes on from a motion that has the links again that were left out", (): void => {
+    const [none, hour, both] = [admit(), admit("hour"), admit("hour", "minute")];
+    for (const before of [none, hour])
+      for (const after of [none, hour, both]) {
+        const { rig } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(before);
+        assert.equal(rig.links.length, 4);
+        const adopted = adoptState(stateOf(rig), { clock: after })!;
+        assert.equal(adopted.bodies[0]!.rig, after);
+        near(adopted, stateOf(after));
+      }
   });
 
   test("leaves a state alone that needs no other numbers or belongs to another body", (): void => {
