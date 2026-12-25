@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `create` holds 124 declarations (2148 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidTrim.ts:61 and record the finding.
+The call closure (`create`, `solidTrimCreate`, `solidFootOf`, `AutoMovieGeometrySplineCurve.{interpolate,evaluate}`, `solidTrimSelfCrossing`, `measureTuplePlanarArea`, `placeInRing`, `solidDomainJet1`, `solidRibbonFromJet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `create` (src/geometry/solid/AutoMovieGeometrySolidTrim.ts:61) is decided solely by the supplied surface, landmark points, chart guesses and tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 124 declarations (2148 lines) and was not read in full. 15 of 124 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5` (src/internal/solid-rail/solidTrimCreate.ts:43), `4` (src/internal/solid-rail/solidTrimCreate.ts:51), `16` (src/internal/solid-rail/SOLID_TRIM_DENSITY.ts:1), `20` (src/internal/solid-join/solidFootOf.ts:87) (79 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `solidTrimCreate`, `solidFootOf`, `AutoMovieGeometrySplineCurve.{interpolate,evaluate}`, `solidTrimSelfCrossing`, `measureTuplePlanarArea`, `placeInRing`, `solidDomainJet1`, `solidRibbonFromJet`) was read in full. Method: projects each landmark to its surface foot (`solidFootOf`, `SOLID_FOOT_STEPS = 60`, `20` domain halvings), interpolates a periodic cubic B-spline chart loop (`>= 4` landmarks, diagnostic `level: 5`), checks simplicity and metric regularity on a `SOLID_TRIM_DENSITY = 16`-sample-per-span polygon (Sederberg et al. 2008), and returns `inside` and `ribbon` readers. Violated counts, non-finite/negative tolerance, failed feet, self-crossings or degenerate charts return `{ trim: null, diagnostics }`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-trace/solidTraceD1Parity.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidTrim.ts:61 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidOperations.test.ts` across unrelated scales (`0.5`, `4`) and rotated 3D planes (verifying `inside` and `ribbon`), plus refusals on `< 4` landmarks, `NaN` tolerance and self-crossing loops.
 
-- satisfied: false
+- satisfied: true

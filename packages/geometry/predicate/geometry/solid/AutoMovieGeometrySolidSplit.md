@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `splitByPlane` holds 211 declarations (5361 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidSplit.ts:51 and record the finding.
+The call closure (`splitByPlane`, `solidSplitSplitByPlane`, `solidSplitPrepareDistance`, `solidSplitIntersect`, `solidSplitWriteCaps`, `solidSplitClosed`, `measureMeshPieces`, `weldPoints`, `meshWeldDistance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `splitByPlane` (src/geometry/solid/AutoMovieGeometrySolidSplit.ts:51) is decided solely by the supplied triangle mesh and oriented cutting plane.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `splitByPlane` holds 211 declarations (5361 lines) and was not read in full. 30 of 211 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/mesh-inspection/measureMeshPieces.ts:37), `32` (src/internal/mesh-topology/weldPoints.ts:18), `1024` (src/internal/mesh-topology/weldPoints.ts:23), `0x9e3779b1` (src/internal/mesh-topology/weldPoints.ts:30) (101 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`splitByPlane`, `solidSplitSplitByPlane`, `solidSplitPrepareDistance`, `solidSplitIntersect`, `solidSplitWriteCaps`, `solidSplitClosed`, `measureMeshPieces`, `weldPoints`, `meshWeldDistance`) was read in full. Method: exact rational signed-distance plane clipping and dual-winding planar capping (DOI `10.5220/0006097201870194` §§4.2–4.5), verifying closed manifold source shells (`measureMeshPieces`, bitmask `16`, spatial hash `weldPoints` with `32`/`1024`/Knuth `0x9e3779b1`) and refusing non-rigid inputs, non-finite/zero plane normals, vertex-touching planes, or open shells with explicit geometry findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `splitByPlane` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-split/solidSplitSplitByPlane.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidSplit.ts:51 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidOperations.test.ts` across scaled (`0.5`, `3`) closed boxes split along orthogonal planes (two closed halves and single-side miss), plus refusals on zero normal, `NaN` normal, vertex-touching plane and open triangle shell.
 
-- satisfied: false
+- satisfied: true

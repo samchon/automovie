@@ -19,6 +19,16 @@ export function solidFootOf(
   tolerance: number,
   outJet?: ISolidFootJet,
 ): IAutoMovieResult<IAutoMovieSolidFoot.IFoot | null, IAutoMovieGeometryError, null> {
+  if (
+    !Number.isFinite(tolerance) ||
+    tolerance < 0 ||
+    !Number.isFinite(guess[0]) ||
+    !Number.isFinite(guess[1]) ||
+    !Number.isFinite(q[0]) ||
+    !Number.isFinite(q[1]) ||
+    !Number.isFinite(q[2])
+  )
+    return { success: true, value: null };
   let u: number = guess[0];
   let v: number = guess[1];
   const warnings: IAutoMovieGeometryError[] = [];
@@ -33,7 +43,8 @@ export function solidFootOf(
     const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, q);
     const lu: number = AutoMovieGeometrySolidVector.norm(j.u);
     const lv: number = AutoMovieGeometrySolidVector.norm(j.v);
-    if (lu <= 0 || lv <= 0) return settled(null);
+    if (!(lu > 0) || !(lv > 0) || !Number.isFinite(lu) || !Number.isFinite(lv))
+      return settled(null);
     const gu: number = AutoMovieGeometrySolidVector.dot(r, j.u);
     const gv: number = AutoMovieGeometrySolidVector.dot(r, j.v);
     if (Math.abs(gu) / lu <= tolerance && Math.abs(gv) / lv <= tolerance) {

@@ -53,6 +53,11 @@ export function solidTrimCreate(
       "margin landmarks",
       `${landmarks.length} landmarks and ${guesses.length} guesses; at least 4, one guess each`,
     );
+  if (!Number.isFinite(tolerance) || tolerance < 0)
+    return fail(
+      "margin tolerance",
+      `trim foot tolerance ${tolerance} must be nonnegative and finite`,
+    );
 
   // The feet.
   const feet: [number, number][] = [];

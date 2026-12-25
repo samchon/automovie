@@ -33,7 +33,6 @@ export function solidSharedCurveCreate(
 ): IAutoMovieSolidSharedCurve.IResult {
   const host: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(input.host);
   const index: number = input.face ?? 0;
-  const face: IAutoMovieSolidSurface = host.faces[index]!;
   const part: IAutoMovieSolidSurface = input.part;
   const producer: string = `solid.shared.${part.name}.${host.name}`;
   const turn: number = 2 * Math.PI;
@@ -51,6 +50,12 @@ export function solidSharedCurveCreate(
       ...(errors === undefined ? {} : { errors }),
     };
   }
+  if (!Number.isInteger(index) || index < 0 || index >= host.faces.length)
+    return refuse(
+      "shared loop",
+      `host face index ${index} is outside the atlas of ${host.faces.length} faces`,
+    );
+  const face: IAutoMovieSolidSurface = host.faces[index]!;
 
   /**
    * Read the curve's point at a clock, with the part's foot from a guess.
@@ -217,10 +222,15 @@ export function solidSharedCurveCreate(
   }
 
   // Where the first foot starts: the given chart point, or the nearest point of a grid over the part.
-  if (input.count < 8)
+  if (!Number.isInteger(input.count) || input.count < 8)
     return refuse(
       "shared loop",
       `the count ${input.count} is not an integer of at least 8`,
+    );
+  if (!Number.isFinite(input.tolerance) || input.tolerance < 0)
+    return refuse(
+      "shared loop",
+      `the tolerance ${input.tolerance} must be nonnegative and finite`,
     );
   let guess: [number, number];
   if (input.start !== undefined) guess = [input.start[0], input.start[1]];
@@ -284,7 +294,7 @@ export function solidSharedCurveCreate(
 
   // A part that leaves the loop is refused with the arc it leaves over: the longest run of points off it, from its first clock to its last.
   const off: boolean[] = gaps.map(
-    (gap: number): boolean => gap > input.tolerance,
+    (gap: number): boolean => !Number.isFinite(gap) || gap > input.tolerance,
   );
   if (off.some((x: boolean): boolean => x)) {
     const worst: number = gaps.indexOf(Math.max(...gaps));
@@ -347,7 +357,7 @@ export function solidSharedCurveCreate(
       [closingPoint.phi - first.phi - partWinding * period, start.v],
     ]),
   );
-  if (miss > 10 * input.tolerance)
+  if (!Number.isFinite(miss) || miss > 10 * input.tolerance)
     return refuse(
       "closed loop",
       `the part's foot returns ${miss} mm from its start after one turn of the loop`,

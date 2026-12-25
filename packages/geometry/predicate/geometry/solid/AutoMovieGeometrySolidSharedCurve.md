@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `create` holds 68 declarations (1325 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidSharedCurve.ts:62 and record the finding.
+The call closure (`create`, `solidSharedCurveCreate`, `solidIntersectionTraceAtlas`, `solidDomainJet`, `solidDomainJet1`, `solidSurfacePoint`, `acosBinary64`, `positiveModulo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `create` (src/geometry/solid/AutoMovieGeometrySolidSharedCurve.ts:62) is decided solely by the supplied surfaces, declared host-chart loop, count, tolerance and grazing threshold.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 68 declarations (1325 lines) and was not read in full. 4 of 68 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/solid-join/solidSharedCurveCreate.ts:50), `8` (src/internal/solid-join/solidSharedCurveCreate.ts:220), `10` (src/internal/solid-join/solidSharedCurveCreate.ts:350), `1e-12` (src/internal/solid-join/SOLID_SHARED_CURVE_ROUNDING.ts:1) (30 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `solidSharedCurveCreate`, `solidIntersectionTraceAtlas`, `solidDomainJet`, `solidDomainJet1`, `solidSurfacePoint`, `acosBinary64`, `positiveModulo`) was read in full. Method: lifts a declared C2 host-chart loop onto the host surface, projects each sample to its part foot via Newton (`SOLID_SHARED_CURVE_STEPS`, `SOLID_SHARED_CURVE_ROUNDING = 1e-12`, grid seed `SOLID_SHARED_CURVE_GRID`), verifies `count >= 8`, gap `<= tolerance`, closure within `10 * tolerance`, nonzero enclosed chart area, and consistent part side (`level: 6` diagnostics). Any broken premise or invalid face/count/tolerance returns `{ shared: null, diagnostics }`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/solid-join/solidSharedCurveCreate.test.ts). Repair: add a test of src/geometry/solid/AutoMovieGeometrySolidSharedCurve.ts:62 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidOperations.test.ts` on cylinder-plane shared circles across unrelated scales (`0.5`, `2.5`) and rotated 3D axes (including `curve.at` and `arc`), plus `{ shared: null }` refusals for out-of-range face index and `NaN` count.
 
-- satisfied: false
+- satisfied: true

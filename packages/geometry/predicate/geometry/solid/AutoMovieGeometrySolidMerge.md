@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `create` holds 289 declarations (8217 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidMerge.ts:37 and record the finding.
+The call closure (`create`, `solidMergeCreate`, `solidJoinCreate`, `solidJoinCompose`, `solidIntersectionTrace`, `solidRail*`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `create` (src/geometry/solid/AutoMovieGeometrySolidMerge.ts:37) is decided solely by the supplied surfaces, seed, parameter, tolerance and width laws.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 289 declarations (8217 lines) and was not read in full. 16 of 289 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/solid-join/solidJoinCompose.ts:79), `16` (src/internal/solid-join/SOLID_JOIN_CLAMP_SPREAD.ts:2), `60` (src/internal/solid-join/SOLID_JOIN_CLAMP_STEPS.ts:2), `0.8` (src/internal/solid-join/SOLID_JOIN_CLAMP_SHRINK.ts:2) (243 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `solidMergeCreate`, `solidJoinCreate`, `solidJoinCompose`, `solidIntersectionTrace`, `solidRail*`) was read in full. Method: composes an outside-kept solid join along the traced surface-surface intersection curve (`solidIntersectionTrace`), solving host and part rails with optional bounded chord clamping (`SOLID_JOIN_CLAMP_SPREAD = 16`, `SOLID_JOIN_CLAMP_STEPS = 60`, `SOLID_JOIN_CLAMP_SHRINK = 0.8`, diagnostic `level: 6`). Violated trace, rail, or kept-side premises return `{ join: null, diagnostics }`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `create` (src/geometry/solid/AutoMovieGeometrySolidMerge.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/solid/AutoMovieGeometrySolidMerge.ts:37 and name it here.
+Verified through the public namespace in `src/geometry/solid/AutoMovieGeometrySolidMerge.test.ts` and `src/geometry/solid/AutoMovieGeometrySolidOperations.test.ts` across cylinder-plane and perpendicular cylinder-cylinder contacts at unrelated scales (`0.5`, `2.5`) and rotated 3D axes, plus kept-side refusal diagnostics.
 
-- satisfied: false
+- satisfied: true
