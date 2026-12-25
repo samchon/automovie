@@ -401,10 +401,12 @@ describe("installModel products, findings, isolation, and caching", () => {
     });
     const compiled = view.compile("sheets");
     assert.equal(executions.get("model.form"), 2);
-    // Physical sheet without thickness still reports its finding on the physical part only.
+    // Physical sheet has zero volume, so declared aggregate mass fails in model.mass.
     assert.equal(compiled.success, false);
     assert.ok(
-      compiled.errors.some((e) => e.segments[0] === "parts" && e.segments[1] === 1),
+      compiled.errors.some(
+        (e) => e.producer === "model.mass" && e.segments[0] === "physics",
+      ),
     );
   });
 

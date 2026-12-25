@@ -178,8 +178,11 @@ describe("mergeConvexPolygons T-junction preservation", () => {
             pointOutsideCell(cell, { x: 0.15, y: 0.15, z: 0 }),
           ),
         );
+        // Sample points strictly inside each L-arm and off all possible interior
+        // cut lines (y = x, x = 0.1, y = 0.1).
         for (const inside of [
-          { x: 0.05, y: 0.05, z: 0 },
+          { x: 0.07, y: 0.03, z: 0 },
+          { x: 0.03, y: 0.07, z: 0 },
           { x: 0.15, y: 0.05, z: 0 },
           { x: 0.05, y: 0.15, z: 0 },
         ]) {

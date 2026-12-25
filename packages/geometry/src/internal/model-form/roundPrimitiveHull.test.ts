@@ -299,8 +299,11 @@ describe("roundPrimitiveHull", () => {
       "utf8",
     );
     for (const source of [hullSource, primSource]) {
-      assert.equal(source.includes("tessellate"), false);
-      assert.equal(source.includes("buildPhysicalHullFaces"), false);
+      const code: string = source
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/[^\n]*/g, "");
+      assert.equal(code.includes("tessellate"), false);
+      assert.equal(code.includes("buildPhysicalHullFaces"), false);
     }
   });
 

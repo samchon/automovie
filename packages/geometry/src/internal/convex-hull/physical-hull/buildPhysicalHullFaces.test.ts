@@ -174,7 +174,8 @@ describe("buildPhysicalHullFaces", () => {
       cloud[6]!,
     ]);
     assertPlaneSetClose(canonicalPlanes(withNoise.faces), basePlanes);
-    assert.ok(withNoise.buried > 0.5);
+    // Nearest supporting plane to (0.1, -0.2, 0.15) is (1, -1, 1)/sqrt(3) at offset 1/sqrt(3).
+    assert.ok(Math.abs(withNoise.buried - 0.55 / Math.sqrt(3)) < 1e-12);
 
     // Coplanar flat cloud and collinear line span no volume.
     for (const degenerate of [
