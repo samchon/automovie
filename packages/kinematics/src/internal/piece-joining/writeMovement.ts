@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { locateFindings } from "../finding-placing/locateFindings";
+import { unitAttitude } from "../least-work/unitAttitude";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseRun } from "../loose-running/ILooseRun";
@@ -62,10 +63,18 @@ export function writeMovement(
     ...impactsOfRuns(staging, props.loose),
     ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
   ];
+  const cut: readonly IAutoMovieResolvedPieces[] = cutAtImpacts(pieces, events);
+  const normalized: readonly IAutoMovieResolvedPieces[] = name === null
+    ? cut
+    : cut.map((entry) => {
+        if (entry.attitude === null) return entry;
+        const attitude = unitAttitude(entry.attitude);
+        return attitude === entry.attitude ? entry : { ...entry, attitude };
+      });
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
     schedule,
-    pieces: cutAtImpacts(pieces, events),
+    pieces: normalized,
     loose,
     events,
     ...(opened.length === 0 ? {} : { opened }),

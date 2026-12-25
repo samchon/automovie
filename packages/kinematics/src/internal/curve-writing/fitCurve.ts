@@ -26,10 +26,10 @@ const UNMET: number = 16;
 const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
 
 /** Share of parent miss above which a split counts as non-improving. */
-const STALL: number = 0.85;
+const STALL: number = 0.95;
 
 /** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
-const STALL_STREAK: number = 5;
+const STALL_STREAK: number = 6;
 
 /** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth pulses. */
 const STALL_DEPTH: number = 8;

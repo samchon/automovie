@@ -62,14 +62,30 @@ export function writeClipStatements(
       const { entry, site }: IClipTouch = touches[contact]!;
       const before: number = spans.slice(0, index).filter((span) => span.contact === contact).length;
       const hold: IAutoMovieDirections | undefined = entry.hold && restClipHold(entry.hold, holds[index]!);
+      // Fitted `rested` x/z values are absolute ground coordinates on `a`, while `meet: "surfaces"`
+      // measures x/z as slip since `from`. For a point site whose x or z rested on a fitted spot,
+      // emit `meet: "frames"` with the same half-turn about `+X` so the site holds that exact place.
+      const restsPlace: boolean =
+        entry.meet === "surfaces" &&
+        (entry.hold?.x?.type === "rested" || entry.hold?.z?.type === "rested") &&
+        rig.rig.sites?.find(({ id }) => id === site)?.surface.type === "point";
       return {
         type: "relation",
         location,
         id: before ? `${entry.id}-${before + 1}` : entry.id,
         during: { type: "interval", from: instant(start), to: instant(end) },
         a: entry.a,
-        b: { type: "body", body, frame: site },
-        meet: entry.meet,
+        b: restsPlace
+          ? {
+              type: "offset",
+              from: { type: "body", body, frame: site },
+              by: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 1, y: 0, z: 0, w: 0 },
+              },
+            }
+          : { type: "body", body, frame: site },
+        meet: restsPlace ? "frames" : entry.meet,
         ...(hold && { hold }),
         ...(entry.begin && { begin: entry.begin }),
         ...(entry.end && { end: entry.end }),

@@ -151,7 +151,8 @@ function leavesSphereAt(
       16 * (after - 1) + c,
       times[after]! - times[after - 1]!,
     );
-    squared += ((coefficients[16 * before + c]! + end) / 2) ** 2;
+    const mid: number = (coefficients[16 * before + c]! + end) / 2;
+    squared += mid * mid;
   }
   return 1 - Math.sqrt(squared);
 }

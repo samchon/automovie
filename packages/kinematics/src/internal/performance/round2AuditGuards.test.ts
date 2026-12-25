@@ -7,9 +7,12 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceReading,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { samplePlaced } from "../clearance-measuring/samplePlaced";
@@ -27,9 +30,12 @@ import { multiplyPieces } from "../motion-addition/multiplyPieces";
 import { sumPieces } from "../motion-addition/sumPieces";
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import { joinTiming } from "../path-timing/joinTiming";
+import { pairRows } from "../pose-solve/pairRows";
 import { checkCurve } from "../staged-motion/checkCurve";
 import { checkFrame } from "../staged-motion/checkFrame";
 import { openRings } from "../staged-motion/openRings";
+import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
+import { readSolids } from "../statement-measuring/readSolids";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
 import { walkRolling } from "../surface-rolling/walkRolling";
@@ -480,5 +486,153 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       (seg) => frameDamages.push(seg),
     );
     assert.ok(frameDamages.length > 0, "checkFrame must reject cyclic derived frame without stack overflow");
+  });
+
+  test("pairRows batches exact bounded buckets once, discards distant inexact kept bounds before Jacobians, and preserves missing-pose findings", (): void => {
+    const sphere = (id: string) => ({
+      parent: -1,
+      line: null,
+      solids: [
+        {
+          kind: "sphere" as const,
+          id,
+          material: "rubber",
+          radius: 0.1,
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+      ],
+    });
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphere("s0"), sphere("s1"), sphere("s2"), sphere("s3")],
+    });
+    assert.equal(prepared.success, true);
+    const frameAt = (x: number): Float64Array => Float64Array.of(x, 0, 0, 0, 0, 0, 1);
+    const zeroDeriv: Float64Array = new Float64Array(36);
+    let moveAccesses: number = 0;
+    const makeLinkMap = (): Map<number, Float64Array> =>
+      ({
+        get(link: number): Float64Array | undefined {
+          ++moveAccesses;
+          return link === 0 ? zeroDeriv : undefined;
+        },
+      }) as unknown as Map<number, Float64Array>;
+    const scene: IMeasuringScene = {
+      pose: {
+        bodies: [0, 1, 2].map((body) => ({
+          body,
+          root: { position: { x: body === 2 ? 50 : body, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          values: new Float64Array(0),
+          velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+          rates: new Float64Array(0),
+        })),
+      },
+      placing: {
+        bodies: [0, 1, 2].map((body) => ({
+          id: `b${body}`,
+          fixed: false,
+          start: null,
+          from: 0,
+          to: 1,
+          rig: {
+            digest: `b${body}`,
+            links: [{ id: "root", parent: -1, joint: -1, first: 0, count: 0, last: 0 }],
+            coordinates: [],
+            sites: [],
+            shares: [],
+            couplings: [],
+            ends: [],
+            carriers: [],
+            symmetries: [],
+            mass: null,
+            rig: { type: "rig", id: `b${body}`, links: [{ id: "root", mass: null, solids: [] }] },
+          },
+        })),
+        relations: [],
+        links: [
+          { frames: frameAt(0), mass: null },
+          { frames: frameAt(1), mass: null },
+          { frames: frameAt(50), mass: null },
+          undefined,
+        ] as unknown as IMeasuringScene["placing"]["links"],
+        loose: [],
+        bases: null,
+        kept: [],
+        tolerance: 0.001,
+      },
+      moves: new Map([
+        [0, makeLinkMap()],
+        [1, makeLinkMap()],
+        [2, makeLinkMap()],
+      ]),
+      columns: [{ body: 0, first: 0, freedoms: Int32Array.of(0) }],
+      width: 1,
+      kept: new Map(),
+      solids: null,
+    };
+
+    const solids = {
+      bodies: prepared.value,
+      first: Int32Array.of(0, 1, 2, 3),
+      slack: 0.05,
+      pairs: [
+        // Two bounded statements sharing directed pair (0, 1, gap 0.1).
+        { pair: { type: "apart" as const, a: 0, b: 1, gap: 0.1 }, statement: 0, rank: 0 },
+        { pair: { type: "apart" as const, a: 0, b: 1, gap: 0.1 }, statement: 1, rank: 0 },
+        // Distant kept pair (0, 2, gap 0.1) at distance 49.8 >> gap + near.
+        { pair: { type: "apart" as const, a: 0, b: 2, gap: 0.1 }, statement: null, rank: 0 },
+        // Pair referencing missing body 3.
+        { pair: { type: "apart" as const, a: 0, b: 3, gap: 0.1 }, statement: null, rank: 0 },
+      ],
+    };
+
+    // 1. Distant inexact kept pair gets 0 moveFrameColumns / Jacobians while missing-pose finding is preserved.
+    moveAccesses = 0;
+    const keptFindings: unknown[] = [];
+    const keptGaps = readSolids(scene, solids, [2, 3], 0.2, keptFindings as never[]);
+    assert.equal(keptGaps.length, 0, "distant inexact kept pair and missing pair produce no gaps");
+    assert.equal(moveAccesses, 0, "distant inexact kept pair must trigger 0 moveFrameColumns/Jacobians");
+    assert.equal(keptFindings.length, 1, "missing body finding must be preserved");
+
+    // 2. Two exact bounded buckets sharing a pair trigger 1 physics batch and 1 Jacobian for that pair.
+    const spy = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
+    try {
+      moveAccesses = 0;
+      const asked = { least: 0.1, most: Infinity, leastRate: 0, mostRate: 0 };
+      const problem = {
+        props: {
+          solids,
+          staging: {
+            staging: { tolerance: { distance: 0.001, angle: 0.1, time: 0.001 } },
+            bodies: scene.placing.bodies,
+            statements: [
+              { statement: { type: "goal", id: "g0" }, rank: 0 },
+              { statement: { type: "goal", id: "g1" }, rank: 0 },
+            ],
+          },
+        },
+        ground: {
+          asks: new Map([
+            [0, [{ type: "solids", asked, tolerance: 0.001 }]],
+            [1, [{ type: "solids", asked, tolerance: 0.001 }]],
+          ]),
+        },
+        statements: [0, 1],
+        bodies: [{ reach: 0.1 }],
+        freedoms: [{ body: 0, kind: "shift", axis: 0, coordinate: -1, scale: 1, step: 1, width: 1, cost: 1, habit: false }],
+      };
+      const prFindings: unknown[] = [];
+      const rows = pairRows(problem as never, scene, prFindings as never[]);
+      assert.equal(rows.length, 2, "both exact bounded statements receive their row");
+      // 1 batch for both bounded statements (deduplicated to 1 unique pair) + 1 batch for kept pairs.
+      assert.equal(spy.mock.calls.length, 2);
+      assert.equal(spy.mock.calls[0]![0].pairs.length, 1, "shared directed pair deduplicated across statements");
+      assert.equal(moveAccesses, 2, "exactly 1 Jacobian (2 endpoint link lookups) for the shared pair");
+      assert.equal(prFindings.length, 1, "missing-pose finding preserved in pairRows");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

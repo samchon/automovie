@@ -38,9 +38,18 @@ export function keyClipPoses(
   bodies: readonly Float64Array[],
   sweep: (pose: IClipPose) => Float64Array,
   firm: readonly number[],
+  contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 1>>,
+  keyTimes?: ReadonlySet<number>,
 ): IClipKeys {
   const rates: readonly IClipPoseRate[] = frames.map((_, index) =>
-    measurePoseRate(frames, poses, index, clip.loop === "repeat"),
+    measurePoseRate(
+      frames,
+      poses,
+      index,
+      clip.loop === "repeat",
+      contactSides?.get(index),
+      keyTimes,
+    ),
   );
   const channels = map.channels.map(({ to, error }) => ({
     coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!,

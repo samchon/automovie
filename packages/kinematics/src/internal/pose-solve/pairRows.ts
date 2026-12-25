@@ -4,6 +4,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedRange } from "../statement-measuring/IAskedRange";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
+import type { ISolidGap } from "../statement-measuring/ISolidGap";
 import { bodyOfSolid } from "../statement-measuring/bodyOfSolid";
 import { boundSolids } from "../statement-measuring/boundSolids";
 import { readSolids } from "../statement-measuring/readSolids";
@@ -76,12 +77,43 @@ export function pairRows(
       kept.push(pair);
     }
   }
+  // Batch all exact bounded statement buckets into one deduplicated clearance read per pose.
+  const boundedEntries: {
+    readonly own: readonly number[];
+    readonly asked: IAskedRange;
+    readonly tolerance: number;
+  }[] = [];
+  const allBounded: number[] = [];
   for (const [number, { asked, tolerance }] of bounded) {
     const own: readonly number[] = byBounded.get(number) ?? [];
     if (own.length === 0) continue;
-    boundSolids(readSolids(scene, solids, own, null, findings), gapOf, asked, slack, tolerance).forEach(
-      add,
+    for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
+    boundedEntries.push({ own, asked, tolerance });
+  }
+  if (allBounded.length > 0) {
+    const gaps: readonly ISolidGap[] = readSolids(
+      scene,
+      solids,
+      allBounded,
+      null,
+      findings,
     );
+    let cursor: number = 0;
+    for (let e: number = 0; e < boundedEntries.length; ++e) {
+      const { own, asked, tolerance } = boundedEntries[e]!;
+      const stmtGaps: ISolidGap[] = [];
+      let ownIdx: number = 0;
+      while (cursor < gaps.length && ownIdx < own.length) {
+        const gap: ISolidGap = gaps[cursor]!;
+        while (ownIdx < own.length && own[ownIdx] !== gap.pair) ++ownIdx;
+        if (ownIdx < own.length && own[ownIdx] === gap.pair) {
+          stmtGaps.push(gap);
+          ++cursor;
+          ++ownIdx;
+        }
+      }
+      boundSolids(stmtGaps, gapOf, asked, slack, tolerance).forEach(add);
+    }
   }
 
   const near: number = slack +

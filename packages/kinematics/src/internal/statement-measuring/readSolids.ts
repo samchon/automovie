@@ -37,13 +37,12 @@ export function readSolids(
     const swept = scene.placing.links[body];
     if (start >= 0 && swept) places.set(swept.frames, 7 * start);
   });
-  const moved: Map<number, IMovedFrame> = new Map();
-  const placed: readonly number[] = numbers.filter((
-    number: number,
-  ): boolean => {
+  const valid: number[] = [];
+  for (let i: number = 0; i < numbers.length; ++i) {
+    const number: number = numbers[i]!;
     const { pair } = pairs[number]!;
-    return [pair.a, pair.b].every((solid: number): boolean => {
-      if (moved.has(solid)) return true;
+    let ok: boolean = true;
+    for (const solid of [pair.a, pair.b]) {
       const body: number = bodyOfSolid(first, solid);
       if (body < 0 || !scene.placing.links[body]) {
         findings.push(...refuseWay(
@@ -55,23 +54,20 @@ export function readSolids(
           },
           ["solids", "pairs", number],
         ).errors);
-        return false;
+        ok = false;
+        break;
       }
-      const frame: IAutoMovieResolvedFrameFixed = {
-        type: "fixed", body, link: solid - first[body]!, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      };
-      const there: IMovedFrame | null = takeStaged(moveFrameColumns(scene, frame), findings);
-      if (there !== null) moved.set(solid, there);
-      return there !== null;
-    });
-  });
+    }
+    if (ok) valid.push(number);
+  }
+  if (valid.length === 0) return [];
 
   // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results in original order.
   const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = [];
   const keyToUnique: Map<string, number> = new Map();
-  const placedToUnique: Int32Array = new Int32Array(placed.length);
-  for (let i: number = 0; i < placed.length; ++i) {
-    const p = pairs[placed[i]!]!.pair;
+  const placedToUnique: Int32Array = new Int32Array(valid.length);
+  for (let i: number = 0; i < valid.length; ++i) {
+    const p = pairs[valid[i]!]!.pair;
     const key: string = `${p.type}:${p.a}:${p.b}:${p.gap}`;
     let u: number | undefined = keyToUnique.get(key);
     if (u === undefined) {
@@ -90,12 +86,38 @@ export function readSolids(
     }),
     findings,
   );
+  const moved: Map<number, IMovedFrame | null> = new Map();
+  const movedOf = (solid: number): IMovedFrame | null => {
+    if (moved.has(solid)) return moved.get(solid)!;
+    const body: number = bodyOfSolid(first, solid);
+    const frame: IAutoMovieResolvedFrameFixed = {
+      type: "fixed",
+      body,
+      link: solid - first[body]!,
+      site: -1,
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    const there: IMovedFrame | null = takeStaged(
+      moveFrameColumns(scene, frame),
+      findings,
+    );
+    moved.set(solid, there);
+    return there;
+  };
   const count: number = scene.width + 1;
   const uniqueGaps: (Omit<ISolidGap, "pair"> | null)[] = readUnique.map(
     (reading, u: number): Omit<ISolidGap, "pair"> | null => {
       if (reading === null) return null;
       const { distance, exact, pointA, pointB, normal } = reading;
-      const { a: linkA, b: linkB } = uniquePairs[u]!;
+      const { a: linkA, b: linkB, gap } = uniquePairs[u]!;
+      // Discard proven-far inexact kept bounds before forming frame columns or Jacobians.
+      if (near !== null && !exact && distance > gap + near) return null;
+      const a: IMovedFrame | null = movedOf(linkA);
+      const b: IMovedFrame | null = a === null ? null : movedOf(linkB);
+      if (a === null || b === null) return null;
       const change: Float64Array = new Float64Array(count);
       const add = (
         { at, columns }: IMovedFrame,
@@ -110,17 +132,16 @@ export function readSolids(
           for (const [row, factor] of pull.entries())
             change[column] = change[column]! + sign * factor * columns[count * row + column]!;
       };
-      const [a, b] = [moved.get(linkA)!, moved.get(linkB)!];
       add(b, pointB, 1);
       add(a, pointA, -1);
       return { distance, exact, change, drifts: a.drifts && b.drifts };
     },
   );
   const out: ISolidGap[] = [];
-  for (let index: number = 0; index < placed.length; ++index) {
+  for (let index: number = 0; index < valid.length; ++index) {
     const gap = uniqueGaps[placedToUnique[index]!] ?? null;
     if (gap === null) continue;
-    out.push({ pair: placed[index]!, ...gap });
+    out.push({ pair: valid[index]!, ...gap });
   }
   return out;
 }

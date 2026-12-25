@@ -18,12 +18,20 @@ import { measureClipRate } from "./measureClipRate";
 import { measureClipTurning } from "./measureClipTurning";
 import { weighClipNeighbours } from "./weighClipNeighbours";
 
-/** How fast the rig changes at one sample. A recording that repeats has equal rates at both ends. */
+/**
+ * How fast the rig changes at one sample. A recording that repeats has equal rates at both ends.
+ *
+ * @param sides Optional per-coordinate stance-side stencil direction (`-1` ending stance, `1`
+ *   beginning stance) so coordinates on a contact chain do not straddle a touchdown/liftoff
+ *   curvature jump.
+ */
 export function measurePoseRate(
   frames: readonly IClipFrame[],
   poses: readonly IClipPose[],
   index: number,
   repeats: boolean,
+  sides?: ReadonlyMap<number, -1 | 1>,
+  keys?: ReadonlySet<number>,
 ): IClipPoseRate {
   const neighbours: readonly IClipNeighbour[] = findClipNeighbours(
     frames,
@@ -57,13 +65,36 @@ export function measurePoseRate(
     index,
     neighbours,
   );
+  const width: number = poses[index]!.values.length;
+  const values: Float64Array = measureClipRate(
+    (at) => poses[at]!.values,
+    width,
+    neighbours,
+  );
+  if (sides !== undefined && sides.size > 0) {
+    let left: Float64Array | null = null;
+    let right: Float64Array | null = null;
+    for (const [coordinate, side] of sides) {
+      if (side === -1) {
+        left ??= measureClipRate(
+          (at) => poses[at]!.values,
+          width,
+          findClipNeighbours(frames, index, repeats, -1, keys),
+        );
+        values[coordinate] = left[coordinate]!;
+      } else {
+        right ??= measureClipRate(
+          (at) => poses[at]!.values,
+          width,
+          findClipNeighbours(frames, index, repeats, 1, keys),
+        );
+        values[coordinate] = right[coordinate]!;
+      }
+    }
+  }
   return {
     travel: Float64Array.of(travel.x, travel.y, travel.z),
     turning: Float64Array.of(turning.x, turning.y, turning.z),
-    values: measureClipRate(
-      (at) => poses[at]!.values,
-      poses[index]!.values.length,
-      neighbours,
-    ),
+    values,
   };
 }

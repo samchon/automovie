@@ -19,6 +19,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import { isRated } from "../joint-keeping/isRated";
 import { standLocked } from "../joint-keeping/standLocked";
 import { tiedAt } from "../joint-keeping/tiedAt";
+import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
@@ -210,10 +211,13 @@ export function solveSecond(
 }
 
 /** Moments whose poses some statements read, each once. */
-function keptMoments({ reads }: ITimed, active: Int32Array): Iterable<number> {
+function keptMoments(
+  { staging, reads }: ITimed,
+  active: Int32Array,
+): Iterable<number> {
   return new Set(
     Array.from(active).flatMap((number) =>
-      reads.statements[number]!.values.map(({ moment }) => moment),
+      statementMoments(staging.statements[number]!, reads.statements[number]!),
     ),
   );
 }
