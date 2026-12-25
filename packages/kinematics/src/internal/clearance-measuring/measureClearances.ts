@@ -212,7 +212,8 @@ export function measureClearances(
       const { a, b, law } = item;
       if (law.type !== "inside" && distance !== null) {
         const least: number = distance(a.body, a.link, b.body, b.link);
-        if (least > law.gap) {
+        // `boundApartLinks` returns 0 on AABB overlap or missing links, so only strictly positive separation proves clearance.
+        if (least > 0 && least > law.gap) {
           add(a, b, law, { interval, answer: "clear", least, worst: null, missing: null });
           continue;
         }

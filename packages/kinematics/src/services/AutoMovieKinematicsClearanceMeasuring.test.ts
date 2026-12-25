@@ -192,4 +192,26 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     assert.equal(clippedCached[0]!.clearance.answer, "clear");
     assert.equal(clippedFresh[0]!.clearance.answer, "clear");
   });
+
+  test("never clears overlapping spheres when allowed depth makes law.gap negative", (): void => {
+    const unitSphere: IAutoMovieRig = {
+      type: "rig", id: "unit", materials: [{ id: "steel", friction: 0.4 }], sites: [],
+      links: [{
+        id: "ball", mass: null,
+        solids: [{ kind: "sphere", id: "round", material: "steel", radius: 1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+      }],
+    };
+    const played = run(0, {
+      bodies: [
+        { id: "post", rig: unitSphere, fixed: true },
+        { id: "runner", rig: unitSphere, place: [[1, 0], 0, 0] },
+      ],
+      statements: [meets({ type: "solid", depth: 0.01 })],
+    });
+    const [found, ...others] = measure(played.movement);
+    assert.equal(others.length, 0);
+    assert.equal(found!.clearance.gap, -0.01);
+    assert.equal(found!.clearance.answer, "below");
+    near(found!.clearance.least, -1, 1e-6);
+  });
 });

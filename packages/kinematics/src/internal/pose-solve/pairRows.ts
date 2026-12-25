@@ -8,30 +8,17 @@ import type { ISolidGap } from "../statement-measuring/ISolidGap";
 import { bodyOfSolid } from "../statement-measuring/bodyOfSolid";
 import { boundSolids } from "../statement-measuring/boundSolids";
 import { readSolids } from "../statement-measuring/readSolids";
-import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import { poseRow } from "./poseRow";
 import { weightOf } from "./weightOf";
 
-/** World-placed bounding sphere of one solid link for conservative distance proofs. */
-interface IWorldBall {
-  readonly body: number;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly r: number;
-}
-
 /**
  * The rows of all pairs of solids, from the places of one pose.
  *
  * A pair keeps its gap and the slack above it. Where a statement bounds the distance of two
- * bodies, pairs that are proven by bounding spheres to satisfy their lower bound with full
- * step margin, to be strictly farther than another pair's upper bound (non-nearest), and to
- * have no missing-body diagnostic or `inside` demand skip exact narrowphase; all remaining
- * pairs are read exactly so the nearest distance and ties are preserved. Any other pair that
- * is farther from its gap than one step can bring it gives no row in this round.
+ * bodies, all of its pairs are read in order so every public answer and diagnostic is preserved.
+ * Any other pair that is farther from its gap than one step can bring it gives no row in this round.
  */
 export function pairRows(
   { props, ground, statements, bodies, freedoms }: IPoseProblem,
@@ -91,56 +78,8 @@ export function pairRows(
     }
   }
 
-  // Lazy world-placed link bounding spheres and per-body reach lookup for hierarchical pruning.
-  const reachByBody: Map<number, number> = new Map();
-  for (let i: number = 0; i < bodies.length; ++i) {
-    const b = bodies[i]!;
-    reachByBody.set(b.body, b.reach);
-  }
-  const ballCache: Map<number, IWorldBall | null> = new Map();
-  const ballOf = (solid: number): IWorldBall | null => {
-    const cached: IWorldBall | null | undefined = ballCache.get(solid);
-    if (cached !== undefined) return cached;
-    const body: number = bodyOfSolid(first, solid);
-    const swept = body >= 0 ? scene.placing.links[body] : undefined;
-    if (body < 0 || swept === undefined || swept === null || first[body]! < 0) {
-      ballCache.set(solid, null);
-      return null;
-    }
-    const local: number = solid - first[body]!;
-    const ballOff: number = 4 * solid;
-    const lx: number = solids.bodies.balls[ballOff]!;
-    const ly: number = solids.bodies.balls[ballOff + 1]!;
-    const lz: number = solids.bodies.balls[ballOff + 2]!;
-    const radius: number = solids.bodies.balls[ballOff + 3]!;
-    if (!(radius >= 0 && Number.isFinite(radius))) {
-      ballCache.set(solid, null);
-      return null;
-    }
-    const frameOff: number = 7 * local;
-    const px: number = swept.frames[frameOff]!;
-    const py: number = swept.frames[frameOff + 1]!;
-    const pz: number = swept.frames[frameOff + 2]!;
-    const qx: number = swept.frames[frameOff + 3]!;
-    const qy: number = swept.frames[frameOff + 4]!;
-    const qz: number = swept.frames[frameOff + 5]!;
-    const qw: number = swept.frames[frameOff + 6]!;
-    const tx: number = 2 * (qy * lz - qz * ly);
-    const ty: number = 2 * (qz * lx - qx * lz);
-    const tz: number = 2 * (qx * ly - qy * lx);
-    const world: IWorldBall = {
-      body,
-      x: px + lx + qw * tx + qy * tz - qz * ty,
-      y: py + ly + qw * ty + qz * tx - qx * tz,
-      z: pz + lz + qw * tz + qx * ty - qy * tx,
-      r: radius,
-    };
-    ballCache.set(solid, world);
-    return world;
-  };
-
   // Batch all exact bounded statement buckets into one deduplicated clearance read per pose,
-  // skipping only pairs proven to satisfy (a) lower bound + step margin, (b) non-nearest, and (c) no diagnostic.
+  // preserving every pair in order so all public answers and diagnostics remain exact.
   const boundedEntries: {
     readonly own: readonly number[];
     readonly asked: IAskedRange;
@@ -148,48 +87,8 @@ export function pairRows(
   }[] = [];
   const allBounded: number[] = [];
   for (const [number, { asked, tolerance }] of bounded) {
-    const rawOwn: readonly number[] = byBounded.get(number) ?? [];
-    if (rawOwn.length === 0) continue;
-    let own: readonly number[] = rawOwn;
-    if (rawOwn.length > 1) {
-      const lbs: Float64Array = new Float64Array(rawOwn.length);
-      const provable: Uint8Array = new Uint8Array(rawOwn.length);
-      const moveMargins: Float64Array = new Float64Array(rawOwn.length);
-      let minUB: number = Infinity;
-      for (let i: number = 0; i < rawOwn.length; ++i) {
-        const pair = pairs[rawOwn[i]!]!.pair;
-        if (pair.type !== "apart") continue;
-        const bA: IWorldBall | null = ballOf(pair.a);
-        const bB: IWorldBall | null = ballOf(pair.b);
-        if (bA === null || bB === null) continue;
-        const dx: number = bA.x - bB.x;
-        const dy: number = bA.y - bB.y;
-        const dz: number = bA.z - bB.z;
-        const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        const rSum: number = bA.r + bB.r;
-        lbs[i] = dist - rSum;
-        const ub: number = dist + rSum;
-        if (ub < minUB) minUB = ub;
-        provable[i] = 1;
-        moveMargins[i] =
-          (reachByBody.get(bA.body) ?? 0) + (reachByBody.get(bB.body) ?? 0);
-      }
-      if (Number.isFinite(minUB)) {
-        const keptOwn: number[] = [];
-        const baseLower: number = asked.least + slack + AT_BOUND * tolerance;
-        const nearestCut: number = minUB + NEAREST_EPSILON;
-        for (let i: number = 0; i < rawOwn.length; ++i) {
-          if (
-            provable[i] === 1 &&
-            lbs[i]! > nearestCut &&
-            lbs[i]! > baseLower + moveMargins[i]!
-          )
-            continue;
-          keptOwn.push(rawOwn[i]!);
-        }
-        own = keptOwn;
-      }
-    }
+    const own: readonly number[] = byBounded.get(number) ?? [];
+    if (own.length === 0) continue;
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
     boundedEntries.push({ own, asked, tolerance });
   }
@@ -234,9 +133,6 @@ export function pairRows(
   }
   return found;
 }
-
-/** Strict non-nearest proof margin, metres. */
-const NEAREST_EPSILON: number = 1e-9;
 
 /** One row with the stated rank at which it counts. */
 interface IRankedRow {

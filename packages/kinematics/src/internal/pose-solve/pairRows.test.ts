@@ -17,7 +17,9 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import { answerPose } from "./answerPose";
 import { pairRows } from "./pairRows";
+import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
 
 function makeRigWithPositions(id: string, xs: readonly number[]): IAutoMovieRig {
@@ -153,8 +155,8 @@ function buildScenario(props: {
   return { problem, scene };
 }
 
-describe("pairRows hierarchical 3-condition narrowphase pruning", (): void => {
-  test("skips proven-far non-nearest pairs while preserving exact nearest row and parity", (): void => {
+describe("pairRows bounded-statement ordering and soundness", (): void => {
+  test("preserves all bounded pairs and ordered public answers without dropping far pairs", (): void => {
     // Link A0 at x=0, Link B0 at x=0.5 (distance=0.3 m), Link B1 at x=5.0 (distance=4.8 m).
     const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2 });
     const queried: number[] = [];
@@ -164,15 +166,134 @@ describe("pairRows hierarchical 3-condition narrowphase pruning", (): void => {
       return readSolids(sc, sol, nums, near, f);
     });
     assert.deepEqual(findings, []);
-    // Only pair 0 (x=0 vs x=0.5) must reach exact narrowphase; pair 1 (x=0 vs x=5.0) is proven skippable.
-    assert.deepEqual(queried, [0]);
-    assert.equal(rows.length, 1);
+    // Both pair 0 and pair 1 must reach exact narrowphase in order so every public answer is preserved.
+    assert.deepEqual(queried, [0, 1]);
+    assert.equal(rows.length, 2);
     assert.equal(rows[0]!.row.pair, 0);
+    assert.equal(rows[1]!.row.pair, 1);
     assert.ok(Math.abs(rows[0]!.row.value - 0.3) < 1e-6);
+    assert.ok(Math.abs(rows[1]!.row.value - 4.8) < 1e-6);
+
+    const state = readState(problem, problem.props.near);
+    const answers = answerPose(problem, state, true);
+    const gapAnswers = answers.filter(({ statement }) => statement === 2);
+    assert.equal(gapAnswers.length, 2);
+    assert.equal(gapAnswers[0]!.outcome.type, "nearest");
+    assert.equal(gapAnswers[1]!.outcome.type, "met");
   });
 
-  test("retains pairs when condition (a) lower-bound fails, (b) nearest tie occurs, or (c) inside/missing diagnostic applies", (): void => {
-    // (a) fails: B1 at x=5.0 is non-nearest (LB > minUB), but `least = 10` is NOT satisfied by B1!
+  test("never prunes a 10 m solid lever offset on a rotating rig with small joint-origin reach", (): void => {
+    // Solid is offset 10 m along +x from the link origin, while the rig's joint origin reach is 0.
+    // A 0.3 rad rotation can sweep the solid by ~3 m, closing a 2.9 m linearized gap.
+    const rigA: IAutoMovieRig = {
+      ...createBlockRig({ id: "lever", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+      links: [
+        { id: "base", mass: null, solids: [] },
+        {
+          id: "arm",
+          mass: null,
+          solids: [
+            {
+              kind: "box",
+              id: "tip",
+              material: "surface",
+              halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+              transform: { position: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "base",
+          child: "arm",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+          },
+        },
+      ],
+    };
+    const rigB = makeRigWithPositions("target", [10.5, 13.1]);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "lever-offset-proof",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("lever", rigA, { place: TRIAL_ORIGIN }, true),
+        placeBody("target", rigB, { place: TRIAL_ORIGIN }, true),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        {
+          type: "goal",
+          id: "gap",
+          when: { type: "moment", at: atMoment("begin") },
+          aim: {
+            type: "measure",
+            measure: { type: "clearance", a: { bodies: ["lever"] }, b: { bodies: ["target"] } },
+            within: { least: 0.1, most: 0.2 },
+            tolerance: 0.005,
+          },
+        },
+      ],
+    };
+    const timed = timeStaging(staging);
+    const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({
+      rigs: timed.staging.bodies.map(({ rig }) => rig),
+    }).value;
+    const pairs: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [
+      { pair: { type: "apart", a: prepared.first[0]! + 1, b: prepared.first[1]!, gap: 0 }, statement: 2, rank: 1000 },
+      { pair: { type: "apart", a: prepared.first[0]! + 1, b: prepared.first[1]! + 1, gap: 0 }, statement: 2, rank: 1000 },
+    ];
+    const near = {
+      bodies: [
+        { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null },
+        { body: 1, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null },
+      ],
+    };
+    const problem = stateProblem({
+      staging: timed.staging,
+      part: {
+        statements: Int32Array.of(2),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+        after: new Int32Array(0),
+      },
+      second: 0,
+      side: "right",
+      seconds: timed.schedule.seconds,
+      near,
+      costs: Float64Array.of(1),
+      habits: new Int32Array(0),
+      guess: null,
+      kept: [],
+      ways: [],
+      rolled: [],
+      tied: [],
+      tracks: [],
+      moved: [],
+      solids: { bodies: prepared.bodies, first: prepared.first, pairs, slack: 0.0025 },
+      bases: null,
+      masses: [],
+      reach: null,
+      rates: null,
+      rounds: 1,
+    });
+    const scene = sweepScene(problem.ground, near, problem.props.part.unknowns);
+    const queried: number[] = [];
+    const rows = pairRows(problem, scene, [], (sc, sol, nums, n, f) => {
+      queried.push(...nums);
+      return readSolids(sc, sol, nums, n, f);
+    });
+    assert.deepEqual(queried, [0, 1]);
+    assert.equal(rows.length, 2);
+    assert.ok(Math.abs(rows[1]!.row.value - 2.9) < 1e-6);
+  });
+
+  test("retains pairs for violated lower bounds, ties, inside demands, and missing-body diagnostics", (): void => {
     const condA = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 10, most: Infinity });
     const queriedA: number[] = [];
     pairRows(condA.problem, condA.scene, [], (sc, sol, nums, near, f) => {
@@ -181,7 +302,6 @@ describe("pairRows hierarchical 3-condition narrowphase pruning", (): void => {
     });
     assert.deepEqual(queriedA, [0, 1], "violated lower bound must never be skipped");
 
-    // (b) fails: B0 at x=0.5 and B1 at x=0.55 overlap in sphere bounds (LB <= minUB) -> both kept for exact tie/order.
     const condB = buildScenario({ xsA: [0], xsB: [0.5, 0.55], least: 0.0, most: 0.1 });
     const queriedB: number[] = [];
     pairRows(condB.problem, condB.scene, [], (sc, sol, nums, near, f) => {
@@ -190,7 +310,6 @@ describe("pairRows hierarchical 3-condition narrowphase pruning", (): void => {
     });
     assert.deepEqual(queriedB, [0, 1], "potential nearest tie must never be skipped");
 
-    // (c) fails (inside): inside pairs are never skipped by exterior sphere bounds.
     const condInside = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, pairType: "inside" });
     const queriedInside: number[] = [];
     pairRows(condInside.problem, condInside.scene, [], (sc, sol, nums, near, f) => {
@@ -199,7 +318,6 @@ describe("pairRows hierarchical 3-condition narrowphase pruning", (): void => {
     });
     assert.deepEqual(queriedInside, [0, 1], "inside pairs must never be skipped");
 
-    // (c) fails (missing body): missing pose must reach readSolids and emit findings for every pair.
     const condMissing = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, dropBodyB: true });
     const queriedMissing: number[] = [];
     const missingFindings: StagedFinding[] = [];
