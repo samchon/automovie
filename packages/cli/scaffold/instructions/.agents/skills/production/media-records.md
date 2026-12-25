@@ -39,10 +39,10 @@ Record a font the production synthesizes in its own code as an `"embedded"` font
 
 ## Render reports
 
-<!-- @reference The `automovie render` command help defines publication, blocked candidates and guide passes. -->
+<!-- @reference `IRenderReport` and `renderVideoImplementation` in `@automovie/host` define publication, findings and guide passes. -->
 
-Check `render-report.json` before using an output, because a failed or blocked attempt can leave the previous video and guide passes in place. Require `status: published` and match `source.sha256` to the video's SHA-256. For guide passes, match `filmSha256` in `controls/record.json` to that digest, and record the SHA-256 of that file, which seals every frame digest. Render again if verification fails.
+Check `render-report.json` before using an output, because a failed attempt can leave the previous video and guide passes in place. Require `status: published` and match `source.sha256` to the video's SHA-256. For guide passes, match `filmSha256` in `controls/record.json` to that digest, and record the SHA-256 of that file, which seals every frame digest. Render again if verification fails.
 
-A blocked report names its refused `candidate`. Inspect it before another attempt replaces it. Never deliver it.
+A finished render is always published with its audit `findings` in `render-report.json`. Inspect `findings` and repair what they report before accepting the delivery.
 
 The report's `cut` lists each entry's output `liveFrames` as `[first, endExclusive)`. An entry starts at its transition's first frame, where the picture still shows mostly the previous shot in a dissolve, or only the shot fading out in a fade's first half.

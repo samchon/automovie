@@ -6,9 +6,11 @@ Build one film per screenplay folder, and repeat the [motion preflight](../motio
 
 ## Render
 
-<!-- @reference `AutoMovieRenderVideo.planVideoEncoding`, `AutoMovieRenderProductionAacProfile` and `AutoMovieRenderMp4SrgbColour` in `@automovie/render` define the native profile. -->
+<!-- @reference `AutoMovieRenderVideo.planVideoEncoding`, `AutoMovieRenderVideo.DELIVERY_FORMATS`, `AutoMovieRenderProductionAacProfile` and `AutoMovieRenderMp4SrgbColour` in `@automovie/render` define the native and shipped delivery profiles; `RENDER_OPTIONS` in `@automovie/host` documents `--background` and `--passes`. -->
 
 Check the [delivery profile](project-context.md#the-delivery-profile) against the encoder before committing to a render. By default it writes H.264 in MP4 with full-range samples tagged as sRGB, at a positive even raster and an exact frame rate, and one 48 kHz stereo AAC track when the film has a soundtrack. Set a duration that yields whole frames. Plan separate assembly for what no delivery can write, and check the decoded final file after any conversion.
+
+Render a transparent beauty layer with `--background transparent` (or `--delivery layer`). It also accepts `--passes`, and each guide pass keeps in alpha where it drew something.
 
 For a new host or changed export, decode a shot through a join before scaling. Compare matched frames with the delivery renderer or graded take and on both sides of any conversion or lossy intermediate, and verify darks, highlights and colors under the declared color range.
 
@@ -30,13 +32,21 @@ For tracks that span a cut, return the `continuity` checks of `AutoMovieRenderIn
 
 ### Black, still and silent stretches
 
-In a film with a delivery intent, any such stretch that no entry of `delivery.allowances` covers stops the delivery. Repair the stretch. Add the entry the error prints only when the film or soundtrack means it, and verify it in the decoded cut. No allowance covers a stretch the encoding added or one that could not be compared.
+In a film with a delivery intent, any such stretch that no entry of `delivery.allowances` covers is recorded in `render-report.json`'s `findings`. Repair the stretch. Add the entry the finding prints only when the film or soundtrack means it, and verify it in the decoded cut. No allowance covers a stretch the encoding added or one that could not be compared.
 
 ### Other deliveries
 
-<!-- @reference The `--delivery` option of `automovie render` and the errors of its reader for `automovie.deliveries`. -->
+<!-- @reference `readDeliveryProfile` and `readDeliveryFormat` in `@automovie/host` and `AutoMovieRenderVideo.DELIVERY_FORMATS` in `@automovie/render` define `automovie.deliveries`. -->
 
-For another file of the same film, such as a smaller one for the web, declare it under `automovie.deliveries` in `package.json` with its `base`, `film` or `layer`, and what differs from it. Render it with `--delivery <name>`. Never shorten its `checks` to pass one.
+For another file of the same film, such as a smaller one for the web, a silent cut or an editing intermediate, declare it under `automovie.deliveries` in `package.json` with its `base` (`film` or `layer`) and what differs from it:
+
+- `audio`: `film` or `none` (a `layer` carries no sound and accepts only `none`)
+- `format`: a shipped format name (`h264`, `hevc-pq`, `prores-hq`, `av1`) or a full `IAutoMovieDeliveryFormat` object (a `layer` takes no `format`)
+- `suffix`: optional file ending; without `suffix`, a delivery with `format` ends in that format's container (`.mp4` or `.mov`), and with `format`, `suffix` must end in that container
+- `crf`: with `format`, a number from 0 on that encoder's own scale; without `format`, above 0 and at most 51 for x264 (a `layer` takes no `crf`)
+- `checks`: content checks to report; never shorten `checks` to pass one
+
+Render it with `--delivery <name>`.
 
 ## Captions
 

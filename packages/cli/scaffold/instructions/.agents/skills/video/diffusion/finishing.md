@@ -41,7 +41,7 @@ Grade neighboring takes to match. Repair or retake if grading cannot correct lig
 
 If a take fails to carry required text or graphics, composite the clean render. For surface graphics, use the render command's `graphics` pass, frame for frame through transitions, with the alpha convention in its `record.json`. For raised lettering, use the beauty pass and its node's mask.
 
-For a commissioned 3D element over a generated take, render that layer with `--background transparent` and use the files its [render report](../../production/media-records.md#render-reports) matches.
+For a commissioned 3D element over a generated take, render that layer with `--background transparent` (with `--passes` when guides are needed; each guide keeps in alpha where it drew something) and use the files its [render report](../../production/media-records.md#render-reports) matches.
 
 ## Provenance and disclosure
 
