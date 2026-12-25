@@ -332,8 +332,10 @@ test("keeps disconnected far-offset shells closed, snapshots inner buffer, prese
   near(snapRes.at.z, 0.9);
 
   // 3. Float64Array vs number[] precision: box top z = 1 + 2^-25, cloth entirely underneath at z = 1 + 2^-26.
-  const topZ: number = 1 + 2 ** -25;
-  const clothZ: number = 1 + 2 ** -26;
+  const eps25: number = 1 / 33_554_432;
+  const eps26: number = 1 / 67_108_864;
+  const topZ: number = 1 + eps25;
+  const clothZ: number = 1 + eps26;
   const hiPositions: number[] = Array.from(b0.positions, (v, idx) => (idx % 3 === 2 && v > 0 ? topZ : v));
   const underCloth: IAutoMovieGarmentSolver.ISurface = {
     positions: [-0.05, -0.05, clothZ, 0.05, -0.05, clothZ, 0, 0.05, clothZ],
@@ -345,8 +347,8 @@ test("keeps disconnected far-offset shells closed, snapshots inner buffer, prese
     outer: { positions: Float64Array.from(underCloth.positions), indices: Uint32Array.from(underCloth.indices) },
     solid: true,
   });
-  assert.ok(Math.abs(resArr.distance - -(2 ** -26)) < 1e-12, `arr=${resArr.distance}`);
-  assert.ok(Math.abs(resF64.distance - -(2 ** -26)) < 1e-12, `f64=${resF64.distance}`);
+  assert.ok(Math.abs(resArr.distance - -eps26) < 1e-12, `arr=${resArr.distance}`);
+  assert.ok(Math.abs(resF64.distance - -eps26) < 1e-12, `f64=${resF64.distance}`);
 
   // 4. Repeated buried and crossing reads construct inner separation surface exactly once.
   let innerSurfaceBuilds: number = 0;
