@@ -7,6 +7,10 @@ import { describe, it } from "vitest";
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { planRoute } from "./planRoute";
+import { prepareRouteBody } from "./prepareRouteBody";
+import { prepareRouteGround } from "./prepareRouteGround";
+import { prepareRouteLegs } from "./prepareRouteLegs";
+import { prepareRouteRoom } from "./prepareRouteRoom";
 
 type Shape = IAutoMovieEnvironmentCollisionShape;
 type Range = readonly [number, number];
@@ -219,6 +223,35 @@ describe("planRoute", () => {
     // Across the corridor's end it is 0.6 m deep, so its middle is at least 0.3 m past the end.
     assert.ok(route.length >= 2 * (2 + 0.3) - 0.01, String(route.length));
   }, 60_000);
+
+  it("skips proven level ground in the relaxed search and measures the full final way", () => {
+    let reads: number = 0;
+    const scene: Shape[] = [floor("yard", [-1, 1], [-1, 2], {
+      kind: "constant",
+      get value(): number {
+        ++reads;
+        return 0;
+      },
+    })];
+    const ground = prepareRouteGround(scene);
+    const body = prepareRouteBody(walker, ground, 1);
+    const room = prepareRouteRoom(scene, body, walker);
+    const from = body.settle({ x: 0, z: 0, heading: 0 }, 0);
+    const leg = prepareRouteLegs(body, ground, room, 0, 1, 1 / 64, 0);
+    const piece = { course: 0, turn: 0, length: 1 };
+
+    reads = 0;
+    const trial = leg(from, piece, Infinity);
+    assert.ok(trial !== null && trial.breach === null);
+    near(trial.to.pose.z, 1);
+    // The first reading establishes level ground through the endpoint.
+    assert.ok(reads <= 2);
+    reads = 0;
+    const measured = leg(from, piece, Infinity, false);
+    assert.deepEqual(measured?.to, trial.to);
+    // The final measurement keeps the half-gap sampling interval.
+    assert.equal(reads, 128);
+  });
 
   it("answers a horse, a wheelchair and a cart apart on one way", () => {
     // A rise of 0.1 m, and then a gate of 0.9 m.

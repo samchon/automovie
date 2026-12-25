@@ -69,7 +69,7 @@ export function joinTimedOccupancy(
     ): number =>
       compareCodeUnits(x.a, y.a) || compareCodeUnits(x.b, y.b),
   );
-  const all: number = (sorted.length * (sorted.length - 1)) / 2;
+  const all: number = sorted.length < 2 ? 0 : (sorted.length * (sorted.length - 1)) / 2;
   const value: IAutoMovieTimedOccupancy.IResult = {
     pairs,
     counts: { tested, skipped: all - tested },

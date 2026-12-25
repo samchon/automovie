@@ -49,15 +49,15 @@ export function prepareRouteLegs(
   }
 
   /**
-   * @param most Greatest excess of a limit, metres. Without it no limit may be
+   * @param most Excess to beat, metres. Without it no limit may be
    *   broken, and the way between two readings is proven too.
-   * @param swift Leaves out the readings that the last one proves clear: no border
+   * @param swift Both searches leave out readings the last one proves clear: no border
    *   lies before them, the ground is even, and no solid is within the way to them.
    *   The answer stays the same, apart from the least distance, which is then that of
-   *   fewer readings.
-   * @returns Null as soon as a limit is broken by more.
+   *   fewer readings. The final measurement takes all readings.
+   * @returns Null as soon as the piece cannot qualify.
    */
-  return (from, piece, most, swift = false) => {
+  return (from, piece, most, swift = true) => {
     const allowed: number = most ?? rounding;
     const travel: number = piece.length + body.girth * Math.abs(piece.turn);
     const bend: number | null = piece.length > 0
@@ -135,7 +135,7 @@ export function prepareRouteLegs(
       least = Math.min(least, distance);
       if (
         distance < clearance - rounding &&
-        (clearance - distance > allowed ||
+        (clearance - distance >= allowed ||
         !keep(room.miss(stand, clearance)))
       )
         return null;
@@ -155,7 +155,7 @@ export function prepareRouteLegs(
 
     function keep(found: IRouteBreach | null): boolean {
       if (found === null || found.excess <= rounding) return true;
-      if (found.excess > allowed || found.excess === Infinity) return false;
+      if (found.excess >= allowed) return false;
       if (breach === null || found.excess > breach.excess) breach = found;
       return true;
     }

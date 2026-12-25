@@ -187,7 +187,7 @@ export function planRoute(
     const closed: Set<string> = new Set();
     let nearest: INode = root;
     let shortest: number = off(start);
-    /** Greatest excess that is still worth a try. */
+    /** A later way must beat the first queued goal, which wins ties by index. */
     let limit: number | undefined = relaxed ? Infinity : undefined;
     /** Whether the search goes on from no further placement. */
     let full: boolean = false;
@@ -242,7 +242,7 @@ export function planRoute(
     function arrive({ stand: from, pieces }: INode): IRouteStand | null {
       let stand: IRouteStand = from;
       for (const piece of pieces) {
-        const leg: IRouteLeg | null = legs(stand, piece, undefined, true);
+        const leg: IRouteLeg | null = legs(stand, piece);
         if (leg === null) return null;
         stand = leg.to;
       }
@@ -257,7 +257,7 @@ export function planRoute(
     ): void {
       let { stand, breach } = node;
       for (const piece of pieces) {
-        const leg: IRouteLeg | null = legs(stand, piece, limit, !relaxed);
+        const leg: IRouteLeg | null = legs(stand, piece, limit);
         if (leg === null) return;
         stand = leg.to;
         if (
@@ -357,7 +357,7 @@ export function planRoute(
       const from: IRouteStand = tried.length
         ? tried[tried.length - 1]!.leg.to
         : stand;
-      const leg: IRouteLeg | null = legs(from, piece);
+      const leg: IRouteLeg | null = legs(from, piece, undefined, false);
       if (leg === null) return null;
       tried.push({ piece, from, leg });
     }
@@ -394,6 +394,7 @@ export function planRoute(
           stand,
           { course, length: length / count, turn: turn / count },
           Infinity,
+          false,
         );
         // Closer readings can find ground missing that the wider ones passed.
         if (leg === null) return worst;

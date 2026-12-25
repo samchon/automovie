@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
 import {
   prepareSpaceShellContainsPoint,
 } from "./prepareSpaceShellContainsPoint";
@@ -20,14 +19,16 @@ export function prepareBuiltSpaceContainment(
     cells ??= source.map((cell) =>
       cell.planes.map((plane) => ({
         normal: plane.normal,
-        limit: plane.offset + weldDistance(Math.abs(plane.offset)),
+        limit: plane.offset + PLANE_SLACK,
       })),
     );
-    const near: number = weldDistance(Math.abs(point.x) + Math.abs(point.y) + Math.abs(point.z));
     return cells.some((cell) =>
       cell.every(({ normal, limit }) =>
-        normal.x * point.x + normal.y * point.y + normal.z * point.z <= limit + near,
+        normal.x * point.x + normal.y * point.y + normal.z * point.z <= limit,
       ),
     );
   };
 }
+
+/** IAutoMovieHalfSpacePlane specifies the slack in the unnormalized dot product. */
+const PLANE_SLACK: number = 1e-9;
