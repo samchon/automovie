@@ -6,6 +6,7 @@ import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysic
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { tessellate } from "../primitive-meshing/tessellate";
 import { roundCounts } from "../primitive-meshing/roundCounts";
+import { primitiveForm } from "./primitiveForm";
 import { roundPrimitiveHull } from "./roundPrimitiveHull";
 
 function referenceHull(
@@ -76,5 +77,34 @@ describe("roundPrimitiveHull", () => {
     assert.ok(mass !== null && refMass !== null);
     assert.ok(Math.abs(mass.volume - refMass.volume) < 1e-12);
     assert.ok(Math.abs(mass.centerOfMass.y - refMass.centerOfMass.y) < 1e-12);
+  });
+
+  test("rejects unrepresentable subnormal half-height on cylinders and cones", () => {
+    assert.throws(
+      () => roundPrimitiveHull("cylinder", 1, Number.MIN_VALUE, 12),
+      RangeError,
+    );
+    assert.throws(
+      () => roundPrimitiveHull("cone", 1, Number.MIN_VALUE, 12),
+      RangeError,
+    );
+    assert.throws(
+      () =>
+        primitiveForm({
+          type: "cylinder",
+          radius: 1e153,
+          height: Number.MIN_VALUE,
+        }),
+      RangeError,
+    );
+    assert.throws(
+      () =>
+        primitiveForm({
+          type: "cone",
+          radius: 1e153,
+          height: Number.MIN_VALUE,
+        }),
+      RangeError,
+    );
   });
 });

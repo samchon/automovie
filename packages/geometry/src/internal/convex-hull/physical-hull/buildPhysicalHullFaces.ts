@@ -48,26 +48,96 @@ export function buildPhysicalHullFaces(
   let maxY: number = -Infinity;
   let minZ: number = Infinity;
   let maxZ: number = -Infinity;
+  let minXi: number = 0;
+  let maxXi: number = 0;
+  let minYi: number = 0;
+  let maxYi: number = 0;
+  let minZi: number = 0;
+  let maxZi: number = 0;
   let reach: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const pi: IAutoMovieVector3 = points[i]!;
     const ix: number = pi.x;
     const iy: number = pi.y;
     const iz: number = pi.z;
-    if (ix < minX) minX = ix;
-    if (ix > maxX) maxX = ix;
-    if (iy < minY) minY = iy;
-    if (iy > maxY) maxY = iy;
-    if (iz < minZ) minZ = iz;
-    if (iz > maxZ) maxZ = iz;
+    if (ix < minX) {
+      minX = ix;
+      minXi = i;
+    }
+    if (ix > maxX) {
+      maxX = ix;
+      maxXi = i;
+    }
+    if (iy < minY) {
+      minY = iy;
+      minYi = i;
+    }
+    if (iy > maxY) {
+      maxY = iy;
+      maxYi = i;
+    }
+    if (iz < minZ) {
+      minZ = iz;
+      minZi = i;
+    }
+    if (iz > maxZ) {
+      maxZ = iz;
+      maxZi = i;
+    }
     reach = Math.max(reach, Math.abs(ix), Math.abs(iy), Math.abs(iz));
   }
-  const extent: number = count > 0
-    ? hypotBinary64(maxX - minX, maxY - minY, maxZ - minZ)
-    : 0;
+  const extentUpper: number =
+    count > 0 ? hypotBinary64(maxX - minX, maxY - minY, maxZ - minZ) : 0;
+  let lowerSq: number = 0;
+  if (count > 1) {
+    const extremes: readonly number[] = [
+      minXi,
+      maxXi,
+      minYi,
+      maxYi,
+      minZi,
+      maxZi,
+    ];
+    for (let a: number = 0; a < 6; ++a) {
+      const pa: IAutoMovieVector3 = points[extremes[a]!]!;
+      for (let b: number = a + 1; b < 6; ++b) {
+        const pb: IAutoMovieVector3 = points[extremes[b]!]!;
+        const dx: number = pb.x - pa.x;
+        const dy: number = pb.y - pa.y;
+        const dz: number = pb.z - pa.z;
+        const sq: number = dx * dx + dy * dy + dz * dz;
+        if (sq > lowerSq) lowerSq = sq;
+      }
+    }
+  }
   const tolerance: number = weldDistance(reach);
-  const minimumArea: number = tolerance * extent;
+  // Bracket the exact diameter `D` by `sqrt(lowerSq) <= D <= extentUpper` so
+  // the O(N^2) exact diameter is evaluated lazily only in the narrow ambiguous band.
+  const minAreaLower: number = tolerance * Math.sqrt(lowerSq);
+  const minAreaUpper: number =
+    tolerance * extentUpper * (1 + 4 * Number.EPSILON);
   const strictBehind: number = -4 * tolerance;
+  let exactExtent: number | undefined;
+  function readExactExtent(): number {
+    if (exactExtent !== undefined) return exactExtent;
+    let maxSquared: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const pi: IAutoMovieVector3 = points[i]!;
+      const ix: number = pi.x;
+      const iy: number = pi.y;
+      const iz: number = pi.z;
+      for (let j: number = i + 1; j < count; ++j) {
+        const pj: IAutoMovieVector3 = points[j]!;
+        const dx: number = pj.x - ix;
+        const dy: number = pj.y - iy;
+        const dz: number = pj.z - iz;
+        const sq: number = dx * dx + dy * dy + dz * dz;
+        if (sq > maxSquared) maxSquared = sq;
+      }
+    }
+    exactExtent = Math.sqrt(maxSquared);
+    return exactExtent;
+  }
 
   const mesh: IPhysicalHullMesh = buildPhysicalHullMesh(points, tolerance);
   const aliveFaces: readonly IPhysicalHullTriangle[] = mesh.faces;
@@ -193,7 +263,13 @@ export function buildPhysicalHullFaces(
             const ry: number = az * bx - ax * bz;
             const rz: number = ax * by - ay * bx;
             const area: number = hypotBinary64(rx, ry, rz);
-            if (area > minimumArea) {
+            const passes: boolean =
+              area > minAreaUpper
+                ? true
+                : area <= minAreaLower
+                  ? false
+                  : area > tolerance * readExactExtent();
+            if (passes) {
               const inv: number = 1 / area;
               nx = rx * inv;
               ny = ry * inv;
@@ -293,7 +369,7 @@ export function buildPhysicalHullFaces(
   } else {
     const planes: IPhysicalHullPlaneResult = physicalHullPlanes(
       points,
-      extent,
+      readExactExtent(),
       tolerance,
       fallbackTriangles,
       false,

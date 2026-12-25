@@ -115,51 +115,6 @@ export function installModel(
   >({
     name: "model.product",
     execute(context, { input: { target, demand } }) {
-      // Drawn dimensions and provenance come directly from `model.draw` unless
-      // assembly-time mass synthesis, equations, nested assemblies, or draw
-      // errors require the full record.
-      if (
-        (demand.type === "dimensions" || demand.type === "provenance") &&
-        "lookup" in target &&
-        target.lookup.tag === "model"
-      ) {
-        const { id, scope, seed, mount } = target.lookup;
-        const member = context.member("model", id, scope);
-        if (
-          member &&
-          !(member.field("equations")?.value?.length ?? 0) &&
-          !(member.field("parts")?.value ?? []).some(
-            (part): boolean => part.shape.type === "assembly",
-          )
-        ) {
-          const raw = member.field("draw")!.value;
-          const selected = draw(context, {
-            input: {
-              draw:
-                raw.seed === undefined && seed !== undefined
-                  ? { ...raw, seed }
-                  : raw,
-              ...(mount && { measured: mount.measured }),
-            },
-          });
-          const hasPhysics: boolean = Boolean(member.field("physics")?.value);
-          if (
-            selected.success &&
-            (!hasPhysics || selected.value.dimensions.mass !== undefined)
-          ) {
-            return modelAttempt("model.product", () =>
-              context.service(
-                "model." + demand.type,
-                (own: IModelDraw) =>
-                  demand.type === "dimensions"
-                    ? own.dimensions
-                    : own.provenance,
-                selected.value,
-              ),
-            );
-          }
-        }
-      }
       const result: Relative<IModelRecord> = load(context, target);
       if (result.value === null) return unanswered(result);
       if (isContentDemand(demand)) {

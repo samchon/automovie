@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { planarCross } from "../planar-intersection/planarCross";
+import { orient2d } from "../binary64/orient2d";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -45,8 +45,16 @@ export function extrudedForms(
     if (rings.length === 1 && points.every((
       p: IAutoMovieVector2,
       i: number,
-    ): boolean =>
-      planarCross(p, points[(i + 1) % points.length]!, points[(i + 2) % points.length]!) >= 0))
+    ): boolean => {
+      const q: IAutoMovieVector2 = points[(i + 1) % points.length]!;
+      const r: IAutoMovieVector2 = points[(i + 2) % points.length]!;
+      const sign: number = orient2d(p.x, p.y, q.x, q.y, r.x, r.y);
+      return (
+        sign > 0 ||
+        (sign === 0 &&
+          (q.x - p.x) * (r.x - q.x) + (q.y - p.y) * (r.y - q.y) > 0)
+      );
+    }))
       prism(points);
     else for (const loop of mergeConvexPolygons(points, triangles))
       prism(loop);

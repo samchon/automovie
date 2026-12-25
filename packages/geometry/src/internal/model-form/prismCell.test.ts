@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
-import { planarCross } from "../planar-intersection/planarCross";
+import { orient2d } from "../binary64/orient2d";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { convexCell } from "./convexCell";
+import { extrudedForms } from "./extrudedForms";
 import { mergeConvexPolygons } from "./mergeConvexPolygons";
 import { prismCell } from "./prismCell";
 
@@ -82,17 +83,53 @@ describe("prismCell and mergeConvexPolygons", () => {
     for (const poly of merged) {
       assert.ok(poly.length >= 3);
       for (let i: number = 0; i < poly.length; ++i) {
-        assert.ok(
-          planarCross(
-            poly[i]!,
-            poly[(i + 1) % poly.length]!,
-            poly[(i + 2) % poly.length]!,
-          ) >= 0,
-        );
+        const a: IAutoMovieVector2 = poly[i]!;
+        const b: IAutoMovieVector2 = poly[(i + 1) % poly.length]!;
+        const c: IAutoMovieVector2 = poly[(i + 2) % poly.length]!;
+        assert.ok(orient2d(a.x, a.y, b.x, b.y, c.x, c.y) >= 0);
       }
       totalArea += polygonArea(poly);
     }
     // 6*4 - 2*(1.5*2) = 18
     assert.ok(Math.abs(totalArea - 18) < 1e-12, `${totalArea}`);
+  });
+
+  test("mergeConvexPolygons refuses a subtly reflex corner where uncertified cross rounds to zero", () => {
+    const e: number = Number.EPSILON;
+    // prev=(0,0), curr=(1,1+e), next=(2+2e,2+4e) has exact orient2d = -2e^2 < 0.
+    const points: readonly IAutoMovieVector2[] = [
+      { x: 0, y: 0 },
+      { x: 1, y: 1 + e },
+      { x: 2 + 2 * e, y: 2 + 4 * e },
+      { x: 0, y: 4 },
+    ];
+    // Two CCW triangles sharing diagonal (1, 3): [0, 1, 3] and [1, 2, 3].
+    const triangles: readonly number[] = [0, 1, 3, 1, 2, 3];
+    const merged: IAutoMovieVector2[][] = mergeConvexPolygons(points, triangles);
+    // Merging across (1, 3) would form the reflex corner (0, 1, 2), so both triangles stay separate.
+    assert.equal(merged.length, 2);
+  });
+
+  test("prismCell and extrudedForms keep valid large prisms without fourth-order overflow", () => {
+    const side: number = 1e80;
+    const depth: number = 1e80;
+    const outer: readonly IAutoMovieVector2[] = [
+      { x: 0, y: 0 },
+      { x: side, y: 0 },
+      { x: side, y: side },
+      { x: 0, y: side },
+    ];
+    const cell = prismCell(outer, depth);
+    assert.ok(cell !== null);
+    assert.ok(Number.isFinite(cell.volume) && cell.volume > 0);
+    assert.ok(Math.abs(cell.volume - 1e240) / 1e240 < 1e-12);
+    const expectedUnit: number = (side * side + depth * depth) / 12;
+    assert.ok(Math.abs(cell.unit.x - expectedUnit) / expectedUnit < 1e-12);
+    assert.ok(Math.abs(cell.unit.y - expectedUnit) / expectedUnit < 1e-12);
+    assert.ok(Math.abs(cell.unit.z - expectedUnit) / expectedUnit < 1e-12);
+
+    const forms = extrudedForms({ type: "extrusion", outer, depth });
+    assert.equal(forms.length, 1);
+    assert.ok(Math.abs(forms[0]!.volume - 1e240) / 1e240 < 1e-12);
   });
 });

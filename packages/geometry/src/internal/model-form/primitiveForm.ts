@@ -59,6 +59,9 @@ export function primitiveForm(
         : { ...base, kind: "capsule", radius: r, halfLength };
       ({ volume, inertia: unit } = capsuleMass(r, halfLength));
     } else {
+      const halfHeight: number = h / 2;
+      if (!(halfHeight > 0))
+        throw new RangeError("Unrepresentable primitive half-height");
       const rr: number = r * r;
       const cylinder: number = Math.PI * rr * h;
       let radial: number;

@@ -20,6 +20,15 @@ export function roundPrimitiveHull(
   sides: number,
 ): IAutoMoviePhysicalHullFaces.IHull {
   const halfH: number = height / 2;
+  if (
+    !(radius > 0) ||
+    !(halfH > 0) ||
+    !Number.isFinite(radius) ||
+    !Number.isFinite(halfH)
+  )
+    throw new RangeError(
+      "Round primitive hull requires positive representable dimensions",
+    );
   const directions: (readonly [number, number])[] = circleDirections(sides);
   const top: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(sides);
   for (let s: number = 0; s < sides; ++s) {
@@ -65,6 +74,8 @@ export function roundPrimitiveHull(
       const ex: number = t1.x - t0.x;
       const ez: number = t1.z - t0.z;
       const len: number = hypotBinary64(ez, ex);
+      if (!(len > 0) || !Number.isFinite(len))
+        throw new RangeError("Round primitive hull side is degenerate");
       const nx: number = ez / len;
       const nz: number = -ex / len;
       const offset: number = nx * t0.x + nz * t0.z;
@@ -75,6 +86,8 @@ export function roundPrimitiveHull(
         loop: [t0, t1, bot[next]!, bot[s]!],
       };
     }
+    if (!(depth > 0))
+      throw new RangeError("Round primitive hull has nonpositive depth");
     const hull: IAutoMoviePhysicalHullFaces.IHull = {
       faces,
       vertices,
@@ -90,10 +103,10 @@ export function roundPrimitiveHull(
 
   const apex: IAutoMovieVector3 = { x: 0, y: -halfH, z: 0 };
   const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(sides + 1);
-  const cy: number = (halfH * (sides - 1)) / (sides + 1);
+  const topDy: number = (2 * halfH) / (sides + 1);
+  const cy: number = halfH - topDy;
   const centre: IAutoMovieVector3 = { x: 0, y: cy, z: 0 };
   let hullRadius: number = halfH + cy;
-  const topDy: number = halfH - cy;
   for (let s: number = 0; s < sides; ++s) {
     const t: IAutoMovieVector3 = top[s]!;
     vertices[s] = t;
@@ -118,6 +131,8 @@ export function roundPrimitiveHull(
     const ry: number = t1.x * t0.z - t1.z * t0.x;
     const rz: number = -(t1.x - t0.x) * height;
     const len: number = hypotBinary64(rx, ry, rz);
+    if (!(len > 0) || !Number.isFinite(len))
+      throw new RangeError("Round primitive hull side is degenerate");
     const nx: number = rx / len;
     const ny: number = ry / len;
     const nz: number = rz / len;
@@ -130,6 +145,8 @@ export function roundPrimitiveHull(
       loop: [t0, t1, apex],
     };
   }
+  if (!(depth > 0))
+    throw new RangeError("Round primitive hull has nonpositive depth");
   const hull: IAutoMoviePhysicalHullFaces.IHull = {
     faces,
     vertices,

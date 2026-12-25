@@ -1,6 +1,6 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { planarCross } from "../planar-intersection/planarCross";
+import { orient2d } from "../binary64/orient2d";
 
 /**
  * Merge counter-clockwise triangulation triangles into maximal simple convex
@@ -46,7 +46,14 @@ export function mergeConvexPolygons(
       a === b ||
       b === c ||
       c === a ||
-      planarCross(points[a]!, points[b]!, points[c]!) <= 0
+      orient2d(
+        points[a]!.x,
+        points[a]!.y,
+        points[b]!.x,
+        points[b]!.y,
+        points[c]!.x,
+        points[c]!.y,
+      ) <= 0
     )
       continue;
     registerEdge(a, b, t);
@@ -183,9 +190,9 @@ function convexCorner(
   curr: IAutoMovieVector2,
   next: IAutoMovieVector2,
 ): boolean {
-  const cross: number = planarCross(prev, curr, next);
-  if (cross > 0) return true;
-  if (cross < 0) return false;
+  const sign: number = orient2d(prev.x, prev.y, curr.x, curr.y, next.x, next.y);
+  if (sign > 0) return true;
+  if (sign < 0) return false;
   return (
     (curr.x - prev.x) * (next.x - curr.x) +
       (curr.y - prev.y) * (next.y - curr.y) >

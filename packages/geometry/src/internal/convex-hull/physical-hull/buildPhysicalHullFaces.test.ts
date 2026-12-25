@@ -66,4 +66,22 @@ describe("buildPhysicalHullFaces", () => {
     assert.equal(hull.faces.length, 10);
     assert.equal(hull.faces.filter((face) => face.loop.length === 8).length, 2);
   });
+
+  test("preserves exact diameter cutoff for small inner face in ambiguous AABB band", () => {
+    const s: number = 9.5e-7;
+    const points = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: s, y: 0, z: 0 },
+      { x: 0, y: s, z: 0 },
+      { x: 0, y: 0, z: s },
+    ];
+    const hull = buildPhysicalHullFaces(points);
+    // Exact diameter is sqrt(2) (not AABB diagonal sqrt(3)), so the small inner
+    // triangle (doubled area sqrt(3) * s^2 ≈ 1.563e-12 > 1e-12 * sqrt(2)) stays closed.
+    assert.equal(hull.vertices.length, 6);
+    assert.equal(hull.faces.length, 5);
+    assert.equal(hull.edges?.length, 9);
+  });
 });

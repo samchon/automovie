@@ -80,10 +80,12 @@ export function prismCell(
         changed = true;
         continue;
       }
-      const cross: number =
-        (curr.x - prev.x) * (next.y - prev.y) -
-        (curr.y - prev.y) * (next.x - prev.x);
-      if (cross < -tolerance * span) {
+      const ux: number = dx / span;
+      const uy: number = dy / span;
+      // Signed distance from `curr` to line `prev -> next` in metres; dividing
+      // by `span` first avoids binary64 overflow on large coordinates.
+      const dist: number = (curr.x - prev.x) * uy - (curr.y - prev.y) * ux;
+      if (dist < -tolerance) {
         const fallback: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
           loop.length * 2,
         );
@@ -94,7 +96,7 @@ export function prismCell(
         }
         return convexCell(fallback);
       }
-      if (cross <= tolerance * span) {
+      if (dist <= tolerance) {
         clean.splice(i, 1);
         changed = true;
         continue;
@@ -157,7 +159,16 @@ export function prismCell(
   }
   if (!(hullDepth > 0)) return null;
 
-  // Analytical 2D polygon area, centroid and second moments about `(cx, cy)`.
+  // Scale-invariant analytical 2D polygon area, centroid and second moments
+  // about `(cx, cy)` so fourth-order sums never overflow on large valid prisms.
+  let scaleXY: number = 0;
+  for (let i: number = 0; i < k; ++i) {
+    const p: IAutoMovieVector2 = clean[i]!;
+    scaleXY = Math.max(scaleXY, Math.abs(p.x - cx), Math.abs(p.y - cy));
+  }
+  if (!(scaleXY > 0) || !Number.isFinite(scaleXY)) return null;
+  const invScaleXY: number = 1 / scaleXY;
+
   let area2: number = 0;
   let mx: number = 0;
   let my: number = 0;
@@ -166,10 +177,10 @@ export function prismCell(
   let ixy: number = 0;
   for (let i: number = 0; i < k; ++i) {
     const next: number = i + 1 < k ? i + 1 : 0;
-    const x0: number = clean[i]!.x - cx;
-    const y0: number = clean[i]!.y - cy;
-    const x1: number = clean[next]!.x - cx;
-    const y1: number = clean[next]!.y - cy;
+    const x0: number = (clean[i]!.x - cx) * invScaleXY;
+    const y0: number = (clean[i]!.y - cy) * invScaleXY;
+    const x1: number = (clean[next]!.x - cx) * invScaleXY;
+    const y1: number = (clean[next]!.y - cy) * invScaleXY;
     const c: number = x0 * y1 - x1 * y0;
     area2 += c;
     mx += c * (x0 + x1);
@@ -178,17 +189,30 @@ export function prismCell(
     iyy += c * (y0 * y0 + y0 * y1 + y1 * y1);
     ixy += c * (2 * x0 * y0 + x0 * y1 + x1 * y0 + 2 * x1 * y1);
   }
-  const volume: number = 0.5 * area2 * depth;
+  if (!(area2 > 0) || !Number.isFinite(area2)) return null;
+  const volume: number = 0.5 * area2 * scaleXY * (depth * scaleXY);
   if (!(volume > 0) || !Number.isFinite(volume)) return null;
 
-  const ox: number = mx / (3 * area2);
-  const oy: number = my / (3 * area2);
-  const c00: number = ixx / (6 * area2) - ox * ox;
-  const c11: number = iyy / (6 * area2) - oy * oy;
-  const c01: number = ixy / (12 * area2) - ox * oy;
-  const c22: number = (depth * depth) / 12;
+  const oxNorm: number = mx / (3 * area2);
+  const oyNorm: number = my / (3 * area2);
+  const ox: number = oxNorm * scaleXY;
+  const oy: number = oyNorm * scaleXY;
+  const c00Norm: number = ixx / (6 * area2) - oxNorm * oxNorm;
+  const c11Norm: number = iyy / (6 * area2) - oyNorm * oyNorm;
+  const c01Norm: number = ixy / (12 * area2) - oxNorm * oyNorm;
 
-  // Block-diagonal inertia tensor per unit mass: 2x2 in XY + independent Z.
+  // Normalize the 3x3 inertia tensor by `max(scaleXY, depth)^2` before solving
+  // principal axes so eigenvalues and rotation stay scale-invariant.
+  const inertiaScale: number = Math.max(scaleXY, depth);
+  const rXY: number = scaleXY / inertiaScale;
+  const rXY2: number = rXY * rXY;
+  const rZ: number = depth / inertiaScale;
+  const c00: number = c00Norm * rXY2;
+  const c11: number = c11Norm * rXY2;
+  const c01: number = c01Norm * rXY2;
+  const c22: number = (rZ * rZ) / 12;
+
+  // Block-diagonal inertia tensor per unit mass (scaled by `1 / inertiaScale^2`).
   const a: number = c11 + c22;
   const b: number = c00 + c22;
   const off: number = -c01;
@@ -214,14 +238,17 @@ export function prismCell(
     e1x = s;
     e1y = c;
   }
+  const u0: number = m0 * inertiaScale * inertiaScale;
+  const u1: number = m1 * inertiaScale * inertiaScale;
+  const u2: number = m2 * inertiaScale * inertiaScale;
   if (
-    !(Math.min(m0, m1, m2) > 0) ||
-    !Number.isFinite(Math.max(m0, m1, m2))
+    !(Math.min(u0, u1, u2) > 0) ||
+    !Number.isFinite(Math.max(u0, u1, u2))
   )
     return null;
 
   // Sort principal moments ascending with right-handed basis (matching `physicalPrincipalAxes`).
-  const moments: [number, number, number] = [m0, m1, m2];
+  const moments: [number, number, number] = [u0, u1, u2];
   const axes: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
     { x: e0x, y: e0y, z: 0 },
     { x: e1x, y: e1y, z: 0 },
