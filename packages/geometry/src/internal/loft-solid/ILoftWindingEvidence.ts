@@ -18,4 +18,5 @@ export interface ILoftWindingEvidence {
   readonly y: number;
   readonly z: number;
   readonly turns: number;
+  readonly nearest: number;
 }

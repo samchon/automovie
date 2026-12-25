@@ -241,4 +241,38 @@ describe("boneHeat", () => {
     assert.deepEqual(reused.blind, direct.blind);
     assert.deepEqual(reused.weights, direct.weights);
   });
+
+  test("ignores collinear 1-ULP zero-area sliver triangles without exploding cotangent weights", () => {
+    const { vertices, triangles } = tetrahedron(0);
+    // Append a collinear midpoint along edge (0, 1) shifted by 1 ULP in y, producing a
+    // near-zero cross product (~1e-16) that would inject ~1e16 cotangent weights if unguarded.
+    const sliverVerts: IAutoMovieVector3[] = [
+      ...vertices,
+      { x: 0.5, y: Number.EPSILON / 2, z: 0 },
+    ];
+    const sliverTris: number[] = [
+      ...triangles,
+      0, 4, 1,
+      0, 4, 3,
+      4, 1, 3,
+    ];
+    const bones: [IAutoMovieVector3, IAutoMovieVector3][][] = [
+      [[{ x: 0.25, y: 0.25, z: 0.2 }, { x: 0.35, y: 0.25, z: 0.2 }]],
+      [[{ x: 0.65, y: 0.25, z: 0.2 }, { x: 0.75, y: 0.25, z: 0.2 }]],
+    ];
+    const result = boneHeat({
+      vertices: sliverVerts,
+      triangles: sliverTris,
+      bones,
+      tolerance: 1e-9,
+      sees: () => true,
+    });
+    assert.deepEqual(result.blind, []);
+    for (let v: number = 0; v < sliverVerts.length; ++v) {
+      const w0: number = result.weights[0]![v]!;
+      const w1: number = result.weights[1]![v]!;
+      assert.ok(Number.isFinite(w0) && Number.isFinite(w1));
+      assert.ok(Math.abs(w0 + w1 - 1) <= 1e-12);
+    }
+  });
 });

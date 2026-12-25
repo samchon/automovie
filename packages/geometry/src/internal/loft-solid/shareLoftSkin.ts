@@ -137,7 +137,12 @@ function settleSkin(
   let baseOpen: IBeside = { far: solid.detail, cell: solid.detail, width: 0, fold: 0 };
   const nearJoins: {
     readonly other: ILoftComposition.IPart;
-    readonly query: Pick<ILoftComposition.IPart, "solid" | "root" | "middle">;
+    readonly query: {
+      readonly solid: ILoftSolid;
+      readonly root: number;
+      readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
+      hint?: number;
+    };
     readonly box: readonly [number, number, number, number, number, number];
     readonly cell: number;
     readonly width: number;
@@ -198,6 +203,7 @@ function settleSkin(
       folds: new Float64Array(count),
     };
   }
+  const joinWindSlot: Float64Array = new Float64Array(2);
   const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
     const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
     const [nx, ny, nz] = turnLoftFrame(frame, normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
@@ -219,9 +225,11 @@ function settleSkin(
         z > box[5] + reach
       )
         continue;
+      joinWindSlot[1] = -1;
       const reading: ILoftSolidReading | null = readLoftSolid(
-        query, ...enterLoftFrame(other.frame, x, y, z), limit,
+        query, ...enterLoftFrame(other.frame, x, y, z), limit, joinWindSlot,
       );
+      if (joinWindSlot[1]! >= 0) query.hint = joinWindSlot[1]!;
       // A solid taken away here cannot bury or join this skin; a cut on this part still drops its join width.
       if (reading && reading.distance < limit) {
         if (cuts.length > 0 && isCut(cuts)) continue;
@@ -260,10 +268,11 @@ function settleSkin(
   const buried: IWays = from((v) => others[v]!.far < -SAME_SKIN * others[v]!.cell);
   const ends: IWays = from((v) => closing[v]!);
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
+  const foldHint: Int32Array = new Int32Array(1).fill(-1);
   const rooms: Float64Array = measureWays(links, (v) => {
     const { fold } = others[v]!;
     if (closing[v] || !(fold > 0)) return Infinity;
-    const radius: number = measureLoftFold(solid, v, 2 * fold);
+    const radius: number = measureLoftFold(solid, v, 2 * fold, foldHint);
     return radius < 2 * fold ? radius : Infinity;
   }).ways;
   // A round narrower than one cell is an edge to the mesh.

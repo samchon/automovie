@@ -1026,6 +1026,28 @@ describe("openings inside a piece", (): void => {
     }
   });
 
+  it("cascades a dropped opening seam to the attached bag overlay onto the same piece", () => {
+    const result = cut([{ ...hanging, to: { x: 2.1, y: 0.6 } }], {
+      pieces: [bag],
+      seams: [{ id: "hang", a: [{ panel: "front", edge: "upper", from: 0, to: 1 }], b: [{ panel: "bag", edge: "top", from: 1, to: 0 }] }],
+      overlays: [{
+        id: "sides",
+        side: "inner",
+        runs: ["left", "base", "right"].map((edge) => ({ panel: "bag", edge, from: 0, to: 1 })),
+        // Deliberately extends past the piece edge alongside the invalid opening: must be dropped with the opening.
+        onto: { piece: "front", points: [{ x: 0.7, y: 0.6 }, { x: 0.7, y: 0.3 }, { x: 2.1, y: 0.3 }, { x: 2.1, y: 0.6 }] },
+      }],
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(result.value.overlays, []);
+    assert.equal(result.value.topology!.seams.length, 0);
+    assert.equal(result.value.topology!.overlays, undefined);
+    assert.match(result.warnings![0]!.reason, /with the seam hang, with the overlay sides/);
+    const pouch = result.value.pattern.panels.find(({ id }) => id === "bag")!;
+    for (const edge of ["top", "left", "base", "right"])
+      assert.deepEqual(pouch.edges.find(({ id }) => id === edge)!.loose, [{ from: 0, to: 1, opening: "front.mouth" }]);
+  });
+
   it("leaves only the stretch open that the lost seam held, and keeps the seam beside it", () => {
     const loose = (one: IAutoMovieGarmentDeclaration.IPiece, sewn: string): IAutoMovieGarmentDeclaration.IPiece =>
       ({ ...one, runs: one.runs.map((run) => run.id === sewn ? run : { ...run, opening: "free" }) });

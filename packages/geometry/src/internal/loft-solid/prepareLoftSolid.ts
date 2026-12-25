@@ -336,6 +336,13 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     hierarchy.triangles,
     hierarchy.nodes,
   );
+  const nodeSlabs: Float64Array | undefined = prepareLoftNodeSlabs(
+    positions,
+    hierarchy.triangles,
+    hierarchy.nodes,
+    hierarchy.bounds,
+    dipoles,
+  );
   return {
     detail: sketch.detail,
     positions,
@@ -346,11 +353,6 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     ...hierarchy,
     dipoles,
     triangleCoeffs: prepareLoftTriangleCoeffs(positions, hierarchy.triangles),
-    nodeSlabs: prepareLoftNodeSlabs(
-      positions,
-      hierarchy.triangles,
-      hierarchy.nodes,
-      dipoles,
-    ),
+    ...(nodeSlabs !== undefined ? { nodeSlabs } : {}),
   };
 }

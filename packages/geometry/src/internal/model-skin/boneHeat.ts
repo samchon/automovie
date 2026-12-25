@@ -72,8 +72,10 @@ export function boneHeat(
       const cy: number = az * bx - ax * bz;
       const cz: number = ax * by - ay * bx;
       const twice: number = Math.sqrt(cx * cx + cy * cy + cz * cz);
-      // A triangle without area carries no heat.
-      if (!twice) continue;
+      const aa: number = ax * ax + ay * ay + az * az;
+      const bb: number = bx * bx + by * by + bz * bz;
+      // A collinear or zero-area triangle (cross product within binary64 rounding noise) carries no heat.
+      if (!(twice > 16 * Number.EPSILON * Math.sqrt(aa * bb))) continue;
       areas[corner]! += twice / 6;
       const flow: number = (ax * bx + ay * by + az * bz) / twice / 2;
       diagonal[a]! += flow;

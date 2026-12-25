@@ -3,13 +3,15 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { boundLoftSolid } from "./boundLoftSolid";
-import { enterLoftFrame } from "./enterLoftFrame";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
+const windScratch: Float64Array = new Float64Array(2);
+
 /**
  * Read the signed distance of a composition at a point. Null means that the
- * point is outside by at least the limit.
+ * point is outside by at least the limit (or strictly deeper inside than the
+ * limit for a single part when `skipDeepInside` is set).
  */
 export function readLoftComposition(
   tree: ILoftComposition,
@@ -18,10 +20,11 @@ export function readLoftComposition(
   z: number,
   limit: number = Infinity,
   windingEvidence?: Map<ILoftComposition.IPart, ILoftWindingEvidence>,
+  skipDeepInside: boolean = false,
 ): ILoftComposition.IReading | null {
   const windSlot: Float64Array | undefined =
-    windingEvidence !== undefined ? new Float64Array(1) : undefined;
-  return readNode(tree, x, y, z, limit, windingEvidence, windSlot);
+    windingEvidence !== undefined ? windScratch : undefined;
+  return readNode(tree, x, y, z, limit, windingEvidence, windSlot, skipDeepInside);
 }
 
 function readNode(
@@ -32,12 +35,36 @@ function readNode(
   limit: number,
   windingEvidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> | undefined,
   windSlot: Float64Array | undefined,
+  skipDeepInside: boolean,
 ): ILoftComposition.IReading | null {
   if (tree.type === "part") {
-    const [px, py, pz] = enterLoftFrame(tree.frame, x, y, z);
+    let px: number = x;
+    let py: number = y;
+    let pz: number = z;
+    const frame = tree.frame;
+    if (frame !== null) {
+      const { axes: [p, q, r], origin } = frame;
+      const a: number = x - origin[0];
+      const b: number = y - origin[1];
+      const c: number = z - origin[2];
+      px = p[0] * a + p[1] * b + p[2] * c;
+      py = q[0] * a + q[1] * b + q[2] * c;
+      pz = r[0] * a + r[1] * b + r[2] * c;
+    }
     if (limit > 0 && tree.root !== null && boundLoftSolid(tree.solid, 0, px, py, pz) >= limit * limit) return null;
-    if (windSlot !== undefined) windSlot[0] = NaN;
-    const reading: ILoftSolidReading | null = readLoftSolid(tree, px, py, pz, limit, windSlot);
+    if (windSlot !== undefined) {
+      windSlot[0] = NaN;
+      windSlot[1] = -1;
+    }
+    const reading: ILoftSolidReading | null = readLoftSolid(
+      tree,
+      px,
+      py,
+      pz,
+      limit,
+      windSlot,
+      skipDeepInside,
+    );
     if (windingEvidence !== undefined && windSlot !== undefined && !Number.isNaN(windSlot[0]!)) {
       windingEvidence.set(tree, {
         solid: tree.solid,
@@ -49,29 +76,36 @@ function readNode(
         y: py,
         z: pz,
         turns: windSlot[0]!,
+        nearest: windSlot[1]!,
       });
     }
     if (!reading || reading.distance >= limit) return null;
-    reading.normal = turnLoftFrame(tree.frame, ...reading.normal);
-    return { distance: reading.distance, hold: readShare(tree.holds, reading, 1), fold: readShare(tree.folds, reading, 0), parts: [{ part: tree, weight: 1, reading }] };
+    if (frame !== null) reading.normal = turnLoftFrame(frame, ...reading.normal);
+    return {
+      distance: reading.distance,
+      hold: readShare(tree.holds, reading, 1),
+      fold: readShare(tree.folds, reading, 0),
+      parts: [{ part: tree, weight: 1, reading }],
+    };
   }
   const { radius, children } = tree;
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
-    for (const child of children) {
+    for (let i: number = 0; i < children.length; ++i) {
+      const child: ILoftComposition = children[i]!;
       // Deep inside one child, another still matters where it is nearly as deep.
       const reach: number = Math.max(result ? result.distance : limit, 0) + radius;
-      const other: ILoftComposition.IReading | null = readNode(child, x, y, z, reach, windingEvidence, windSlot);
+      const other: ILoftComposition.IReading | null = readNode(child, x, y, z, reach, windingEvidence, windSlot, false);
       if (other) result = result ? blendLoftReadings(result, other, radius) : other;
     }
     return result;
   }
-  let result: ILoftComposition.IReading | null = readNode(children[0]!, x, y, z, limit, windingEvidence, windSlot);
-  for (const child of children.slice(1)) {
+  let result: ILoftComposition.IReading | null = readNode(children[0]!, x, y, z, limit, windingEvidence, windSlot, false);
+  for (let i: number = 1; i < children.length; ++i) {
     if (!result) return null;
     const reach: number = radius - result.distance;
     if (reach <= 0) continue;
-    const cut: ILoftComposition.IReading | null = readNode(child, x, y, z, reach, windingEvidence, windSlot);
+    const cut: ILoftComposition.IReading | null = readNode(children[i]!, x, y, z, reach, windingEvidence, windSlot, false);
     if (cut) result = { ...negate(blendLoftReadings(negate(result), cut, radius, false)), hold: result.hold };
   }
   return result;
@@ -88,5 +122,10 @@ function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
 
 /** Value of a skin at the closest place, or the other one if the skin has none. */
 function readShare(values: Float64Array | undefined, { vertices, shares }: ILoftSolidReading, without: number): number {
-  return values ? vertices.reduce((sum, v, i) => sum + shares[i]! * values[v]!, 0) : without;
+  if (values === undefined) return without;
+  return (
+    shares[0] * values[vertices[0]]! +
+    shares[1] * values[vertices[1]]! +
+    shares[2] * values[vertices[2]]!
+  );
 }

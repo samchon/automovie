@@ -159,26 +159,27 @@ export function contourLoftComposition(
     2 * unit + Math.max(...[0, 1, 2].map((a) => box[a + 3]! - box[a]!))
   )
     span *= 2;
+  const maxOctave: number = octaveOf(span);
   const origin: number[] = [0, 1, 2].map(
     // Aside of the middle by an uneven share of a cell, so that a face through the middle of a body lies on no side of a cell.
     (a) => (box[a]! + box[a + 3]!) / 2 - (span * unit) / 2 + 0.31 * unit,
   );
   // The plane that reflects a symmetric body parts cells from cells.
   if (symmetric) origin[0] = -(span * unit) / 2;
+  const ox: number = origin[0]!;
+  const oy: number = origin[1]!;
+  const oz: number = origin[2]!;
   const from0: number = symmetric ? span / 2 : 0;
   const wide: number = span + 1;
-  const code = (x: number, y: number, z: number): number => (x * wide +
-    y) * wide +
-    z;
   // Every cell reads what is left of the composition around it.
   const read = (
     near: ILoftComposition, x: number, y: number, z: number, limit: number,
   ): ILoftComposition.IReading | null =>
     readLoftComposition(
       near,
-      origin[0]! + x * unit,
-      origin[1]! + y * unit,
-      origin[2]! + z * unit,
+      ox + x * unit,
+      oy + y * unit,
+      oz + z * unit,
       limit,
     );
   const corners: Map<number, number> = new Map();
@@ -189,31 +190,44 @@ export function contourLoftComposition(
     z: number,
     size: number,
   ): number => {
-    const key: number = code(x, y, z);
+    const key: number = (x * wide + y) * wide + z;
     let value: number | undefined = corners.get(key);
     if (value === undefined)
       corners.set(key, (value = read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity));
     return value;
   };
-  // Where the surface crosses an edge, in cell units, and its normal there.
-  const crossings: Map<number, number[] | null> = new Map();
+  // Octave-indexed tables keep every Map/Set key within 32-bit SMI range `code(x, y, z)`.
+  const crossingsByOctAxis: Map<number, number[] | null>[] = Array.from(
+    { length: 3 * (maxOctave + 1) },
+    () => new Map(),
+  );
   const crossing = (
-    near: ILoftComposition, x: number, y: number, z: number, axis: number, size: number,
+    near: ILoftComposition,
+    x: number,
+    y: number,
+    z: number,
+    axis: number,
+    size: number,
+    oct: number,
   ): number[] | null => {
-    const key: number = 3 * (code(x, y, z) * 64 + octaveOf(size)) + axis;
-    const known: number[] | null | undefined = crossings.get(key);
+    const table: Map<number, number[] | null> = crossingsByOctAxis[3 * oct + axis]!;
+    const key: number = (x * wide + y) * wide + z;
+    const known: number[] | null | undefined = table.get(key);
     if (known !== undefined) return known;
     const start: number = height(near, x, y, z, size);
     const end: number = height(
       near,
-      x + (axis === 0 ? size : 0),
-      y + (axis === 1 ? size : 0),
-      z + (axis === 2 ? size : 0),
+      axis === 0 ? x + size : x,
+      axis === 1 ? y + size : y,
+      axis === 2 ? z + size : z,
       size,
     );
     let result: number[] | null = null;
     if (start < 0 !== end < 0) {
-      const p: number[] = [x, y, z];
+      let px: number = x;
+      let py: number = y;
+      let pz: number = z;
+      const baseCoord: number = axis === 0 ? x : axis === 1 ? y : z;
       let [low, high, below, above] = [0, 1, start, end];
       let reading: ILoftComposition.IReading | null = null;
       for (let step = 0; step < 2; ++step) {
@@ -221,37 +235,46 @@ export function contourLoftComposition(
           ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
           : 0.5;
         const at: number = low + share * (high - low);
-        p[axis] = [x, y, z][axis]! + at * size;
-        reading = read(near, p[0]!, p[1]!, p[2]!, 2 * size * unit);
+        const moved: number = baseCoord + at * size;
+        if (axis === 0) px = moved;
+        else if (axis === 1) py = moved;
+        else pz = moved;
+        reading = read(near, px, py, pz, 2 * size * unit);
         if (!reading) break;
         if (reading.distance < 0 === start < 0)
           [low, below] = [at, reading.distance];
         else [high, above] = [at, reading.distance];
       }
       if (reading) {
-        const n: number[] = slope(reading);
+        slopeInto(reading, slopeScratch);
+        const nx: number = slopeScratch[0]!;
+        const ny: number = slopeScratch[1]!;
+        const nz: number = slopeScratch[2]!;
         let finest: number = Infinity;
         for (const { part, weight } of reading.parts)
           if (Math.abs(weight) > LIGHT)
             finest = Math.min(finest, part.solid.detail);
+        const shift: number = reading.distance / unit;
         // The last reading moves the crossing plane the rest of the way.
-        result =
-          [...p.map((v, a) => v - reading.distance / unit * n[a]!), ...n, finest];
-      } else result = [...p, 0, 0, 0, Infinity];
+        result = [
+          px - shift * nx,
+          py - shift * ny,
+          pz - shift * nz,
+          nx,
+          ny,
+          nz,
+          finest,
+        ];
+      } else result = [px, py, pz, 0, 0, 0, Infinity];
     }
-    crossings.set(key, result);
+    table.set(key, result);
     return result;
   };
 
-  const divided: Map<number, Set<number>> = new Map();
-  const leaves: Map<number, Map<number, ILoftCell>> = new Map();
+  const dividedByOct: Set<number>[] = Array.from({ length: maxOctave + 1 }, () => new Set());
+  const leavesByOct: Map<number, ILoftCell>[] = Array.from({ length: maxOctave + 1 }, () => new Map());
   /** Cells whose middle looks too far from the surface (codes only, without retaining pruned trees). */
-  const passed: Map<number, Set<number>> = new Map();
-  for (let size = span; size >= 1; size /= 2) {
-    divided.set(size, new Set());
-    leaves.set(size, new Map());
-    passed.set(size, new Set());
-  }
+  const passedByOct: Set<number>[] = Array.from({ length: maxOctave + 1 }, () => new Set());
   const slopeScratch: Float64Array = new Float64Array(3);
   const centerWinds: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
   (function divide(
@@ -260,25 +283,36 @@ export function contourLoftComposition(
     y: number,
     z: number,
     size: number,
+    oct: number,
   ): void {
     if (x + size <= from0) return;
-    // Half the diagonal and as much again: a blend is steeper than a distance.
-    const reach: number = 1.5 * size * unit;
-    const cx: number = origin[0]! + (x + size / 2) * unit;
-    const cy: number = origin[1]! + (y + size / 2) * unit;
-    const cz: number = origin[2]! + (z + size / 2) * unit;
+    // Half the diagonal and as much again for blends (which can be steeper than a
+    // signed distance). A single part is 1-Lipschitz up to its curvature lift `rise`,
+    // so no point of the cell can cross zero beyond half the diagonal plus `2 * rise`.
+    const blendReach: number = 1.5 * size * unit;
+    const isPart: boolean = around.type === "part";
+    const reach: number =
+      around.type === "part"
+        ? Math.min(blendReach, (Math.sqrt(3) / 2 * size * unit + 2 * around.solid.rise) * (1 + 1e-9))
+        : blendReach;
+    const cx: number = ox + (x + size / 2) * unit;
+    const cy: number = oy + (y + size / 2) * unit;
+    const cz: number = oz + (z + size / 2) * unit;
     centerWinds.clear();
+    // For a single part, no triangle within reach * (1 + 1e-12) + rise guarantees |distance| > reach
+    // even inside, skipping the unbounded root-0 retry.
     const centre: ILoftComposition.IReading | null = readLoftComposition(
       around,
       cx,
       cy,
       cz,
-      reach,
+      isPart ? reach * (1 + 1e-12) : reach,
       centerWinds,
+      isPart,
     );
     if (!centre || Math.abs(centre.distance) > reach) {
       centerWinds.clear();
-      passed.get(size)!.add(code(x, y, z));
+      passedByOct[oct]!.add((x * wide + y) * wide + z);
       return;
     }
     // Queries in the cell and beside it look two sizes far.
@@ -303,6 +337,7 @@ export function contourLoftComposition(
       const fx: number = slopeScratch[0]!;
       const fy: number = slopeScratch[1]!;
       const fz: number = slopeScratch[2]!;
+      const halfSize: number = size / 2;
       // A gap or a wall thinner than the cell may lie between its edges. The
       // distances at the corners then leave the plane through the centre.
       for (let k = 0; k < 8 && !split && size * unit > COARSE.parting * finest; ++k) {
@@ -310,17 +345,19 @@ export function contourLoftComposition(
         const dy: number = k & 2 ? size : 0;
         const dz: number = k & 4 ? size : 0;
         const level: number = centre.distance
-          + unit * (fx * (dx - size / 2) + fy * (dy - size / 2) + fz * (dz - size / 2));
+          + unit * (fx * (dx - halfSize) + fy * (dy - halfSize) + fz * (dz - halfSize));
         const actual: number = height(near, x + dx, y + dy, z + dz, size);
         split = Math.abs(actual - level) > PLANE * size * unit
           && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * size * unit;
       }
       for (let axis = 0; axis < 3 && !split; ++axis)
         for (let k = 0; k < 4 && !split; ++k) {
-          const from: number[] = [x, y, z];
-          from[(axis + 1) % 3]! += k & 1 ? size : 0;
-          from[(axis + 2) % 3]! += k & 2 ? size : 0;
-          const mark: number[] | null = crossing(near, from[0]!, from[1]!, from[2]!, axis, size);
+          const d1: number = k & 1 ? size : 0;
+          const d2: number = k & 2 ? size : 0;
+          const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
+          const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
+          const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
+          const mark: number[] | null = crossing(near, ex, ey, ez, axis, size, oct);
           if (!mark) continue;
           const turn: number = fx * mark[3]! + fy * mark[4]! + fz * mark[5]!;
           // Where two sheets meet, cells shrink two octaves further to keep
@@ -331,14 +368,14 @@ export function contourLoftComposition(
     }
     if (split) {
       const half: number = size / 2;
-      divided.get(size)!.add(code(x, y, z));
+      const nextOct: number = oct - 1;
+      dividedByOct[oct]!.add((x * wide + y) * wide + z);
       for (let k = 0; k < 8; ++k)
-        divide(near, x + (k & 1 ? half : 0), y + (k & 2 ? half : 0), z + (k & 4 ? half : 0), half);
+        divide(near, x + (k & 1 ? half : 0), y + (k & 2 ? half : 0), z + (k & 4 ? half : 0), half, nextOct);
       return;
     }
-    leaves.get(size)!.set(code(x, y, z), { corner: [x, y, z], size, near });
-  })(rooted, 0, 0, 0, span);
-  const sizes: number[] = [...leaves.keys()].sort((a, b) => a - b);
+    leavesByOct[oct]!.set((x * wide + y) * wide + z, { corner: [x, y, z], size, near });
+  })(rooted, 0, 0, 0, span, maxOctave);
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -350,18 +387,17 @@ export function contourLoftComposition(
   const creased: boolean[] = [];
   /** Read the composition at a vertex. */
   const look = (id: number): ILoftComposition.IReading => {
-    const at: [number, number, number] = [
-      positions[3 * id]!,
-      positions[3 * id + 1]!,
-      positions[3 * id + 2]!,
-    ];
-    const [x, y, z, near] = homes[id]!;
-    const beside: boolean = hypotBinary64(at[0] - x, at[1] - y, at[2] - z) <
+    const o: number = 3 * id;
+    const ax: number = positions[o]!;
+    const ay: number = positions[o + 1]!;
+    const az: number = positions[o + 2]!;
+    const home = homes[id]!;
+    const beside: boolean = hypotBinary64(ax - home[0], ay - home[1], az - home[2]) <
       BESIDE / 2 * reaches[id]!;
     // Evening out may carry a vertex on a crease farther than its cell reaches.
-    return readLoftComposition(beside ? near : rooted, ...at, reaches[id]!)
+    return readLoftComposition(beside ? home[3] : rooted, ax, ay, az, reaches[id]!)
       // Without a limit nothing is too far for an answer.
-      ?? readLoftComposition(rooted, ...at) as ILoftComposition.IReading;
+      ?? readLoftComposition(rooted, ax, ay, az) as ILoftComposition.IReading;
   };
   /** Bring a vertex onto the surface along its gradient. */
   const land = (id: number): ILoftComposition.IReading => {
@@ -396,92 +432,140 @@ export function contourLoftComposition(
     return value;
   };
   const edges: ILoftCrossing[] = [];
-  const seen: Set<number> = new Set();
-  const twice = (v: number, size: number): number => Math.floor(v / size) *
-    size;
-  const open: ILoftCell[] = sizes.flatMap((size) => [
-    ...leaves.get(size)!.values(),
-  ]);
+  const seenByOctAxis: Set<number>[] = Array.from(
+    { length: 3 * (maxOctave + 1) },
+    () => new Set(),
+  );
+  const open: ILoftCell[] = [];
+  for (let oct: number = 0; oct <= maxOctave; ++oct)
+    for (const cell of leavesByOct[oct]!.values()) open.push(cell);
+  const probeSb: readonly number[] = [-0.25, 0.25, 0.25, -0.25];
+  const probeSc: readonly number[] = [-0.25, -0.25, 0.25, 0.25];
   /** Write down an edge that crosses the surface, or the halves that smaller cells beside it give it. */
   const cross = (
     near: ILoftComposition,
-    from: [number, number, number],
+    fx: number,
+    fy: number,
+    fz: number,
     axis: number,
     size: number,
+    oct: number,
   ): void => {
-    const key: number = 3 * (code(...from) * 64 + octaveOf(size)) + axis;
-    if (seen.has(key)) return;
-    seen.add(key);
-    const [b, c] = [(axis + 1) % 3, (axis + 2) % 3];
-    const probes: { at: [number, number, number]; mirrored: boolean }[] =
-      ([[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]] as const).map(
-        ([sb, sc]) => {
-          const at: [number, number, number] = [...from];
-          at[axis]! += size / 2;
-          at[b]! += sb;
-          at[c]! += sc;
-          const mirrored: boolean = at[0] < from0;
-          if (mirrored) at[0] = span - at[0];
-          return { at, mirrored };
-        },
+    const key: number = (fx * wide + fy) * wide + fz;
+    const seenSet: Set<number> = seenByOctAxis[3 * oct + axis]!;
+    if (seenSet.has(key)) return;
+    seenSet.add(key);
+    const half: number = size / 2;
+    const divSet: Set<number> = dividedByOct[oct]!;
+    const mx: number = axis === 0 ? fx + half : fx;
+    const my: number = axis === 1 ? fy + half : fy;
+    const mz: number = axis === 2 ? fz + half : fz;
+    let isDivided: boolean = false;
+    for (let p: number = 0; p < 4; ++p) {
+      const sb: number = probeSb[p]!;
+      const sc: number = probeSc[p]!;
+      let ax: number = axis === 0 ? mx : axis === 1 ? mx + sc : mx + sb;
+      const ay: number = axis === 1 ? my : axis === 2 ? my + sc : my + sb;
+      const az: number = axis === 2 ? mz : axis === 0 ? mz + sc : mz + sb;
+      if (ax < from0) ax = span - ax;
+      const spot: number =
+        (Math.floor(ax / size) * size * wide + Math.floor(ay / size) * size) * wide +
+        Math.floor(az / size) * size;
+      if (divSet.has(spot)) {
+        isDivided = true;
+        break;
+      }
+    }
+    if (isDivided) {
+      const nextOct: number = oct - 1;
+      cross(near, fx, fy, fz, axis, half, nextOct);
+      cross(
+        near,
+        axis === 0 ? fx + half : fx,
+        axis === 1 ? fy + half : fy,
+        axis === 2 ? fz + half : fz,
+        axis,
+        half,
+        nextOct,
       );
-    const place = (
-      [x, y, z]: [number, number, number],
-      other: number,
-    ): number =>
-      code(twice(x, other), twice(y, other), twice(z, other));
-    const to: [number, number, number] = [...from];
-    if (probes.some(({ at }) => divided.get(size)!.has(place(at, size)))) {
-      to[axis]! += size / 2;
-      cross(near, from, axis, size / 2);
-      cross(near, to, axis, size / 2);
       return;
     }
-    to[axis]! += size;
-    const inside: boolean = height(near, ...from, size) < 0;
-    if (inside === height(near, ...to, size) < 0) return;
+    const inside: boolean = height(near, fx, fy, fz, size) < 0;
+    const endInside: boolean =
+      height(
+        near,
+        axis === 0 ? fx + size : fx,
+        axis === 1 ? fy + size : fy,
+        axis === 2 ? fz + size : fz,
+        size,
+      ) < 0;
+    if (inside === endInside) return;
     const around: ILoftCrossing["cells"][number][] = [];
-    for (const { at, mirrored } of probes)
-      for (const other of sizes) {
-        if (other < size) continue;
-        const spot: number = place(at, other);
-        let cell: ILoftCell | undefined = leaves.get(other)!.get(spot);
-        if (!cell && passed.get(other)!.has(spot)) {
-          passed.get(other)!.delete(spot);
+    for (let p: number = 0; p < 4; ++p) {
+      const sb: number = probeSb[p]!;
+      const sc: number = probeSc[p]!;
+      let ax: number = axis === 0 ? mx : axis === 1 ? mx + sc : mx + sb;
+      const ay: number = axis === 1 ? my : axis === 2 ? my + sc : my + sb;
+      const az: number = axis === 2 ? mz : axis === 0 ? mz + sc : mz + sb;
+      const mirrored: boolean = ax < from0;
+      if (mirrored) ax = span - ax;
+      for (let o: number = oct; o <= maxOctave; ++o) {
+        const other: number = 1 << o;
+        const spot: number =
+          (Math.floor(ax / other) * other * wide + Math.floor(ay / other) * other) * wide +
+          Math.floor(az / other) * other;
+        const leafMap: Map<number, ILoftCell> = leavesByOct[o]!;
+        let cell: ILoftCell | undefined = leafMap.get(spot);
+        if (cell === undefined && passedByOct[o]!.has(spot)) {
+          passedByOct[o]!.delete(spot);
           const pz: number = spot % wide;
           const py: number = Math.floor(spot / wide) % wide;
           const px: number = Math.floor(spot / (wide * wide));
-          const cx: number = origin[0]! + unit * (px + other / 2);
-          const cy: number = origin[1]! + unit * (py + other / 2);
-          const cz: number = origin[2]! + unit * (pz + other / 2);
+          const cx: number = ox + unit * (px + other / 2);
+          const cy: number = oy + unit * (py + other / 2);
+          const cz: number = oz + unit * (pz + other / 2);
           cell = {
             corner: [px, py, pz],
             size: other,
             near: pruneLoftComposition(rooted, cx, cy, cz, BESIDE * other * unit, 2 * other * unit) ?? rooted,
           };
-          leaves.get(other)!.set(spot, cell);
+          leafMap.set(spot, cell);
           open.push(cell);
         }
-        if (!cell) continue;
+        if (cell === undefined) continue;
         const id: number = number(cell);
-        if (
-          !around.some((known) => known.cell === id && known.mirrored === mirrored)
-        )
-          around.push({ cell: id, mirrored });
+        let exists: boolean = false;
+        for (let r: number = 0; r < around.length; ++r) {
+          const known = around[r]!;
+          if (known.cell === id && known.mirrored === mirrored) {
+            exists = true;
+            break;
+          }
+        }
+        if (!exists) around.push({ cell: id, mirrored });
         break;
       }
+    }
     if (around.length > 2)
-      edges.push({ cells: around, from, axis, size, inside });
+      edges.push({ cells: around, from: [fx, fy, fz], axis, size, inside });
   };
   // A cell that comes back joins the end of the list, so its other edges follow.
-  for (const { corner, size, near } of open)
+  for (let idx: number = 0; idx < open.length; ++idx) {
+    const { corner, size, near } = open[idx]!;
+    const cx0: number = corner[0]!;
+    const cy0: number = corner[1]!;
+    const cz0: number = corner[2]!;
+    const oct: number = octaveOf(size);
     for (let axis = 0; axis < 3; ++axis)
       for (let k = 0; k < 4; ++k) {
-        const from: [number, number, number] = [...corner];
-        from[(axis + 1) % 3]! += k & 1 ? size : 0;
-        from[(axis + 2) % 3]! += k & 2 ? size : 0;
-        cross(near, from, axis, size);
+        const d1: number = k & 1 ? size : 0;
+        const d2: number = k & 2 ? size : 0;
+        const fx: number = axis === 0 ? cx0 : axis === 1 ? cx0 + d2 : cx0 + d1;
+        const fy: number = axis === 1 ? cy0 : axis === 2 ? cy0 + d2 : cy0 + d1;
+        const fz: number = axis === 2 ? cz0 : axis === 0 ? cz0 + d2 : cz0 + d1;
+        cross(near, fx, fy, fz, axis, size, oct);
       }
+  }
 
   // Every sheet of the surface in a cell has its own vertex.
   const { sheets, count } = groupLoftSheets(cells, edges, (
@@ -494,7 +578,15 @@ export function contourLoftComposition(
   const marks: number[][][] = Array.from({ length: count }, () => []);
   const owns: ILoftCell[] = [];
   edges.forEach(({ cells: around, from, axis, size, inside }, i) => {
-    const mark: number[] = crossing(cells[around[0]!.cell]!.near, ...from, axis, size)!;
+    const mark: number[] = crossing(
+      cells[around[0]!.cell]!.near,
+      from[0],
+      from[1],
+      from[2],
+      axis,
+      size,
+      octaveOf(size),
+    )!;
     const ids: number[] = sheets[i]!.map((id, k) => {
       const { cell, mirrored } = around[k]!;
       // Reflected vertices follow all others.
@@ -529,10 +621,11 @@ export function contourLoftComposition(
   }
   // Release octree and dual-edge tables once every vertex has its home cell.
   corners.clear();
-  crossings.clear();
-  leaves.clear();
-  passed.clear();
-  divided.clear();
+  for (let i: number = 0; i < crossingsByOctAxis.length; ++i) crossingsByOctAxis[i]!.clear();
+  for (let i: number = 0; i < seenByOctAxis.length; ++i) seenByOctAxis[i]!.clear();
+  for (let i: number = 0; i < leavesByOct.length; ++i) leavesByOct[i]!.clear();
+  for (let i: number = 0; i < passedByOct.length; ++i) passedByOct[i]!.clear();
+  for (let i: number = 0; i < dividedByOct.length; ++i) dividedByOct[i]!.clear();
   cells.length = 0;
   edges.length = 0;
   marks.length = 0;
@@ -940,19 +1033,6 @@ function meet(planes: number[][], from: number[], spring: number): number[] {
     (cb! * bx + (xx * zz - xz * xz) * by + (xy * xz - xx * yz) * bz) / size3,
     (cc! * bx + (xy * xz - xx * yz) * by + (xx * yy - xy * xy) * bz) / size3,
   ];
-}
-
-function slope(reading: ILoftComposition.IReading): number[] {
-  let nx: number = 0;
-  let ny: number = 0;
-  let nz: number = 0;
-  for (const { weight, reading: { normal } } of reading.parts) {
-    nx += weight * normal[0]!;
-    ny += weight * normal[1]!;
-    nz += weight * normal[2]!;
-  }
-  const size: number = hypotBinary64(nx, ny, nz) || 1;
-  return [nx / size, ny / size, nz / size];
 }
 
 function slopeInto(reading: ILoftComposition.IReading, out: Float64Array): void {

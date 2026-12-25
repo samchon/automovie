@@ -28,6 +28,8 @@ export namespace ILoftComposition {
     readonly leaves?: Int32Array;
     /** Maximum local distance from `middle` for which `leaves` holds all touching triangles. */
     readonly reach?: number;
+    /** Nearest triangle index at `middle`, used as an initial upper bound seed for BVH pruning. */
+    readonly hint?: number;
     /**
      * Middle of the place, in the part's own coordinates, and the winding number
      * there. A part that belongs to no place yet has none.

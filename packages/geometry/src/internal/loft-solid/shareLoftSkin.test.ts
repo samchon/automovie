@@ -12,11 +12,17 @@ import { windLoftSolid } from "./windLoftSolid";
 const WIDTH: number = 8;
 
 /** A ball, lofted from its lowest point to its highest. */
-function ball(name: string, [x, y, z]: AutoMovieVector3Tuple, radius: number): ILoftComposition.IPart {
+function ball(
+  name: string,
+  [x, y, z]: AutoMovieVector3Tuple,
+  radius: number,
+  corners: readonly number[] = [],
+): ILoftComposition.IPart {
   return {
     type: "part", name, frame: null, root: 0,
     solid: prepareLoftSolid({
       detail: 1.5,
+      corners,
       rows: Array.from({ length: 11 }, (_, i) => {
         const level: number = Math.PI * (i + 1) / 12;
         const wide: number = radius * Math.sin(level);
@@ -274,7 +280,10 @@ test("sparse adjacency and parallel heap keep welded seam vertices identical and
   const tree = (): ILoftComposition => ({
     type: "union",
     radius: WIDTH,
-    children: [ball("left", [-6, 0, 0], 10), ball("right", [6, 0, 0], 10)],
+    children: [
+      ball("left", [-6, 0, 0], 10, [0, 6, 12, 18]),
+      ball("right", [6, 0, 0], 10),
+    ],
   });
   const first = shareLoftSkin(tree()) as ILoftComposition.IBlend;
   const second = shareLoftSkin(tree()) as ILoftComposition.IBlend;
@@ -283,7 +292,7 @@ test("sparse adjacency and parallel heap keep welded seam vertices identical and
   assert.deepEqual(leftFirst.holds, leftSecond.holds);
   assert.deepEqual(leftFirst.folds, leftSecond.folds);
 
-  // Coincident seam vertices on the loft must share identical welded Dijkstra holds.
+  // Coincident creased seam vertices on the loft must share identical welded Dijkstra holds and folds.
   const { positions } = leftFirst.solid;
   const byCoord: Map<string, number> = new Map();
   let duplicatesChecked: number = 0;
@@ -294,6 +303,7 @@ test("sparse adjacency and parallel heap keep welded seam vertices identical and
     else {
       ++duplicatesChecked;
       assert.equal(leftFirst.holds![v], leftFirst.holds![prev]);
+      assert.equal(leftFirst.folds![v], leftFirst.folds![prev]);
     }
   }
   assert.ok(duplicatesChecked > 0, "expected welded duplicate loft vertices");

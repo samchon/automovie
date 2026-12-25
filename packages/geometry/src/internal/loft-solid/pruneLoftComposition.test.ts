@@ -644,7 +644,14 @@ describe("pruneLoftComposition", () => {
     const planeBounds: Float64Array = Float64Array.from([0, -4, 0, 4, 0, 4]);
     const planeDipoles: Float64Array = sumTriangleDipoles(planePos, planeTris, planeNodes);
     const rawCoeffs: Float64Array = prepareLoftTriangleCoeffs(planePos, planeTris);
-    const planeSlabs: Float64Array = prepareLoftNodeSlabs(planePos, planeTris, planeNodes, planeDipoles);
+    const planeSlabs: Float64Array | undefined = prepareLoftNodeSlabs(
+      planePos,
+      planeTris,
+      planeNodes,
+      planeBounds,
+      planeDipoles,
+    );
+    assert(planeSlabs !== undefined);
     let coeffReads: number = 0;
     const countedCoeffs: Float64Array = new Proxy(rawCoeffs, {
       get(target, prop): unknown {
@@ -711,7 +718,7 @@ describe("pruneLoftComposition", () => {
       nodes: tieNodes,
       dipoles: tieDipoles,
       triangleCoeffs: prepareLoftTriangleCoeffs(tiePos, tieTris),
-      nodeSlabs: prepareLoftNodeSlabs(tiePos, tieTris, tieNodes, tieDipoles),
+      nodeSlabs: prepareLoftNodeSlabs(tiePos, tieTris, tieNodes, tieBounds, tieDipoles),
     };
     const tieHit: Float64Array = new Float64Array(3);
     const tieNearest: number = nearestLoftTriangle({ solid: tieSolid, root: 0 }, 0, 0, 2, Infinity, tieHit);

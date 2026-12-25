@@ -11,6 +11,7 @@ import { windLoftSolid } from "./windLoftSolid";
  */
 const APART = { flat: cosBinary64(32 * DEG2RAD), same: cosBinary64(20 * DEG2RAD) } as const;
 const STEPS: number = 30;
+const foldHitScratch: Float64Array = new Float64Array(3);
 
 /**
  * Radius of the largest ball outside of a solid that touches its skin at one
@@ -26,7 +27,12 @@ const STEPS: number = 30;
  *
  * @reference [The 3D medial axis transform of point clouds](https://github.com/tudelft3d/masbcpp): the shrinking ball and the angles that keep it from the noise of the skin
  */
-export function measureLoftFold(solid: ILoftSolid, vertex: number, limit: number): number {
+export function measureLoftFold(
+  solid: ILoftSolid,
+  vertex: number,
+  limit: number,
+  hintSlot?: Int32Array,
+): number {
   const { positions, normals, triangles, rise, bounds } = solid;
   const o: number = 3 * vertex;
   const px: number = positions[o]!;
@@ -43,33 +49,41 @@ export function measureLoftFold(solid: ILoftSolid, vertex: number, limit: number
     z: bounds[2]! + 0.29 * (bounds[5]! - bounds[2]! + 1),
     turns: 0,
   };
-  const query = { solid, root: 0, middle } as const;
-  const hit: Float64Array = new Float64Array(3);
+  const initialHint: number | undefined =
+    hintSlot !== undefined && hintSlot[0]! >= 0 ? hintSlot[0]! : undefined;
+  const query: {
+    readonly solid: ILoftSolid;
+    readonly root: number;
+    readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
+    hint?: number;
+  } = { solid, root: 0, middle, ...(initialHint !== undefined ? { hint: initialHint } : {}) };
   let radius: number = limit;
   for (let step = 0; step < STEPS; ++step) {
     const cx: number = px + radius * nx;
     const cy: number = py + radius * ny;
     const cz: number = pz + radius * nz;
-    let nearest: number = nearestLoftTriangle(query, cx, cy, cz, radius, hit);
+    let nearest: number = nearestLoftTriangle(query, cx, cy, cz, radius, foldHitScratch);
     if (nearest === -2) break;
     let knownTurns: number | undefined;
     if (nearest < 0) {
       const mx: number = middle.x - cx;
       const my: number = middle.y - cy;
       const mz: number = middle.z - cz;
-      const bestMiss: number = hit[0]!;
+      const bestMiss: number = foldHitScratch[0]!;
       const turns: number =
         mx * mx + my * my + mz * mz < bestMiss * (1 - 1e-12)
           ? middle.turns
           : windLoftSolid(query, cx, cy, cz);
       if (turns <= 0) break;
       knownTurns = turns;
-      nearest = nearestLoftTriangle(query, cx, cy, cz, Infinity, hit);
+      nearest = nearestLoftTriangle(query, cx, cy, cz, Infinity, foldHitScratch);
       if (nearest < 0) break;
     }
-    const best: number = hit[0]!;
-    const s1: number = hit[1]!;
-    const s2: number = hit[2]!;
+    query.hint = nearest;
+    if (step === 0 && hintSlot !== undefined) hintSlot[0] = nearest;
+    const best: number = foldHitScratch[0]!;
+    const s1: number = foldHitScratch[1]!;
+    const s2: number = foldHitScratch[2]!;
     const w0: number = 1 - s1 - s2;
     const v0: number = triangles[3 * nearest]!;
     const v1: number = triangles[3 * nearest + 1]!;

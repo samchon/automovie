@@ -3,42 +3,55 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { windLoftSolid } from "./windLoftSolid";
 
+const hitScratch: Float64Array = new Float64Array(3);
+
 /**
  * Signed distance to a part's own solid, in its own coordinates. The vertex
  * normals of the closest triangle lift it to the curved loft.
  *
- * Null means that the point is outside by at least the limit. Without a limit
+ * Null means that the point is outside by at least the limit (or strictly
+ * deeper inside than the limit when `skipDeepInside` is set). Without a limit
  * every point has a reading.
  */
 export function readLoftSolid(
-  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach">,
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach" | "hint">,
   x: number,
   y: number,
   z: number,
   limit: number = Infinity,
   windingOut?: Float64Array,
+  skipDeepInside: boolean = false,
 ): ILoftSolidReading | null {
-  return readLoftSolidWithWinding(part, x, y, z, limit, undefined, windingOut);
+  return readLoftSolidWithWinding(
+    part,
+    x,
+    y,
+    z,
+    limit,
+    undefined,
+    windingOut,
+    skipDeepInside,
+  );
 }
 
 function readLoftSolidWithWinding(
-  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach">,
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach" | "hint">,
   x: number,
   y: number,
   z: number,
   limit: number,
   knownTurns: number | undefined,
   windingOut?: Float64Array,
+  skipDeepInside: boolean = false,
 ): ILoftSolidReading | null {
   const { solid, root, middle } = part;
   if (root === null)
     return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
-  const hit: Float64Array = new Float64Array(3);
-  const nearest: number = nearestLoftTriangle(part, x, y, z, limit, hit);
+  const nearest: number = nearestLoftTriangle(part, x, y, z, limit, hitScratch);
   if (nearest === -2) return null;
-  const best: number = hit[0]!;
-  const s1: number = hit[1]!;
-  const s2: number = hit[2]!;
+  const best: number = hitScratch[0]!;
+  const s1: number = hitScratch[1]!;
+  const s2: number = hitScratch[2]!;
   // No passage lies between the point and a middle closer than every triangle.
   // Inside/no-hit retries carry the already-evaluated winding at this exact (x, y, z).
   let turns: number;
@@ -55,10 +68,12 @@ function readLoftSolidWithWinding(
   } else {
     turns = windLoftSolid(part, x, y, z);
   }
-  if (windingOut !== undefined && knownTurns === undefined)
+  if (windingOut !== undefined && knownTurns === undefined) {
     windingOut[0] = turns;
+    if (windingOut.length > 1) windingOut[1] = nearest;
+  }
   if (nearest < 0)
-    return turns > 0
+    return turns > 0 && !skipDeepInside
       ? readLoftSolidWithWinding({ solid, root: 0, middle }, x, y, z, Infinity, turns)
       : null;
   const { positions, normals, triangles } = solid;

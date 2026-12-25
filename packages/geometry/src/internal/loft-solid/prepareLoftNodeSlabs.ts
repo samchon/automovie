@@ -4,21 +4,30 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 const MIN_SLAB_COHERENCE: number = 0.7;
 
 /**
+ * Maximum ratio of oriented slab thickness to shortest AABB edge for a node to
+ * emit a slab. Axis-aligned or nearly cubic curved nodes whose AABB is already
+ * tight gain little from an extra slab check and stay unset.
+ */
+const MAX_SLAB_TO_AABB: number = 0.35;
+
+/**
  * Conservative oriented slab bounds for every BVH node in a lofted solid:
  * five `Float64` numbers per node `[ux, uy, uz, lo, hi]`.
  *
- * When a node's triangles form a coherent patch (`||sum(n_k A_k)|| / sum(A_k) >= 0.7`),
- * `(ux, uy, uz)` is scaled strictly below unit norm (`1 / (len * (1 + 8 * EPS))`)
- * and `[lo, hi]` encloses every vertex projection with binary64 rounding margin.
- * Incoherent nodes (such as closed shells wrapping 360 degrees) store
- * `[0, 0, 0, -Infinity, Infinity]` and skip slab testing in O(1).
+ * When a node's triangles form a coherent sloped patch
+ * (`||sum(n_k A_k)|| / sum(A_k) >= 0.7`) whose oriented slab is strictly thinner
+ * than `0.35 * min(aabbExtent)`, `(ux, uy, uz)` is scaled strictly below unit
+ * norm (`1 / (len * (1 + 8 * EPS))`) and `[lo, hi]` encloses every vertex
+ * projection with binary64 rounding margin. Returns `undefined` when no node in
+ * the solid benefits from an oriented slab so traversal stays AABB-only.
  */
 export function prepareLoftNodeSlabs(
   positions: Float64Array,
   triangles: Int32Array,
   nodes: Int32Array,
+  bounds: Float64Array,
   dipoles: Float64Array,
-): Float64Array {
+): Float64Array | undefined {
   const count: number = nodes.length / 2;
   const slabs: Float64Array = new Float64Array(5 * count);
   const triStart: Int32Array = new Int32Array(count);
@@ -57,8 +66,19 @@ export function prepareLoftNodeSlabs(
     }
   }
 
+  let useful: number = 0;
   for (let node: number = 0; node < count; ++node) {
     const s: number = 5 * node;
+    const b6: number = 6 * node;
+    const dx: number = bounds[b6 + 3]! - bounds[b6]!;
+    const dy: number = bounds[b6 + 4]! - bounds[b6 + 1]!;
+    const dz: number = bounds[b6 + 5]! - bounds[b6 + 2]!;
+    const minSpan: number = dx < dy ? (dx < dz ? dx : dz) : dy < dz ? dy : dz;
+    if (!(minSpan > 0)) {
+      slabs[s + 3] = -Infinity;
+      slabs[s + 4] = Infinity;
+      continue;
+    }
     const d: number = 7 * node;
     const ax: number = dipoles[d]!;
     const ay: number = dipoles[d + 1]!;
@@ -105,7 +125,7 @@ export function prepareLoftNodeSlabs(
         if (proj + err > hi) hi = proj + err;
       }
     }
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || !(hi - lo < MAX_SLAB_TO_AABB * minSpan)) {
       slabs[s + 3] = -Infinity;
       slabs[s + 4] = Infinity;
       continue;
@@ -115,6 +135,7 @@ export function prepareLoftNodeSlabs(
     slabs[s + 2] = uz;
     slabs[s + 3] = lo;
     slabs[s + 4] = hi;
+    ++useful;
   }
-  return slabs;
+  return useful > 0 ? slabs : undefined;
 }
