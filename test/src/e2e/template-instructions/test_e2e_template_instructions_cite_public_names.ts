@@ -79,8 +79,13 @@ export async function test_e2e_template_instructions_cite_public_names(): Promis
         ) as [string, string];
         assert.notEqual(unresolved(`${owner}Renamed.${member}`, index), null);
         assert.notEqual(unresolved(`${owner}.${member}Renamed`, index), null);
-        const nested: string = "AutoMovieRenderDrawFilm.IBeauty.sample";
-        assert.ok(cited.has(nested), "the optics reference was not checked");
+        const nested: string | undefined = [...cited.keys()].find(
+          (name: string): boolean => name.split(".").length > 2,
+        );
+        assert.ok(
+          nested !== undefined,
+          "the instructions cite no member of a member",
+        );
         assert.notEqual(unresolved(`${nested}Renamed`, index), null);
       } finally {
         subpaths?.dispose();

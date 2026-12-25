@@ -51,7 +51,8 @@ export async function checkEditedExport(
   };
   // Supply native glTF precision so the only rounding is the initial conversion to metres.
   const positions: Float64Array = Float64Array.from(marker.positions);
-  positions[3] = Math.fround(breadthMm / 2000);
+  const half: number = breadthMm / 2000;
+  positions[3] = Math.fround(half);
   const rig: IAutoMovieSkinRig = spineRig(Math.fround(spineHeight));
   const delta = {
     name: "expand",
@@ -113,14 +114,14 @@ export async function checkEditedExport(
       for (const [i, value] of expected.elements.entries())
         assert.ok(Math.abs(inverse.elements[i]! - value) < 1e-6, `inverse bind component ${i}`);
       assert.ok(
-        Math.abs(mesh.geometry.getAttribute("position").getX(1) - 0.18) < 1e-6,
+        Math.abs(mesh.geometry.getAttribute("position").getX(1) - half) < 1e-6,
       );
       assert.ok(Math.abs(mesh.morphTargetInfluences![0]! - 0.5) < 1e-6);
       assert.ok(
         Math.abs(mesh.geometry.morphAttributes.position![0]!.getX(1) - 0.0625) < 1e-6,
       );
       const point = new THREE.Vector3();
-      const x = 0.18 + 0.5 * 0.0625;
+      const x = half + 0.5 * 0.0625;
       assert.ok(
         mesh.getVertexPosition(1, point).distanceTo(new THREE.Vector3(x, 1.5, 0)) < 1e-6,
       );
