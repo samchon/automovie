@@ -179,4 +179,36 @@ describe("createAudioSource", (): void => {
     assert.equal(passes.length, 2);
     audio.dispose();
   });
+
+  test("rejects non-finite cue bounds from nativeLoop so findings are reported", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    for (const invalid of [
+      { ...cue, start: Number.NaN },
+      { ...cue, start: Number.NEGATIVE_INFINITY },
+      { ...cue, start: 0, offset: Number.NaN },
+      { ...cue, start: 0, duration: Number.NaN },
+    ]) {
+      const before: number = passes.length;
+      const device: AudioRecording.Context = new AudioRecording.Context();
+      const paths: string[] = [];
+      const audio = open(
+        device,
+        [invalid],
+        (findings): void => void paths.push(...findings.map(({ path }) => path)),
+      );
+      await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, before + 1);
+      assert.ok(paths.length > 0, `expected finding for ${JSON.stringify(invalid)}`);
+      audio.dispose();
+    }
+  });
 });

@@ -1081,7 +1081,12 @@ export function mountInspectorScene(
             settings: now.applied.inspection.settings[pass],
             passes: now.instance.passes,
           });
-        shade.update();
+        try {
+          shade.update();
+        } catch (error) {
+          shade.restore();
+          throw error;
+        }
         now.passShade = shade;
       }
       now.inspected = pass;
@@ -1109,7 +1114,12 @@ export function mountInspectorScene(
   function canSwapPass(now: IInspectorLive, pass: string): boolean {
     if (
       now.applied.inspection.color.length !== 0 ||
-      now.applied.inspection.section !== null
+      now.applied.inspection.section !== null ||
+      now.applied.inspection.marks.length !== 0 ||
+      now.applied.inspection.trail.length !== 0 ||
+      now.applied.inspection.grid !== null ||
+      now.applied.inspection.underlay !== null ||
+      (now.inspection.effects & AutoMovieRenderInspectionEffect.ADDED) !== 0
     )
       return false;
     const target: IAutoMovieRenderPass | undefined = findInspectorPass(
@@ -1125,6 +1135,7 @@ export function mountInspectorScene(
       now.passShade;
     if (active === undefined) return;
     now.passShade = undefined;
+    now.inspected = now.basePass;
     active.restore();
   }
 

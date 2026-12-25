@@ -84,9 +84,9 @@ export function createAudioSource(
       let buffer: AudioBuffer;
       if (
         cachedLoop !== null &&
-        cachedLoop.start === loop.start &&
-        cachedLoop.end === loop.end &&
-        cachedLoop.rate === rate
+        Object.is(cachedLoop.start, loop.start) &&
+        Object.is(cachedLoop.end, loop.end) &&
+        Object.is(cachedLoop.rate, rate)
       ) {
         buffer = cachedLoop.buffer;
         if (cachedLoop.findings.length > 0)
@@ -197,10 +197,17 @@ function nativeLoop(
     return null;
   const cue: IAutoMovieViewerAudioCue = cues[0]!;
   if (cue.rate !== 1 || cue.gain !== 1 || cue.pan !== 0) return null;
+  if (
+    !Number.isFinite(cue.start) ||
+    !Number.isFinite(cue.offset) ||
+    (cue.duration !== null && !Number.isFinite(cue.duration))
+  )
+    return null;
   const entry: AutoMovieViewerAudio.IDecoded | undefined = decoded[cue.asset];
   if (
     entry === undefined ||
     entry.digest !== cue.digest ||
+    !Number.isFinite(entry.buffer.duration) ||
     !(entry.buffer.duration > 0)
   )
     return null;

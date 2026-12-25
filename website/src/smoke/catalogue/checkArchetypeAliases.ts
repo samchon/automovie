@@ -136,6 +136,15 @@ function sameValue(left: unknown, right: unknown): boolean {
       left.byteLength !== right.byteLength
     )
       return false;
+    if (left instanceof Float32Array || left instanceof Float64Array) {
+      const b = right as Float32Array | Float64Array;
+      for (let i: number = 0; i < left.length; i += 1) {
+        const x: number = left[i]!;
+        const y: number = b[i]!;
+        if (x !== y && !(Number.isNaN(x) && Number.isNaN(y))) return false;
+      }
+      return true;
+    }
     const a: Uint8Array = new Uint8Array(left.buffer, left.byteOffset, left.byteLength);
     const b: Uint8Array = new Uint8Array(right.buffer, right.byteOffset, right.byteLength);
     for (let i: number = 0; i < a.length; i += 1)

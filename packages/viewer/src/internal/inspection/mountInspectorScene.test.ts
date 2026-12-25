@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
+  AutoMovieRenderInspection,
   AutoMovieRenderInspectionEffect,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderFilmProduction,
@@ -494,6 +495,69 @@ describe("scene mount of several pictures", () => {
       assert.equal(statuses.at(-1), "delivery");
       assert.ok(statuses.slice(0, -1).every((status) => status === "preview"));
     } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("does not run pass-shade swap over added inspection overlays such as marks", async (): Promise<void> => {
+    const spy = vi.spyOn(AutoMovieRenderInspection, "applyShade");
+    const { mounted, clock, placed, instance, report } = await mountSheet(
+      "at=1&views=front&passes=clay,depth&marks=contact",
+    );
+    try {
+      await clock.run(16);
+      assert.deepEqual(report.errors, []);
+      assert.equal(placed.length, 2);
+      assert.equal(spy.mock.calls.length, 0);
+      assert.ok(
+        instance.scene.children.some(
+          (child: THREE.Object3D): boolean =>
+            child.name !== "hero" && child.name !== "prop" && child.visible,
+        ),
+        "inspection overlay group stays attached and visible",
+      );
+    } finally {
+      spy.mockRestore();
+      mounted.dispose();
+    }
+  });
+
+  test("re-applies the previous pass on the next frame after a pass-swap applyShade failure", async (): Promise<void> => {
+    const original = AutoMovieRenderInspection.applyShade;
+    const shades: string[] = [];
+    let failDepth: boolean = true;
+    const spy = vi
+      .spyOn(AutoMovieRenderInspection, "applyShade")
+      .mockImplementation((props) => {
+        shades.push(props.shade);
+        if (props.shade === "depth" && failDepth) {
+          failDepth = false;
+          throw new Error("depth shade failed");
+        }
+        return original(props);
+      });
+    const { mounted, clock, placed, told, playhead, report } = await mountSheet(
+      "at=1&views=front&passes=clay,depth",
+    );
+    try {
+      await clock.run(16);
+      assert.deepEqual(report.errors, []);
+      assert.equal(placed.length, 1);
+      assert.match(told.at(-1)!.pictures[1]!.error ?? "", /depth shade failed/u);
+      assert.deepEqual(shades, ["clay", "depth"]);
+
+      // On the next frame, clay must not be skipped as if still active on the scene.
+      playhead.seek(1.5);
+      await clock.run(32);
+      assert.deepEqual(report.errors, []);
+      assert.equal(placed.length, 3);
+      assert.deepEqual(shades, ["clay", "depth", "clay", "depth"]);
+      assert.deepEqual(
+        told.at(-1)!.pictures.map(({ error }) => error),
+        [null, null],
+      );
+    } finally {
+      spy.mockRestore();
       mounted.dispose();
     }
   });
