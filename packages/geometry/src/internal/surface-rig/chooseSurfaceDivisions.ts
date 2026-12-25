@@ -27,7 +27,7 @@ export function chooseSurfaceDivisions(
   deviation: number,
   sample: (divisions: number) => IAutoMovieSurfaceCage,
 ): ISurfaceDivisions {
-  if (!(deviation > 0))
+  if (!Number.isFinite(deviation) || deviation <= 0)
     throw new Error("a surface network needs a positive deviation");
   // Cache cages by division count within one search so doubled steps (2, 4, ...)
   // are never built twice.

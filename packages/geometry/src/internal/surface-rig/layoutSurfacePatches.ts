@@ -43,7 +43,12 @@ export function layoutSurfacePatches(
     wrap: boolean,
   ): void {
     const patch: IAutoMovieSurfaceNetwork.IPatch = patchAt(p);
-    if (columns <= 0 || rows <= 0)
+    if (
+      !Number.isSafeInteger(columns) ||
+      columns <= 0 ||
+      !Number.isSafeInteger(rows) ||
+      rows <= 0
+    )
       throw new Error("surface layout grid counts must be positive");
     const used: number = wrap ? columns : columns + 1;
     for (let j: number = 0; j <= rows; j++) {
@@ -51,7 +56,7 @@ export function layoutSurfacePatches(
       if (row === undefined || row.length < used)
         throw new Error(`surface layout grid row ${j} is incomplete`);
       for (let i: number = 0; i < used; i++)
-        if (row[i]! < 0)
+        if (!Number.isSafeInteger(row[i]) || row[i]! < 0)
           throw new Error(`surface layout grid vertex ${i},${j} is negative`);
     }
     const rect: IAutoMovieSurfaceNetwork.IUvRect = rectFor(patch, p);
@@ -102,7 +107,12 @@ export function layoutSurfacePatches(
     rows: number,
   ): void {
     const patch: IAutoMovieSurfaceNetwork.IPatch = patchAt(p);
-    if (columns < 0 || rows < 0)
+    if (
+      !Number.isSafeInteger(columns) ||
+      columns < 0 ||
+      !Number.isSafeInteger(rows) ||
+      rows < 0
+    )
       throw new Error("surface layout counts must be nonnegative");
     for (const quad of quads) {
       if (quad.length !== 4)
@@ -113,7 +123,16 @@ export function layoutSurfacePatches(
             "surface layout requires complete ordinal, s and t triples",
           );
         const [vertex, s, t] = corner;
-        if (vertex < 0 || s < 0 || s > 1 || t < 0 || t > 1)
+        if (
+          !Number.isSafeInteger(vertex) ||
+          vertex < 0 ||
+          !Number.isFinite(s) ||
+          s < 0 ||
+          s > 1 ||
+          !Number.isFinite(t) ||
+          t < 0 ||
+          t > 1
+        )
           throw new Error(
             "surface layout requires a vertex and chart coordinates in 0 to 1",
           );

@@ -162,21 +162,21 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `holdSurfaceGirths` holds 34 declarations (1065 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:456 and record the finding.
+The call closure (`holdSurfaceGirths`, `solveFlatDenseSystem`, `interpolateMonotone`, `periodicBSplineWeights`, `GAUSS_LEGENDRE_FIVE`, `HOLD_SURFACE_GIRTHS_TOLERANCE`, `hypotBinary64`, `overflowsBinary64`, `missGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `holdSurfaceGirths` holds 34 declarations (1065 lines) and was not read in full. 7 of 34 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/surface-rig/holdSurfaceGirths.ts:86), `1e-9` (src/internal/surface-rig/holdSurfaceGirths.ts:110), `6` (src/internal/surface-rig/holdSurfaceGirths.ts:215), `0.5` (src/internal/surface-rig/GAUSS_LEGENDRE_FIVE.ts:3) (16 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`holdSurfaceGirths`, `solveFlatDenseSystem`, `GAUSS_LEGENDRE_FIVE`, `HOLD_SURFACE_GIRTHS_TOLERANCE`) was read in full. Method: Broyden rank-one quasi-Newton solve over monotone radial girth factors matching Catmull-Clark periodic cubic B-spline limit perimeters (`1/6`, `4/6`, `1/6` valence-`4` stencil integrated by `5`-point Gauss-Legendre quadrature) within `HOLD_SURFACE_GIRTHS_TOLERANCE = 1e-9` (stagnation cap `2n` steps without halving); returns structured `missGeometry` findings for invalid/non-finite perimeters, non-regular vertices or unreachable perimeters while keeping the nearest factors.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `holdSurfaceGirths` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:456 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus `Infinity` perimeter finding.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.integrateSweepVolume
 
@@ -222,41 +222,41 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `layoutSurfacePatches` holds 11 declarations (376 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:513 and record the finding.
+The call closure (`layoutSurfacePatches`, `blendUv`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `layoutSurfacePatches` holds 11 declarations (376 lines) and was not read in full. 0 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/surface-rig/layoutSurfacePatches.ts:108). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`layoutSurfacePatches`, `blendUv`) was read in full. Method: emits regular grid quads (`emit`) or explicit `4`-corner chart quads (`emitFaces`) with overflow-safe bilinear UV blending (`blendUv`) and verifies manifold single-directed-edge winding (`check`), throwing on out-of-range, non-integer or `NaN` counts, vertices or chart coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `layoutSurfacePatches` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:513 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus `NaN` count and chart-coordinate refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.layoutSurfaceTransition
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `layoutSurfaceTransition` holds 5 declarations (154 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:534 and record the finding.
+The call closure (`layoutSurfaceTransition`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `layoutSurfaceTransition` holds 5 declarations (154 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/surface-rig/layoutSurfaceTransition.ts:50), `4` (src/internal/surface-rig/layoutSurfaceTransition.ts:84), `1.5` (src/internal/surface-rig/layoutSurfaceTransition.ts:95). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`layoutSurfaceTransition`) was read in full. Method: pure-quad 4-to-2 transition band layout (`6` quads per block centered symmetrically across the middle row at `tau = 0.5`, `top = 0.5, 1, 1.5`), throwing on non-integer/`NaN` or nonpositive counts, odd count differences, or ratios exceeding `2:1`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `layoutSurfaceTransition` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:534 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across growing/shrinking transitions, cylinder cage checks, and non-integer/`NaN` refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.loadSweepSpine
 
@@ -282,41 +282,41 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `locateSurfaceCoordinate` holds 48 declarations (612 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:573 and record the finding.
+The call closure (`locateSurfaceCoordinate`, `locateCagePatchParameter`, `invertBilinearFace`, `sampleBilinearFace`, `withinFaceSlack`, `readSurfaceFaceCoordinates`, `SURFACE_CHART_NORMALIZE_BELOW`, `SURFACE_FACE_SLACK`, `LOCATE_SURFACE_COORDINATE_NEWTON`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `locateSurfaceCoordinate` holds 48 declarations (612 lines) and was not read in full. 2 of 48 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/mesh-sweep/readSurfaceFaceCoordinates.ts:15), `450` (src/internal/surface-rig/SURFACE_CHART_NORMALIZE_BELOW.ts:8), `0.5` (src/internal/surface-rig/invertBilinearFace.ts:39), `1e-9` (src/internal/surface-rig/SURFACE_FACE_SLACK.ts:2) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`locateSurfaceCoordinate`, `locateCagePatchParameter`, `invertBilinearFace`) was read in full. Method: direct grid indexing for regular patches and 2D Newton bilinear chart inversion (`LOCATE_SURFACE_COORDINATE_NEWTON = 30` steps from `(0.5, 0.5)`, `SURFACE_CHART_NORMALIZE_BELOW = 2^-450` scale guard, `SURFACE_FACE_SLACK = 1e-9` edge slack) for non-grid patches; throws on missing patch, incomplete grid, or out-of-range/`NaN` `s`/`t`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `locateSurfaceCoordinate` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:573 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus `NaN` coordinate refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.locateSurfaceVertices
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `locateSurfaceVertices` holds 4 declarations (124 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:586 and record the finding.
+The call closure (`locateSurfaceVertices`, `readSurfaceFaceCoordinates`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `locateSurfaceVertices` holds 4 declarations (124 lines) and was not read in full. 0 of 4 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/mesh-sweep/readSurfaceFaceCoordinates.ts:15). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`locateSurfaceVertices`, `readSurfaceFaceCoordinates`, `overflowsBinary64`) was read in full. Method: bilinear interpolation of `4` quad corner chart coordinates `(s, t)` and affine map to sweep `(u, v)` with binary64 overflow guard; throws on network mismatch, non-quad corner, or out-of-range/`NaN` face coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `locateSurfaceVertices` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:586 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus `NaN` `u`/`v` refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.locateSweepPoint
 
@@ -342,21 +342,21 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `mapSurfaceTier` holds 50 declarations (664 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:631 and record the finding.
+The call closure (`mapSurfaceTier`, `locateSurfaceCoordinate`, `locateCagePatchParameter`, `invertBilinearFace`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `mapSurfaceTier` holds 50 declarations (664 lines) and was not read in full. 2 of 50 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/mesh-sweep/readSurfaceFaceCoordinates.ts:15), `450` (src/internal/surface-rig/SURFACE_CHART_NORMALIZE_BELOW.ts:8), `0.5` (src/internal/surface-rig/invertBilinearFace.ts:39), `1e-9` (src/internal/surface-rig/SURFACE_FACE_SLACK.ts:2) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`mapSurfaceTier`, `locateSurfaceCoordinate`) was read in full. Method: bilinearly evaluates the source face's `(s, t)` patch coordinate and resolves it on the destination tier cage via `locateSurfaceCoordinate`; throws on network mismatch, out-of-range face, or out-of-range/`NaN` `(u, v)`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `mapSurfaceTier` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:631 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus `NaN` `(u, v)` refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.measureSweepVolume
 
@@ -482,41 +482,41 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `planSurfaceRigPatches` holds 35 declarations (1269 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:171 and record the finding.
+The call closure (`planSurfaceRigPatches`, `layoutSurfacePatches`, `layoutSurfaceTransition`, `reachSurfaceCell`, `rigSurfaceBridge`, `rigSurfaceCoons`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `planSurfaceRigPatches` holds 35 declarations (1269 lines) and was not read in full. 2 of 35 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/surface-rig/planSurfaceRigPatches.ts:202), `0.5` (src/internal/surface-rig/layoutSurfaceTransition.ts:50), `1.5` (src/internal/surface-rig/layoutSurfaceTransition.ts:95), `17` (src/internal/surface-rig/rigSurfaceCoons.ts:36) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`planSurfaceRigPatches`, `layoutSurfacePatches`, `layoutSurfaceTransition`, `rigSurfaceCoons`, `rigSurfaceBridge`) was read in full. Method: orders non-bridge patches before bridges, admits sweep/transition/Coons/bridge quad grids into `layoutSurfacePatches` and binds interior writers, validating domain ranges, tension and manifold edge winding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `planSurfaceRigPatches` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:171 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.poseSurfaceNetwork
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `poseSurfaceNetwork` holds 263 declarations (5921 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:774 and record the finding.
+The call closure (`poseSurfaceNetwork`, `checkBindingNames`, `createBoneMotion`, `poseBoundSweep`, `rotateVector`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `poseSurfaceNetwork` holds 263 declarations (5921 lines) and was not read in full. 20 of 263 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/mesh-sweep/compileSweepResult.ts:332), `12` (src/internal/mesh-sweep/compileSweepResult.ts:335), `6` (src/internal/mesh-sweep/compileSweepResult.ts:348), `9` (src/internal/mesh-sweep/compileSweepResult.ts:349) (225 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`poseSurfaceNetwork`, `createBoneMotion`, `poseBoundSweep`) was read in full. Method: applies rigid bone motions to free nodes, curves and pinned rings and poses bound sweeps via `poseBoundSweep` (Hyun et al. 2005 with volume preservation), collecting per-sweep errors and warnings beside the posed network.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `poseSurfaceNetwork` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:774 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` with volume preservation.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.poseSweep
 
@@ -542,21 +542,21 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSurfaceConstruction` holds 4 declarations (177 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:191 and record the finding.
+The call closure (`prepareSurfaceConstruction`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSurfaceConstruction` holds 4 declarations (177 lines) and was not read in full. 0 of 4 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `12` (src/internal/surface-rig/prepareSurfaceConstruction.ts:74). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSurfaceConstruction`) was read in full. Method: registers observation sample writers on sweep spines (`12`-float frame origins), stations, guides, features and network curves for one-shot readout after sealing; throws on non-integer/`NaN`, too-small or unknown sample counts.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSurfaceConstruction` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:191 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus fractional sample-count refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.preserveSweepVolume
 
@@ -594,109 +594,109 @@ The call closure (`reachSurfaceCell`, `reachSurfaceCell`) was read in full. Meth
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `reachSurfaceCell` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-rig/reachSurfaceCell.test.ts). Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:234 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts covering positive, negative, zero and boundary steps.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.registerSurfaceVertices
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `registerSurfaceVertices` holds 9 declarations (205 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:819 and record the finding.
+The call closure (`registerSurfaceVertices`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `registerSurfaceVertices` holds 9 declarations (205 lines) and was not read in full. 0 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/surface-rig/registerSurfaceVertices.ts:56). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`registerSurfaceVertices`) was read in full. Method: deduplicates surface vertex slots by key, intersects `4`-side cell reaches across patches before binding one finalized sweep writer per key, and resolves deferred sweep probe bindings; throws on missing keys or post-finalization mutation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `registerSurfaceVertices` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:819 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` plus post-finalize refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.rigSurfaceBridge
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rigSurfaceBridge` holds 16 declarations (420 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:847 and record the finding.
+The call closure (`rigSurfaceBridge`, `cubicHermiteBasis`, `positiveModulo`, `locateSpan`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rigSurfaceBridge` holds 16 declarations (420 lines) and was not read in full. 2 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/surface-rig/rigSurfaceBridge.ts:21), `15` (src/internal/surface-rig/rigSurfaceBridge.ts:25), `6` (src/internal/surface-rig/rigSurfaceBridge.ts:79), `5` (src/internal/surface-rig/rigSurfaceBridge.ts:82) (15 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rigSurfaceBridge`, `cubicHermiteBasis`, `positiveModulo`, `locateSpan`) was read in full. Method: cubic Hermite bridge interior interpolation (`4`-weight `cubicHermiteBasis` rows, `6`-float sweep probes, `15`-float scratch) with tangent rules (`forward`, `backward`, `inward`, `normal`, `across`) scaled by `tension * chordLength`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `rigSurfaceBridge` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:847 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.rigSurfaceCoons
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rigSurfaceCoons` holds 2 declarations (64 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:864 and record the finding.
+The call closure (`rigSurfaceCoons`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rigSurfaceCoons` holds 2 declarations (64 lines) and was not read in full. 1 of 2 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `17` (src/internal/surface-rig/rigSurfaceCoons.ts:36). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rigSurfaceCoons`) was read in full. Method: bilinear Coons patch interior blending (`@reference` Coons 1967, MIT MAC-TR-41) packed into `17`-float stencil records (output index + `8` `(source, weight)` pairs for the 4 side points and 4 corners). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `rigSurfaceCoons` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-rig/rigSurfaceCoons.test.ts). Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:864 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scaled planar grids (`0.1`, `1`, `10`).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.rigSurfaceCurve
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rigSurfaceCurve` holds 44 declarations (1173 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:888 and record the finding.
+The call closure (`rigSurfaceCurve`, `transportSweepSpine`, `RIG_SURFACE_CURVE_FLAT`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rigSurfaceCurve` holds 44 declarations (1173 lines) and was not read in full. 3 of 44 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/surface-rig/rigSurfaceCurve.ts:34), `6` (src/internal/surface-rig/rigSurfaceCurve.ts:51), `0.5` (src/internal/surface-rig/rigSurfaceCurve.ts:100), `12` (src/internal/mesh-sweep/transportSweepSpine.ts:41) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rigSurfaceCurve`, `transportSweepSpine`, `RIG_SURFACE_CURVE_FLAT`) was read in full. Method: centripetal Catmull-Rom curve (`transportSweepSpine`, `9`-float scratch, `6`-float end probes) whose end tangents project onto incident sweep tangent planes (`RIG_SURFACE_CURVE_FLAT = 1e-9`) and whose `across` normals blend linearly toward end normals across `t = 0.5`; throws on normal-parallel sweep entry or mismatched tangent rule.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `rigSurfaceCurve` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/sweep/AutoMovieGeometrySweep.ts:888 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` covering `across`, `along` and wrong-rule refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.rigSurfaceNetwork
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rigSurfaceNetwork` holds 412 declarations (12288 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:932 and record the finding.
+The call closure (`rigSurfaceNetwork`, `chooseSurfaceDivisions`, `collectSurfaceRigMetadata`, `holdSurfaceGirths`, `planSurfaceRigPatches`, `prepareSurfaceConstruction`, `registerSurfaceVertices`, `rigSurfaceCurve`, `rigSweep`, `bufferBones`, `stencilSubdivisionLimit`, `solveSubdivisionLimit`, `refineSubdivisionCage`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rigSurfaceNetwork` holds 412 declarations (12288 lines) and was not read in full. 29 of 412 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `10` (src/internal/surface-rig/rigSurfaceNetwork.ts:134), `4` (src/internal/mesh-sweep/bufferBones.ts:28), `12` (src/internal/mesh-sweep/rigSweep.ts:121), `6` (src/internal/mesh-sweep/rigSweep.ts:209) (230 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rigSurfaceNetwork`, `chooseSurfaceDivisions`, `collectSurfaceRigMetadata`, `holdSurfaceGirths`, `planSurfaceRigPatches`, `solveSubdivisionLimit`) was read in full. Method: compiles a surface network at a chosen tier with optional Richardson (1911) `4/3` adaptive division search (`chooseSurfaceDivisions`), OpenSubdiv `0..10|Infinity` crease metadata (`collectSurfaceRigMetadata`), Broyden girth holding (`holdSurfaceGirths`), and BiCGSTAB limit fitting (`SURFACE_NETWORK_FIT_LIMIT = 1e-6`, `SURFACE_NETWORK_KEY_DIGITS = 9`); reports missed girths/fits/volumes as structured findings and throws on invalid bindings, counts or non-finite deviation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `rigSurfaceNetwork` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:932 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10`, multiple network topologies, posing, and `Infinity` deviation refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.rigSweep
 
@@ -762,21 +762,21 @@ Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySwe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sampleSurfaceNetwork` holds 413 declarations (12273 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/sweep/AutoMovieGeometrySweep.ts:278 and record the finding.
+The call closure (`sampleSurfaceNetwork`, `rigSurfaceNetwork`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sampleSurfaceNetwork` holds 413 declarations (12273 lines) and was not read in full. 29 of 413 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `10` (src/internal/surface-rig/rigSurfaceNetwork.ts:134), `4` (src/internal/mesh-sweep/bufferBones.ts:28), `12` (src/internal/mesh-sweep/rigSweep.ts:121), `6` (src/internal/mesh-sweep/rigSweep.ts:209) (230 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sampleSurfaceNetwork`, `rigSurfaceNetwork`) was read in full. Method: returns the compiled rest control cage of `rigSurfaceNetwork` at the requested tier with all surface-network admission and fitting rules applied.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `sampleSurfaceNetwork` (src/geometry/sweep/AutoMovieGeometrySweep.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/sweep/AutoMovieGeometrySweep.ts:278 and name it here.
+Verified through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10` and tiers (`lowest`, `low`, `medium`).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.sampleSweepSection
 

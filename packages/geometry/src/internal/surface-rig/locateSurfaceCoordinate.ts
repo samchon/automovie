@@ -18,7 +18,14 @@ export function locateSurfaceCoordinate(
     throw new Error(
       `surface coordinate names patch ${patch}, which the cage lacks`,
     );
-  if (s < 0 || s > 1 || t < 0 || t > 1)
+  if (
+    !Number.isFinite(s) ||
+    s < 0 ||
+    s > 1 ||
+    !Number.isFinite(t) ||
+    t < 0 ||
+    t > 1
+  )
     throw new Error("surface coordinate s and t must lie in 0 to 1");
   if (!grid.grid)
     return locateCagePatchParameter(props.cage, patch, grid, s, t);

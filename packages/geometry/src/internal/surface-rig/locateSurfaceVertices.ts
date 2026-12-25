@@ -36,7 +36,14 @@ export function locateSurfaceVertices(
           `vertex ${index} lies on face ${at.face}, which is not a quad`,
         );
       const { u, v }: typeof at = at;
-      if (u < 0 || u > 1 || v < 0 || v > 1)
+      if (
+        !Number.isFinite(u) ||
+        u < 0 ||
+        u > 1 ||
+        !Number.isFinite(v) ||
+        v < 0 ||
+        v > 1
+      )
         throw new Error(`vertex ${index} has face coordinates outside 0 to 1`);
       const w0: number = (1 - u) * (1 - v);
       const w1: number = u * (1 - v);
