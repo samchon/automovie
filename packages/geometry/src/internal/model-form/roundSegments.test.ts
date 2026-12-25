@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { modelForms } from "./modelForms";
 import { roundSegments } from "./roundSegments";
 
 test("a circle takes the fewest quarter splits whose sides stay a millimetre off it and turn twenty degrees", (): void => {
@@ -43,4 +44,20 @@ test("sides that touch the circle keep their corners as close", (): void => {
   const count: number = roundSegments(3, 360, { touch: "face" });
   const corner = (sides: number): number => 3 * (1 / Math.cos(Math.PI / sides) - 1);
   assert.ok(corner(count) <= 0.001 && corner(count - 4) > 0.001);
+});
+
+test("rejects unrepresentable radii cleanly before allocating segments", (): void => {
+  assert.throws(() => roundSegments(Number.MAX_VALUE, 360), RangeError);
+  const result = modelForms({
+    physical: true,
+    shape: {
+      type: "strut",
+      radius: Number.MAX_VALUE,
+      from: { part: null },
+      to: { part: null, offset: { x: 0.6 } },
+    },
+  });
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.ok(result.errors.length > 0 && result.errors[0]!.kind === "range");
 });

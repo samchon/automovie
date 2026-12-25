@@ -51,8 +51,7 @@ export function coursedForms(
     tell("course", `The outline passes through itself ${tight.way} m along its course, which turns more tightly than the outline reaches. An outline less than ${tight.fits} times as large fits`);
   if (!forms.length)
     throw new RangeError("An outline along a course needs an area and a length");
-  const { length: long, at } = line;
-  forms[0] = { ...forms[0]!, track: { length: long, at } };
+  forms[0] = { ...forms[0]!, track: { length: line.length, along: course.along } };
   return forms;
 }
 

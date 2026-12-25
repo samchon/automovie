@@ -8,6 +8,7 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelForm } from "../model-form/IModelForm";
+import { readTrackAt } from "../model-form/readTrackAt";
 import { preparePhysicalShapeSupport } from "../physical-shape-reads/preparePhysicalShapeSupport";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -178,7 +179,7 @@ export function modelAnchor(
     const { distance } = anchor.station;
     if (!track || distance < 0 || distance > track.length)
       throw new RangeError("Missing or out-of-range track");
-    const { position, rotation } = track.at(distance);
+    const { position, rotation } = readTrackAt(track, distance);
     frame = compose(frame, facing(position, rotateVector(rotation, { x: 0, y: 1, z: 0 }),
       rotateVector(rotation, { x: 0, y: 0, z: 1 })));
   } else if (anchor.station && "arc" in anchor.station) {

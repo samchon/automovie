@@ -63,6 +63,25 @@ export function primitiveForm(
       const cylinder: number = Math.PI * rr * h;
       let radial: number;
       let axial: number;
+      if (shape.type === "cone") {
+        volume = cylinder / 3;
+        centroid.y = h / 4;
+        radial = 3 * rr / 20 + 3 * h * h / 80;
+        axial = 3 * rr / 10;
+      } else {
+        volume = cylinder;
+        radial = rr / 4 + h * h / 12;
+        axial = rr / 2;
+      }
+      unit = { x: radial, y: axial, z: radial };
+      // Check moments before tessellating so huge radii cannot overflow segment counts or OOM.
+      if (
+        !(volume > 0) ||
+        !Number.isFinite(volume) ||
+        !(Math.min(unit.x, unit.y, unit.z) > 0) ||
+        !Number.isFinite(Math.max(unit.x, unit.y, unit.z))
+      )
+        throw new RangeError("Primitive moments out of range");
       const positions: number[] = tessellate(shape).positions;
       const pointCount: number = positions.length / 3;
       const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
@@ -75,25 +94,14 @@ export function primitiveForm(
       }
       const hull = buildPhysicalHullFaces(points);
       solid = { ...base, kind: "hull", points: hull.vertices, hull };
-      if (shape.type === "cone") {
-        volume = cylinder / 3;
-        centroid.y = h / 4;
-        radial = 3 * rr / 20 + 3 * h * h / 80;
-        axial = 3 * rr / 10;
-      } else {
-        volume = cylinder;
-        radial = rr / 4 + h * h / 12;
-        axial = rr / 2;
-      }
-      unit = { x: radial, y: axial, z: radial };
     }
   }
   // Own volume and inertia products can overflow binary64 on huge primitives.
   if (
-    volume <= 0 ||
-    volume === Infinity ||
-    Math.min(unit.x, unit.y, unit.z) <= 0 ||
-    Math.max(unit.x, unit.y, unit.z) === Infinity
+    !(volume > 0) ||
+    !Number.isFinite(volume) ||
+    !(Math.min(unit.x, unit.y, unit.z) > 0) ||
+    !Number.isFinite(Math.max(unit.x, unit.y, unit.z))
   )
     throw new RangeError("Primitive moments out of range");
   return {

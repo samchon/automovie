@@ -26,14 +26,29 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   /** Most degrees between two edges. */
   readonly turn?: number;
 } = {}): number {
+  if (
+    !Number.isFinite(radius) ||
+    radius < 0 ||
+    !Number.isFinite(degrees) ||
+    degrees <= 0 ||
+    !Number.isFinite(within) ||
+    within <= 0 ||
+    !Number.isFinite(turn) ||
+    turn <= 0
+  )
+    throw new RangeError("Round arc requires finite positive dimensions");
   const base: number = touch === "face" ? radius + within : radius;
   const chord: number = base > within
     ? 4 * asinBinary64(Math.sqrt(within / (2 * base))) * (180 / Math.PI)
     : 180;
+  if (!(chord > 0))
+    throw new RangeError("Round arc exceeds representable segment count");
   const multiple: number = degrees === 360 ? 4 : 1;
   // An angle that the step divides must not gain an edge by rounding.
   const fewest: number = multiple *
     Math.max(1, Math.ceil(degrees / (multiple * Math.min(chord, turn)) * (1 - 1e-12)));
+  if (!Number.isSafeInteger(fewest) || fewest >= 0xffffffff)
+    throw new RangeError("Round arc exceeds representable segment count");
   // An edge that touches the arc meets a quarter direction best with its middle.
   if (from === undefined || touch === "face") return fewest;
   const quarters: number[] = [];

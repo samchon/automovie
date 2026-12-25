@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 
 import type { IModelForm } from "./IModelForm";
 import { modelForms } from "./modelForms";
+import { readTrackAt } from "./readTrackAt";
 import { weighedExtrusion } from "./weighedExtrusion";
 
 /** A square about the origin of its section. */
@@ -48,7 +49,9 @@ describe("an outline along a course", () => {
     // A wedge of an angle between two radii has half the difference of their squares times the sine.
     assertVolume(forms, segments * 0.2 * (1.1 ** 2 - 0.9 ** 2) / 2 * Math.sin(Math.PI / 2 / segments));
     // The line ends a radius to the side it turns to and a radius ahead.
-    const { position } = forms[0]!.track!.at(Math.PI / 2);
+    const track = forms[0]!.track!;
+    assert.ok(JSON.parse(JSON.stringify(track)).length === track.length);
+    const { position } = readTrackAt(track, Math.PI / 2);
     assert.ok(Math.abs(position.x - 1) <= ulps(1, 4) && Math.abs(position.z - 1) <= ulps(1, 4));
     const count = (side: number): number => build({ type: "extrusion", outer: square(side),
       course: { along: { pieces: [{ radius: 50, turn: 90 }] } } }).length;
