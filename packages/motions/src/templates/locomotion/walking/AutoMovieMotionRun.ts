@@ -22,6 +22,7 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { RUN_TRUNK } from "../../../internal/whole-body/RUN_TRUNK";
 import { outOf } from "../../../internal/whole-body/outOf";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
@@ -38,12 +39,8 @@ export namespace AutoMovieMotionRun {
    * 10.64 degrees of men and 13.21 of women for the pelvis at the slow speed, and to each side 15.3 to
    * 21.5 degrees for the trunk. Both are to the side of the foot that lands next as the other one
    * leaves, and the pelvis hardly turns in the flight, as the curves of one runner show.
-   *
-   * @reference Perpiñá-Martínez et al. 2023, "Differences between Sexes and Speed Levels in Pelvic 3D Kinematic Patterns during Running Using an Inertial Measurement Unit (IMU)", Int. J. Environ. Res. Public Health 20, Table 2.
-   * @reference Weber and McClinton 2020, "Validity and Reliability of Video-Based Analysis of Upper Trunk Rotation during Running", Int. J. Sports Phys. Ther. 15(6), 910-919, Figure 4.
-   * @reference Li, Walker, Kakar and Simpson 2015, "Upper Trunk-Pelvis Axial Rotation Coordination during Treadmill Running", 33rd International Conference on Biomechanics in Sports, Figure 2.
    */
-  export const TRUNK: AutoMovieMotionWalk.ITrunk = { pelvis: 6, chest: 17.5 };
+  export const TRUNK: AutoMovieMotionWalk.ITrunk = RUN_TRUNK;
 
   /** One footfall. Places and degrees count from where the feet stood, to the left and ahead. */
   export interface IStep {

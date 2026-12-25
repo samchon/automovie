@@ -99,22 +99,27 @@ test("even steps roll within a pass, scale carrier tolerance by leg length, and 
   const { ends, count, beside, period, carrier } = AutoMovieMotionWalk.cycle(gait);
   assert.equal(count, 2);
   assert.deepEqual(period, { least: 1, most: 1 });
-  assert.equal(typeof carrier?.tolerance?.distance, "object");
+  assert.deepEqual(carrier?.tolerance?.distance, { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: 0.032 });
   assert.deepEqual(ends.map(({ id, phase }) => [id, phase]), [["right", 0], ["left", 0.5]]);
   for (const { contacts } of ends) assert.deepEqual(contacts.map(({ from, to }) => [from, to]), [[0.4, 0.9], [0.5, 1]]);
   // At the begin and at the end each foot has its heel and its toes.
   assert.equal(beside.length, 8);
   assert.equal(beside.filter(({ to }) => to === null).length, 4);
-  const back = AutoMovieMotionWalk.cycle({ ...gait, step: -0.5 });
-  assert.deepEqual(back.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
+  // Without `on`, cycle rolls heel-to-toes regardless of step sign; backward roll is explicit.
+  const backDefault = AutoMovieMotionWalk.cycle({ ...gait, step: -0.5 });
+  assert.deepEqual(backDefault.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightHeel"), onPart("a", "rightToePads")]);
+  const backExplicit = AutoMovieMotionWalk.cycle({ ...gait, step: -0.5, on: AutoMovieMotionWalk.BACK });
+  assert.deepEqual(backExplicit.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
 });
 
-test("along and turns follow the stated step counts on each leg and corner", (): void => {
+test("along and turns follow the stated step counts and divide large turn angles without wrapping", (): void => {
   const steps = AutoMovieMotionWalk.along({ legs: [{ z: 2, steps: 2 }, { x: 2, z: 2, steps: 2, turns: 2 }], ends: { degrees: 0, steps: 2 } });
   // 2 on leg 1 + 1 close + (2 + 1) turn + 2 on leg 2 + 1 close + (2 + 1) end turn = 12
   assert.equal(steps.length, 12);
   assert.equal(AutoMovieMotionWalk.turns(90, 2).length, 3);
   assert.equal(AutoMovieMotionWalk.turns(90, 3).length, 4);
+  assert.deepEqual(AutoMovieMotionWalk.turns(270, 4).map(({ turn }) => turn), [67.5, 135, 202.5, 270, 270]);
+  assert.deepEqual(AutoMovieMotionWalk.turns(360, 4).map(({ turn }) => turn), [90, 180, 270, 360, 360]);
 });
 
 test("the last landing is told with the stated share, on a floor and on marks", (): void => {

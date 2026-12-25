@@ -17,7 +17,7 @@ test("every animal act closes each foothold before a later stand of the same foo
           assert.notEqual(to, null, `${name}.${foot}[${index}] stays open before next stand`);
           const stop = order.get(to!);
           assert.notEqual(stop, undefined, `${name}.${foot}[${index}] to "${to}"`);
-          assert.ok(stop! >= start!, `${name}.${foot}[${index}] ends before it starts`);
+          assert.ok(stop! > start!, `${name}.${foot}[${index}] has non-positive duration`);
           ended = stop!;
         }
       }

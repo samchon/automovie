@@ -11,9 +11,8 @@ import { turnedBy } from "../../statement/turnedBy";
  * Its sites are the `teeth`, whose +Z runs along the bucket, and the point `hook` at the
  * same place. How its mass is divided is unknown, so no link states one.
  *
- * @reference arXiv 2609.16696, equation 20: ranges and rest angles of boom, stick and bucket.
- * @reference arXiv 2501.01430, figure 6: steady speeds of boom and stick, read off a curve
- *   of a machine of 4 t. The speed of the bucket and the two seconds in which each hinge
+ * @reference [arXiv:2609.16696](https://arxiv.org/abs/2609.16696): equation 20, ranges and rest angles of boom, stick and bucket.
+ * @reference [arXiv:2501.01430](https://arxiv.org/abs/2501.01430): figure 6, steady speeds of boom and stick of a 4 t machine. The speed of the bucket and the two seconds in which each hinge
  *   reaches its speed are test data, and the speed of the swing is the one that a dealer
  *   states for the class.
  * @param props.facing Degrees by which the tracks are turned about the vertical.

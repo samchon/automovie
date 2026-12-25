@@ -145,14 +145,14 @@ function aside({ x, z }: IAutoMovieVector3, degrees: number): IAutoMovieFrameOff
 /**
  * Mean seconds until somebody answers what is seen or heard.
  *
- * @reference Woods et al. 2015, tables 1 and 2. Shelton and Kumar 2010, section 4.
+ * @reference [Woods et al. 2015](https://doi.org/10.3389/fnhum.2015.00131): tables 1 and 2, visual simple reaction time.
+ * @reference [Shelton and Kumar 2010](https://doi.org/10.4236/nm.2010.11004): section 4, auditory simple reaction time.
  */
 const REACTION = { seen: 0.213, heard: 0.183 } as const;
 
 /**
  * Seconds for which the eyes are on the target before a free throw begins.
  *
- * @reference Vickers 1996, J Exp Psychol Hum Percept Perform 22:342, near-expert and expert
- *   players of basketball.
+ * @reference [Vickers 1996](https://doi.org/10.1037/0096-1523.22.2.342): J Exp Psychol Hum Percept Perform 22:342, quiet eye duration of near-expert and expert basketball free-throw shooters.
  */
 const QUIET_EYE = { novice: 0.357, elite: 0.972 } as const;

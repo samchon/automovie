@@ -28,6 +28,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { WALK_TRUNK } from "../../../internal/whole-body/WALK_TRUNK";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { roundOf } from "../../../internal/whole-body/roundOf";
@@ -111,10 +112,8 @@ export namespace AutoMovieMotionWalk {
    * Half of the ranges through which the pelvis and the seventh vertebra of the chest turned about
    * the upright in a pass, 5.2 and 14.6 degrees, as the means of 201 people at 5 km/h. Both are at
    * their greatest close to a landing, against each other.
-   *
-   * @reference Huthwelker et al. 2023, "Reference values and functional descriptions of transverse plane spinal dynamics during gait based on surface topography", Human Movement Science 88, 103054, Table 3.
    */
-  export const TRUNK: ITrunk = { pelvis: 2.6, chest: 7.3 };
+  export const TRUNK: ITrunk = WALK_TRUNK;
 
   /** How a foot rolls heel-to-toes, and toes-to-heel on a way back. */
   export const ROLLS: readonly [ITread, ...ITread[]] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }];
@@ -392,7 +391,7 @@ export namespace AutoMovieMotionWalk {
    * one step apart. It lasts one step longer than their number, and nothing turns the trunk, since
    * the hands of such an act are on what it moves.
    */
-  export function cycle({ body, stood, by, step, count, seconds, first = "right", shared = SHARED, on = step < 0 ? BACK : ROLLS, hold: holds, lowers = -0.035, lifts }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
+  export function cycle({ body, stood, by, step, count, seconds, first = "right", shared = SHARED, on = ROLLS, hold: holds, lowers = -0.035, lifts }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
     const limbs = limbsOf(body);
     const spreads = spreadsOf(body);
     const root: IAutoMovieFrameReference = held(onPart(body), stood);
@@ -641,7 +640,9 @@ export namespace AutoMovieMotionWalk {
 
   /** Stated steps on the spot through `degrees`, and one that closes. */
   export function turns(degrees: number, count: number, first: AutoMovieBodySide = degrees < 0 ? "right" : "left"): readonly IStep[] {
-    return onTheSpot({ x: 0, z: 0, turn: 0 }, degrees, count).map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" : "right" }));
+    if (count <= 0) return [];
+    const each = Array.from({ length: count }, (_, index) => ({ x: 0, z: 0, turn: (degrees * (index + 1)) / count }));
+    return [...each, each.at(-1)!].map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" : "right" }));
   }
 
   function onTheSpot(place: Required<Omit<IPlace, "y">>, turn: number, count: number): readonly Required<Omit<IPlace, "y">>[] {

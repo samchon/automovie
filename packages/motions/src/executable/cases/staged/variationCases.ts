@@ -139,7 +139,8 @@ function thrown(seed: number): IStagedCase {
 /**
  * Metres by which the centre of a stance goes to and fro, of somebody who sways much and little.
  *
- * @reference Perrin et al., 2002, and Prieto et al., 1996: the ratio of the two sways
+ * @reference [Perrin et al. 2002](https://doi.org/10.1016/S0966-6362(01)00149-7): postural balance control ratio.
+ * @reference [Prieto et al. 1996](https://doi.org/10.1109/10.532130): measures of postural steadiness sway amplitude.
  */
 const SWAYS = { novice: 0.0096, elite: 0.006 } as const;
 

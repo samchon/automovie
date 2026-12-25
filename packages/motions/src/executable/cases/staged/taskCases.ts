@@ -204,7 +204,7 @@ function knits(): IStagedCase {
 /**
  * A brick comes down flat on its bed and stays there.
  *
- * @reference BS EN 771-1
+ * @reference [BS EN 771-1](https://knowledge.bsigroup.com/): specification for clay masonry units, standard brick work size.
  */
 function laysBrick(): IStagedCase {
   const half = { x: 0.05125, y: 0.0325, z: 0.1075 } as const;

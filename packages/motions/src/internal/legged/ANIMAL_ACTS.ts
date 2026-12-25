@@ -186,17 +186,28 @@ const BOWS: IAnimalAct = {
   ],
 };
 
-/** It turns about its hind feet, the fore feet stepping round. */
+/** It turns about its hind feet, alternating diagonal pairs and closing square at the final heading. */
 function spins(degrees: number, steps: number, seconds: number): IAnimalAct {
-  const feet = ["leftFore", "rightFore"] as const;
+  const pairs: readonly (readonly [string, 0 | 1])[] = [["leftFore", 0], ["rightHind", 0], ["rightFore", 1], ["leftHind", 1]];
   const name = (step: number): string => (step === 0 ? "begin" : `step${step}`);
+  const landings = (side: 0 | 1): readonly number[] => {
+    const own: number[] = Array.from({ length: steps }, (_, index) => index + 1).filter((step) => step % 2 === side);
+    return [...(side === 0 ? [0] : []), ...own, ...(steps % 2 === side ? [] : [steps + 1])];
+  };
   return {
     over: HIND,
-    // Each step crosses with one fore foot, while the other one bears.
-    stands: Object.fromEntries(feet.map((foot, side) => [foot, Array.from({ length: steps + 1 }, (_, step) => step).filter((step) => step === 0 || step % 2 === side).map((step, index, all) => ({
-      from: name(step), turn: (degrees * step) / steps, ...(index === 0 ? {} : { sets: name(step - 1) }), to: all[index + 1] === undefined ? null : name(all[index + 1]! - 1),
+    // Each beat shifts one diagonal pair round the pivot while the other pair bears, then closes square.
+    stands: Object.fromEntries(pairs.map(([foot, side]) => [foot, landings(side).map((step, index, all) => ({
+      from: name(step),
+      turn: (degrees * Math.min(step, steps)) / steps,
+      ...(step === 0 ? {} : { sets: name(step - 1) }),
+      to: all[index + 1] === undefined ? null : name(all[index + 1]! - 1),
     }))])),
-    beats: Array.from({ length: steps }, (_, index) => ({ name: name(index + 1), arrives: seconds, trunk: { yaw: (degrees * (index + 1)) / steps, y: -0.04 } })),
+    beats: Array.from({ length: steps + 1 }, (_, index) => ({
+      name: name(index + 1),
+      arrives: seconds,
+      trunk: { yaw: (degrees * Math.min(index + 1, steps)) / steps, y: -0.04 },
+    })),
   };
 }
 

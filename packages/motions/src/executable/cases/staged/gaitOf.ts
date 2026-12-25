@@ -7,7 +7,19 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
 
 /** `AutoMovieMotionWalk.cycle` for a person of a case, in metres of the scene and with the left foot first. */
 export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof AutoMovieMotionWalk.cycle> {
-  return AutoMovieMotionWalk.cycle({ step: way * step, seconds, count: steps, body: person, stood: STAGE_START, by: "scene", first: "left", shared: 0.2, hold: gaitOf.LEVEL, lifts });
+  return AutoMovieMotionWalk.cycle({
+    step: way * step,
+    seconds,
+    count: steps,
+    body: person,
+    stood: STAGE_START,
+    by: "scene",
+    first: "left",
+    shared: 0.2,
+    on: way < 0 ? AutoMovieMotionWalk.BACK : AutoMovieMotionWalk.ROLLS,
+    hold: gaitOf.LEVEL,
+    lifts,
+  });
 }
 export namespace gaitOf {
   /** How somebody goes. */

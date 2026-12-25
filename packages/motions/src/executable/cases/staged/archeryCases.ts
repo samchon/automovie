@@ -204,7 +204,7 @@ const TUBE: number = 0.5;
 /**
  * Metres a second at which an arrow of 100.3 g left a Turkish horn war bow of 72.1 lb at 28 in.
  *
- * @reference Karpowicz, Turkish Bow Tests, 2005.
+ * @reference [Karpowicz 2005](https://www.atarn.org/islamic/akarpowicz/turkish_bow_tests.htm): Turkish Bow Tests, arrow release speed from a 72.1 lb Turkish horn war bow.
  */
 const SPEED: number = 40;
 

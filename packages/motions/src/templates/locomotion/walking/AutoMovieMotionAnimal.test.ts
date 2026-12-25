@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import { test } from "vitest";
+
+import { facing } from "../../../internal/statement/facing";
+import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { AutoMovieMotionAnimal } from "./AutoMovieMotionAnimal";
+
+const GROUND = onPart("ground", "top");
+const TRUNK = onPart("horse", "trunk");
+
+function flatten(statements: readonly IAutoMovieStagingStatement[]): readonly IAutoMovieStagingStatement[] {
+  return statements.flatMap((statement) => (statement.type === "group" ? [statement, ...flatten(statement.statements)] : [statement]));
+}
+
+test("AutoMovieMotionAnimal.gait scales near tolerance, stride, lift and sink by body size", (): void => {
+  const horse = AutoMovieMotionAnimal.gait("walk", 1.5);
+  const foal = AutoMovieMotionAnimal.gait("walk", 0.6);
+  assert.ok(Math.abs(horse.near - 0.02 * 1.5) <= 1e-12);
+  assert.ok(Math.abs(foal.near - 0.02 * 0.6) <= 1e-12);
+  assert.ok(Math.abs(horse.lift / foal.lift - 1.5 / 0.6) <= 1e-12);
+  assert.ok(Math.abs(horse.stride.z / foal.stride.z - 1.5 / 0.6) <= 1e-12);
+});
+
+test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked leap hooves, and pivots rear over hind", (): void => {
+  const lie = flatten(AutoMovieMotionAnimal.does({ id: "lie", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "lie" }).statements);
+  const trunkPlace = lie.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
+  assert.ok(trunkPlace.length > 0);
+  for (const goal of trunkPlace) {
+    assert.equal(goal.type, "goal");
+    if (goal.aim.type === "frame") assert.equal(goal.aim.hold?.y?.type, "open");
+  }
+  const restRelations = lie.filter((statement) => statement.type === "relation");
+  assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "sternum")))));
+  assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "haunches")))));
+
+  const leap = flatten(AutoMovieMotionAnimal.does({ id: "leap", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "leap" }).statements);
+  const tuckedGoals = leap.filter((statement) => statement.type === "goal" && statement.aim.type === "frame" && statement.aim.in.type === "carried");
+  assert.ok(tuckedGoals.length >= 4);
+
+  const rear = flatten(AutoMovieMotionAnimal.does({ id: "rear", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "rear" }).statements);
+  const trunkPath = rear.find((statement) => statement.type === "path" && statement.id === "trunk");
+  assert.notEqual(trunkPath, undefined);
+  if (trunkPath?.type === "path" && trunkPath.course.type === "points") {
+    assert.equal(trunkPath.course.frame.type, "carried");
+    assert.equal(trunkPath.course.in.type, "at");
+  }
+});
+
+test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact spans and closing symmetry", (): void => {
+  const spin = AutoMovieMotionAnimal.ACTS.spin;
+  const order = new Map<string, number>([["begin", 0], ...spin.beats.map((beat, index) => [beat.name, index + 1] as const)]);
+  // All four feet step and close square at 90 degrees with strictly positive stand durations.
+  for (const foot of AutoMovieMotionAnimal.FEET) {
+    const stands = spin.stands?.[foot];
+    assert.ok(stands !== undefined && stands.length > 0, `spin missing stands for ${foot}`);
+    for (const stand of stands) {
+      const start = order.get(stand.from ?? "begin")!;
+      if (stand.to !== null && stand.to !== undefined) {
+        const stop = order.get(stand.to)!;
+        assert.ok(stop > start, `spin.${foot} has non-positive stand ${stand.from}..${stand.to}`);
+      }
+    }
+    assert.equal(stands.at(-1)?.turn, 90, `spin.${foot} does not close at 90 degrees`);
+    assert.equal(stands.at(-1)?.to ?? null, null, `spin.${foot} last stand does not stay open`);
+  }
+  const staged = flatten(AutoMovieMotionAnimal.does({ id: "spin", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, what: "spin" }).statements);
+  const relations = staged.filter((statement) => statement.type === "relation");
+  for (const foot of AutoMovieMotionAnimal.FEET) {
+    const footContacts = relations.filter((statement) =>
+      statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", foot))));
+    assert.ok(footContacts.length >= 3, `spin emitted fewer than 3 contacts for ${foot}`);
+    assert.ok(footContacts.some((statement) => statement.type === "relation" && statement.a.type === "carried"));
+  }
+});
