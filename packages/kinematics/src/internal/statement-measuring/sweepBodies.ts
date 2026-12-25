@@ -20,7 +20,7 @@ import type { IMeasuringScene } from "./IMeasuringScene";
  * Whoever reads the mass tells what is missing.
  *
  * @param velocities Whether links get the velocities of a pose that has rates.
- * @param derivativeBodies Bodies that need dense link Jacobians, `null` for none, or `undefined` for all swept bodies.
+ * @param derivativeBodies Bodies with unknowns. Known rates also need columns for drift.
  * @param knownMasses Optional read-only table of precomputed link masses per body index.
  */
 export function sweepBodies(
@@ -29,7 +29,7 @@ export function sweepBodies(
   frames: readonly IAutoMovieResolvedFrame[],
   solids: AutoMovieKinematicsStatementMeasuring.ISolids | null,
   velocities: boolean,
-  derivativeBodies?: ReadonlySet<number> | null,
+  derivativeBodies: ReadonlySet<number> | null,
   knownMasses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>,
 ): ISweptBodies {
   const read: Map<number, Set<number>> = new Map();
@@ -79,9 +79,8 @@ export function sweepBodies(
       (a: number, b: number): number => a - b,
     );
     const wantsDerivatives: boolean =
-      derivativeBodies === undefined
-        ? true
-        : derivativeBodies !== null && derivativeBodies.has(one.body);
+      derivativeBodies?.has(one.body) === true ||
+      (!velocities && one.velocity !== null && one.rates !== null);
     const rig = bodies[one.body]!.rig;
     const precomputed: readonly IAutoMovieRigMass[] | undefined =
       wantsMass ? knownMasses?.get(one.body) : undefined;

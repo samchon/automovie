@@ -35,6 +35,16 @@ export function moveFrameColumns(
     columns[count * row + scene.width] = value;
   });
   for (const { body, link, matrix } of sources) {
+    const own: IMeasuringScene.IColumns | undefined = scene.columns.find(
+      (one) => one.body === body,
+    );
+    const { velocity, rates }: IAutoMovieResolvedPose.IBody = scene.pose.bodies.find(
+      (one) => one.body === body,
+    )!;
+    if (velocity === null || rates === null) {
+      drifts = false;
+      if (own === undefined) continue;
+    }
     const mass: boolean = link < 0;
     const moves: Float64Array = mass
       ? scene.placing.links[body]!.mass!.derivative
@@ -55,20 +65,10 @@ export function moveFrameColumns(
           inner]! * moved;
       }
     };
-    const own: IMeasuringScene.IColumns | undefined = scene.columns.find(
-      (one) => one.body === body,
-    );
     own?.freedoms.forEach((freedom: number, index: number): void =>
       add(freedom, 1, own.first + index),
     );
-
-    const { velocity, rates }: IAutoMovieResolvedPose.IBody = scene.pose.bodies.find(
-      (one) => one.body === body,
-    )!;
-    if (velocity === null || rates === null) {
-      drifts = false;
-      continue;
-    }
+    if (velocity === null || rates === null) continue;
     const free: ReadonlySet<number> = new Set(own?.freedoms);
     const { linear, angular } = velocity;
     [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, ...rates].forEach(
