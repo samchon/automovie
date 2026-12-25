@@ -189,13 +189,14 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
         },
         {
           id: "hinged",
-          rig: createBarrierStaging().bodies[0]!.rig,
+          rig: createBarrierStaging().bodies[1]!.rig,
           fixed: true,
           start: { in: { type: "world" }, place: { position: { x: 4, y: 0, z: 0 }, rotation: still } },
         },
       ],
       statements: [
         { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
         { type: "instant", id: "stop", at: { type: "second", second: 2 } },
         {
           type: "path",
@@ -211,12 +212,23 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
           },
         },
         {
+          type: "base",
+          id: "hold-flat",
+          body: "hinged",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          keys: [
+            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          ],
+        },
+        {
           type: "goal",
           id: "lift",
-          when: { type: "moment", at: at("stop") },
+          when: { type: "moment", at: at("mid") },
           aim: {
             type: "measure",
-            measure: { type: "coordinate", coordinate: { body: "hinged", of: "hinge", axis: "turn" } },
+            measure: { type: "coordinate", coordinate: { body: "hinged", of: "hinge", axis: "lift" } },
             within: { least: 45, most: 45 },
           },
         },
