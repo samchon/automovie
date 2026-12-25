@@ -271,7 +271,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       meets(
         `the ${room} handle's mounts stand on its door`,
         { parts: [`${room}Door-leaf`], align: { z: "max" } },
-        { parts: [`${room}Handle-mount-min`], align: { z: "min" } },
+        { parts: [`${room}Grip-mount-min`], align: { z: "min" } },
         "z",
       ),
     ),

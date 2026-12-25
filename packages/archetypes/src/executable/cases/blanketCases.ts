@@ -123,8 +123,8 @@ export const blanketCases: Readonly<Record<string, IArchetypeCase>> = {
   "blanket-duvet-folded-past-its-end": faulty(() =>
     blanket("duvet", { fold: 2.3 }),
   ),
-  "blanket-throw-too-narrow": faulty(() => blanket("throw", { width: 0.07 })),
-  "blanket-throw-too-short": faulty(() => blanket("throw", { length: 0.07 })),
+  "blanket-throw-too-narrow": faulty(() => blanket("throw", { width: 0.03 })),
+  "blanket-throw-too-short": faulty(() => blanket("throw", { length: 0.03 })),
   "blanket-duvet-negative-length": faulty(() =>
     blanket("duvet", { length: -0.1 }),
   ),

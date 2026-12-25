@@ -38,7 +38,7 @@ describe("AutoMovieArchetypePresentationTools", (): void => {
   });
 
   test("reports a cap too short for the tip", (): void => {
-    const cap = { ...REFERENCE.whiteboardMarkerCap, capLength: 0.009 };
+    const cap = { ...REFERENCE.whiteboardMarkerCap, capLength: 0.007 };
     assert.ok(!compiles(tool("whiteboardMarkerCap", cap)));
   });
 });

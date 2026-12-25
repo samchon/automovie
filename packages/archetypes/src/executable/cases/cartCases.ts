@@ -387,7 +387,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ]),
   ),
   "cart-carriage-of-thicker-walls": {
-    create: () => carriage({ wall: 0.06, benchDepth: 0.45, poleHitch: 0.15 }),
+    create: () => carriage({ wall: 0.06, benchDepth: 0.45, axleGap: 0.08, poleHitch: 0.15 }),
     promises: [
       {
         name: "a wall is as thick as its author states",

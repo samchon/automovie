@@ -218,7 +218,7 @@ export function createCheckoutCounterArchetype(
       },
       {
         parent: { part: null },
-        child: { part: "belt-rib", align: { x: "max" } },
+        child: { part: "belt-rib", align: { x: "min" } },
       },
     ],
     repeats: [

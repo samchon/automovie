@@ -30,9 +30,9 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   near(sidePlate.model.properties!.mass, TABLEWARE_MODELS.plate.sidePlate.mass, "sidePlate mass");
   const plateTop = stationerySite(sidePlate.model, "top");
   near(plateTop.frame.translation.y, TABLEWARE_REFERENCE.plate.thickness, "sidePlate floor height");
-  assert.ok((plateTop.extent?.length ?? 0) >= 3, "sidePlate top extent");
+  assert.ok((plateTop.outline?.length ?? 0) >= 3, "sidePlate top outline");
   near(
-    Math.max(...plateTop.extent!.map(({ x }) => x)),
+    Math.max(...plateTop.outline!.map(({ x }) => x)),
     0.06,
     "sidePlate floor reaches as far as its foot",
   );

@@ -64,7 +64,7 @@ describe("instrument families", (): void => {
     );
   });
 
-  test("reports nonpositive authored limits and supplied guitar octave laws by name", (): void => {
+  test("reports nonpositive authored limits and inactive dimensions by name while honoring explicit guitar neck reach", (): void => {
     const piano = compiler.model.compile(
       AutoMovieArchetypeUprightPiano.create(
         { ...INSTRUMENT_INPUTS.uprightPiano, octave: 0 },
@@ -79,9 +79,10 @@ describe("instrument families", (): void => {
     const bugleFaults = requireDrawnFaults(bugle);
     assert.ok(bugleFaults.some(({ segments }) => segments.includes("bell")));
     const derived = { ...INSTRUMENT_INPUTS.guitar, guitarNeckReach: 0.35 };
-    const guitar = compiler.model.compile(AutoMovieArchetypeGuitar.create(derived, 1));
-    const guitarFaults = requireDrawnFaults(guitar);
-    assert.ok(guitarFaults.some(({ segments }) => segments.includes("guitarNeckReach")));
+    const guitar = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeGuitar.create(derived, 1)),
+    );
+    assert.equal(guitar.model.dimensions.guitarNeckReach, 0.35);
     const inactive = { ...INSTRUMENT_INPUTS.violin, guitarNeckReach: 0.35 };
     const violin = compiler.model.compile(AutoMovieArchetypeViolin.create(inactive, 1));
     const violinFaults = requireDrawnFaults(violin);

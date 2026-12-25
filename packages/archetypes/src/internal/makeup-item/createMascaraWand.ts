@@ -38,6 +38,18 @@ export function createMascaraWand(
   const brushLength = quantity<Dimension>("brushLength");
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
   const belly = scaled(widest, brushLength);
+  const restSpan = sum<Dimension>(stemLength, belly);
+  const cosTilt = {
+    function: "cos" as const,
+    of: {
+      function: "atan" as const,
+      of: {
+        operator: "/" as const,
+        left: difference<Dimension>(brushRadius, capRadius),
+        right: restSpan,
+      },
+    },
+  };
   const head = {
     type: "loft",
     outer: [
@@ -129,7 +141,6 @@ export function createMascaraWand(
         },
       ],
     },
-    stands: true,
     // Cap and brush bear on the table, and the rod between them stays over it.
     relations: [{ type: "above", things: ["stem"] }],
     parts: [
@@ -189,13 +200,16 @@ export function createMascaraWand(
         // the one's radius to the other's.
         parent: {
           part: null,
-          offset: { y: capRadius },
+          offset: { y: { operator: "*", left: capRadius, right: cosTilt } },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
               to: {
                 part: null,
-                offset: { y: brushRadius, z: sum(stemLength, belly) },
+                offset: {
+                  y: { operator: "*", left: brushRadius, right: cosTilt },
+                  z: { operator: "*", left: restSpan, right: cosTilt },
+                },
               },
             },
           },

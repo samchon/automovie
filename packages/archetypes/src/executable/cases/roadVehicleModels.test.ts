@@ -636,7 +636,7 @@ describe("a double scull", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypeDoubleScull.create({
       beam: 0,
       oarLength: 0,
-    }));
+    }, 1));
     const faults = requireDrawnFaults(result);
     const places = faults.map(({ segments }) => segments.slice(-2).join("."));
     assert.ok(places.includes("fixed.beam"));

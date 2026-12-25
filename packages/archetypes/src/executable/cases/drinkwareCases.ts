@@ -305,6 +305,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
         stemLength: 0.05,
         stemDiameter: 0.01,
         baseDiameter: 0.07,
+        handleLoop: 0.07,
       }),
     promises: [
       {

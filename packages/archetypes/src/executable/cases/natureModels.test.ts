@@ -72,7 +72,7 @@ describe("a plant drawn within its species' bands", (): void => {
           incline: 45,
           rise: 0.01347,
         },
-        ["stem"],
+        ["stem", "stemBend1", "stemBend2", "stemBend3"],
       ],
       [
         AutoMovieArchetypeGrass.create({
@@ -121,12 +121,14 @@ describe("a plant drawn within its species' bands", (): void => {
         [...hinges],
       );
       for (const hinge of hinges) {
-        for (const travel of [-90, 90])
+        const limit: number = found.find(({ id }) => id === hinge)!.travel!;
+        assert.equal(limit, hinge.startsWith("stemBend") ? 30 : 90, hinge);
+        for (const travel of [-limit, limit])
           assert.ok(
             reader.read({ type: "pose", state: { [hinge]: [travel] } }).success,
             hinge,
           );
-        for (const beyond of [91, -91])
+        for (const beyond of [limit + 1, -(limit + 1)])
           requireDrawnFaults(
             reader.read({ type: "pose", state: { [hinge]: [beyond] } }),
             `${hinge} at ${beyond}`,

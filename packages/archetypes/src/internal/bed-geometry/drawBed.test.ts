@@ -21,8 +21,9 @@ test("holds the raised rails and, once braked, the casters of a hospital bed", (
     ["brake", "leftRailRelease", "rightRailRelease"],
   );
   const held = rig?.couplings?.map(({ id }) => id) ?? [];
+  assert.equal(held[0], "liftStage");
   assert.deepEqual(held.slice(-2), ["leftRailDropCatch", "rightRailDropCatch"]);
-  assert.equal(held.length, 2 * 4 + 2);
+  assert.equal(held.length, 1 + 2 * 4 + 2);
   assert.ok(compiler.model.compile(AutoMovieArchetypeHospitalBed.create({ ...bed.hospital }, 1)).success);
   assert.ok(compiler.model.compile(AutoMovieArchetypeGurney.create({ ...bed.gurney }, 1)).success);
 });

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -35,6 +36,18 @@ export function createMakeupBrush(
   const bristleRadius = scaled(0.5, quantity<Dimension>("bristleDiameter"));
   const buttRadius = scaled(0.5, quantity<Dimension>("buttDiameter"));
   const belly = quantity<Dimension>("bristleBelly");
+  const restSpan = sum<Dimension>(sum(handleLength, ferruleLength), belly);
+  const cosTilt = {
+    function: "cos" as const,
+    of: {
+      function: "atan" as const,
+      of: {
+        operator: "/" as const,
+        left: difference<Dimension>(bristleRadius, buttRadius),
+        right: restSpan,
+      },
+    },
+  };
   const head = {
     type: "loft",
     outer: [
@@ -112,7 +125,6 @@ export function createMakeupBrush(
         },
       ],
     },
-    stands: true,
     // Butt and bristles bear on the table, and what lies between them stays over it.
     relations: [{ type: "above", things: ["handle", "ferrule"] }],
     parts: [
@@ -157,15 +169,15 @@ export function createMakeupBrush(
         // from the one's radius to the other's.
         parent: {
           part: null,
-          offset: { y: buttRadius },
+          offset: { y: { operator: "*", left: buttRadius, right: cosTilt } },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
               to: {
                 part: null,
                 offset: {
-                  y: bristleRadius,
-                  z: sum<Dimension>(sum(handleLength, ferruleLength), belly),
+                  y: { operator: "*", left: bristleRadius, right: cosTilt },
+                  z: { operator: "*", left: restSpan, right: cosTilt },
                 },
               },
             },

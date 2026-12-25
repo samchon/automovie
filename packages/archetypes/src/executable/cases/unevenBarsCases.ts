@@ -35,6 +35,7 @@ function bars(low: number, high: number, diagonal: number): IArchetypeCase {
         highHeight: high,
         diagonal,
         diameter: DIAMETER,
+        sag: 0.085,
       }),
     promises: [
       top("lowBar", low),

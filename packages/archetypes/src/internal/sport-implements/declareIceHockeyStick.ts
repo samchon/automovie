@@ -77,6 +77,7 @@ export function declareIceHockeyStick(
               ...[0, 1].map(
                 (inside): Node<IAutoMovieModelAnchor> => ({
                   part: "blade",
+                  align: { y: "min" },
                   offset: {
                     x: scaled(across / 2, head),
                     y: scaled(inside, thickness),
@@ -107,7 +108,7 @@ export function declareIceHockeyStick(
           offset: { y: scaled(0.5, head) },
           facing: { out: { x: toe, y: 0, z: 0 }, along: { x: 0, y: toe, z: 0 } },
         },
-        child: { part: "blade" },
+        child: { part: "blade", align: { y: "min" } },
       },
       {
         parent: {

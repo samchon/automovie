@@ -160,7 +160,6 @@ export function createBowtie(
     connections: [
       { parent: { part: null, offset: collar }, child: { part: "band" } },
     ],
-    stands: true,
     sites: touching([
       {
         id: "wear",

@@ -13,7 +13,7 @@ const gym = GYM_INPUTS.unevenBars;
 const club = {
   length: 2.2, diameter: 0.045, lowHeight: 1.4, highHeight: 2.3, diagonal: 1.5, mass: 140,
   between: 1.9, post: 0.09, foot: 0.05, footWidth: 0.2, overhang: 0.4,
-  guySpan: 5, guyDepth: 3.6, guyDiameter: 0.008,
+  guySpan: 5, guyDepth: 3.6, guyDiameter: 0.008, sag: 0.085,
 } as const;
 
 describe("AutoMovieArchetypeUnevenBars", (): void => {

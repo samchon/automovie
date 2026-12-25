@@ -984,7 +984,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       "The grip surrounds the blank.",
     ],
     "workshop-rod-with-a-crank-below-the-butt": [
-      { crank: 0.49 },
+      { crank: 0.5 },
       "The knob must clear the butt plane.",
     ],
     "workshop-rod-with-its-knob-inside-the-reel": [

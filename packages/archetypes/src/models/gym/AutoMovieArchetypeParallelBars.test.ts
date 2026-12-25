@@ -13,7 +13,7 @@ const { parallelBars, dipStation } = GYM_INPUTS.parallel;
 /** An author's own low bars for children. */
 const low = {
   kind: "parallelBars", top: 1.2, length: 2.2, diameter: 0.045, rise: 0.055, posts: 1.4,
-  spacing: 0.42, upright: 0.03, girder: 0.1, mass: 90,
+  spacing: 0.42, upright: 0.03, girder: 0.1, mass: 90, sag: 0.06,
 } as const;
 /** An author's own low dip station on long feet. */
 const dips = {

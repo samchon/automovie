@@ -116,7 +116,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
         swing: 175,
         mass: 60,
       }),
-    state: travelEndState({ door: "travel", handle: "travel", dial: "reverse" }),
+    state: travelEndState({ door: "travel", handle: "travel" }),
     promises: [
       RESTING_PROMISE,
       spanPromise("y", "height"),

@@ -62,10 +62,18 @@ export function createLongGunArchetype(
       kind: {
         value: kind,
         options: Object.fromEntries(
-          LONG_GUN_KINDS.map((each) => [
-            each,
-            optionOf(each, params, sizesOf(form, build)),
-          ]),
+          LONG_GUN_KINDS.map((each) => {
+            const eachForm: AutoMovieArchetypeLongGun.IForm = {
+              ...LONG_GUN_FORMS[each],
+              ...(each === kind ? params.form : {}),
+            };
+            const eachBuild: AutoMovieArchetypeLongGun.IBuild = {
+              ...LONG_GUN_BUILD,
+              calibre: calibres[each],
+              ...(each === kind ? params.build : {}),
+            };
+            return [each, optionOf(each, params, sizesOf(eachForm, eachBuild))];
+          }),
         ),
       },
     },

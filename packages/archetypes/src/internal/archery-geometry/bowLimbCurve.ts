@@ -26,21 +26,43 @@ export function bowLimbCurve<Dimension extends string>(
 ): Record<"braced" | "drawn", readonly IBowLimbPlace<Dimension>[]> {
   const reach = root === undefined ? half : difference<Dimension>(half, root);
   const bracing = times(brace, over(brace, drawn));
-  // How far back the tip has come, for a limb that turns about the middle.
+  // How far back the tip comes when the limb turns about its root while the
+  // string keeps its half-length, and the parabola parameter matching that turn.
   const level = scaled<Dimension>(0.5, sum<Dimension>(drawn, bracing));
-  const pulled =
-    root === undefined
-      ? level
-      : difference<Dimension>(
-          level,
-          times(
-            scaled<Dimension>(
-              0.5,
-              difference<Dimension>(times(level, over(level, drawn)), bracing),
-            ),
-            over(root, reach),
-          ),
-        );
+  const radiusSquared = sum<Dimension>(times(reach, reach), times(brace, brace));
+  const sqrtOf = (
+    value: Measure<Dimension>,
+    guess: Measure<Dimension>,
+    steps: number,
+  ): Measure<Dimension> => {
+    let x = guess;
+    for (let i = 0; i < steps; i++)
+      x = scaled<Dimension>(0.5, sum<Dimension>(x, over(value, x)));
+    return x;
+  };
+  let y1: Measure<Dimension> = level;
+  let x1: Measure<Dimension> = sqrtOf(
+    difference<Dimension>(radiusSquared, times(y1, y1)),
+    reach,
+    2,
+  );
+  if (root !== undefined) {
+    const share = over(root, drawn);
+    for (let i = 0; i < 3; i++) {
+      y1 = difference<Dimension>(level, times(share, difference<Dimension>(reach, x1)));
+      x1 = sqrtOf(difference<Dimension>(radiusSquared, times(y1, y1)), x1, 2);
+    }
+  }
+  const pulled = sum<Dimension>(
+    brace,
+    times(
+      reach,
+      over(
+        difference<Dimension>(times(y1, reach), times(x1, brace)),
+        sum<Dimension>(times(x1, reach), times(y1, brace)),
+      ),
+    ),
+  );
   const curve = (tip: Measure<Dimension>) =>
     SHARES.map((share) => ({
       out: scaled<Dimension>(share, reach),

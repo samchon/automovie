@@ -133,7 +133,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     "beverage-single-use-cup-sleeve-in-floor": [{ sleeveBase: 0.0001 }, "The sleeve starts above the cup's floor."],
     "beverage-single-use-cup-all-wall": [{ wallThickness: 0.03 }, "The base is wider than its two walls."],
     "beverage-single-use-cup-lid-plate-in-rim": [{ wallThickness: 0.03 }, "The lid's plate lies above the rim."],
-    "beverage-single-use-cup-spout-past-lid": [{ sipDiameter: 0.045 }, " over the edge of a face of lid"],
+    "beverage-single-use-cup-spout-past-lid": [{ sipDiameter: 0.045 }, "enters 0.006 m into lid"],
   }),
   ...faultyCases((change: Partial<typeof R.beverageCan>) =>
     AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", ...R.beverageCan, ...change }, 1), {

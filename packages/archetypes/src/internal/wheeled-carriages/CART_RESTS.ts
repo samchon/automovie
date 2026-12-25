@@ -12,6 +12,6 @@ export const CART_RESTS: Readonly<Record<AutoMovieArchetypeCart.Kind, AutoMovieA
   rickshaw: {},
   chariot: {},
   limber: {},
-  wagon: { rests: "steel", ground: "stone" },
+  wagon: { rests: "steel" },
   carriage: {},
 };

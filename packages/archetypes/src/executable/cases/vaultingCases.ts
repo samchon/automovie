@@ -140,7 +140,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(paddedMat, {
     "vaulting-landing-mat-gap-too-wide": [
       { boxGap: 6.5 },
-      "A box needs three positive dimensions",
+      "Expected a positive width.",
     ],
   }),
   "vaulting-pole-235-own-bend": {

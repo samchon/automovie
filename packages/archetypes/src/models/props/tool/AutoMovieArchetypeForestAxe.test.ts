@@ -137,7 +137,7 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
   test("grinds the head from its cheeks to a thin edge and sizes the handle by the author's wood", (): void => {
     const params = OWN_LONG_TOOL_INPUTS.forestAxe;
     const declaration = AutoMovieArchetypeForestAxe.create(params);
-    const { reader } = prepareStationery(declaration);
+    const { publication, reader } = prepareStationery(declaration);
     const same = (actual: number, expected: number, label: string): void =>
       assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
     const head = archetypeExtent(reader, "z", ["head"]);
@@ -154,7 +154,15 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
     assert.equal(beside(0.2), 2, "the cheek is as thick as the poll");
     assert.equal(beside(0.95), 0, "the bit is ground away");
     same(
-      archetypeExtent(reader, "x", ["shaft"]).size,
+      partMass(publication, "shaft"),
+      params.mass - params.headMass,
+      "the bowed handle's mass",
+    );
+    const straight = prepareStationery(
+      AutoMovieArchetypeForestAxe.create({ ...params, bow: 0 }),
+    );
+    same(
+      archetypeExtent(straight.reader, "x", ["shaft"]).size,
       Math.sqrt(
         (4 * (params.mass - params.headMass)) /
           (Math.PI * params.handleDensity * (params.length - params.edge)),

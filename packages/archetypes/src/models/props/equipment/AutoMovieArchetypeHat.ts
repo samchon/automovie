@@ -257,7 +257,7 @@ export namespace AutoMovieArchetypeHat {
    */
   export const REFERENCE: Readonly<{
     brimHat: Readonly<
-      Pick<IBrimHat, "width" | "height" | "depth" | "thickness" | "mass">
+      Pick<IBrimHat, "headRound" | "brim" | "height" | "thickness" | "mass">
     >;
     baseballCap: Readonly<
       Pick<ICap, "depth" | "height" | "thickness" | "visorLength" | "mass">
@@ -267,9 +267,9 @@ export namespace AutoMovieArchetypeHat {
     >;
   }> = {
     brimHat: {
-      width: 0.32,
+      headRound: 0.58,
+      brim: 0.07,
       height: 0.11,
-      depth: 0.176,
       thickness: 0.003,
       mass: 0.14,
     },

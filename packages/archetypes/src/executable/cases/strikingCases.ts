@@ -734,8 +734,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-golf-club-longer-than-the-rules": {
-    create: () => leftIron({ length: 1.3 }),
-    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.3)],
+    create: () => leftIron({ length: 1.34 }),
+    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.34)],
   },
   ...faultyCases(leftIron, {
     "sport-golf-club-face-flat": [
@@ -1093,11 +1093,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       OTHER_KIND_REASON,
     ],
   }),
-  ...faultyCases(lance, {
-    "weapon-polearm-lance-of-another-length": [
-      { length: 3 },
-      OTHER_KIND_REASON,
+  "weapon-polearm-lance-of-another-length": {
+    create: () => lance({ length: 3 }),
+    promises: [
+      {
+        name: "the lance takes the author's stated length",
+        read: { type: "extent", along: "y" },
+        equals: 3,
+        within: 1e-6,
+      },
     ],
+  },
+  ...faultyCases(lance, {
     "weapon-polearm-lance-held-past-its-butt": [
       { gripHeight: 0.05, gripLength: 0.14 },
       "The whole hand is on the shaft.",
@@ -1531,7 +1538,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-kendo-armour-men-without-throat": [
       { crownHeight: 0.15, grilleHeight: 0.15 },
-      "A box needs three positive dimensions",
+      "Expected a positive height.",
     ],
   }),
   "sport-kendo-armour-do": {

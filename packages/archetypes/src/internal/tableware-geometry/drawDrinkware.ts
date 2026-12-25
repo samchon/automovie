@@ -141,12 +141,13 @@ export function drawDrinkware(
   const upright = (["floorDiameter", "rimDiameter"] as const).filter(
     (size) => form.outline === "straight" && params[size] === undefined,
   );
+  const { level: _statedLevel, ...fixedParams } = params;
   return withReference<Dimension>(
     {
       family: "drinkware",
       units: DRINKWARE_UNITS,
       ...(seed === undefined ? {} : { seed }),
-      fixed: { ...params, ...(level === null ? {} : { level }) },
+      fixed: { ...fixedParams, ...(level === null ? {} : { level }) },
       laws: Object.fromEntries(
         upright.map((size) => [
           size,

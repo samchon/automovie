@@ -528,7 +528,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "court-padel-opening-into-the-walls": [
       { panel: 4.8 },
-      "A box needs three positive dimensions",
+      "Expected a positive width.",
     ],
     "court-padel-fence-closed-by-its-wire": [
       { wire: 0.11 },

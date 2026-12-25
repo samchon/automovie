@@ -142,8 +142,8 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeCleaning.create({
         kind: "cloth",
         width: 0,
-      }),
-    faults: "Value outside The object has a width.",
+      }, 1),
+    faults: "Expected a positive width.",
   },
   "dish-cleaning-sponge": wiper({
     ...ACCESSORY_INPUTS.cleaning.sponge,

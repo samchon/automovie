@@ -109,7 +109,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       kind: "iceHockeyGoal",
       bar: 0,
     }, 1),
-    faults: "Value outside Measure the goal's posts and crossbar.",
+    faults: "Value outside The posts and the crossbar have a thickness.",
   },
   "field-basketball-hoop": {
     create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop }, 1),
@@ -646,7 +646,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "field-throwing-circle-board-thinner-than-the-rim": [
       { stopWidth: 0.009 },
-      "A box needs three positive dimensions",
+      "Expected a positive depth.",
     ],
     "field-throwing-circle-sector-through-the-board": [
       { sectorNear: 1.3 },
@@ -685,7 +685,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(javelinRunway, {
     "field-throwing-runway-with-a-sector-of-its-own": [
       { sector: 40 },
-      "Only an object with the part it measures has it.",
+      "Only an option that is not chosen has this measurement.",
     ],
   }),
   "field-throwing-circle-javelin": {

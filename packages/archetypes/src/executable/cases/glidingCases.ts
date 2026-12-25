@@ -397,7 +397,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-runner-sled-without-knees": [
       { height: 0.03 },
-      "A box needs three positive dimensions",
+      "Expected a positive height.",
     ],
     "gliding-runner-sled-runners-that-meet": [
       { inset: 0.2 },

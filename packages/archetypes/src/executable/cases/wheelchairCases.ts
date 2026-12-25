@@ -135,7 +135,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
         kind: "selfPropelled", model: "specimen",
         seatWidth: 0.3, seatDepth: 0.32, seatHeight: 0.42, seatTilt: 0,
         backHeight: 0.35, backAngle: 8, armHeight: 0.18, footDrop: 0.3,
-        wheelDiameter: 0.508, casterDiameter: 0.127, rimDiameter: 0.42,
+        wheelDiameter: 0.508, casterDiameter: 0.127, casterSetback: 0.03, rimDiameter: 0.42,
         length: 0.8, width: 0.49, height: 0.8, mass: 10, wheelSpokes: 18,
         wheelLocks: true,
       }),

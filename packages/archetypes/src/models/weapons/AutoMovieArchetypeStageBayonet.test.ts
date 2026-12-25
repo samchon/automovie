@@ -95,7 +95,8 @@ test("opens the socket at the crank's rear end, hung from the crank's top, and h
   const mouth = bayonet.model.affordances.find((site) => site.id === "mount")!
     .frame.translation;
   const crank = archetypeExtent(reader, "z", ["crank"]);
-  assert.ok(Math.abs(mouth.z - crank.low) <= 1e-12);
+  const socketLower = archetypeExtent(reader, "z", ["socket-lower"]);
+  assert.ok(Math.abs(crank.low - socketLower.high) <= 1e-12);
   const walls: string[] = ["left", "right", "upper", "lower"].map(
     (side) => `socket-${side}`,
   );
