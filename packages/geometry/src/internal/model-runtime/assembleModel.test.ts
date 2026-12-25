@@ -2008,6 +2008,10 @@ test("a model of another name has the same key, and one of another size has not"
   assert.equal(named.key, record.key);
   assert.equal(named.model.name, "gate");
   assert.notEqual(compile({ ...panel, parts: [{ id: "leaf", shape: { type: "box", width: 2, depth: 1, height: 4 } }] }).key, record.key);
+  const suppliedA = suppliedModel(record.scene, digestTestContent);
+  const suppliedB = suppliedModel({ ...record.scene, id: "other", name: "renamed" }, digestTestContent);
+  assert.equal(suppliedB.key, suppliedA.key);
+  assert.equal(suppliedB.model.name, "renamed");
 });
 
 test("a mass that the stated bound raises is told with both masses", (): void => {

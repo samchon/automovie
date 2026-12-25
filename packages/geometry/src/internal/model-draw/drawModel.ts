@@ -236,16 +236,20 @@ export function drawModel(
       tell(["bands", name], error.message);
       strained.add(name);
     }
-    if (low !== high && draw.seed === undefined && draw.unseeded !== "midpoint")
-      tell(["bands", name], `Supply a seed or a fixed ${name}`);
-    values.set(
-      name,
+    const chosen: number =
       low === high
         ? low
         : draw.seed === undefined
           ? middle(low, high, !!band.whole)
-          : sample(low, high, !!band.whole, random("dimension", name)),
-    );
+          : sample(low, high, !!band.whole, random("dimension", name));
+    if (low !== high && draw.seed === undefined && draw.unseeded !== "midpoint")
+      tell(
+        ["bands", name],
+        `Supply a seed or a fixed ${name}; drawn at midpoint ${chosen}`,
+        undefined,
+        chosen,
+      );
+    values.set(name, chosen);
   }
   for (const [name, law] of laws) {
     if (!law || values.has(name) || bands.has(name)) continue;

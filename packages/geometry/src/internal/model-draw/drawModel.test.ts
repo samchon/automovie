@@ -130,6 +130,12 @@ test("a size without a seed takes the middle of its band, and one that nothing s
   const open = drawModel(box);
   assert.ok(!open.success);
   assert.deepEqual(open.value?.dimensions, { height: 2, width: 2, sum: 4 });
+  assert.deepEqual(
+    open.errors.map(({ segments, value }) => [segments, value]),
+    [[["bands", "height"], 2], [["bands", "width"], 2]],
+  );
+  for (const error of open.errors)
+    assert.match(error.reason, /drawn at midpoint 2/);
   const weighed = drawModel({ family: "scales", units: { mass: "kg", width: "m", load: "kg" }, fixed: { width: 1 },
     limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "weighing" } },
     laws: { load: { operator: "*", left: 2, right: { dimension: "mass" } } } });

@@ -121,7 +121,7 @@ export function suppliedModel(
       figures: {},
     },
   };
-  const { id: _id, ...content } = { ...scene, body };
+  const { id: _id, name: _name, ...content } = { ...scene, body };
   const couplings = scene.entity?.couplings ?? [];
   const ends = folded?.ends ?? [];
   return {

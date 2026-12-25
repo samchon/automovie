@@ -524,10 +524,10 @@ export function installModel(
       }
       const plan = initial.value;
       const own: readonly string[] = [id, ...ownerPath(scope)];
-      const cyclic: boolean = mounts.some(
+      const cycleAt: number = mounts.findIndex(
         (mount) => mount.length === own.length && mount.every((step, i) => step === own[i]),
       );
-      const mounted: Result<IModelMount> = cyclic
+      const mounted: Result<IModelMount> = cycleAt !== -1
         ? request.run<IModelMount, Finding>(site, () => ({
             success: false,
             value: null,
@@ -537,7 +537,7 @@ export function installModel(
                 "cycle",
                 ["attachment"],
                 id,
-                "Cyclic wearer reference.",
+                `Cyclic wearer reference through ${[...mounts.slice(cycleAt).map((mount) => mount[0]!), id].join(", ")}.`,
                 "Remove the recursive attachment.",
               ),
             ],
