@@ -15,9 +15,13 @@ import type { ITouchLink } from "./ITouchLink";
  *
  * Two links with a common joint overlap by construction and are no pair, unless a relation of
  * their rig asks for them. Then the last meeting that names both counts, then what a touch lets
- * through, and at last the clearance that all share. That one speaks of the drawn surfaces where
- * both links state how far these stand out. It does not count between the links of one body,
- * which are looked at once when its rig is built.
+ * through, then the relation of their rig, and at last the clearance that all share. So what a
+ * staging states of two parts outranks what their rig keeps in every pose, for a hand on a hip as
+ * for a crane that sets a load down on its own bed. A touch leaves a rule that one lies inside the
+ * other, and lets no less through than the rig.
+ *
+ * The shared clearance speaks of the drawn surfaces where both links state how far these stand out.
+ * It does not count between the links of one body, which overlap as their rig was built.
  *
  * Another way is looked for where a distance is to be kept, and around a touch, which itself stays.
  * What is stated to be solid, to stick or to be passed through is led nowhere.
@@ -32,17 +36,15 @@ export function pairLaw(
 ): IPairLaw | string | null {
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  if (a.body === b.body) {
+  const isFirst = (
+    rule: AutoMovieKinematicsClearanceMeasuring.IRule,
+  ): boolean => holds(rule.a, a) &&
+    holds(rule.b, b);
+  const rule: AutoMovieKinematicsClearanceMeasuring.IRule | undefined = a.body === b.body
+    ? rigs[a.body]!.find((one) => isFirst(one) || (holds(one.a, b) && holds(one.b, a)))
+    : undefined;
+  if (a.body === b.body && rule === undefined) {
     const { links } = staging.bodies[a.body]!.rig;
-    const isFirst = (
-      rule: AutoMovieKinematicsClearanceMeasuring.IRule,
-    ): boolean => holds(rule.a, a) &&
-      holds(rule.b, b);
-    const rule: AutoMovieKinematicsClearanceMeasuring.IRule | undefined = rigs[a.body]!.find(
-      (one) => isFirst(one) || (holds(one.a, b) && holds(one.b, a)),
-    );
-    if (rule)
-      return { type: rule.type === "apart" ? "clear" : "inside", isFirstInside: isFirst(rule), gap: rule.gap, slack: rule.tolerance / 2, statement: -1, away: true, yields: null };
     if (
       a.link === b.link ||
       links[a.link]!.parent === b.link ||
@@ -109,12 +111,14 @@ export function pairLaw(
   const joined: readonly ITouch[] = touches.filter(
     (one) => (names(one.a, a) && names(one.b, b)) || (names(one.a, b) && names(one.b, a)),
   );
-  if (joined.length > 0)
-    return solid(Math.max(slack, ...joined.map((
+  if (joined.length > 0 && rule?.type !== "inside")
+    return solid(Math.max(slack, -(rule?.gap ?? 0), ...joined.map((
     { depth },
   ) => depth)), -1, joined.every((
     one,
   ) => leadsAway(one, second)));
+  if (rule)
+    return { type: rule.type === "apart" ? "clear" : "inside", isFirstInside: isFirst(rule), gap: rule.gap, slack: rule.tolerance / 2, statement: -1, away: true, yields: null };
   if (a.body === b.body) return null;
   return clearance ? clear(clearance.margin, -1, null) : "clearance";
 }

@@ -18,6 +18,17 @@ const BALL: IAutoMovieRig = {
   }],
 };
 
+/** A cart that slides past a post of its own rail. Both links share a joint, so only the relation asks for them. */
+const RAIL: IAutoMovieRig = {
+  ...BALL, id: "rail",
+  links: [BALL.links[0]!, { ...BALL.links[0]!, id: "cart", solids: BALL.links[0]!.solids.map((solid) => ({ ...solid, id: "load" })) }],
+  joints: [{
+    id: "slide", parent: "ball", child: "cart", frame: { position: { x: 0, y: 0, z: 0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    motion: { type: "axes", axes: [{ id: "only", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: -1 }] },
+  }],
+  relations: [{ type: "apart", id: "free", a: ["ball"], b: ["cart"], gap: 0.1, tolerance: 0.001 }],
+};
+
 const meets = (law: IAutoMovieStagingMeetingLaw, id: string = "law", during: IAutoMovieStagingMeeting["during"] = { type: "interval", from: { type: "instant", id: "start" }, to: null }): IAutoMovieStagingMeeting =>
   ({ type: "meeting", id, location, during, a: { bodies: ["post"] }, b: { bodies: ["runner"] }, law });
 
@@ -83,28 +94,35 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
   });
 
   test("what a rig states of its own links is measured in the movement that is played", (): void => {
-    const [ball] = BALL.links;
-    const at = (z: number) => ({ position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
-    // A cart slides past a post of its own rail. Both links share a joint, so only the relation asks for them.
-    const rail: IAutoMovieRig = {
-      ...BALL, id: "rail",
-      links: [ball!, { ...ball!, id: "cart", solids: ball!.solids.map((solid) => ({ ...solid, id: "load" })) }],
-      joints: [{
-        id: "slide", parent: "ball", child: "cart", frame: at(0.25),
-        motion: { type: "axes", axes: [{ id: "only", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: -1 }] },
-      }],
-      relations: [{ type: "apart", id: "free", a: ["ball"], b: ["cart"], gap: 0.1, tolerance: 0.001 }],
-    };
     const of = (rig: IAutoMovieRig, way: readonly number[]) =>
       measure(run(0, { bodies: [{ id: "machine", rig, values: { slide: way } }] }).movement, { moving: [{ body: 0, interval: whole }] });
-    const [passes] = of(rail, [-1, 2]);
+    const [passes] = of(RAIL, [-1, 2]);
     assert.equal(passes!.clearance.answer, "below");
     near(passes!.clearance.worst, 0.5, 0.01);
     near(passes!.clearance.least, 0.05, 0.001);
     // The same rig in a movement that stays away from the post.
-    assert.equal(of(rail, [-1, 0.5])[0]!.clearance.answer, "clear");
-    const { relations: _, ...bare } = rail;
+    assert.equal(of(RAIL, [-1, 0.5])[0]!.clearance.answer, "clear");
+    const { relations: _, ...bare } = RAIL;
     assert.deepEqual(of(bare, [-1, 2]), []);
+  });
+
+  test("what a staging states of two parts of one body outranks the relation of its rig", (): void => {
+    const played = (statements: readonly IAutoMovieStagingMeeting[]) =>
+      run(0, { bodies: [{ id: "machine", rig: RAIL, values: { slide: [-1, 2] } }], statements }).movement;
+    const own = (law: IAutoMovieStagingMeetingLaw): IAutoMovieStagingMeeting => ({
+      ...meets(law),
+      a: { bodies: ["machine"], only: [{ body: "machine", part: "ball" }] },
+      b: { bodies: ["machine"], only: [{ body: "machine", part: "cart" }] },
+    });
+    const of = (law: IAutoMovieStagingMeetingLaw) =>
+      measure(played([own(law)]), { moving: [{ body: 0, interval: whole }] });
+    const [solid] = of({ type: "solid" });
+    assert.deepEqual([solid!.clearance.answer, solid!.away], ["clear", false]);
+    assert.deepEqual(of({ type: "pass" }), []);
+    assert.equal(of({ type: "clear", margin: 0.04 })[0]!.clearance.answer, "clear");
+    // A pose that is solved hears of the pair, though no statement names it.
+    const { pairs } = AutoMovieKinematicsClearanceMeasuring.read(played([])).at({ second: 0.5, side: "right", named: [] });
+    assert.deepEqual(pairs.map(({ pair, statement }) => [pair, statement]), [[{ type: "apart", a: 0, b: 1, gap: 0.1 }, null]]);
   });
 
   test("a pair for which nobody states a distance has no entry", (): void => {
