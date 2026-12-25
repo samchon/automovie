@@ -128,7 +128,7 @@ function isInterval(value: unknown): boolean {
 }
 
 function isQuantity(value: unknown): boolean {
-  return isObject(value) && typeof value.value === "number" && !(value.value !== value.value) && typeof value.unit === "string";
+  return isObject(value) && typeof value.value === "number" && value.value >= -Infinity && value.value <= Infinity && typeof value.unit === "string";
 }
 
 function isAddress(value: unknown): boolean {
