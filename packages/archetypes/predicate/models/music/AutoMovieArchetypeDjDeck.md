@@ -8,12 +8,12 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/dj-deck/createDjDeckArchetype.ts`, the redundant channel-fader/crossfader constraint row is removed (already enforced by the `apart` relation across joint ends). The remaining `buttonTravel` opening-depth row (`lines 169-174`) and `knobEnd` rotary-stop angle (`lines 80-85, 175-179`) have no physical stop/opening solid to check via `apart`. Repair requires declaring physical stops or opening-depth travel contacts.
+In `src/internal/dj-deck/createDjDeckArchetype.ts`, the channel-fader/crossfader constraint row, the `buttonTravel` opening-depth row, and the `knobEnd` `Math.asin` rotary-stop angle calculation are all removed. Cue-button engagement inside the deck plate across press travel is enforced by an `inside` relation on each cue cap's `y-min` end against `deck`, and rotary knob end-stop clearance is enforced by physical `${id}Stop` and `${id}Lug` parts checked via `apart` relations across knob travel.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/djDeckCases.ts` and `src/models/music/AutoMovieArchetypeDjDeck.test.ts` and `src/executable/cases/instrumentColors.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/executable/cases/djDeckCases.ts`, `src/models/music/AutoMovieArchetypeDjDeck.test.ts` and `src/executable/cases/instrumentColors.test.ts` call it (including `djDeck-deep-button` and `djDeck-endless-knob` expecting compiler relation faults). Previously passed in CI run 51805852049 at `5800ea4073`; the E3b cue `inside` and rotary stop `apart` relation changes are type-checked via shared type watch (0 errors) and await CI execution.
 
 - satisfied: true

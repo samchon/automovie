@@ -9,15 +9,6 @@ export const CART_CABIN_CONSTRAINTS: readonly IAutoMovieModelConstraint<AutoMovi
   ...CART_WHEEL_CONSTRAINTS,
   ...CART_FRONT_CONSTRAINTS,
   {
-    // 0.05 m is left for the wall ahead of the door.
-    terms: {
-      wheelbase: 1, turnReach: -1, turnGap: -1, axleDiameter: -0.5, axleGap: -1,
-      benchGap: -1, benchDepth: -1, pillar: -1, doorWidth: -1,
-    },
-    minimum: 0.05,
-    reason: "The bench and the door fit between the hind axle and the turning front wheels.",
-  },
-  {
     // 0.05 m is left for the wall over the door.
     terms: { height: 1, board: -1, floorHeight: -1, doorHeight: -1 },
     minimum: 0.05,

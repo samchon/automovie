@@ -145,6 +145,24 @@ export function declareRack(
         child: { part: "tie", align: { y: "min", z: "max" } },
       },
     ],
+    joints: pins > 1
+      ? [{
+          id: "pin",
+          kind: "slider",
+          at: {
+            part: null,
+            offset: { y: rest, z: scaled(-0.5, post) },
+            facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+          },
+          travel: difference(quantity<Dimension>("highest"), rest),
+          reverse: difference(rest, quantity<Dimension>("lowest")),
+          carries: ["hook-left", "hook-right"],
+          rides: null,
+        }]
+      : [],
+    relations: [
+      { type: "above", things: ["hook-left", "hook-right"] },
+    ],
     sites: touching([
       {
         id: "rest",
@@ -153,6 +171,7 @@ export function declareRack(
           offset: { y: rest, z: scaled(-0.5, post) },
           reach: { z: scaled(-0.5, hook) },
         },
+        ...(pins > 1 ? { rides: "pin" as const } : {}),
         width,
         depth: hook,
       },

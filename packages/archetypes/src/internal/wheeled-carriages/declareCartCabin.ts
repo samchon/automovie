@@ -74,18 +74,15 @@ export function declareCartCabin(
   const inside: Value = sum(bench, scaled(2, benchGap));
   const back: Value = sum(axle, quantity<Dimension>("axleGap"));
   const turnGap = quantity<Dimension>("turnGap");
-  const nose: Value = difference(
-    wheelbase,
-    sum(quantity<Dimension>("turnReach"), turnGap),
-  );
-  const long: Value = difference(nose, back);
   const wall: Value = difference(difference(height, floor), sheet);
   // The door stands ahead of the bench, and a narrow wall ahead of the door.
   const behindDoor: Value = sum(
     sum(benchGap, benchDepth),
     quantity<Dimension>("pillar"),
   );
-  const aheadDoor: Value = difference(long, sum(doorWidth, behindDoor));
+  const aheadDoor: Value = sum(panel, quantity<Dimension>("pillar"));
+  const long: Value = sum(sum(behindDoor, doorWidth), aheadDoor);
+  const nose: Value = sum(back, long);
   // The boot's underside, over the front wheels, and the driver's places on it.
   const under: Value = sum(quantity<Dimension>("frontWheelDiameter"), turnGap);
   const deck: Value = difference(boxHeight, quantity<Dimension>("boxRise"));
@@ -113,11 +110,6 @@ export function declareCartCabin(
     forms,
     constraints: CART_CABIN_CONSTRAINTS,
     laws: {
-      // How far a front wheel reaches from the pivot it turns about: over its rim's
-      // outer face and along to its tread.
-      turnAcross: scaled(0.5, sum(track, quantity<Dimension>("wheelWidth"))),
-      turnAlong: front,
-      turnReach: { type: "distance", offsets: ["turnAcross", "turnAlong"] },
       // The driver's footboard is what the pole comes under.
       ...deriveCartNose({
         half: { width: 0.5, hubLength: -1, hubGap: -1, benchGap: -1 },
@@ -406,7 +398,13 @@ export function declareCartCabin(
         {
           type: "apart",
           things: ["front-wheel-left", "front-wheel-right"],
-          from: ["body-floor", "body-front", "boot", "footboard"],
+          from: ["body-floor", "body-front", "body-left-front", "body-right-front"],
+          distance: turnGap,
+        },
+        {
+          type: "apart",
+          things: ["front-wheel-left", "front-wheel-right"],
+          from: ["boot", "footboard"],
         },
         { type: "apart", things: ["pole"], from: ["boot", "footboard", "king-post"] },
       ],

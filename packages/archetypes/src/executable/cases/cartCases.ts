@@ -410,7 +410,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-carriage-without-room-for-its-door": {
     create: () => carriage({ doorWidth: 1 }),
-    faults: "The bench and the door fit between the hind axle and the turning front wheels.",
+    faults: true,
   },
   "cart-limber-chest-open": {
     create: () => AutoMovieArchetypeCart.create({ kind: "limber" }),

@@ -39,9 +39,10 @@ export namespace AutoMovieArchetypeRack {
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,
    * on the bar's axis, `+Y` up; `safety`, the top of the two safety arms, midway
-   * along them, `+Y` up, on a rack that has them.
+   * along them, `+Y` up, on a rack that has them; `pin`, the vertical slider
+   * carrying both hooks between the lowest and highest pins on a multi-pin rack.
    */
-  export type Affordance = "rest" | "safety";
+  export type Affordance = "rest" | "safety" | "pin";
 
   /**
    * The free dimensions, metres unless stated:

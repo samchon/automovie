@@ -23,8 +23,9 @@ export function createRack(
   const band = RACK_BANDS.pin;
   const pins = params.pins ?? band.maximum + 1;
   const step = quantity<Dimension>("pitch");
-  // The rows below order the author's own heights and the holes of one upright. They
-  // hold for every pin, while the built rack shows only the chosen one.
+  // The rows below order the author's own hole spacing and safety height.
+  // Floor clearance of the hooks across all pins is checked by the compiler
+  // through the `pin` slider joint and `above` relation.
   return declareRack(withReference<Dimension>({
     family: "rack", units: RACK_UNITS, seed,
     fixed: {
@@ -61,7 +62,6 @@ export function createRack(
       hole: scaled(HOLE_SHARE, step),
     },
     constraints: [
-      { terms: { lip: 1, barDiameter: 0.5, lowest: -1 }, maximum: 0, reason: "The hook must clear the floor even on the lowest pin." },
       { terms: { hole: 1, pitch: -1 }, maximum: 0, reason: "Metal stands between two holes." },
       { terms: { hole: 1, post: -1 }, maximum: 0, reason: "A hole lies inside its upright." },
       ...(safety === undefined

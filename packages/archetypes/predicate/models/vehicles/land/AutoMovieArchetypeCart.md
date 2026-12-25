@@ -8,9 +8,9 @@ The family declares its model and variants through the SDK from `animal`, `measu
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shopping-trolley wire panel density formula (`createShoppingTrolleyArchetype.ts`) is removed so the declared `squareNet` steel wires weigh themselves. In `src/internal/wheeled-carriages/CART_CABIN_CONSTRAINTS.ts:11-18`, the cabin bench/door row remains blocked because `declareCartCabin.ts:80-88` sizes `aheadDoor` directly from `nose = wheelbase - (turnReach + turnGap)`, so removing it causes negative box depth before `apart` can evaluate front-wheel clearance. Repair requires decoupling cabin front-wall length from `turnReach`.
+The shopping-trolley wire panel density formula (`createShoppingTrolleyArchetype.ts`) and the carriage cabin `turnReach` sweep-clearance law and constraint row (`declareCartCabin.ts`, `CART_CABIN_CONSTRAINTS.ts`) are removed. Wire panels weigh themselves via declared `squareNet` wires, the carriage cabin front wall length is authored directly (`wall + pillar`), and the compiler enforces steered front-wheel clearance against the cabin via the `apart` relation (`distance: turnGap`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
