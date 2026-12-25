@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieControlRecord,
   IAutoMovieInspectionPass,
@@ -10,7 +9,7 @@ import { controlConvention } from "../encoded-media/controlConvention";
 import { readPassSettings } from "../render-passes/readPassSettings";
 import type { IControlChannelReport } from "./IControlChannelReport";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
-import { readSha256Hex } from "./readSha256Hex";
+import { digestFrameSequence } from "./digestFrameSequence";
 
 /**
  * The channels written, in pass order, each with its convention, its input
@@ -26,15 +25,6 @@ export function finishControlChannels(
     ): IAutoMovieControlRecord.IChannel => {
       const frames: IAutoMovieControlRecord.IFrame[] = writer.frames[slot]!;
       const report: IControlChannelReport = writer.reports[slot]!;
-
-      // The sequence digest hashes the frame digests as text lines, so a
-      // reader recomputes it from the record alone.
-      const lines: string = frames
-        .map(
-          (frame: IAutoMovieControlRecord.IFrame): string =>
-            `${frame.sha256}\n`,
-        )
-        .join("");
       return {
         pass: pass.id,
         convention: controlConvention(pass, {
@@ -53,10 +43,8 @@ export function finishControlChannels(
           passFrames({ ...writer.files, folder: "" }, pass.id),
         ),
         frameCount: frames.length,
-        sequenceSha256: readSha256Hex(
-          AutoMovieGeometryPicture.digestAutoMovieBytes(
-            new TextEncoder().encode(lines),
-          ),
+        sequenceSha256: digestFrameSequence(
+          frames.map(({ sha256 }: IAutoMovieControlRecord.IFrame): string => sha256),
         ),
         frames,
       };
