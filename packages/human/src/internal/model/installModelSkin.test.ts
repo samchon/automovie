@@ -165,20 +165,26 @@ test("equal measures find one calibration again, and an edit of its result does 
   // Equal measures found the placement and its calibration again.
   assert.equal(queries.executions("human.rigPlacement"), 1);
   assert.equal(queries.executions("human.parameterRig"), 1);
-  assert.equal(queries.executions("human.skin"), 0);
+  assert.equal(queries.executions("human.boundSkin"), 0);
+  assert.equal(queries.executions("human.skinArchive"), 0);
 
   // The edit above reached the skeleton of the first preparation.
   const fresh = identify({ ...again.value, parameters: shape, construction });
   assert.equal(fresh.identity, prepared.identity);
-  const encoded = queries.encode(context, structuredClone(fresh));
-  assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
-  assert.ok(verifyHumanArchive(fresh, encoded.value.archive));
   const drawn = queries.skin(context, fresh);
   assert.ok(drawn.success);
   assert.equal(drawn.value.skeleton, again.value.skeleton);
-  assert.equal(drawn.value.bind, encoded.value.identity);
+  assert.equal(drawn.value.bind, fresh.identity);
   assert.ok(drawn.value.coordinates);
-  assert.equal(queries.executions("human.skin"), 1);
+  // Same-session skin reads bind once without encoding an archive.
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  assert.equal(queries.executions("human.skinArchive"), 0);
+  const encoded = queries.encode(context, structuredClone(fresh));
+  assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
+  assert.ok(verifyHumanArchive(fresh, encoded.value.archive));
+  assert.equal(drawn.value.bind, encoded.value.identity);
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  assert.equal(queries.executions("human.skinArchive"), 1);
 });
 
 test("one registered binding supplies detached archives, anatomical toes and material readers", (): void => {
@@ -220,7 +226,8 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.deepEqual([torso!.outer.length, torso!.flags], [1, []]);
   assert.ok(torso!.extremes![0]!.reach <= whole!.extremes![0]!.reach);
   assert.equal(queries.executions("human.skinSurface"), 1);
-  assert.equal(queries.executions("human.skin"), 1);
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  assert.equal(queries.executions("human.skinArchive"), 1);
   assert.equal(identity, input.identity);
   assert.ok(verifyHumanPreparation(input, context.digest));
   assert.ok(verifyHumanArchive(input, archive));
@@ -310,7 +317,8 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.equal(c.mesh.positions[0], initial);
   assert.equal(c.mesh.colors![0], colour);
   assert.equal(repeated.model.id, first.model.id);
-  assert.equal(queries.executions("human.skin"), 1);
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  assert.equal(queries.executions("human.skinArchive"), 1);
   assert.equal(queries.executions("human.appearance"), 2);
   assert.ok(c.mesh.physicalVertices);
   assert.equal(c.mesh.physicalVertices.vertices.length, meshes[0]!.rows.length);
