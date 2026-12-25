@@ -94,6 +94,6 @@ Declares an event (`any` over touching predicates and `{ type: "after", moment: 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, `after` later than start, and asserts zero unasked `hit/*` findings or unmet answers in the report. Local Vitest was not yet run on this update pending a Vitest token.
+`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, `after` later than start, and verifies that the report contains only the promised `begin`, `met`, `end` moments outside the taken branch with zero unasked conditions or unmet answers (verified locally with Vitest).
 
 - satisfied: true

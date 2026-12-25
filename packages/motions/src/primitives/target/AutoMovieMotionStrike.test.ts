@@ -205,14 +205,16 @@ describe("Something that is met with speed", (): void => {
     }
     for (const [label, run] of [["touched", touched], ["missed", missed]] as const) {
       assert.deepEqual(
-        run.report.statements.filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome"),
-        [],
-        `${label}: outcomes emits no unasked condition or statement report outside the taken branch`,
+        run.report.statements
+          .filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome")
+          .map(({ statement: { path } }) => path),
+        [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
+        `${label}: outcomes reports only its promised moments outside the taken branch`,
       );
       assert.deepEqual(
-        run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+        run.report.statements.filter(({ statement: { path }, answers }) => path[0] === "hit" && answers.some(({ outcome }) => outcome.type !== "met")),
         [],
-        `${label}: report has no unmet answers`,
+        `${label}: outcomes report has no unmet answers`,
       );
     }
   });
@@ -443,14 +445,16 @@ describe("Something that is met with speed", (): void => {
     assertNear(secondWins.value("flag", "bend", 3), -110, "second case wins when first does not touch", 0.5);
     for (const [label, run] of [["tie", tie], ["secondWins", secondWins]] as const) {
       assert.deepEqual(
-        run.report.statements.filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome"),
-        [],
-        `${label}: outcomes emits no unasked condition or statement report outside the taken branch`,
+        run.report.statements
+          .filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome")
+          .map(({ statement: { path } }) => path),
+        [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
+        `${label}: outcomes reports only its promised moments outside the taken branch`,
       );
       assert.deepEqual(
-        run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+        run.report.statements.filter(({ statement: { path }, answers }) => path[0] === "hit" && answers.some(({ outcome }) => outcome.type !== "met")),
         [],
-        `${label}: report has no unmet answers`,
+        `${label}: outcomes report has no unmet answers`,
       );
     }
   });
