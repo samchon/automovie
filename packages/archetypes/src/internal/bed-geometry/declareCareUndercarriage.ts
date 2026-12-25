@@ -213,6 +213,7 @@ export function declareCareUndercarriage(
           {
             id: `caster${k}Swivel`,
             kind: "hinge",
+            endless: true,
             at: {
               part: `mount-${k}`,
               align: { y: "max" },
@@ -221,9 +222,7 @@ export function declareCareUndercarriage(
                 along: { x: 0, y: 0, z: sz },
               },
             },
-            // Half a turn each way: the two ends meet.
-            travel: 180,
-            reverse: 180,
+
             carries: [`mount-${k}`, `fork-${k}`],
             rides: null,
           },

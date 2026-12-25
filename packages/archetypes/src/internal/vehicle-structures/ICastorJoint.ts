@@ -17,17 +17,12 @@ export interface ICastorJoint<D extends string, Id extends string> {
   /** It turns about the `+Y` of its frame. */
   kind: "hinge";
 
-  /** Stated by a wheel, which rolls without end. */
-  endless?: true;
+  /** A fork turns and a wheel rolls without end. */
+  endless: true;
 
   /** Its frame at rest. */
   at: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>;
 
-  /** The fork's turn from rest, degrees. */
-  travel?: number;
-
-  /** The fork's turn the other way, degrees. */
-  reverse?: number;
 
   /** The radius a wheel rolls on, metres. A fork has none. */
   rollingRadius?: IAutoMovieModelDeclaration.IBind<number, D>;

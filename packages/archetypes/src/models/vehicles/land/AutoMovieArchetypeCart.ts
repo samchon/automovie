@@ -367,7 +367,7 @@ export namespace AutoMovieArchetypeCart {
    *   the axle, a positive travel rolling them forward.
    * - `wheelSpin`: a wheelbarrow's wheel's roll.
    * - `frontLeftSwivel`, `frontRightSwivel`, `rearLeftSwivel`, `rearRightSwivel`: a
-   *   trolley's castors turning about their upright pins, half a turn each way.
+   *   trolley's castors turning about their upright pins without a stop.
    *   At rest each trails toward the back, and its wheel's roll rides it.
    * - `frontAxle`: a wagon's or carriage's front axle turning about its pivot
    *   over the axle, positive to the left; the front wheels and drawbar pitch

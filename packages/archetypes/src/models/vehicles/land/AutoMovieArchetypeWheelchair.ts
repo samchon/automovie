@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeWheelchair {
    *   travel rolling it forward.
    * - `leftRim`, `rightRim`: the handrims, riding their wheels, where the chair has them.
    * - `leftCasterSwivel`, `rightCasterSwivel`: each front caster's turn about its
-   *   upright pin, half a turn either way; at rest it trails the chair going
+   *   upright pin, without a stop; at rest it trails the chair going
    *   forward.
    * - `leftCasterSpin`, `rightCasterSpin`: each caster's roll, riding its swivel.
    * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever. At

@@ -52,8 +52,6 @@ type Site = IAutoMovieModelDeclaration.INode<
   Dimension
 >;
 
-/** Half a turn each way, degrees: the two ends meet, so the seat turns freely. */
-const SWIVEL: number = 180;
 
 function declareSeatJoints(
   form: AutoMovieArchetypeSeat.IForm,
@@ -63,13 +61,13 @@ function declareSeatJoints(
   const swivel: Joint = {
       id: "swivel",
       kind: "hinge",
+      endless: true,
       at: {
         part: "seat",
         align: { x: "center", y: "min", z: "center" },
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      travel: SWIVEL,
-      reverse: SWIVEL,
+
       carries: [
         "seat",
         ...(arms === "none" ? [] : ["arm-left", "arm-right"]),

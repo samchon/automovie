@@ -245,13 +245,13 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
       ...STANDS,
       CLEARS_BASE,
       {
-        name: "the back faces the rear at the swivel's other end, tilted up",
+        name: "the back faces the rear after half a turn, tilted up",
         read: { type: "angle", from: { site: "back", axis: "y" }, to: "z" },
         equals: 155,
         within: 1e-6,
       },
       {
-        name: "the seat faces the rear at the swivel's other end",
+        name: "the seat faces the rear after half a turn",
         read: { type: "angle", from: { site: "seat", axis: "z" }, to: "z" },
         equals: 180,
         within: 1e-6,

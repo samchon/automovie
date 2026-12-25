@@ -362,12 +362,12 @@ export function createPramArchetype(
         ? SIDES.map(({ side, sign, swivel }) => ({
             id: swivel,
             kind: "hinge" as const,
+            endless: true as const,
             at: {
               ...point(scaled(sign, middle), crown, pin),
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
             },
-            travel: 180,
-            reverse: 180,
+
             carries: [
               `front${side}Stub`, `front${side}Arm`, `front${side}Crown`, `front${side}Pin`,
             ],

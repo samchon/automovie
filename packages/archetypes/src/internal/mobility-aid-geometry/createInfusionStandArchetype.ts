@@ -168,13 +168,13 @@ export function createInfusionStandArchetype(
           {
             id: "castorSwivel",
             kind: "hinge",
+            endless: true,
             at: {
               part: null,
               offset: { y: yoke, z: swivel },
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },
-            travel: 180,
-            reverse: 180,
+
             carries: FORK,
             rides: null,
           },

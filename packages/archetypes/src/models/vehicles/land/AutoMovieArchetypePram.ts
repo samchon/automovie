@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypePram {
    * - `frontLeftSpin`, `frontRightSpin`, `backLeftSpin`, `backRightSpin`: the
    *   wheels, `+Y` toward the pram's left, a positive travel rolling forward.
    * - `frontLeftSwivel`, `frontRightSwivel`, unless the front wheels are fixed:
-   *   each front wheel's turn about its upright pin, half a turn either way. At
+   *   each front wheel's turn about its upright pin, without a stop. At
    *   rest the wheel trails a pram going forward.
    * - `hood`, with `hood` figures only: the hood's lip, a positive travel folding
    *   it forward to the end of the bed. `hoodFold` is the gore between, which

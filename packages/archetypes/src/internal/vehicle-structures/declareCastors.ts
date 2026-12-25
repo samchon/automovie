@@ -132,7 +132,7 @@ function crownOf<D extends string, Id extends string>(
   );
 }
 
-/** The fork's turn about its pin, half a turn each way: the two ends meet. */
+/** The fork's turn about its pin, which has no stop. */
 function swivelOf<D extends string, Id extends string>(
   row: ICastorRow<D, Id>,
   id: Id,
@@ -140,6 +140,7 @@ function swivelOf<D extends string, Id extends string>(
   return {
     id,
     kind: "hinge",
+    endless: true,
     at: {
       part: null,
       offset: { x: row.x, y: row.under, z: row.z },
@@ -148,8 +149,6 @@ function swivelOf<D extends string, Id extends string>(
         along: { x: 0, y: 0, z: row.toward },
       },
     },
-    travel: 180,
-    reverse: 180,
     carries: [
       `crown-${row.id}`,
       `pin-${row.id}`,

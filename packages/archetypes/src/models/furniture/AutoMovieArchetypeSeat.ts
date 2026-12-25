@@ -172,7 +172,7 @@ export namespace AutoMovieArchetypeSeat {
    * - `top`: the whole sitting surface as a place to lie; the benches and the
    *   sofa.
    * - `swivel`: an office chair's joint (a `hinge` about `+Y` through the
-   *   column) with 180 degrees of yaw each way and no stop where the ends meet;
+   *   column) that turns without a stop;
    *   it carries the seat, arms and arm posts, and the back through `recline`,
    *   while the column and the star base stay fixed.
    * - `recline`: an office chair's backrest hinge along `-X` on the pin at the
