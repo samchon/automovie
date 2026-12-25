@@ -19,6 +19,9 @@ const EDGE: number = 0.16;
 const DEPTH: number = 0.635;
 const HEIGHT: number = 0.92;
 
+/** Static friction of the ceramic mug on the wooden workbench. */
+const BENCH_FRICTION: number = 0.5;
+
 /**
  * The mug's place on the bench, where it also returns: just behind the edge and
  * beside the body, with the handle to the drinker's right. An adult of any size
@@ -106,7 +109,12 @@ export function mugBeat(): IStaged {
         id: "picks",
         from: moment("walks/end"),
         // She lifts it clear of the bench before it moves aside.
-        support: { a: PLACE, b: facing(frame("mug")), clear: 0.08 },
+        support: {
+          a: PLACE,
+          b: facing(frame("mug")),
+          clear: 0.08,
+          friction: BENCH_FRICTION,
+        },
         grip: {
           a: frame("ana", "rightPalm", { y: 0.02, z: 0.05 }),
           b: facing(frame("mug", "grip")),
@@ -157,7 +165,12 @@ export function mugBeat(): IStaged {
         from: moment("drinks/leaves"),
         // The act `picks` holds the mug until it stands and is let go.
         grip: null,
-        place: { a: PLACE, b: facing(frame("mug")), clear: 0.05 },
+        place: {
+          a: PLACE,
+          b: facing(frame("mug")),
+          clear: 0.05,
+          friction: BENCH_FRICTION,
+        },
         arrives: SECONDS.lower,
         releases: 0.2,
         opens: null,
