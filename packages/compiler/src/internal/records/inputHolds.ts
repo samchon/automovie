@@ -30,6 +30,10 @@ export function inputHolds(
   if (!node) return false;
   const field: IField | undefined = node.fields.get(name as string);
   if (field !== undefined && field === read.field) return true;
+  if (rest.length === 0 && field === undefined)
+    return read.mode === "value" && read.field !== undefined
+      ? false
+      : read.digest === undefined;
   if (read.mode === "presence" && rest.length === 0) {
     if ((field && "present") !== read.digest) return false;
     if (field !== undefined && "field" in read) read.field = field;

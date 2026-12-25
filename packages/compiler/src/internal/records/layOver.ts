@@ -19,7 +19,8 @@ export function layOver(
   let { forest, view }: IPlace = place;
   for (const root of roots) {
     view += `|${root.key}`;
-    if (forest.roots.get(root.key)?.content === root.content) continue;
+    const existing: IRoot | undefined = forest.roots.get(root.key);
+    if (existing === root || existing?.content === root.content) continue;
     let next: IForest | undefined = forest.overlays.get(root.content);
     if (!next) {
       next = overlayForest(forest, root, ++request.store.stamps);

@@ -31,6 +31,7 @@ import { emptyForest } from "./inputs/emptyForest";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
 import { layOver } from "./layOver";
+import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
 import { register } from "./register";
 import { trim } from "./trim";
@@ -175,9 +176,15 @@ export function createDatabase(
         success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
-      const { errors, told }: IAdmission = structuredClone(admission);
+      const errors: IAdmission["errors"] = admission.errors.length
+        ? structuredClone(admission.errors)
+        : [];
+      const told: IAdmission["told"] = admission.told.length
+        ? structuredClone(admission.told)
+        : [];
       const local: IRoot | undefined = site.local &&
-        snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told);
+        (matchLocalRoot(base, bound, site.local) ??
+          snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told));
       if (errors.length) return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {

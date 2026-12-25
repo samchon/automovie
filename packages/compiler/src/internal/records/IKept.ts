@@ -9,6 +9,12 @@ export interface IKept {
   /** Cached `content:<sha256>` version string for O(1) repeat keying of both small and large kept values. */
   readonly version: string;
 
+  /** Cached full canonical `sha256:...` content digest matching `Plain.digestPlainContent(value)`. */
+  readonly contentDigest: string;
+
+  /** Cached full canonical encoded byte length matching `Plain.encodePlainContent(value).bytes.length`. */
+  readonly encodedSize: number;
+
   /** The value itself and every buffer behind it, with their bytes. */
   readonly owners: ReadonlyMap<object, number>;
 }

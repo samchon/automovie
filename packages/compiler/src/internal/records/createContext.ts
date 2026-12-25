@@ -96,10 +96,18 @@ export function createContext(
     observe,
     digest(value: unknown): string {
       check();
+      if (value !== null && typeof value === "object") {
+        const kept = store.kept.get(value);
+        if (kept !== undefined) return kept.contentDigest;
+      }
       return Plain.digestPlainContent(value);
     },
     size(value: unknown): number {
       check();
+      if (value !== null && typeof value === "object") {
+        const kept = store.kept.get(value);
+        if (kept !== undefined) return kept.encodedSize;
+      }
       return Plain.encodePlainContent(value).bytes.length;
     },
     service<Input, Output>(

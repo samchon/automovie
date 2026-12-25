@@ -1,0 +1,605 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import type {
+  IAutoMovieColor,
+  IAutoMovieCompilerSharedStore,
+  IAutoMovieMaterial,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompiler } from "./AutoMovieCompiler";
+import { createDatabase } from "./internal/records/createDatabase";
+import { collectionKey } from "./internal/records/inputs/collectionKey";
+import { rootKey } from "./internal/records/inputs/rootKey";
+import { createSession } from "./internal/session/createSession";
+import { productionServices } from "./internal/session/productionServices";
+import { box } from "./internal/test/box";
+import { read } from "./internal/test/read";
+import { sequence } from "./internal/test/sequence";
+import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
+import { AutoMovieCompilerRigReading } from "./services/AutoMovieCompilerRigReading";
+
+function countGetter<T extends object>(
+  target: T,
+  property: keyof T,
+): { readonly count: () => number; readonly reset: () => void } {
+  const descriptor = Object.getOwnPropertyDescriptor(target, property);
+  assert.ok(descriptor?.get, `Expected getter on ${String(property)}`);
+  const original = descriptor.get;
+  let calls: number = 0;
+  Object.defineProperty(target, property, {
+    configurable: true,
+    enumerable: descriptor.enumerable ?? true,
+    get() {
+      ++calls;
+      return original.call(this);
+    },
+  });
+  return {
+    count: () => calls,
+    reset: () => {
+      calls = 0;
+    },
+  };
+}
+
+function paintMaterial(
+  color: IAutoMovieColor,
+  roughness: number,
+): IAutoMovieMaterial {
+  return {
+    id: "paint",
+    name: "Painted finish",
+    baseColor: color,
+    metallic: 0,
+    roughness,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+  };
+}
+
+function paintedModel(
+  width: number,
+  color: IAutoMovieColor,
+  roughness: number,
+): IAutoMovieModelDeclaration {
+  return {
+    ...box(width),
+    id: "painted",
+    name: "Painted Box",
+    materials: [paintMaterial(color, roughness)],
+    parts: [
+      {
+        id: "body",
+        material: "paint",
+        shape: { type: "box", width, height: 2, depth: 3 },
+      },
+    ],
+  };
+}
+
+describe("compiler.model incremental compilation and cache guards", (): void => {
+  test("defers top-level field and root digests on cold compile and sibling edits without redundant work", (): void => {
+    const executed: string[] = [];
+    const verified: string[] = [];
+    const session = createSession(
+      {
+        observe(event) {
+          if (event.type === "execute") executed.push(event.name);
+          if (event.type === "verify") verified.push(event.name);
+        },
+      },
+      productionServices,
+    );
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const initial: IAutoMovieModelDeclaration = {
+        ...box(2),
+        id: "rack",
+        parts: Array.from({ length: 16 }, (_, i) => ({
+          id: `shelf-${i}`,
+          shape: { type: "box", width: i === 0 ? 2 : 1, height: 0.2, depth: 1 },
+        })),
+      };
+      assert.ok(session.database.submit("", [initial]).success);
+      assert.ok(fresh.replace([initial]).success);
+
+      const forest = session.database.snapshot("")!;
+      const root = forest.roots.get(rootKey(forest.kinds, initial))!;
+      const partsField = forest.collections
+        .get(collectionKey("model"))!
+        .members.get("rack")!
+        .fields.get("parts")!;
+      const rootContentCounter = countGetter(root, "content");
+      const partsDigestCounter = countGetter(partsField, "digest");
+
+      const view = session.open("");
+      const extent1 = view.model.product("rack", { type: "restExtent" });
+      const solids1 = view.model.product("rack", { type: "solids" });
+      const dims1 = view.model.product("rack", { type: "dimensions" });
+      assert.ok(extent1.success && solids1.success && dims1.success);
+      assert.deepEqual(extent1, fresh.model.product("rack", { type: "restExtent" }));
+      assert.deepEqual(solids1, fresh.model.product("rack", { type: "solids" }));
+      assert.deepEqual(dims1, fresh.model.product("rack", { type: "dimensions" }));
+
+      // Cold compile and top-level field edge recording must not eagerly SHA-256 `parts` or `root.content`.
+      assert.equal(partsDigestCounter.count(), 0);
+      assert.equal(rootContentCounter.count(), 0);
+
+      const takeExecuted = (): string[] => executed.splice(0);
+      const takeVerified = (): string[] => verified.splice(0);
+
+      // Volatile sibling edit validates high-durability model queries in O(1) with zero verify or execute.
+      takeExecuted();
+      takeVerified();
+      assert.ok(session.database.submit("", { add: [sequence("shot-a")] }).success);
+      assert.deepEqual(view.model.product("rack", { type: "restExtent" }), extent1);
+      assert.deepEqual(view.model.product("rack", { type: "solids" }), solids1);
+      assert.deepEqual(view.model.product("rack", { type: "dimensions" }), dims1);
+      assert.deepEqual(takeExecuted(), []);
+      assert.deepEqual(takeVerified(), []);
+      assert.equal(partsDigestCounter.count(), 0);
+      assert.equal(rootContentCounter.count(), 0);
+
+      // Sibling model edit keeps `rack` reused via `field === read.field` pointer identity with 0 hashes.
+      const sibling: IAutoMovieModelDeclaration = { ...box(5), id: "sibling" };
+      assert.ok(session.database.submit("", { add: [sibling] }).success);
+      assert.ok(fresh.add(sibling).success);
+      takeExecuted();
+      assert.deepEqual(view.model.product("rack", { type: "restExtent" }), extent1);
+      assert.deepEqual(view.model.product("rack", { type: "dimensions" }), dims1);
+      assert.deepEqual(takeExecuted(), []);
+      assert.equal(partsDigestCounter.count(), 0);
+      assert.equal(rootContentCounter.count(), 0);
+
+      // Negative control: editing `rack`'s part width invalidates and matches fresh `capacity: 0` parity.
+      const resized: IAutoMovieModelDeclaration = {
+        ...initial,
+        parts: [
+          { id: "shelf-0", shape: { type: "box", width: 6, height: 0.2, depth: 1 } },
+          ...initial.parts.slice(1),
+        ],
+      };
+      assert.ok(session.database.submit("", { update: [resized] }).success);
+      assert.ok(fresh.update(resized).success);
+      takeExecuted();
+      const extent2 = view.model.product("rack", { type: "restExtent" });
+      assert.ok(extent2.success);
+      assert.notDeepEqual(extent2, extent1);
+      assert.deepEqual(extent2, fresh.model.product("rack", { type: "restExtent" }));
+      const ranOnEdit: readonly string[] = takeExecuted();
+      assert.ok(ranOnEdit.includes("model.bind"));
+      assert.ok(ranOnEdit.includes("model.assembly"));
+      assert.ok(partsDigestCounter.count() >= 1);
+    } finally {
+      session.database.close();
+      fresh.close();
+    }
+  });
+
+  test("reuses matching base and overlay roots for repeated inline models without re-snapshotting or hashing", (): void => {
+    const executed: string[] = [];
+    const verified: string[] = [];
+    const session = createSession(
+      {
+        observe(event) {
+          if (event.type === "execute") executed.push(event.name);
+          if (event.type === "verify") verified.push(event.name);
+        },
+      },
+      productionServices,
+    );
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const baseModel: IAutoMovieModelDeclaration = box(3);
+      assert.ok(session.database.submit("", [baseModel]).success);
+      assert.ok(fresh.replace([baseModel]).success);
+
+      const baseForest = session.database.snapshot("")!;
+      const baseRoot = baseForest.roots.get(rootKey(baseForest.kinds, baseModel))!;
+      const baseContentCounter = countGetter(baseRoot, "content");
+      const view = session.open("");
+
+      // Inline model structurally equal to base root skips overlay creation and never hashes `baseRoot.content`.
+      const expectedBase = fresh.model.product(box(3), { type: "restExtent" });
+      assert.ok(expectedBase.success);
+      assert.deepEqual(view.model.product(box(3), { type: "restExtent" }), expectedBase);
+      assert.equal(baseForest.overlays.size, 0);
+      assert.equal(baseContentCounter.count(), 0);
+
+      executed.length = 0;
+      verified.length = 0;
+      assert.deepEqual(view.model.product(box(3), { type: "restExtent" }), expectedBase);
+      assert.equal(baseForest.overlays.size, 0);
+      assert.equal(baseContentCounter.count(), 0);
+      assert.deepEqual(executed, []);
+      assert.deepEqual(verified, []);
+
+      // Distinct inline model absent from base creates one overlay forest and reuses that exact stamp & IRoot.
+      const makeInline = (width: number, line?: number): IAutoMovieModelDeclaration => ({
+        ...box(width),
+        id: "inline-only",
+        ...(line === undefined
+          ? {}
+          : { location: { file: "inline.ts", line, column: 1 } }),
+      });
+      const expectedInline = fresh.model.product(makeInline(4), { type: "restExtent" });
+      const expectedInlineDims = fresh.model.product(makeInline(4), { type: "dimensions" });
+      assert.ok(expectedInline.success && expectedInlineDims.success);
+
+      assert.deepEqual(view.model.product(makeInline(4), { type: "restExtent" }), expectedInline);
+      assert.equal(baseForest.overlays.size, 1);
+      const [firstOverlay] = [...baseForest.overlays.values()];
+      const inlineKey = rootKey(baseForest.kinds, makeInline(4));
+      const firstInlineRoot = firstOverlay!.roots.get(inlineKey)!;
+      assert.ok(firstInlineRoot !== undefined);
+
+      // Consecutive inline queries with fresh equal objects keep the exact overlay forest & IRoot identity.
+      executed.length = 0;
+      verified.length = 0;
+      assert.deepEqual(view.model.product(makeInline(4), { type: "dimensions" }), expectedInlineDims);
+      assert.equal(baseForest.overlays.size, 1);
+      const [secondOverlay] = [...baseForest.overlays.values()];
+      assert.equal(secondOverlay, firstOverlay);
+      assert.equal(secondOverlay!.stamp, firstOverlay!.stamp);
+      assert.equal(secondOverlay!.roots.get(inlineKey), firstInlineRoot);
+
+      executed.length = 0;
+      verified.length = 0;
+      assert.deepEqual(view.model.product(makeInline(4), { type: "restExtent" }), expectedInline);
+      assert.deepEqual(executed, []);
+      assert.deepEqual(verified, []);
+      assert.equal([...baseForest.overlays.values()][0], firstOverlay);
+
+      // Negative control 1: changed dimension misses `matchLocalRoot` and produces updated extent.
+      const expectedWide = fresh.model.product(makeInline(7), { type: "restExtent" });
+      assert.ok(expectedWide.success);
+      const wide = view.model.product(makeInline(7), { type: "restExtent" });
+      assert.deepEqual(wide, expectedWide);
+      assert.notDeepEqual(wide, expectedInline);
+      assert.notEqual([...baseForest.overlays.values()][0], firstOverlay);
+
+      // Negative control 2: changed source `location` misses `matchLocalRoot` and snapshots a fresh root.
+      assert.ok(view.model.product(makeInline(7, 10), { type: "restExtent" }).success);
+      const locOverlay1 = [...baseForest.overlays.values()][0]!;
+      assert.ok(view.model.product(makeInline(7, 25), { type: "restExtent" }).success);
+      const locOverlay2 = [...baseForest.overlays.values()][0]!;
+      assert.notEqual(locOverlay2, locOverlay1);
+    } finally {
+      session.database.close();
+      fresh.close();
+    }
+  });
+
+  test("caches context.digest and context.size on kept answers with exact canonical parity", (): void => {
+    const db = createDatabase({});
+    try {
+      const makeMesh = db.register<
+        number,
+        { readonly vertices: Float32Array; readonly count: number },
+        never
+      >({
+        name: "mesh.kept",
+        execute: (_context, { input }) => ({
+          success: true,
+          value: {
+            vertices: new Float32Array(
+              Array.from({ length: 64 }, (_, i) => input + i * 0.25),
+            ),
+            count: 64,
+          },
+        }),
+      });
+      let keptRef: object | undefined;
+      const probe = db.register<
+        number,
+        {
+          readonly digest1: string;
+          readonly digest2: string;
+          readonly size1: number;
+          readonly size2: number;
+        },
+        never
+      >({
+        name: "mesh.probe",
+        execute: (context, { input }) => {
+          const mesh = makeMesh(context, { input });
+          assert.ok(mesh.success);
+          keptRef = mesh.value;
+          return {
+            success: true,
+            value: {
+              digest1: context.digest(mesh.value),
+              digest2: context.digest(mesh.value),
+              size1: context.size(mesh.value),
+              size2: context.size(mesh.value),
+            },
+          };
+        },
+      });
+
+      const first = read(db, (context) => probe(context, { input: 3 }));
+      assert.ok(first.success && keptRef !== undefined);
+      assert.equal(first.value.digest1, Plain.digestPlainContent(keptRef));
+      assert.equal(first.value.digest2, first.value.digest1);
+      assert.equal(first.value.size1, Plain.encodePlainContent(keptRef).bytes.length);
+      assert.equal(first.value.size2, first.value.size1);
+
+      // Verify `context.digest` and `context.size` read the cached `IKept` getters directly.
+      const kept = db.store.kept.get(keptRef)!;
+      assert.ok(kept !== undefined);
+      const digestGetter = countGetter(kept, "contentDigest");
+      const sizeGetter = countGetter(kept, "encodedSize");
+      const inspectAgain = db.register<
+        number,
+        { readonly digest: string; readonly size: number },
+        never
+      >({
+        name: "mesh.probeAgain",
+        execute: (context, { input }) => {
+          const mesh = makeMesh(context, { input });
+          assert.ok(mesh.success);
+          return {
+            success: true,
+            value: {
+              digest: context.digest(mesh.value),
+              size: context.size(mesh.value),
+            },
+          };
+        },
+      });
+      const second = read(db, (context) => inspectAgain(context, { input: 3 }));
+      assert.ok(second.success);
+      assert.equal(second.value.digest, first.value.digest1);
+      assert.equal(second.value.size, first.value.size1);
+      assert.equal(digestGetter.count(), 1);
+      assert.equal(sizeGetter.count(), 1);
+    } finally {
+      db.close();
+    }
+  });
+
+  test("shares nested prototype sub-model form and assembly across multiple parents and preserves reuse on sibling parent edits", (): void => {
+    const executes: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executes.push(event.name);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    const wheel: IAutoMovieModelDeclaration = {
+      type: "model",
+      id: "wheel",
+      name: "Wheel",
+      draw: { family: "wheel", units: {} },
+      physics: null,
+      parts: [
+        {
+          id: "rim",
+          shape: { type: "cylinder", radius: 0.35, height: 0.2 },
+        },
+      ],
+    };
+    const makeCart = (id: string, chassisWidth: number): IAutoMovieModelDeclaration => ({
+      type: "model",
+      id,
+      name: id,
+      draw: { family: "cart", units: {} },
+      physics: null,
+      parts: [
+        {
+          id: "chassis",
+          shape: { type: "box", width: chassisWidth, height: 0.3, depth: 1.5 },
+        },
+        {
+          id: "left-wheel",
+          shape: {
+            type: "assembly",
+            model: { type: "reference", target: "model", id: "wheel" },
+          },
+        },
+        {
+          id: "right-wheel",
+          shape: {
+            type: "assembly",
+            model: { type: "reference", target: "model", id: "wheel" },
+          },
+        },
+      ],
+    });
+    try {
+      const cartA = makeCart("cart-a", 1.2);
+      const cartB = makeCart("cart-b", 1.6);
+      assert.ok(compiler.replace([wheel, cartA, cartB]).success);
+      assert.ok(fresh.replace([wheel, cartA, cartB]).success);
+
+      executes.length = 0;
+      const extentA = compiler.model.product("cart-a", { type: "restExtent" });
+      const extentB = compiler.model.product("cart-b", { type: "restExtent" });
+      assert.ok(extentA.success && extentB.success);
+      assert.deepEqual(extentA, fresh.model.product("cart-a", { type: "restExtent" }));
+      assert.deepEqual(extentB, fresh.model.product("cart-b", { type: "restExtent" }));
+
+      // 3 distinct `model.form` shapes (wheel rim + cartA chassis + cartB chassis) and 3 assemblies (wheel + cartA + cartB).
+      assert.equal(executes.filter((name) => name === "model.form").length, 3);
+      assert.equal(executes.filter((name) => name === "model.assembly").length, 3);
+
+      // Editing cart-b's chassis must not re-run wheel's form/assembly or touch cart-a.
+      executes.length = 0;
+      const cartB2 = makeCart("cart-b", 2.4);
+      assert.ok(compiler.update(cartB2).success);
+      assert.ok(fresh.update(cartB2).success);
+
+      const extentB2 = compiler.model.product("cart-b", { type: "restExtent" });
+      assert.ok(extentB2.success);
+      assert.notDeepEqual(extentB2, extentB);
+      assert.deepEqual(extentB2, fresh.model.product("cart-b", { type: "restExtent" }));
+      assert.equal(executes.filter((name) => name === "model.form").length, 1);
+      assert.equal(executes.filter((name) => name === "model.assembly").length, 1);
+
+      executes.length = 0;
+      assert.deepEqual(compiler.model.product("cart-a", { type: "restExtent" }), extentA);
+      assert.deepEqual(executes, []);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("appearance-only material edits skip model.draw, model.form, model.contentProduct, and rigReading.rig while updating scene", (): void => {
+    const executes: string[] = [];
+    const session = createSession(
+      {
+        observe(event) {
+          if (event.type === "execute") executes.push(event.name);
+        },
+      },
+      productionServices,
+    );
+    const records = AutoMovieCompilerRecording.create({ registry: session.database });
+    const readRig = AutoMovieCompilerRigReading.install({ records });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    const red: IAutoMovieColor = { r: 0.8, g: 0.1, b: 0.1, a: 1, hex: "#cc1a1a" };
+    const blue: IAutoMovieColor = { r: 0.1, g: 0.2, b: 0.9, a: 1, hex: "#1a33e6" };
+    try {
+      const m1 = paintedModel(2, red, 0.3);
+      assert.ok(session.database.submit("", [m1]).success);
+      assert.ok(fresh.replace([m1]).success);
+      const view = session.open("");
+
+      const readAll = () => {
+        const scene = view.model.product("painted", { type: "scene" });
+        const extent = view.model.product("painted", { type: "restExtent" });
+        const solids = view.model.product("painted", { type: "solids" });
+        const rig = view.run({}, (context) => ({
+          success: true,
+          value: readRig(context, { type: "reference", target: "model", id: "painted" }, { drawn: false }),
+        }));
+        return { scene, extent, solids, rig };
+      };
+
+      const first = readAll();
+      assert.ok(first.scene.success && first.extent.success && first.solids.success && first.rig.success && first.rig.value.success);
+      assert.deepEqual(first.scene, fresh.model.product("painted", { type: "scene" }));
+      assert.deepEqual(first.extent, fresh.model.product("painted", { type: "restExtent" }));
+
+      // Appearance-only edit: change baseColor and roughness only.
+      const m2 = paintedModel(2, blue, 0.85);
+      assert.ok(session.database.submit("", { update: [m2] }).success);
+      assert.ok(fresh.update(m2).success);
+      executes.splice(0);
+
+      const second = readAll();
+      assert.ok(second.scene.success && second.extent.success && second.solids.success && second.rig.success && second.rig.value.success);
+      assert.deepEqual(second.scene, fresh.model.product("painted", { type: "scene" }));
+      assert.deepEqual(second.extent, fresh.model.product("painted", { type: "restExtent" }));
+      assert.deepEqual(second.solids, fresh.model.product("painted", { type: "solids" }));
+      assert.notDeepEqual(second.scene.value.materials, first.scene.value.materials);
+      assert.equal(second.scene.value.materials[0]?.roughness, 0.85);
+
+      // Geometry, draw, computed content products, and rig reading must NOT re-execute on appearance edits.
+      assert.equal(executes.filter((name) => name === "model.draw").length, 0);
+      assert.equal(executes.filter((name) => name === "model.form").length, 0);
+      assert.equal(executes.filter((name) => name === "model.contentProduct").length, 0);
+      assert.equal(executes.filter((name) => name === "rigReading.rig").length, 0);
+
+      // Positive control: changing part geometry re-executes form, contentProduct, and rigReading.rig.
+      const m3 = paintedModel(5, blue, 0.85);
+      assert.ok(session.database.submit("", { update: [m3] }).success);
+      assert.ok(fresh.update(m3).success);
+      executes.splice(0);
+
+      const third = readAll();
+      assert.ok(third.scene.success && third.extent.success && third.rig.success && third.rig.value.success);
+      assert.deepEqual(third.extent, fresh.model.product("painted", { type: "restExtent" }));
+      assert.notDeepEqual(third.extent, second.extent);
+      assert.ok(executes.includes("model.form"));
+      assert.ok(executes.includes("model.contentProduct"));
+      assert.ok(executes.includes("rigReading.rig"));
+    } finally {
+      session.database.close();
+      fresh.close();
+    }
+  });
+
+  test("reuses invariant model queries across sessions via sharedStore and balances evicted store bytes back to zero", (): void => {
+    const shared: IAutoMovieCompilerSharedStore = AutoMovieCompiler.createSharedStore({
+      version: "model-shared-v1",
+      capacity: 16 * 1024 * 1024,
+    });
+    const session1 = new AutoMovieCompiler({ shared });
+    const session2Executes: string[] = [];
+    const session2 = new AutoMovieCompiler({
+      shared,
+      observe(event) {
+        if (event.type === "execute") session2Executes.push(event.name);
+      },
+    });
+    const evicting = createSession({ capacity: 0, shared }, productionServices);
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const model: IAutoMovieModelDeclaration = {
+        ...box(3),
+        id: "shared-box",
+        parts: Array.from({ length: 8 }, (_, i) => ({
+          id: `p-${i}`,
+          shape: { type: "box", width: 1 + i * 0.2, height: 1, depth: 2 },
+        })),
+      };
+      assert.ok(session1.replace([model]).success);
+      assert.ok(session2.replace([model]).success);
+      assert.ok(evicting.database.submit("", [model]).success);
+      assert.ok(fresh.replace([model]).success);
+
+      // Session 1 populates the shared store.
+      const expectedExtent = fresh.model.product("shared-box", { type: "restExtent" });
+      const expectedSolids = fresh.model.product("shared-box", { type: "solids" });
+      const expectedScene = fresh.model.product("shared-box", { type: "scene" });
+      const expectedDims = fresh.model.product("shared-box", { type: "dimensions" });
+      assert.ok(expectedExtent.success && expectedSolids.success && expectedScene.success && expectedDims.success);
+
+      assert.deepEqual(session1.model.product("shared-box", { type: "restExtent" }), expectedExtent);
+      assert.deepEqual(session1.model.product("shared-box", { type: "solids" }), expectedSolids);
+      assert.deepEqual(session1.model.product("shared-box", { type: "scene" }), expectedScene);
+      assert.deepEqual(session1.model.product("shared-box", { type: "dimensions" }), expectedDims);
+      assert.ok(shared.size > 0);
+      assert.ok(shared.bytes > 0);
+
+      // Session 2 reuses every invariant model query (draw, form, assembly, content, contentProduct) with 0 executions.
+      session2Executes.length = 0;
+      assert.deepEqual(session2.model.product("shared-box", { type: "restExtent" }), expectedExtent);
+      assert.deepEqual(session2.model.product("shared-box", { type: "solids" }), expectedSolids);
+      assert.deepEqual(session2.model.product("shared-box", { type: "scene" }), expectedScene);
+      assert.deepEqual(session2.model.product("shared-box", { type: "dimensions" }), expectedDims);
+      assert.equal(session2Executes.filter((name) => name === "model.draw").length, 0);
+      assert.equal(session2Executes.filter((name) => name === "model.form").length, 0);
+      assert.equal(session2Executes.filter((name) => name === "model.assembly").length, 0);
+      assert.equal(session2Executes.filter((name) => name === "model.content").length, 0);
+      assert.equal(session2Executes.filter((name) => name === "model.contentProduct").length, 0);
+
+      // Evicting session (`capacity: 0`) drops every local record after the request, balancing store bytes to 0.
+      const evictView = evicting.open("");
+      assert.deepEqual(evictView.model.product("shared-box", { type: "restExtent" }), expectedExtent);
+      const pub = evictView.model.compile("shared-box");
+      assert.ok(pub.success);
+      assert.deepEqual(evictView.model.product(pub.value, { type: "restExtent" }), expectedExtent);
+      assert.equal(evicting.database.memory().retained, 0);
+      assert.equal(evicting.database.store.bytes, 0);
+      assert.equal(evicting.database.store.charges.size, 0);
+
+      // Shared store stays intact until explicitly closed, then releases all entries and bytes.
+      assert.ok(shared.size > 0 && shared.bytes > 0);
+      shared.close();
+      assert.equal(shared.size, 0);
+      assert.equal(shared.bytes, 0);
+    } finally {
+      session1.close();
+      session2.close();
+      evicting.database.close();
+      fresh.close();
+      shared.close();
+    }
+  });
+});

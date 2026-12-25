@@ -55,7 +55,25 @@ export function projectMember(
       get value(): unknown {
         check();
         if (edge && frame.edges) {
-          const read: IInputEdge = edgeOf(next, "value", next.length === 1 ? field!.digest : Plain.digestPlainContent(item), field);
+          let read: IInputEdge;
+          if (next.length === 1 && field !== undefined) {
+            const origin: IField = field;
+            read = {
+              type: "input",
+              collection,
+              id: node.id,
+              path: next,
+              mode: "value",
+              get digest(): string {
+                return origin.digest;
+              },
+              root,
+              inner: frame.inner,
+              field,
+            };
+          } else {
+            read = edgeOf(next, "value", Plain.digestPlainContent(item), field);
+          }
           // A value also proves presence. Reads in between keep their order.
           if (frame.edges.at(-1) === edge)
             frame.edges[frame.edges.length - 1] = read;

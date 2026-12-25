@@ -12,6 +12,8 @@ export function keepValue(
   const id: number = ++store.keptIds;
   let digest: string | null | undefined;
   let version: string | undefined;
+  let contentDigest: string | undefined;
+  let encodedSize: number | undefined;
   const kept: IKept = {
     id,
     owners,
@@ -27,6 +29,19 @@ export function keepValue(
         )}`;
       }
       return version;
+    },
+    get contentDigest(): string {
+      if (contentDigest === undefined) {
+        const encoded: Uint8Array = Plain.encodePlainContent(value).bytes;
+        encodedSize = encoded.length;
+        contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+      }
+      return contentDigest;
+    },
+    get encodedSize(): number {
+      if (encodedSize === undefined)
+        encodedSize = Plain.encodePlainContent(value).bytes.length;
+      return encodedSize;
     },
   };
   store.kept.set(value, kept);
