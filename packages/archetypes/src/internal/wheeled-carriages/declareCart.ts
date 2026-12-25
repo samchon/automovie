@@ -23,7 +23,7 @@ export function declareCart(
   AutoMovieArchetypeCart.Dimension
 > {
   const { kind, build, limits, reference, catalogue } = design;
-  const { forms, constraints, laws } = build;
+  const { forms, constraints, laws, figures } = build;
   return {
     type: "model",
     id: params.id ?? "cart",
@@ -34,8 +34,8 @@ export function declareCart(
         family: "cart",
         units: CART_UNITS,
         seed,
-        fixed: params,
-        limits,
+        fixed: { ...params, ...figures },
+        limits: { ...limits, ...build.limits },
         constraints,
         ...(laws === undefined ? {} : { laws }),
         choices: { kind: { value: kind, options: { [kind]: catalogue } } },

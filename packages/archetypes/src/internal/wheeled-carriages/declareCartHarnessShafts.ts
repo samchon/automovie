@@ -16,24 +16,24 @@ import { placeCart } from "./placeCart";
 type Dimension = AutoMovieArchetypeCart.Dimension;
 
 /**
- * Two shafts level at a horse's tugs, and a single tree as wide as its barrel, level
- * with the points of shoulder, for the traces. The driver holds the lines at the
- * measured grips.
+ * Two shafts level at an animal's tugs, whose tips are beside its withers, and a single
+ * tree as wide as its barrel, level with its points of draft, for the traces. The driver
+ * holds the lines at the measured grips.
  *
  * @param floor The body's part from whose front corners the shafts are strutted.
  */
 export function declareCartHarnessShafts(floor: string): ICartForm {
   const tree = quantity<Dimension>("singleTreeAhead");
-  const barrel = {
-    operator: "*",
-    left: quantity<Dimension>("halfWidthPerGirth"),
-    right: quantity<Dimension>("girth"),
-  } as const;
+  const barrel = quantity<Dimension>("tugX");
   const draft = quantity<Dimension>("draftHeight");
   const tug = quantity<Dimension>("tugHeight");
   const radius = scaled(0.5, quantity<Dimension>("shaftDiameter"));
   const tip = sum(tree, quantity<Dimension>("shaftLength"));
-  const coupling = difference(tip, quantity<Dimension>("saddleBehind"));
+  // As far behind the tips as the tugs are behind the withers.
+  const coupling = sum(
+    difference(tip, quantity<Dimension>("withersAhead")),
+    quantity<Dimension>("tugAhead"),
+  );
   const wood = { color: "wood", density: MATERIAL_DENSITIES.ash };
   return {
     parts: [

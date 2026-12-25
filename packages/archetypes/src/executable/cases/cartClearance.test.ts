@@ -7,6 +7,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
+import { cartAnimal } from "./internal/cartAnimal";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const compiler = new AutoMovieCompiler();
@@ -47,25 +48,32 @@ function near(actual: number, expected: number): void {
 describe("a horse cart's shafts and its gap behind the horse", (): void => {
   test("reach farther by exactly the clearance added, where they are not read", (): void => {
     const gig = (clearance: number) =>
-      shaft(cart({ model: "dennettGig", withersHeight: 1.6, clearance }));
+      shaft(cart({ model: "dennettGig", clearance }));
     near(gig(0.45) - gig(0.3), 0.15);
   });
 
-  test("fits independent shoulder-to-buttock and harness measurements", () => {
-    const gig = (buttockLength: number, saddleBehind: number) =>
-      cart({ model: "dennettGig", buttockLength, saddleBehind, clearance: 0.3 });
+  test("follow the animal's buttock and its tugs each by itself", () => {
+    const gig = (buttock: number, tug: number) =>
+      cart({
+        model: "dennettGig",
+        animal: cartAnimal({ buttock: { z: -buttock }, leftTug: { z: -tug } }),
+        clearance: 0.3,
+      });
     const hitch = (model: ReturnType<typeof cart>) =>
       model.model.affordances.find(({ id }) => id === "coupling")!.frame.translation;
     const baseline = gig(1.72, 0.45);
     near(shaft(gig(1.82, 0.45)) - shaft(baseline), 0.1);
     near(hitch(baseline).z - hitch(gig(1.72, 0.5)).z, 0.05);
-    near(hitch(baseline).y, CART_INPUTS.cart.tugHeight);
+    near(hitch(baseline).y, 1.12);
   });
 
-  test("fits the measured girth independently of withers height", (): void => {
-    const fitted = (withersHeight: number, girth: number) => {
-      const publication = cart({ model: "dennettGig", withersHeight, girth });
-      assert.equal(publication.model.dimensions.girth, girth);
+  test("lie beside the animal's barrel, whatever its height", (): void => {
+    const fitted = (withersHeight: number, barrel: number) => {
+      const publication = cart({
+        model: "dennettGig",
+        animal: cartAnimal({ leftTug: { x: barrel } }, withersHeight),
+      });
+      assert.equal(publication.model.dimensions.tugX, barrel);
       const reader = requireArchetypeFixture(
         compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
@@ -73,8 +81,8 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
         type: "extent", state: {}, parts: ["shaft-left"], along: { x: 1, y: 0, z: 0 },
       })).max;
     };
-    assert.ok(fitted(1.75, 2.04) > fitted(1.6, 1.9));
-    near(fitted(1.75, 1.9), fitted(1.6, 1.9));
+    near(fitted(1.75, 0.27) - fitted(1.6, 0.24), 0.03);
+    near(fitted(1.75, 0.24), fitted(1.6, 0.24));
   });
 
   test("take only a read cart whose horses' range admits the height", (): void => {
@@ -83,7 +91,7 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
       for (let seed: number = 0; seed < 40; ++seed)
         seen.add(
           requireArchetypeFixture(
-            build({ withersHeight }, seed),
+            build({ animal: cartAnimal({}, withersHeight) }, seed),
           ).model.provenance.models["model"]!,
         );
       return seen;
@@ -96,16 +104,33 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
   test("cannot be stated for a cart whose shafts are read", (): void => {
     const faulty = build({ model: "multiUse", clearance: 0.3 });
     assert.deepEqual(
-      requireStatedFaults(faulty).map(({ segments }) => segments.at(-1)),
-      ["clearance"],
+      requireStatedFaults(faulty).map(({ reason }) => reason),
+      ["The shafts are as long as the animal to its buttock and the clearance behind it."],
     );
   });
 
   test("report the gap that read shafts leave behind the same horse", (): void => {
     const gap = (name: AutoMovieArchetypeCart.Shaft): number =>
-      cart({ model: "multiUse", shaft: name, withersHeight: 1.6 }).model.dimensions
+      cart({ model: "multiUse", shaft: name }).model.dimensions
         .clearance!;
     near(gap("in93") - gap("in89"), 4 * AutoMovieArchetypeUnits.INCH);
+  });
+
+  test("tell by how much read shafts are too short for a longer animal", (): void => {
+    const faulty = build({
+      model: "multiUse",
+      shaft: "in89",
+      animal: cartAnimal({ buttock: { z: -2.4 } }),
+    });
+    const faults = requireStatedFaults(faulty);
+    assert.deepEqual(
+      faults.map(({ reason }) => reason),
+      ["The shafts reach back past the animal's buttock."],
+    );
+    near(
+      faulty.value!.model.dimensions.clearance!,
+      89.5 * AutoMovieArchetypeUnits.INCH - 2.4,
+    );
   });
 
   test("keep their read length for either of the multi-use cart's shafts", (): void => {

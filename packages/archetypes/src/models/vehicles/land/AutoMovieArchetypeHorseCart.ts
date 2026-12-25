@@ -4,17 +4,17 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** A two-wheeled cart drawn by one horse. */
+/** A two-wheeled cart drawn by one horse, or another animal in a harness. */
 export namespace AutoMovieArchetypeHorseCart {
   /**
    * Horse-drawn two-wheeled cart.
    *
    * The axle runs along `X` under the origin, below the seat. Two shafts reach
-   * forward along `+Z` to the horse's tugs, and the traces hook to a single
-   * tree as wide as the horse's barrel.
+   * forward along `+Z` to the animal's tugs, and the traces hook to a single
+   * tree as wide as the animal's barrel.
    *
-   * @param params The model's id, which read cart and shafts, and any free
-   *   dimension the author fixes.
+   * @param params The model's id, the animal, which read cart and shafts, and any
+   *   free dimension the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
    * @returns A declaration with contact sites and wheels that roll.
    */
@@ -36,18 +36,10 @@ export namespace AutoMovieArchetypeHorseCart {
 
   /**
    * The cart's dimensions, metres and the mass in kilograms, each as
-   * `AutoMovieArchetypeCart.Dimension` documents it. Supply heart girth separately from height.
+   * `AutoMovieArchetypeCart.Dimension` documents it. The `animal` gives its own.
    */
   export type Dimension =
     | "clearance"
-    | "girth"
-    | "saddleBehind"
-    | "terretX"
-    | "terretHeight"
-    | "tugHeight"
-    | "draftHeight"
-    | "buttockLength"
-    | "halfWidthPerGirth"
     | "lineGripHeight"
     | "lineGripAhead"
     | "mass"
@@ -56,7 +48,6 @@ export namespace AutoMovieArchetypeHorseCart {
     | "singleTreeAhead"
     | "track"
     | "wheelDiameter"
-    | "withersHeight"
     | "floorBoard"
     | "floorBehind"
     | "seatAhead"
@@ -78,10 +69,10 @@ export namespace AutoMovieArchetypeHorseCart {
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model's id, its free dimensions, which cart and which shafts. */
+  /** The model's id, its animal, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "colors" | "spokes" | Dimension
+    "location" | "measurements" | "animal" | "id" | "colors" | "spokes" | Dimension
   > {
     /**
      * Which read cart, whose own sizes stay, or a `specimen` of the author's

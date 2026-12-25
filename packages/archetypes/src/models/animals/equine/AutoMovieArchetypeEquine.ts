@@ -446,6 +446,11 @@ export namespace AutoMovieArchetypeEquine {
    *   `leadRing`: the halter's ring, where the rope is fast.
    * - `hitch`: in harness, the middle between the tugs at the driving saddle,
    *   where a cart's shafts are held and its `coupling` is drawn from.
+   * - `leftTug`, `rightTug`, `withers`, `buttock`: in harness, the points besides
+   *   that a cart is made to: the barrel's side where a shaft lies in its tug, the
+   *   top of the withers over the shoulder joints, where a yoke lies, and the
+   *   hindmost point of the hindquarters. An animal's compiled model goes to the
+   *   `animal` of a cart as it is.
    * - `leftDraft`, `rightDraft`: in harness, where a trace leaves the breast
    *   collar; `leftRing`, `rightRing`, `leftTerret`, `rightTerret`: the collar's
    *   ring and the saddle's terret that each driving line runs through.
@@ -513,6 +518,10 @@ export namespace AutoMovieArchetypeEquine {
     | "lead"
     | "leadRing"
     | "hitch"
+    | "leftTug"
+    | "rightTug"
+    | "withers"
+    | "buttock"
     | "leftLoad"
     | "rightLoad"
     | "tie"

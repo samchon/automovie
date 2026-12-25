@@ -9,8 +9,8 @@ import type { ICartFigures } from "./ICartFigures";
 type Dimension = AutoMovieArchetypeCart.Dimension;
 
 /**
- * Shafts that reach from the single tree past a horse: their length or the room
- * behind the horse is given, and the other of the two follows.
+ * Shafts that reach from an animal's withers back past its buttock to the single tree:
+ * their length or the room behind the animal is given, and the other of the two follows.
  *
  * @param read The read shafts that the cart is offered with, where it has any.
  */
@@ -19,12 +19,15 @@ export function fitCartShafts(
   read: Readonly<Record<string, ICartFigures>> | null,
 ): Required<Pick<IAutoMovieModelOption<Dimension>, "laws">> &
   Pick<IAutoMovieModelOption<Dimension>, "choices"> {
-  const buttock = quantity<Dimension>("buttockLength");
+  const animal = difference(
+    quantity<Dimension>("withersAhead"),
+    quantity<Dimension>("buttockAhead"),
+  );
   return {
     laws:
       read !== null || params.shaftLength !== undefined
-        ? { clearance: difference(quantity<Dimension>("shaftLength"), buttock) }
-        : { shaftLength: sum(buttock, quantity<Dimension>("clearance")) },
+        ? { clearance: difference(quantity<Dimension>("shaftLength"), animal) }
+        : { shaftLength: sum(animal, quantity<Dimension>("clearance")) },
     ...(read === null && params.shaft === undefined
       ? {}
       : {

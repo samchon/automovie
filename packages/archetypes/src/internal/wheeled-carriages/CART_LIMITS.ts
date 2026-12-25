@@ -31,7 +31,7 @@ export const CART_LIMITS: Readonly<
     gripLength: CART_LENGTH_LIMIT,
     shaftSpacing: CART_LENGTH_LIMIT,
   },
-  chariot: { withersHeight: CART_LENGTH_LIMIT },
+  chariot: { tongueHeight: CART_LENGTH_LIMIT },
   limber: {},
   wagon: {},
   carriage: {

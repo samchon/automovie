@@ -7,11 +7,12 @@ import { declareCart } from "./declareCart";
 import { declareCartPlatform } from "./declareCartPlatform";
 import { declareCartPole } from "./declareCartPole";
 import { designCart } from "./designCart";
+import { fitCartPole } from "./fitCartPole";
 import { rollCartOnOneAxle } from "./rollCartOnOneAxle";
 
 /**
  * Two-wheeled standing chariot: a platform within a siding, and a pole that rises
- * from the axle to the yoke on the horses' withers.
+ * from the axle to the yoke on the animals' withers.
  */
 export function createChariotArchetype(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
@@ -20,15 +21,20 @@ export function createChariotArchetype(
   AutoMovieArchetypeChariot.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
+  const { constraints, ...fit } = fitCartPole(params);
   return declareCart(
     designCart(
       "chariot",
-      rollCartOnOneAxle(
-        declareCartPlatform("axle"),
-        [declareCartPole(quantity("withersHeight"))],
-        { track: 1 },
-        params.spokes ?? 6,
-      ),
+      {
+        ...rollCartOnOneAxle(
+          declareCartPlatform("axle"),
+          [declareCartPole(quantity("tongueHeight"))],
+          { track: 1 },
+          params.spokes ?? 6,
+          constraints,
+        ),
+        ...fit,
+      },
       params,
     ),
     params,

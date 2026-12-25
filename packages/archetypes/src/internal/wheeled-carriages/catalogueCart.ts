@@ -3,6 +3,7 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { specimenLimits } from "../authored-measures/specimenLimits";
 import { CART_BANDS } from "./CART_BANDS";
+import { CART_HEIGHT_LIMIT } from "./CART_HEIGHT_LIMIT";
 import { CART_LENGTH_LIMIT } from "./CART_LENGTH_LIMIT";
 import { CART_LIMITS } from "./CART_LIMITS";
 import { CART_MODELS } from "./CART_MODELS";
@@ -45,10 +46,7 @@ export function catalogueCart(
       limits: {
         ...open,
         ...(harnessed
-          ? {
-              withersHeight:
-                horses === undefined ? CART_LENGTH_LIMIT : { ...horses, required: true },
-            }
+          ? { withersHeight: horses ?? CART_HEIGHT_LIMIT }
           : {}),
       },
       ...(harnessed ? fitCartShafts(params, read ?? null) : {}),
@@ -61,7 +59,7 @@ export function catalogueCart(
         ...specimenLimits<Dimension>([...rows, bands], CART_UNITS, Object.keys(CART_LIMITS[kind])),
         ...(harnessed
           ? {
-              withersHeight: CART_LENGTH_LIMIT,
+              withersHeight: CART_HEIGHT_LIMIT,
               [byLength ? "shaftLength" : "clearance"]: CART_LENGTH_LIMIT,
             }
           : {}),

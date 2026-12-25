@@ -9,6 +9,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { CART_INPUTS } from "../../../executable/cases/internal/CART_INPUTS";
 import { CART_SPECIMENS } from "../../../executable/cases/internal/CART_SPECIMENS";
+import { cartAnimal } from "../../../executable/cases/internal/cartAnimal";
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -39,6 +40,13 @@ function siteOf(model: IAutoMovieModelPublication.IRest, id: string) {
   const site = model.affordances.find((candidate) => candidate.id === id);
   assert.ok(site !== undefined, `missing site ${id}`);
   return site;
+}
+
+/** A point of the animal that the test carts are made to. */
+function animalAt(id: string): IAutoMovieVector3 {
+  const site = CART_INPUTS.cart.animal.affordances.find((candidate) => candidate.id === id);
+  assert.ok(site !== undefined, `missing point ${id}`);
+  return site.frame.translation;
 }
 
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
@@ -211,7 +219,6 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
                 ...CART_INPUTS.cart,
                 model,
                 measurements: CART_SPECIMENS,
-                withersHeight: 1.6,
               },
               7,
             ),
@@ -241,12 +248,12 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
         const leftTrace = siteOf(cart, traceLeft.cart).frame.translation;
         const rightTrace = siteOf(cart, traceRight.cart).frame.translation;
 
-        const halfBarrel: number =
-          CART_INPUTS.cart.halfWidthPerGirth * CART_INPUTS.cart.girth;
+        const halfBarrel: number = animalAt("leftTug").x;
+        const draftHeight: number = animalAt("leftDraft").y;
         near(leftTrace.x, halfBarrel, `${tack}/${model} leftTrace x`);
         near(rightTrace.x, -halfBarrel, `${tack}/${model} rightTrace x`);
-        near(leftTrace.y, CART_INPUTS.cart.draftHeight, `${tack}/${model} leftTrace y`);
-        near(rightTrace.y, CART_INPUTS.cart.draftHeight, `${tack}/${model} rightTrace y`);
+        near(leftTrace.y, draftHeight, `${tack}/${model} leftTrace y`);
+        near(rightTrace.y, draftHeight, `${tack}/${model} rightTrace y`);
         near(leftTrace.z, CART_INPUTS.cart.singleTreeAhead, `${tack}/${model} leftTrace z`);
         near(rightTrace.z, CART_INPUTS.cart.singleTreeAhead, `${tack}/${model} rightTrace z`);
         assert.ok(leftDraft.x > 0 && rightDraft.x < 0, `${tack}/${model} draft sides`);
@@ -301,7 +308,7 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
             cartReader.read({ type: "direction", state: {}, from: { site: strap.cart, axis: "x" } }),
           ).unit;
           const dy: number =
-            CART_INPUTS.cart.terretHeight - CART_INPUTS.cart.lineGripHeight;
+            animalAt("leftTerret").y - CART_INPUTS.cart.lineGripHeight;
           const dz: number =
             cartCoupling.z - CART_INPUTS.cart.lineGripAhead;
           const reinSpan: number = Math.hypot(dy, dz);
@@ -373,7 +380,7 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
     near(leftCarriageGrip.frame.translation.z, rightCarriageGrip.frame.translation.z, "carriage grip mirror z");
   });
 
-  test("moves single-tree trace sites with draftHeight and girth while leaving them unchanged on mass edits and skipping re-reads across sampled spins", (): void => {
+  test("moves single-tree trace sites with the animal's draft and barrel while leaving them unchanged on mass edits and skipping re-reads across sampled spins", (): void => {
     let partReads: number = 0;
     const compileCart = (overrides: Partial<AutoMovieArchetypeHorseCart.IParams>) => {
       const declaration = AutoMovieArchetypeHorseCart.create(
@@ -434,8 +441,12 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
 
     const baseline = baselinePub.model;
     const heavier = compileCart({ mass: CART_INPUTS.cart.mass + 25 }).model;
-    const raised = compileCart({ draftHeight: CART_INPUTS.cart.draftHeight + 0.08 }).model;
-    const wider = compileCart({ girth: CART_INPUTS.cart.girth + 0.2 }).model;
+    const raised = compileCart({
+      animal: cartAnimal({ leftDraft: { y: animalAt("leftDraft").y + 0.08 } }),
+    }).model;
+    const wider = compileCart({
+      animal: cartAnimal({ leftTug: { x: animalAt("leftTug").x + 0.025 } }),
+    }).model;
     assert.ok(partReads > readsAfterBaseline, "changed inputs trigger fresh compilation");
 
     assert.deepEqual(
@@ -446,13 +457,13 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
       siteOf(raised, "leftTrace").frame.translation.y -
         siteOf(baseline, "leftTrace").frame.translation.y,
       0.08,
-      "draftHeight raises leftTrace",
+      "a higher draft raises leftTrace",
     );
     near(
       siteOf(wider, "leftTrace").frame.translation.x -
         siteOf(baseline, "leftTrace").frame.translation.x,
-      0.2 * CART_INPUTS.cart.halfWidthPerGirth,
-      "girth widens single-tree leftTrace",
+      0.025,
+      "a wider barrel widens single-tree leftTrace",
     );
   });
 });

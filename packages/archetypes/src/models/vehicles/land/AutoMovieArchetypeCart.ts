@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelFigures,
   IAutoMovieModelSource,
   IAutoMovieModelValue,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
@@ -51,7 +52,7 @@ export namespace AutoMovieArchetypeCart {
    * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A
    * drawn kind's (rear) axle runs along `X` under the origin, and its
    * `coupling` is where it is drawn from, ahead along `+Z`: a cart's shafts at
-   * the horse's tugs, a rickshaw's shafts at the runner's hands, a chariot's, a
+   * the animal's tugs, a rickshaw's shafts at the runner's hands, a chariot's, a
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
    * ahead of the rear axle, carrying the pole. Each road wheel
@@ -235,9 +236,8 @@ export namespace AutoMovieArchetypeCart {
    *   shafts its own axis (https://www.gypsyhorses.com/sales/cart.htm); and the
    *   Dennett gig at York Castle Museum, wheels 4 ft 5 in, its horse not stated
    *   (https://www.thecarriagefoundation.org.uk/item/dennett-gig). A cart made
-   *   for a stated range of horses draws its horse's withers height inside that
-   *   range where it meets the horse's own band (`ranges`), and with the withers
-   *   height fixed only the carts made for it are picked.
+   *   for a stated range of horses (`ranges`) is picked only for an `animal` whose
+   *   withers height lies in it.
    * - A rickshaw: the Edo-Tokyo Museum's 89210382 (102 x 213 x 197 cm, wheels 108
    *   cm; https://www.edohakuarchives.jp/detail-103045.html) and 90360001 (183 x
    *   107 x 198 cm; https://museumcollection.tokyo/en/works/6541188), and the
@@ -353,7 +353,7 @@ export namespace AutoMovieArchetypeCart {
    * - `load`: the floor of a trolley's basket, a wheelbarrow's tray or a limber's
    *   chest.
    * - `coupling`: where a drawn kind is drawn from: the middle between a cart's
-   *   shafts at the horse's tugs or a rickshaw's at the runner's hands, or the
+   *   shafts at the animal's tugs or a rickshaw's at the runner's hands, or the
    *   end of a chariot's, limber's, wagon's or carriage's pole.
    * - `leftShaft`, `rightShaft`: a rickshaw's shafts where the runner's hands
    *   hold them, on `+X` and `-X`.
@@ -390,7 +390,7 @@ export namespace AutoMovieArchetypeCart {
    *   cart's behind the terrets, `+X` forward along the line, a carriage's
    *   ahead of the box, for a team's reins.
    * - `leftTrace`, `rightTrace`: the ends of a cart's single tree, where the
-   *   horse's traces are hooked.
+   *   animal's traces are hooked.
    * - `leftDoor`, `rightDoor`: a carriage's doors' hinges at their front edges; a
    *   positive travel swings a door outward. `leftAperture`, `rightAperture`:
    *   the openings behind them, passed through into the carriage.
@@ -498,9 +498,10 @@ export namespace AutoMovieArchetypeCart {
    * - `wheelDiameter`: a castor or a road wheel.
    * - `track`: between a drawn kind's wheels, centre to centre.
    * - `shaftLength`: a cart's shafts from the tip to the single tree.
-   * - `clearance`: a cart's single tree behind the horse's point of buttock,
+   * - `clearance`: a cart's single tree behind the animal's point of buttock,
    *   which sets the shafts' length where they are not read; beside read shafts
-   *   it follows from their length and the horse, and cannot be fixed.
+   *   it follows from their length and the animal, and cannot be fixed. Below zero it is
+   *   how much too short they are.
    * - `seatHeight`: a cart's or rickshaw's seat, or a carriage's inside seat,
    *   above the ground.
    * - `boxHeight`: a carriage's box seat above the ground.
@@ -516,15 +517,17 @@ export namespace AutoMovieArchetypeCart {
    * - `railHeight`: a chariot's siding above its floor.
    * - `poleLength`: a chariot's pole from the axle to the yoke; a limber's pole
    *   beyond its frame; a wagon's tongue; a carriage's pole from its front axle.
-   * - `withersHeight`, `girth`: the height at the withers of the horse a cart or
-   *   a chariot is sized for, as `AutoMovieArchetypeHorse` draws it, and that
-   *   heart girth of its horse.
-   * - halfWidthPerGirth is the barrel half-width divided by heart girth.
-   * - buttockLength and saddleBehind are distances behind the shoulder.
-   * - tugHeight, draftHeight and terretHeight are heights above ground.
-   * - terretX is the distance from the centreline to either terret.
-   * - lineGripHeight and lineGripAhead locate the driving grips above ground
-   *   and ahead of a cart's axle or a carriage's front axle.
+   * - `withersHeight`: the height at the withers of the animal before a cart.
+   * - `withersAhead`, `buttockAhead`, `tugAhead`: how far ahead of the animal's own
+   *   origin its withers, its buttock and its tugs lie, the hind ones below zero.
+   * - `tugX`, `terretX`: how far out from the animal's middle its barrel is at the tug
+   *   and its terret lies.
+   * - `tugHeight`, `terretHeight`, `draftHeight`: the tugs, the terrets and the points of
+   *   draft above the ground.
+   * - `yokeHeight`: the yoke on the animals' withers above the ground. `yokeGap`: how
+   *   far above it the end of a fixed pole lies.
+   * - `lineGripHeight`, `lineGripAhead`: the driving grips above the ground and ahead of a
+   *   cart's axle or a carriage's front axle.
    * - `lineGripSpacing`: between a carriage's two line grips.
    * - `basketDepth`: a trolley's basket from its floor to its rim, `rimDrop`
    *   below the push bar; `rearGap`: from the bar's back to the basket.
@@ -556,7 +559,8 @@ export namespace AutoMovieArchetypeCart {
    * - `chestLength`, `chestWidth`, `chestDepth`: a limber's chest inside, across
    *   the limber, along it and down it. `frameRear`: its frame's end behind the
    *   axle. `pintleHeight`: its hook above the ground.
-   * - `tongueHeight`: the end of a wagon's tongue above the ground at rest.
+   * - `tongueHeight`: the end of a wagon's tongue above the ground at rest, or of a
+   *   chariot's or an own two-wheeler's pole, which an `animal` gives.
    *   `bedRise`: its floor above the hind axle's middle. `floorBoard`: that
    *   floor's thickness. `bolsterDepth`: each bolster under it along the wagon.
    * - `poleDiameter`, `poleHitch`, `houndDiameter`: a four-wheeler's pole, its
@@ -618,15 +622,7 @@ export namespace AutoMovieArchetypeCart {
     | "floorDepth"
     | "railHeight"
     | "poleLength"
-    | "withersHeight"
-    | "girth"
-    | "saddleBehind"
-    | "terretX"
-    | "terretHeight"
-    | "tugHeight"
-    | "draftHeight"
-    | "buttockLength"
-    | "halfWidthPerGirth"
+    | AnimalDimension
     | "lineGripHeight"
     | "lineGripAhead"
     | "lineGripSpacing"
@@ -731,6 +727,44 @@ export namespace AutoMovieArchetypeCart {
     | "pintleDiameter"
     | "mass";
 
+  /** The sizes that a carrier has from the `animal` before it, which no author states. */
+  export type AnimalDimension =
+    | "withersHeight"
+    | "withersAhead"
+    | "buttockAhead"
+    | "tugAhead"
+    | "tugX"
+    | "tugHeight"
+    | "terretX"
+    | "terretHeight"
+    | "draftHeight"
+    | "yokeHeight"
+    | "yokeGap";
+
+  /**
+   * What stands before a carrier and draws it: the compiled model of an animal in its
+   * harness as it is, or the same points stated for a tractor or a man. It stands on the
+   * ground and faces `+Z`.
+   */
+  export interface IAnimal {
+    /**
+     * Its named points, metres, of which a carrier reads its own and passes over the
+     * others:
+     *
+     * - Shafts are made to `withers`, `buttock`, `leftTug`, `leftTerret` and
+     *   `leftDraft`, as the tack of `AutoMovieArchetypeEquine` has them.
+     * - A fixed pole ends at the height of `withers`, or of `hitch` where there is none,
+     *   which is the hook of an ox's yoke.
+     */
+    readonly affordances: readonly {
+      readonly id: string;
+      readonly frame: { readonly translation: Readonly<IAutoMovieVector3> };
+    }[];
+
+    /** Its sizes, of which a cart that is made for a range of heights reads one. */
+    readonly dimensions?: Readonly<Partial<Record<string, number>>>;
+  }
+
   /** How the wheels and axles of every drawn kind are built. */
   export type WheelDimension =
     | "wheelWidth"
@@ -749,8 +783,18 @@ export namespace AutoMovieArchetypeCart {
    * of the kind that the author states, inside its published range or not. A
    * read model keeps its own figures, so a value for one of them is reported.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, AnimalDimension>, number>> {
     readonly location?: IAutoMovieCompilerLocation;
+
+    /**
+     * The animal that a `cart`, a `chariot` or an own two-wheeler in `harness` or on a
+     * `pole` is made to. Shafts need it, and a pole ends at `tongueHeight` without it. A
+     * finding names each point that it lacks, and tells where read shafts or a stated pole
+     * do not fit it. The poles of the other kinds hinge and reach any animal.
+     */
+    readonly animal?: IAnimal;
+
     /** Measurements supplied only if the named catalogue row is selected. */
     readonly measurements?: {
       readonly dennettGig?: { readonly track: number };
@@ -857,9 +901,10 @@ export namespace AutoMovieArchetypeCart {
   /**
    * What draws a two-wheeler:
    *
-   * - `harness`: shafts fitted to one horse, with a single tree for the traces.
+   * - `harness`: shafts made to one `animal`, with a single tree for the traces.
    * - `hands`: shafts that a person holds.
-   * - `pole`: a pole that ends `tongueHeight` above the ground.
+   * - `pole`: a pole that ends at the yoke of its `animal`, or `tongueHeight` above the
+   *   ground.
    */
   export type Draught = "harness" | "hands" | "pole";
 
@@ -930,7 +975,8 @@ export namespace AutoMovieArchetypeCart {
 
   /**
    * The band of each free dimension of a cart, by kind, with the source it was
-   * read at, a read model's own figures being `MODELS`'s and not bands. The horse and harness are measured separately.
+   * read at, a read model's own figures being `MODELS`'s and not bands. The
+   * `animal` gives its own sizes.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>>

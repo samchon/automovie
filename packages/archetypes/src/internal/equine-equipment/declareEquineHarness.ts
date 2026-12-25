@@ -234,20 +234,24 @@ export function declareEquineHarness(
           child: { part: `blinker-${side}` },
         },
       ],
-      sites: (
-        [
-          ["Draft", "draft"],
-          ["Bit", "bit"],
-          ["Ring", "ring"],
-          ["Terret", "terret"],
-        ] as const
-      ).map(
-        ([name, end]) =>
-          ({
-            id: `${side}${name}`,
-            at: { part: EQUINE_HARNESS_ENDS[end][side], ...UPRIGHT },
-          }) as const,
-      ),
+      sites: [
+        ...(
+          [
+            ["Draft", "draft"],
+            ["Bit", "bit"],
+            ["Ring", "ring"],
+            ["Terret", "terret"],
+          ] as const
+        ).map(
+          ([name, end]) =>
+            ({
+              id: `${side}${name}`,
+              at: { part: EQUINE_HARNESS_ENDS[end][side], ...UPRIGHT },
+            }) as const,
+        ),
+        // Where a shaft lies in the tug, against the barrel.
+        { id: `${side}Tug`, at: placeEquineFlank(d.saddleBehind, sign) } as const,
+      ],
     };
   });
   return {
@@ -361,6 +365,24 @@ export function declareEquineHarness(
       {
         id: "hitch",
         at: placeEquineAxis(d.saddleBehind),
+      },
+      {
+        // The hump's top is at the height of the withers, and its front over the
+        // shoulder joints.
+        id: "withers",
+        at: { part: "withers", align: { y: "max", z: "max" }, ...UPRIGHT },
+      },
+      {
+        id: "buttock",
+        at: {
+          part: "hindquarters",
+          cast: {
+            from: placeEquineRump(),
+            toward: { x: 0, y: 0, z: -1 },
+            stop: "exit",
+          },
+          ...UPRIGHT,
+        },
       },
       ...sides.flatMap(({ sites }) => sites),
     ],

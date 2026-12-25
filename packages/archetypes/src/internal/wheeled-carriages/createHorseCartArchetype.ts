@@ -10,11 +10,12 @@ import { declareCart } from "./declareCart";
 import { declareCartBench } from "./declareCartBench";
 import { declareCartHarnessShafts } from "./declareCartHarnessShafts";
 import { designCart } from "./designCart";
+import { readCartAnimal } from "./readCartAnimal";
 import { rollCartOnOneAxle } from "./rollCartOnOneAxle";
 
 /**
  * Horse-drawn two-wheeled cart: a bench behind a dash, whose floor reaches from hub
- * to hub and ahead to the single tree, between shafts fitted to one horse.
+ * to hub and ahead to the single tree, between shafts made to one animal's harness.
  */
 export function createHorseCartArchetype(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
@@ -33,13 +34,16 @@ export function createHorseCartArchetype(
   return declareCart(
     designCart(
       "cart",
-      rollCartOnOneAxle(
-        body,
-        [declareCartHarnessShafts(body.floor)],
-        { track: 1 },
-        params.spokes ?? 12,
-        CART_HARNESS_CONSTRAINTS,
-      ),
+      {
+        ...rollCartOnOneAxle(
+          body,
+          [declareCartHarnessShafts(body.floor)],
+          { track: 1 },
+          params.spokes ?? 12,
+          CART_HARNESS_CONSTRAINTS,
+        ),
+        figures: readCartAnimal(params.animal, "harness"),
+      },
       params,
       true,
     ),

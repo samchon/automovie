@@ -7,14 +7,16 @@ import { addCartTerms } from "./addCartTerms";
 import { declareCartHandShafts } from "./declareCartHandShafts";
 import { declareCartHarnessShafts } from "./declareCartHarnessShafts";
 import { declareCartPole } from "./declareCartPole";
+import { fitCartPole } from "./fitCartPole";
 import { fitCartShafts } from "./fitCartShafts";
 import { measureCartTerms } from "./measureCartTerms";
+import { readCartAnimal } from "./readCartAnimal";
 
 /** What an author's two-wheeler is drawn by, with the rows that fit it to the body. */
 export function drawCartBody(
   draught: AutoMovieArchetypeCart.Draught,
   body: ICartBody,
-  params: Pick<AutoMovieArchetypeCart.IParams, "shaftLength">,
+  params: Pick<AutoMovieArchetypeCart.IParams, "animal" | "shaftLength" | "tongueHeight">,
 ): ICartBuild {
   switch (draught) {
     case "harness":
@@ -29,6 +31,7 @@ export function drawCartBody(
           },
         ],
         laws: fitCartShafts(params, null).laws,
+        figures: readCartAnimal(params.animal, "harness"),
       };
     case "hands":
       return {
@@ -47,17 +50,20 @@ export function drawCartBody(
         ],
         laws: {},
       };
-    case "pole":
+    case "pole": {
+      const { constraints, ...fit } = fitCartPole(params);
       return {
         forms: [declareCartPole(quantity("tongueHeight"))],
         constraints: [
+          ...constraints,
           {
             terms: addCartTerms([1, { poleLength: 1 }], [-1, body.front]),
             minimum: 0,
             reason: "The pole reaches ahead of the body.",
           },
         ],
-        laws: {},
+        ...fit,
       };
+    }
   }
 }

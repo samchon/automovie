@@ -35,7 +35,13 @@ export function createOwnCartArchetype(
       },
       build: buildOwnCart(params),
       limits: limitOwnCart(params),
-      reference: referOwnCart(carrier, params.hood !== undefined),
+      reference: {
+        ...referOwnCart(carrier, params.hood !== undefined),
+        // The pole's end is the animals' where they are given.
+        ...(params.animal !== undefined && carrier.axles === 1 && carrier.draught === "pole"
+          ? { tongueHeight: undefined }
+          : {}),
+      },
       catalogue: {},
     },
     params,
@@ -49,9 +55,9 @@ function buildOwnCart(params: AutoMovieArchetypeCart.IOwnParams): ICartBuild {
   if (carrier.body === "cabin") return declareCartCabin(spokes, rests);
   const body = carryCartBody(carrier.body, carrier, params.hood);
   if (carrier.axles === 2) return rollCartOnTwoAxles(body, [spokes, spokes], rests);
-  const drawn = drawCartBody(carrier.draught, body, params);
+  const { forms, constraints, ...fit } = drawCartBody(carrier.draught, body, params);
   return {
-    ...rollCartOnOneAxle(body, drawn.forms, { track: 1 }, spokes, drawn.constraints),
-    laws: drawn.laws,
+    ...rollCartOnOneAxle(body, forms, { track: 1 }, spokes, constraints),
+    ...fit,
   };
 }
