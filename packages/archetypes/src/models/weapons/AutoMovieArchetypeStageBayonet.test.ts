@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -8,7 +8,8 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 test("slides its socket over the musket's barrel with half a millimetre to spare all round", (): void => {
   for (const barrelRadius of [undefined, 0.013]) {
     const musket = requireArchetypeFixture(

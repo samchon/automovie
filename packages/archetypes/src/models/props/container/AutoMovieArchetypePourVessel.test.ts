@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 
@@ -7,7 +7,8 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 const KINDS = ["cup", "pitcher"] as const;
 
 const WALL: readonly string[] = ["wall"];

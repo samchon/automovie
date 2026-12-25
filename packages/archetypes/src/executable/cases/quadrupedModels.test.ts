@@ -68,7 +68,7 @@ describe("a deer", (): void => {
   });
 });
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
 afterAll(() => compiler.close());
 
 function dog(input: Omit<AutoMovieArchetypeDog.IParams, "location">, seed?: number) {

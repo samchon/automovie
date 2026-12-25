@@ -1,12 +1,13 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageMatchlock } from "./AutoMovieArchetypeStageMatchlock";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStageMatchlock.create({

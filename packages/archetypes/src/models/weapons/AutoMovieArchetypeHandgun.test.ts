@@ -2,13 +2,14 @@ import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 test("weighs a full G17 its magazine's 237 g more than an empty one", (): void => {
   const empty = requireArchetypeFixture(
     compiler.model.compile(

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 
@@ -13,7 +13,8 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
+afterAll(() => compiler.close());
 const STANLEY: string = "Stanley STST1-75520";
 const LONGCHAMP: string = "Longchamp Le Pliage M";
 

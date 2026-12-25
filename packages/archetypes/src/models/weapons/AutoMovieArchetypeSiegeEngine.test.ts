@@ -1,14 +1,15 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeSiegeEngine } from "./AutoMovieArchetypeSiegeEngine";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 const TREBUCHET_INPUTS = FIREARM_SIEGE_INPUTS.siege.trebuchet;
 
 test("offers the arm, counterweight, pin and winch joints and the pouch and frame sites", (): void => {

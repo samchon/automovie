@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -9,7 +9,8 @@ import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawO
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
+afterAll(() => compiler.close());
 test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head length is authored", (): void => {
   for (const headLength of [0.207, 0.24, 0.277]) {
     const publication = requireArchetypeFixture(
