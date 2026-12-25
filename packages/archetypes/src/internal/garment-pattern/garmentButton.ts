@@ -9,13 +9,12 @@ export function garmentButton(
   { width, thickness, density }: { readonly width: number; readonly thickness: number; readonly density: number },
   material: IAutoMovieGarmentSolid.Material,
 ): IAutoMovieGarmentSolid.IBody {
-  const radius: number = width / 2;
   return {
-    shape: { type: "cylinder", radius, height: thickness },
+    shape: { type: "cylinder", radius: width / 2, height: thickness },
     // The disc's axis turns from the site's `+Y` to its `+Z`, out of the cloth.
     turn: { x: 90 },
     offset: { z: thickness / 2 },
-    mass: Math.PI * radius ** 2 * thickness * density,
+    density,
     material,
   };
 }

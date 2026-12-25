@@ -40,7 +40,10 @@ export interface IAutoMovieGarmentSolid extends IAutoMovieGarmentSolid.IBody {
   readonly site: string;
 }
 export namespace IAutoMovieGarmentSolid {
-  /** What a solid is, wherever it is fixed. */
+  /**
+   * What a solid is, wherever it is fixed. State either its explicit `mass` in kilograms
+   * or its bulk `density` in kg/m³ so the compiler derives mass from the shape's volume.
+   */
   export interface IBody {
     readonly shape: IAutoMovieGarmentSolid.Shape;
 
@@ -54,11 +57,19 @@ export namespace IAutoMovieGarmentSolid {
     readonly turn?: Readonly<Partial<IAutoMovieVector3>>;
 
     /**
-     * Mass in kilograms, which hangs on the cloth at the site.
+     * Mass in kilograms, which hangs on the cloth at the site. State this or `density`.
      *
      * @exclusiveMinimum 0
      */
-    readonly mass: number;
+    readonly mass?: number;
+
+    /**
+     * Bulk density in kilograms per cubic metre, from which the compiler derives mass from
+     * the built shape's volume. State this or `mass`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly density?: number;
 
     /** Absent: the material of a part that states none. */
     readonly material?: IAutoMovieGarmentSolid.Material;

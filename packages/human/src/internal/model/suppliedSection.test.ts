@@ -34,7 +34,7 @@ test("a damaged mesh and out-of-range region both report their own source", (): 
   assert.deepEqual(result.errors[1]!.segments, ["wearer", "vertices", 0]);
 });
 
-test("a supplied surface preserves declared joint pairs and rings, and reports invalid rings", (): void => {
+test("a supplied surface preserves declared joint pairs, frames and rings, and reports invalid entries", (): void => {
   const rings = {
     trunk: {
       points: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
@@ -43,14 +43,48 @@ test("a supplied surface preserves declared joint pairs and rings, and reports i
     },
   };
   const pairs = [["leftHip", "rightHip"]] as const;
-  const ok = suppliedWearer({ ...surface, pairs, rings });
+  const frames = {
+    hips: { position: { x: 0, y: 0.9, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const orientation = {
+    hips: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const ok = suppliedWearer({ ...surface, pairs, frames, orientation, rings });
   assert.ok(ok.success);
   assert.deepEqual(ok.value.pairs, pairs);
+  assert.deepEqual(ok.value.frames, frames);
+  assert.deepEqual(ok.value.orientation, orientation);
   assert.deepEqual(ok.value.rings, rings);
   const bad = suppliedWearer({
     ...surface,
-    rings: { short: { points: [{ x: 0, y: 0, z: 0 }], line: [{ x: 0, y: 0, z: 0 }], front: { x: 0, y: 0, z: 1 } } },
+    pairs: [["", "rightHip"], ["hips", "hips"]],
+    frames: {
+      badPos: { position: { x: Number.NaN, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      badRot: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 2 } },
+    },
+    orientation: {
+      badOri: { x: 0, y: 0, z: 0, w: 0 },
+    },
+    rings: {
+      short: { points: [{ x: 0, y: 0, z: 0 }], line: [{ x: 0, y: 0, z: 0 }], front: { x: 0, y: 0, z: 1 } },
+      zeroFront: {
+        points: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
+        line: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+        front: { x: 0, y: 0, z: 0 },
+      },
+    },
   });
   assert.ok(!bad.success);
-  assert.deepEqual(bad.errors[0]!.segments, ["wearer", "rings", "short"]);
+  assert.deepEqual(
+    bad.errors.map(({ segments }) => segments),
+    [
+      ["wearer", "pairs", 0],
+      ["wearer", "pairs", 1],
+      ["wearer", "frames", "badPos"],
+      ["wearer", "frames", "badRot"],
+      ["wearer", "orientation", "badOri"],
+      ["wearer", "rings", "short"],
+      ["wearer", "rings", "zeroFront"],
+    ],
+  );
 });

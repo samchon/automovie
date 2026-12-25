@@ -16,11 +16,8 @@ export function garmentBuckle(
 ): IAutoMovieGarmentSolid.IBody {
   const bar: number = 0.005;
   const depth: number = 0.004;
-  const innerX: number = beltWidth / 2;
-  const innerY: number = 0.012;
-  const outerX: number = innerX + bar;
-  const outerY: number = innerY + bar;
-  const area: number = 4 * (outerX * outerY - innerX * innerY);
+  const outerX: number = beltWidth / 2 + bar;
+  const outerY: number = 0.012 + bar;
   return {
     shape: {
       type: "extrusion",
@@ -34,7 +31,7 @@ export function garmentBuckle(
       depth,
     },
     offset: { z: depth / 2 },
-    mass: area * depth * density,
+    density,
     material,
   };
 }

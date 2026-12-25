@@ -66,23 +66,73 @@ export function suppliedWearer(
   for (const point of Object.values(joints))
     if (point && !Number.isFinite(Math.hypot(point.x, point.y, point.z)))
       invalid("joints", "finite joint centres");
+  if (pairs) {
+    for (const [i, pair] of pairs.entries()) {
+      if (
+        !Array.isArray(pair) ||
+        pair.length !== 2 ||
+        typeof pair[0] !== "string" ||
+        typeof pair[1] !== "string" ||
+        !pair[0].trim() ||
+        !pair[1].trim() ||
+        pair[0].trim() === pair[1].trim()
+      )
+        invalid("pairs", "two distinct non-empty joint names", i);
+    }
+  }
+  const validVec = (v: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
+    Number.isFinite(Math.hypot(v.x, v.y, v.z));
+  const validUnitQuat = (q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number }): boolean => {
+    const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
+    return Number.isFinite(norm) && Math.abs(norm - 1) <= 1e-6;
+  };
+  if (frames) {
+    for (const [name, frame] of Object.entries(frames)) {
+      if (frame === undefined) continue;
+      if (!name.trim() || !validVec(frame.position) || !validUnitQuat(frame.rotation))
+        errors.push(
+          humanFinding(
+            "human.wearer",
+            "range",
+            ["wearer", "frames", name],
+            "a finite position and unit quaternion rotation",
+            "Invalid supplied frame.",
+          ),
+        );
+    }
+  }
+  if (orientation) {
+    for (const [name, q] of Object.entries(orientation)) {
+      if (q === undefined) continue;
+      if (!name.trim() || !validUnitQuat(q))
+        errors.push(
+          humanFinding(
+            "human.wearer",
+            "range",
+            ["wearer", "orientation", name],
+            "a unit quaternion rotation",
+            "Invalid supplied orientation.",
+          ),
+        );
+    }
+  }
   if (rings) {
     for (const [name, ring] of Object.entries(rings)) {
-      const validVec = (v: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
-        Number.isFinite(Math.hypot(v.x, v.y, v.z));
+      const frontLen: number = Math.hypot(ring.front.x, ring.front.y, ring.front.z);
       if (
         ring.points.length < 3 ||
         ring.line.length < 2 ||
         !ring.points.every(validVec) ||
         !ring.line.every(validVec) ||
-        !validVec(ring.front)
+        !Number.isFinite(frontLen) ||
+        frontLen <= 0
       )
         errors.push(
           humanFinding(
             "human.wearer",
             "range",
             ["wearer", "rings", name],
-            "a ring with at least 3 finite points, a 2-point finite line, and a finite front direction",
+            "a ring with at least 3 finite points, a 2-point finite line, and a nonzero finite front direction",
             "Invalid supplied ring.",
           ),
         );
