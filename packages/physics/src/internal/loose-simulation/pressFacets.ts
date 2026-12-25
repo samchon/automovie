@@ -78,11 +78,14 @@ export function pressFacets(run: ILooseRun): void {
   const poses: Float64Array = new Float64Array(7 * solids.length + 7);
   poses.set(links, 0);
   poses[7 * solids.length + 6] = 1;
-  const stuck: ReadonlySet<number> = new Set(
-    glues.flatMap(({ point, solid }) => (solid < 0
-      ? []
-      : [point * solids.length + solid])),
-  );
+  const stuck: ReadonlySet<number> | null =
+    glues.some(({ solid }) => solid >= 0)
+      ? new Set(
+          glues.flatMap(({ point, solid }) =>
+            solid < 0 ? [] : [point * solids.length + solid],
+          ),
+        )
+      : null;
   const here: Float64Array = new Float64Array(3);
   const corners: Float64Array = new Float64Array(9);
   /** The corners in the axes of a solid. */
@@ -111,7 +114,7 @@ export function pressFacets(run: ILooseRun): void {
       for (let corner: number = 0; corner < 3; ++corner) {
         const point: number = points[corner];
         const slot: number = point * solids.length + solid;
-        free &&= !stuck.has(slot) && from.marks[slot] !== 2;
+        free &&= (stuck === null || !stuck.has(slot)) && from.marks[slot] !== 2;
         // What is known is told of the ball around the point.
         apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + declared!.balls[4 * (solids.length + point) + 3]);
         deepest = Math.max(deepest, left.get(slot) ?? 0);

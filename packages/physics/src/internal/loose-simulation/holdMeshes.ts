@@ -9,6 +9,7 @@ import { isBorne } from "./isBorne";
 import { loadEnd } from "./loadEnd";
 import { moveRows } from "./moveRows";
 import { multiplyTurns } from "./multiplyTurns";
+import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
 import { readGrips } from "./readGrips";
 import { readHold } from "./readHold";
@@ -17,6 +18,25 @@ import { readRows } from "./readRows";
 import { readStrand } from "./readStrand";
 import { readTurn } from "./readTurn";
 import { yieldStrand } from "./yieldStrand";
+
+/** Substep-scoped cache for invariant opening/target data across repeated hold passes. */
+export interface IHoldPassCache {
+  readonly openings: Map<number, readonly [number, number, number]>;
+  readonly targets: Map<
+    number,
+    {
+      readonly fx: number;
+      readonly fy: number;
+      readonly fz: number;
+      readonly wx: number;
+      readonly wy: number;
+      readonly wz: number;
+      readonly w2: number;
+    }
+  >;
+}
+
+const ZERO_MOMENT: readonly [number, number, number] = [0, 0, 0];
 
 /**
  * Keep both ends of the holds of sheets and volumes together in a small step, all directions of a hold at once.
@@ -41,19 +61,19 @@ export function holdMeshes(
   second: number,
   totals?: Float64Array,
   checkBreaks: boolean = true,
+  cache?: IHoldPassCache,
 ): IHolding {
   const { jumped, bonds, give } = before;
   const loads: ILooseLoad[] = [];
   const parted: number[] = [];
   if (numbers.length === 0) return { loads, parted };
-  const { places, states } = sweep;
-  // Points and bodies stand for themselves here.
-  const nodes = {
-    points: Array.from(one.masses, (_, point) => point),
-    rigids: one.rigids.map((_, rigid) => rigid),
-  };
-  for (const hold of numbers) {
-    const { statement, a, b, over, directions, turns, rows, breaks } = one.holds[hold];
+  const { places, states, lightness, forces, length } = sweep;
+  const square: number = length * length;
+  let nodes: { readonly points: readonly number[]; readonly rigids: readonly number[] } | null = null;
+  for (let n: number = 0; n < numbers.length; ++n) {
+    const hold: number = numbers[n]!;
+    const spec = one.holds[hold]!;
+    const { statement, a, b, over, directions, turns, rows, breaks } = spec;
     /** What brings both together where nothing before counts is no lasting pull. */
     function part(force: readonly number[], moment: readonly number[]): void {
       if (totals) {
@@ -67,6 +87,157 @@ export function holdMeshes(
       }
       if (checkBreaks && !jumped && !isBorne(breaks, force, moment)) parted.push(hold);
     }
+    if (
+      over === undefined &&
+      !turns &&
+      rows.length === 0 &&
+      !a.made &&
+      !a.site &&
+      !a.along &&
+      a.own === null &&
+      a.rigid < 0 &&
+      a.mover < 0 &&
+      a.points.length === 1 &&
+      a.weights[0] === 1
+    ) {
+      const pa: number = a.points[0]!;
+      const la: number = lightness[pa]!;
+      const a3: number = 3 * pa;
+      if (
+        !b.made &&
+        !b.site &&
+        !b.along &&
+        b.own === null &&
+        b.rigid < 0 &&
+        b.mover < 0 &&
+        b.points.length === 1 &&
+        b.weights[0] === 1 &&
+        directions.length === 9 &&
+        directions[0] === 1 &&
+        directions[1] === 0 &&
+        directions[2] === 0 &&
+        directions[3] === 0 &&
+        directions[4] === 1 &&
+        directions[5] === 0 &&
+        directions[6] === 0 &&
+        directions[7] === 0 &&
+        directions[8] === 1
+      ) {
+        let opening = cache?.openings.get(hold);
+        if (opening === undefined) {
+          opening = readOpening(one, spec, before, begin, second);
+          cache?.openings.set(hold, opening);
+        }
+        const pb: number = b.points[0]!;
+        const lb: number = lightness[pb]!;
+        const b3: number = 3 * pb;
+        const denom: number = square * (la + lb);
+        if (denom > 0) {
+          const invDenom: number = 1 / denom;
+          const fx: number = (places[a3]! - opening[0] - places[b3]!) * invDenom;
+          const fy: number = (places[a3 + 1]! - opening[1] - places[b3 + 1]!) * invDenom;
+          const fz: number = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) * invDenom;
+          forces[a3]! -= fx;
+          forces[a3 + 1]! -= fy;
+          forces[a3 + 2]! -= fz;
+          forces[b3]! += fx;
+          forces[b3 + 1]! += fy;
+          forces[b3 + 2]! += fz;
+          const scaleA: number = square * la;
+          const scaleB: number = square * lb;
+          if (scaleA !== 0) {
+            places[a3]! -= scaleA * fx;
+            places[a3 + 1]! -= scaleA * fy;
+            places[a3 + 2]! -= scaleA * fz;
+          }
+          if (scaleB !== 0) {
+            places[b3]! += scaleB * fx;
+            places[b3 + 1]! += scaleB * fy;
+            places[b3 + 2]! += scaleB * fz;
+          }
+          if (totals || (checkBreaks && !jumped && breaks !== null))
+            part([fx, fy, fz], ZERO_MOMENT);
+        }
+        continue;
+      }
+      if (
+        !b.made &&
+        !b.site &&
+        !b.along &&
+        b.rigid < 0 &&
+        b.mover >= 0 &&
+        b.points.length === 0 &&
+        directions.length === 3
+      ) {
+        let opening = cache?.openings.get(hold);
+        if (opening === undefined) {
+          opening = readOpening(one, spec, before, begin, second);
+          cache?.openings.set(hold, opening);
+        }
+        let target = cache?.targets.get(hold);
+        if (target === undefined) {
+          const far = readEnd(one, b, places, states, second);
+          const ox: number = directions[0]!;
+          const oy: number = directions[1]!;
+          const oz: number = directions[2]!;
+          const way = far.frame ? turnVector(far.frame, { x: ox, y: oy, z: oz }, 1) : [ox, oy, oz];
+          const wx: number = way[0]!;
+          const wy: number = way[1]!;
+          const wz: number = way[2]!;
+          target = {
+            fx: far.place[0],
+            fy: far.place[1],
+            fz: far.place[2],
+            wx,
+            wy,
+            wz,
+            w2: wx * wx + wy * wy + wz * wz,
+          };
+          cache?.targets.set(hold, target);
+        }
+        const nx: number = places[a3]!;
+        const ny: number = places[a3 + 1]!;
+        const nz: number = places[a3 + 2]!;
+        const miss: number =
+          target.wx * (nx - opening[0] - target.fx) +
+          target.wy * (ny - opening[1] - target.fy) +
+          target.wz * (nz - opening[2] - target.fz);
+        const denom: number = square * la * target.w2;
+        const pull: number = denom > 0 ? miss / denom : 0;
+        const fxForce: number = pull * target.wx;
+        const fyForce: number = pull * target.wy;
+        const fzForce: number = pull * target.wz;
+        if (pull !== 0) {
+          forces[a3]! -= fxForce;
+          forces[a3 + 1]! -= fyForce;
+          forces[a3 + 2]! -= fzForce;
+          const scaleA: number = square * la;
+          if (scaleA !== 0) {
+            places[a3]! -= scaleA * fxForce;
+            places[a3 + 1]! -= scaleA * fyForce;
+            places[a3 + 2]! -= scaleA * fzForce;
+          }
+        }
+        if (totals || (checkBreaks && !jumped && breaks !== null))
+          part([fxForce, fyForce, fzForce], ZERO_MOMENT);
+        loads.push({
+          statement,
+          mover: b.mover,
+          rigid: -1,
+          force: [fxForce, fyForce, fzForce],
+          moment: ZERO_MOMENT,
+          point: [nx, ny, nz],
+        });
+        continue;
+      }
+    }
+    if (nodes === null) {
+      nodes = {
+        points: Array.from(one.masses, (_, point) => point),
+        rigids: one.rigids.map((_, rigid) => rigid),
+      };
+    }
+    const activeNodes = nodes;
     if (over) {
       const way = { ...one.holds[hold], over };
       const read = readStrand(one, way, places, states, second);
@@ -75,7 +246,7 @@ export function holdMeshes(
       if (miss <= 0) continue;
       const pulled: ICondition["pulled"] = stops.map(({ end, place, way }) => ({
         way: [...way, 0, 0, 0],
-        grips: gripEnd(one, nodes, end, 1, place, places, states, second).grips,
+        grips: gripEnd(one, activeNodes, end, 1, place, places, states, second).grips,
       }));
       const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give: soft }]);
       part([pull, 0, 0], [0, 0, 0]);
@@ -92,8 +263,8 @@ export function holdMeshes(
       second,
     );
     const grips: readonly ILooseGrip[] = [
-      ...gripEnd(one, nodes, a, 1, near.place, places, states, second).grips,
-      ...gripEnd(one, nodes, b, -1, near.place, places, states, second).grips,
+      ...gripEnd(one, activeNodes, a, 1, near.place, places, states, second).grips,
+      ...gripEnd(one, activeNodes, b, -1, near.place, places, states, second).grips,
     ];
     const [ox, oy, oz] = readOpening(
       one,

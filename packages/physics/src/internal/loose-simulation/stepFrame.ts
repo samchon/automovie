@@ -245,7 +245,10 @@ export function stepFrame(
         !state.jumped &&
         !hasImpulseAtBegin &&
         state.step === 0 &&
-        one.rigids.length > 0
+        one.rigids.length > 0 &&
+        !span.system.holds.some(
+          (node, hold) => node >= 0 && one.holds[hold]!.breaks !== null,
+        )
       ) {
         const mid: number = begin + 0.5 * (stop - begin);
         const half: ILooseStep | null = stepLoose(

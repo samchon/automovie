@@ -28,53 +28,60 @@ export function listClose(
   const { facets, edges: lines, components } = meshes!;
   const close: ILooseClose[] = [];
   /** Points that lie in each other since a cut parted them. */
-  const lips: ReadonlySet<string> = new Set(
-    (swept?.lips ?? []).flatMap(([a, b]) => [`${a}/${b}`, `${b}/${a}`]),
-  );
-  const stuck: ReadonlySet<string> = new Set(
-    glues.flatMap(({ point, solid, points }) => (solid < 0
-      ? [`${point}/${[...points].sort((a, b) => a - b).join()}`]
-      : [])),
-  );
-  function spanOf(
-    places: Float64Array,
-    points: readonly number[],
-    shares: readonly number[],
-  ): readonly [number, number, number] {
-    const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
-      points.reduce(
-        (sum, point, k) => sum + shares[k] * places[3 * point + axis],
-        0,
-      ),
-    );
-    return [x, y, z];
-  }
+  const rawLips = swept?.lips ?? [];
+  const lips: ReadonlySet<string> | null =
+    rawLips.length > 0
+      ? new Set(rawLips.flatMap(([a, b]) => [`${a}/${b}`, `${b}/${a}`]))
+      : null;
+  const stuck: ReadonlySet<string> | null =
+    glues.some(({ solid }) => solid < 0)
+      ? new Set(
+          glues.flatMap(({ point, solid, points }) =>
+            solid < 0
+              ? [`${point}/${[...points].sort((a, b) => a - b).join()}`]
+              : [],
+          ),
+        )
+      : null;
   function add(
     points: readonly number[],
     shares: readonly number[],
     own: number,
   ): void {
-    if (
-      lips.size > 0 &&
-      points.slice(0, own).some((a) => points.slice(own).some((
-      b,
-    ) => lips.has(`${a}/${b}`)))
-    )
-      return;
-    const [x, y, z] = spanOf(before, points, shares);
+    if (lips !== null) {
+      for (let i: number = 0; i < own; ++i)
+        for (let j: number = own; j < points.length; ++j)
+          if (lips.has(`${points[i]!}/${points[j]!}`)) return;
+    }
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    let need: number = 0;
+    for (let k: number = 0; k < points.length; ++k) {
+      const pt: number = points[k]!;
+      const sh: number = shares[k]!;
+      const p3: number = 3 * pt;
+      x += sh * before[p3]!;
+      y += sh * before[p3 + 1]!;
+      z += sh * before[p3 + 2]!;
+      need += Math.abs(sh) * radii[pt]!;
+    }
     const gap: number = Math.sqrt(x * x + y * y + z * z);
-    let need: number = points.reduce(
-      (sum, point, k) => sum + Math.abs(shares[k]) * radii[point],
-      0,
-    );
     // Where both cross already no side is known, and they go through each other until they are apart.
     if (!(gap > 0) || gap > need + 2 * way) return;
-    const [a, b]: readonly [number, number] = [
-      owners[points[0]],
-      owners[points[own]],
-    ];
-    if (a === b && components[points[0]] === components[points[own]]) {
-      const [u, v, w] = spanOf(rest, points, shares);
+    const a: number = owners[points[0]!]!;
+    const b: number = owners[points[own]!]!;
+    if (a === b && components[points[0]!] === components[points[own]!]) {
+      let u: number = 0;
+      let v: number = 0;
+      let w: number = 0;
+      for (let k: number = 0; k < points.length; ++k) {
+        const sh: number = shares[k]!;
+        const p3: number = 3 * points[k]!;
+        u += sh * rest[p3]!;
+        v += sh * rest[p3 + 1]!;
+        w += sh * rest[p3 + 2]!;
+      }
       need = Math.min(need, Math.sqrt(u * u + v * v + w * w));
     }
     const cross: ILooseCross = crosses.get(
@@ -100,20 +107,20 @@ export function listClose(
   }
   const weights: Float64Array = new Float64Array(3);
   for (let at: number = 0; at < corners.length; at += 2) {
-    const point: number = corners[at];
-    const facet: number = corners[at + 1];
-    const a: number = facets[3 * facet];
-    const b: number = facets[3 * facet + 1];
-    const c: number = facets[3 * facet + 2];
-    const reach: number = radii[point] + Math.max(radii[a], radii[b], radii[c]) + 2 * way;
+    const point: number = corners[at]!;
+    const facet: number = corners[at + 1]!;
+    const a: number = facets[3 * facet]!;
+    const b: number = facets[3 * facet + 1]!;
+    const c: number = facets[3 * facet + 2]!;
+    const reach: number = radii[point]! + Math.max(radii[a]!, radii[b]!, radii[c]!) + 2 * way;
     if (!(nearestOnFacet(before, point, facets, facet, weights) <= reach * reach))
       continue;
     if (
-      stuck.size > 0 &&
+      stuck !== null &&
       stuck.has(`${point}/${[a, b, c].sort((p, q) => p - q).join()}`)
     )
       continue;
-    add([point, a, b, c], [1, -weights[0], -weights[1], -weights[2]], 1);
+    add([point, a, b, c], [1, -weights[0]!, -weights[1]!, -weights[2]!], 1);
   }
   for (let at: number = 0; at < edges.length; at += 2) {
     const a: number = lines[2 * edges[at]];

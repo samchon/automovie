@@ -14,6 +14,7 @@ import type { ILooseStep } from "./ILooseStep";
 import type { ILooseStrain } from "./ILooseStrain";
 import type { ILooseSum } from "./ILooseSum";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseThreadMatter } from "./ILooseThreadMatter";
 import type { ILooseTouch } from "./ILooseTouch";
 import type { ILooseWatch } from "./ILooseWatch";
 import { SERVES } from "./SERVES";
@@ -21,9 +22,10 @@ import { bendSheet } from "./bendSheet";
 import { bounceMeshes } from "./bounceMeshes";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
+import { createStrained } from "./createStrained";
 import { dampPoints } from "./dampPoints";
 import { driveMeshes } from "./driveMeshes";
-import { holdMeshes } from "./holdMeshes";
+import { type IHoldPassCache, holdMeshes } from "./holdMeshes";
 import { isBorne } from "./isBorne";
 import { inertsOf } from "./inertsOf";
 import { limitMoves } from "./limitMoves";
@@ -31,18 +33,20 @@ import { listClose } from "./listClose";
 import { listNearPairs } from "./listNearPairs";
 import { meetMeshes } from "./meetMeshes";
 import { meshSweepCost } from "./meshSweepCost";
-import { missMeshes } from "./missMeshes";
+import { type IMissScratch, missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pressFacets } from "./pressFacets";
 import { pressSolids } from "./pressSolids";
 import { pressVolume } from "./pressVolume";
-import { pullSheet } from "./pullSheet";
+import { type ISheetScratch, pullSheet } from "./pullSheet";
+import type { IThreadScratch } from "./pullThread";
 import { readEnd } from "./readEnd";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
+import { readThreadMatter } from "./readThreadMatter";
 import { readWalls } from "./readWalls";
 import { refitBoxTree } from "./refitBoxTree";
 import { resistPasses } from "./resistPasses";
@@ -108,20 +112,33 @@ export function sweepMeshes(
 
   // What drives them, with the drag by the speeds at the end.
   const shape: ILooseMeshShape = own.shape(end);
-  const { pushes, drags } = driveMeshes(one, shape, before, begin, end);
-  const matrix: Float64Array = new Float64Array(9);
-  const goes: Float64Array = new Float64Array(3);
-  for (let point: number = strung; point < masses.length; ++point) {
-    if (lightness[point] === 0) continue;
-    for (let k: number = 0; k < 9; ++k)
-      matrix[k] = length * drags[9 * point + k] + (k % 4 === 0 ? masses[point] : 0);
-    for (let axis: number = 0; axis < 3; ++axis)
-      goes[axis] = masses[point] * before.speeds[3 * point + axis] + length * pushes[3 * point + axis];
-    solveSmall(matrix, goes);
-    for (let axis: number = 0; axis < 3; ++axis)
-      places[3 * point +
-      axis] = before.places[3 * point +
-      axis] + length * goes[axis];
+  const { pushes, drags, hasDrags } = driveMeshes(one, shape, before, begin, end);
+  if (!hasDrags) {
+    const dt2: number = length * length;
+    for (let point: number = strung; point < masses.length; ++point) {
+      const light: number = lightness[point]!;
+      if (light === 0) continue;
+      const p3: number = 3 * point;
+      const scale: number = dt2 * light;
+      places[p3] = before.places[p3]! + length * before.speeds[p3]! + scale * pushes[p3]!;
+      places[p3 + 1] = before.places[p3 + 1]! + length * before.speeds[p3 + 1]! + scale * pushes[p3 + 1]!;
+      places[p3 + 2] = before.places[p3 + 2]! + length * before.speeds[p3 + 2]! + scale * pushes[p3 + 2]!;
+    }
+  } else {
+    const matrix: Float64Array = new Float64Array(9);
+    const goes: Float64Array = new Float64Array(3);
+    for (let point: number = strung; point < masses.length; ++point) {
+      if (lightness[point] === 0) continue;
+      for (let k: number = 0; k < 9; ++k)
+        matrix[k] = length * drags[9 * point + k] + (k % 4 === 0 ? masses[point] : 0);
+      for (let axis: number = 0; axis < 3; ++axis)
+        goes[axis] = masses[point] * before.speeds[3 * point + axis] + length * pushes[3 * point + axis];
+      solveSmall(matrix, goes);
+      for (let axis: number = 0; axis < 3; ++axis)
+        places[3 * point +
+        axis] = before.places[3 * point +
+        axis] + length * goes[axis];
+    }
   }
   const predicted: Float64Array = places.slice();
   const states: Float64Array = state.rigids.slice();
@@ -157,6 +174,53 @@ export function sweepMeshes(
   const back: boolean = Math.round(begin / length) % 2 !== 0;
   const activeOrders = back ? own.reversedOrders : own.orders;
   const wear: Float64Array = before.swept!.wear;
+  const threadScratch: IThreadScratch = {
+    lags: EMPTY_F64,
+    gives: EMPTY_F64,
+    ways: EMPTY_F64,
+    whole: EMPTY_F64,
+    beside: EMPTY_F64,
+    right: EMPTY_F64,
+    rim: EMPTY_F64,
+    pivots: EMPTY_F64,
+    pulls: EMPTY_F64,
+  };
+  const strainedScratch = createStrained();
+  const sheetScratch: ISheetScratch = {
+    strained: strainedScratch,
+    points: [0, 0, 0],
+    all: { rows: [0, 1, 2], ways: strainedScratch.moves, misses: new Float64Array(3) },
+    each: [
+      { rows: [0], ways: strainedScratch.moves.subarray(0, 9), misses: new Float64Array(1) },
+      { rows: [1], ways: strainedScratch.moves.subarray(9, 18), misses: new Float64Array(1) },
+      { rows: [2], ways: strainedScratch.moves.subarray(18, 27), misses: new Float64Array(1) },
+    ],
+    alike: new Float64Array(1),
+  };
+  const missScratch: IMissScratch = {
+    present: createStrained(),
+    past: createStrained(),
+    points: [0, 0, 0],
+    lags: EMPTY_F64,
+    misses: EMPTY_F64,
+    wanted: EMPTY_F64,
+    far: EMPTY_F64,
+  };
+  const allThreadMatters: readonly (readonly (ILooseThreadMatter | null)[])[] =
+    meshes!.sheets.map((sheet, number) => {
+      const now = shape.sheets[number]!;
+      const stays: Float64Array = wear.subarray(
+        sheet.wear,
+        sheet.wear + 3 * now.areas.length,
+      );
+      return now.threads.map((thread) =>
+        thread.facets.every((beside) =>
+          beside.every((cell) => sheet.fabrics[cell]!.contraction !== null),
+        )
+          ? null
+          : readThreadMatter(sheet, now, thread, stays),
+      );
+    });
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
       const now = shape.sheets[number]!;
@@ -171,6 +235,10 @@ export function sweepMeshes(
         distance,
         budget,
         settles,
+        undefined,
+        allThreadMatters[number],
+        threadScratch,
+        sheetScratch,
       );
     },
   );
@@ -193,6 +261,9 @@ export function sweepMeshes(
   const holdTotals: Float64Array | undefined = mayRepeat
     ? new Float64Array(6 * holds.length)
     : undefined;
+  const holdCache: IHoldPassCache | undefined = mayRepeat
+    ? { openings: new Map(), targets: new Map() }
+    : undefined;
   const holdingFirst = holdMeshes(
     one,
     sweep,
@@ -202,6 +273,7 @@ export function sweepMeshes(
     end,
     holdTotals,
     !mayRepeat,
+    holdCache,
   );
   const holdLoads: ILooseLoad[] = [...holdingFirst.loads];
   const holdParted: number[] = [...holdingFirst.parted];
@@ -210,18 +282,61 @@ export function sweepMeshes(
   if (mayRepeat) {
     const sheetsOnly = { sheets: meshes!.sheets, volumes: [] as const };
     const shapeOnly = { sheets: shape.sheets, volumes: [] as const };
-    let miss: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] }, settles);
+    let miss: number = missMeshes(
+      sheetsOnly,
+      shapeOnly,
+      activeOrders,
+      sweep,
+      wear,
+      { strains, sizes: [] },
+      settles,
+      allThreadMatters,
+      missScratch,
+    );
     for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
       for (let number: number = 0; number < meshes!.sheets.length; ++number) {
         const sheet = meshes!.sheets[number]!;
         const now = shape.sheets[number]!;
         budget.left -= meshSweepCost(now.mesh.cells.length, 0, now.count, 0);
-        pullSheet(sweep, sheet, now, wear, activeOrders, distance, budget, settles, strains[number]!);
+        pullSheet(
+          sweep,
+          sheet,
+          now,
+          wear,
+          activeOrders,
+          distance,
+          budget,
+          settles,
+          strains[number]!,
+          allThreadMatters[number],
+          threadScratch,
+          sheetScratch,
+        );
       }
-      const more = holdMeshes(one, sweep, own.holds, before, begin, end, holdTotals, false);
+      const more = holdMeshes(
+        one,
+        sweep,
+        own.holds,
+        before,
+        begin,
+        end,
+        holdTotals,
+        false,
+        holdCache,
+      );
       for (let i: number = 0; i < more.loads.length; ++i) holdLoads.push(more.loads[i]!);
       settle();
-      const next: number = missMeshes(sheetsOnly, shapeOnly, activeOrders, sweep, wear, { strains, sizes: [] }, settles);
+      const next: number = missMeshes(
+        sheetsOnly,
+        shapeOnly,
+        activeOrders,
+        sweep,
+        wear,
+        { strains, sizes: [] },
+        settles,
+        allThreadMatters,
+        missScratch,
+      );
       if (next >= miss * (1 - 1 / 128)) break;
       miss = next;
     }
@@ -460,7 +575,7 @@ export function sweepMeshes(
   const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
-  }, settles);
+  }, settles, allThreadMatters, missScratch);
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
     0,

@@ -31,8 +31,44 @@ export function moveRows(
 ): Float64Array {
   const { length, places, lightness, forces, inerts, thrusts } = sweep;
   const rows: number = misses.length;
-  const wide: number = 3 * points.length;
+  const pointCount: number = points.length;
+  const wide: number = 3 * pointCount;
   const square: number = length * length;
+  if (rows === 1 && carriers.length === 0) {
+    let diag: number = gives[0]!;
+    const lagScale: number = square * (1 + lag);
+    for (let k: number = 0; k < pointCount; ++k) {
+      const light: number = lagScale * lightness[points[k]!]!;
+      if (light === 0) continue;
+      const a: number = 3 * k;
+      const mx: number = moves[a]!;
+      const my: number = moves[a + 1]!;
+      const mz: number = moves[a + 2]!;
+      diag += light * (mx * mx + my * my + mz * mz);
+    }
+    const pull: number = diag > 0 ? misses[0]! / diag : 0;
+    misses[0] = pull;
+    if (pull !== 0) {
+      for (let k: number = 0; k < pointCount; ++k) {
+        const pt: number = points[k]!;
+        const scale: number = square * lightness[pt]!;
+        const a: number = 3 * k;
+        const p3: number = 3 * pt;
+        const fx: number = -pull * moves[a]!;
+        const fy: number = -pull * moves[a + 1]!;
+        const fz: number = -pull * moves[a + 2]!;
+        forces[p3]! += fx;
+        forces[p3 + 1]! += fy;
+        forces[p3 + 2]! += fz;
+        if (scale !== 0) {
+          places[p3]! += scale * fx;
+          places[p3 + 1]! += scale * fy;
+          places[p3 + 2]! += scale * fz;
+        }
+      }
+    }
+    return misses;
+  }
   const matrix: Float64Array = gives.slice();
   for (let k: number = 0; k < points.length; ++k) {
     const light: number = square * (1 + lag) * lightness[points[k]];

@@ -31,10 +31,31 @@ export function driveMeshes(
 ): IDriven {
   const { props: { gravity }, strung, masses, owners, matters, laws, meshes } = one;
   const pushes: Float64Array = new Float64Array(3 * masses.length);
+  if (
+    laws.length === 0 &&
+    one.pushes.length === 0 &&
+    !sheets.some(({ sheet: { pressure } }) => pressure)
+  ) {
+    const gx: number = gravity.x;
+    const gy: number = gravity.y;
+    const gz: number = gravity.z;
+    for (let point: number = strung; point < masses.length; ++point) {
+      const m: number = masses[point]!;
+      const p3: number = 3 * point;
+      pushes[p3] = m * gx;
+      pushes[p3 + 1] = m * gy;
+      pushes[p3 + 2] = m * gz;
+    }
+    return { pushes, drags: new Float64Array(9 * masses.length), hasDrags: false };
+  }
   const drags: Float64Array = new Float64Array(9 * masses.length);
   const falls: Float64Array = new Float64Array(3 * masses.length);
-  for (let point: number = strung; point < masses.length; ++point)
-    falls.set([gravity.x, gravity.y, gravity.z], 3 * point);
+  for (let point: number = strung; point < masses.length; ++point) {
+    const p3: number = 3 * point;
+    falls[p3] = gravity.x;
+    falls[p3 + 1] = gravity.y;
+    falls[p3 + 2] = gravity.z;
+  }
   for (const pull of laws) {
     const { law, matters: reached } = pull;
     if (
@@ -249,7 +270,7 @@ export function driveMeshes(
         }
       }
     }
-  return { pushes, drags };
+  return { pushes, drags, hasDrags: true };
 }
 
 /** What drives the points of sheets and volumes from outside. */
@@ -259,6 +280,9 @@ interface IDriven {
 
   /** Newtons against each metre per second, nine numbers row by row for each point. */
   readonly drags: Float64Array;
+
+  /** Whether any fluid/drag term may be non-zero. */
+  readonly hasDrags: boolean;
 }
 
 /** Read six times the volume that triangles enclose about their first corner. It is negative when they are seen from inside. */
