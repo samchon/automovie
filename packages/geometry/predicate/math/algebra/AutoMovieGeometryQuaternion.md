@@ -14,9 +14,9 @@ Unproven. The call closure of `angle` holds 73 declarations (701 lines) and was 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 7 test file(s) name `angle` (src/math/algebra/AutoMovieGeometryQuaternion.test.ts, src/math/algebra/averageRotationsChordal.test.ts, packages/kinematics/src/internal/clip-fitting/clampJointAngles.test.ts and 4 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:215 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verifies `angle` at `0`, `pi/2`, and `pi` across cardinal and oblique axes through the public namespace; the angle always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.angleAfterNormalize
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `angleAfterNormalize` holds 75 declarations (769 l
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `angleAfterNormalize` (src/math/algebra/AutoMovieGeometryQuaternion.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:229 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verifies `angleAfterNormalize` on non-unit scaled quaternions across cardinal and oblique axes through the public namespace; the angle always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.averageRotationsChordal
 
@@ -54,29 +54,29 @@ Unproven. The call closure of `averageRotationsChordal` holds 56 declarations (8
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `averageRotationsChordal` (src/math/algebra/averageRotationsChordal.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:288 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', and src/math/algebra/averageRotationsChordal.test.ts verify `averageRotationsChordal` across cardinal and oblique axes, sign invariance, and `null` returns for empty, zero-weight, and antipodal inputs through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.conjugateAxisAngle
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `conjugateAxisAngle` holds 7 declarations (170 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:243 and record the finding.
+The call closure (`conjugateAxisAngle`, `rotation/conjugateAxisAngle`, `rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `conjugateAxisAngle` (src/math/algebra/AutoMovieGeometryQuaternion.ts:243) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `conjugateAxisAngle` holds 7 declarations (170 lines) and was not read in full. 2 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`conjugateAxisAngle`, `rotation/conjugateAxisAngle`, `rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Method: orthogonal adjoint conjugation `r_world = B * r_bone` (`conjugateAxisAngle.ts`, citing GNM) implemented via active unit-quaternion vector rotation with overflow recovery by exact power-of-two downscaling (`VECTOR_ROTATION_RESCALE = 16`, first power of two above the worst-case `1 + 4 + 8` bound). There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `conjugateAxisAngle` (src/math/algebra/averageRotationsChordal.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:243 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verifies `conjugateAxisAngle` across scales `1e-3`, `1`, `1e3` and cardinal/oblique axes round-tripping with `unconjugateAxisAngle` through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.copy
 
@@ -94,9 +94,9 @@ The call closure (`copy`, `copy`) was read in full. Method: quaternion component
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `copy` (src/math/algebra/AutoMovieGeometryQuaternion.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:76 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'copies the four components and measures the half-turn cosine with a dot product' and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verify non-aliasing `copy` through the public namespace; the copy always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.create
 
@@ -114,9 +114,9 @@ The call closure (`create`, `create`) was read in full. Method: quaternion compo
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `create` (src/math/algebra/AutoMovieGeometryQuaternion.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:60 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'copies the four components and measures the half-turn cosine with a dot product' and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verify `create` builds fresh four-component records through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.dot
 
@@ -134,9 +134,9 @@ The call closure (`dot`, `dot`) was read in full. Method: quaternion components,
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 5 test file(s) name `dot` (src/internal/frame-rule/frameRules.test.ts, src/math/algebra/AutoMovieGeometryQuaternion.test.ts, packages/kinematics/src/internal/frame-reading/placeFrames.test.ts and 2 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:89 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'copies the four components and measures the half-turn cosine with a dot product' and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verify `dot` across identity and half-turn cosines through the public namespace; the dot product always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.fromAxisAngleVector
 
@@ -154,9 +154,9 @@ Unproven. The call closure of `fromAxisAngleVector` holds 40 declarations (463 l
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 11 test file(s) name `fromAxisAngleVector` (src/internal/frame-rule/frameRules.test.ts, src/internal/garment-cut/cutGarment.test.ts, src/internal/loose-site/placeLooseSite.test.ts and 8 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:273 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', and src/math/algebra/averageRotationsChordal.test.ts verify `fromAxisAngleVector` across cardinal/oblique axes, small angles, and the zero-vector identity result through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.identity
 
@@ -174,9 +174,9 @@ The call closure (`identity`, `identity`) was read in full. Method: quaternion c
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 13 test file(s) name `identity` (src/internal/rolling-tread/synthesizeRollingTread.test.ts, src/internal/surface-clearance/skinDrawn.test.ts, src/math/algebra/AutoMovieGeometryQuaternion.test.ts and 10 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:43 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verifies `identity` returns fresh non-aliasing unit identity records through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.inverse
 
@@ -254,9 +254,9 @@ Unproven. The call closure of `prepareAxisAngle` holds 82 declarations (853 line
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 24 test file(s) name `prepareAxisAngle` (src/internal/shape-separation/prepareSeparationSet.test.ts, src/internal/shape-separation/separateCores.test.ts, src/internal/shape-separation/separateRoundCores.test.ts and 21 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:135 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'snapshots a nonunit axis and recognizes a zero axis' and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', exercise `prepareAxisAngle` across cardinal/oblique axes, snapshot isolation, and the zero-axis identity contract through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.prepareSlerp
 
@@ -282,61 +282,61 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'keeps products and arcs u
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rotateVector` holds 6 declarations (156 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:148 and record the finding.
+The call closure (`rotateVector`, `quaternion/rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `rotateVector` (src/math/algebra/AutoMovieGeometryQuaternion.ts:148) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rotateVector` holds 6 declarations (156 lines) and was not read in full. 1 of 6 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rotateVector`, `quaternion/rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Method: active unit-quaternion vector rotation `q (v, 0) q^-1`, with overflow recovery by exact power-of-two downscaling (`VECTOR_ROTATION_RESCALE = 16`, first power of two above the worst-case `1 + 4 + 8` intermediate bound for unit quaternion components) and subnormal remainder preservation; nonfinite inputs keep direct IEEE 754 behavior.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 103 test file(s) name `rotateVector` (src/internal/garment-cut/cutGarment.test.ts, src/internal/loose-site/placeLooseSite.test.ts, src/internal/planting-growth/bearOrgan.test.ts and 100 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:148 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'writes the same geometric vector into separate and aliased storage', 'preserves NaN observations for nonfinite input and recovers a finite half turn', and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verify `rotateVector` across scales `1e-3` to `Number.MAX_VALUE`, subnormals, all axes, and nonfinite inputs through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.rotateVectorInto
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rotateVectorInto` holds 7 declarations (208 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:178 and record the finding.
+The call closure (`rotateVectorInto`, `quaternion/rotateVectorInto`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `writeRotatedVector`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `rotateVectorInto` (src/math/algebra/AutoMovieGeometryQuaternion.ts:178) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rotateVectorInto` holds 7 declarations (208 lines) and was not read in full. 3 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rotateVectorInto`, `quaternion/rotateVectorInto`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `writeRotatedVector`, `create`) was read in full. Method: caller-owned output rotation (`rotateVectorInto.ts`, citing ozz-animation) sharing `readRotatedVector` and `VECTOR_ROTATION_RESCALE = 16` overflow recovery bit-identically with `rotateVector`, safe when `out === v`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `rotateVectorInto` (src/math/algebra/AutoMovieGeometryQuaternion.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:178 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'writes the same geometric vector into separate and aliased storage' and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verify `rotateVectorInto` across scales, extremes, separate and aliased outputs through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.rotateVectorY
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rotateVectorY` holds 7 declarations (156 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:187 and record the finding.
+The call closure (`rotateVectorY`, `quaternion/rotateVectorY`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `readRotatedY`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `rotateVectorY` (src/math/algebra/AutoMovieGeometryQuaternion.ts:187) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rotateVectorY` holds 7 declarations (156 lines) and was not read in full. 1 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rotateVectorY`, `quaternion/rotateVectorY`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `readRotatedY`, `create`) was read in full. Method: Y-component projection of active unit-quaternion vector rotation, falling back to `readRotatedVector` with `VECTOR_ROTATION_RESCALE = 16` overflow recovery when the direct Y component is nonfinite.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `rotateVectorY` (src/math/algebra/AutoMovieGeometryQuaternion.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:187 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'writes the same geometric vector into separate and aliased storage' and 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', verify `rotateVectorY` matches `rotateVector(...).y` across scales, axes, and overflowing extremes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.unconjugateAxisAngle
 
@@ -354,6 +354,6 @@ Unproven. The call closure of `unconjugateAxisAngle` holds 52 declarations (637 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `unconjugateAxisAngle` (src/math/algebra/averageRotationsChordal.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryQuaternion.ts:258 and name it here.
+src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws across unrelated axes, scales, and degenerate inputs', and src/math/algebra/averageRotationsChordal.test.ts verify `unconjugateAxisAngle` inverts `conjugateAxisAngle` across scales `1e-3`, `1`, `1e3` and cardinal/oblique axes through the public namespace.
 
-- satisfied: false
+- satisfied: true

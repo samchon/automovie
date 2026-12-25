@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `blend` holds 9 declarations (133 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:163 and record the finding.
+The call closure (`blend`, `rigidTransform/blend`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `blend` (src/math/algebra/AutoMovieGeometryRigidTransform.ts:163) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `blend` holds 9 declarations (133 lines) and was not read in full. 2 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`blend`, `rigidTransform/blend`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: dual quaternion linear blending (DLB, Kavan et al., ACM TOG 27(4), 2008, cited on `rigidTransform/blend.ts`), aligning hemispheres to the heaviest frame and normalizing with LAPACK/fdlibm scaled `hypotBinary64`. All constants above 3 live in `hypotBinary64.ts` and `powerOfTwo.ts` from IEEE 754 binary64 exponent bounds.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `blend` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/human/src/internal/skin-rig/prepareHumanJawTargets.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:163 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'blends frames as a skin blends its joints' and 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verify `blend` across scales `1e-3`, `1`, `1e3`, antipodal sign flips, screw midpoints, and fixed-pivot turns through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.bone
 
@@ -34,9 +34,9 @@ The call closure (`bone`, `bone`) was read in full. Method: a read of the record
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `bone` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:178 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `bone` returns the bone's own `worldPosition` and `worldRotation` records across scales and axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.composeRootPivot
 
@@ -54,9 +54,9 @@ Unproven. The call closure of `composeRootPivot` holds 51 declarations (673 line
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `composeRootPivot` (src/math/algebra/composeRootPivot.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:198 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', and src/math/algebra/composeRootPivot.test.ts verify `composeRootPivot` across scales `1e-3`, `1`, `1e3`, distinct axes, and nonzero bind pivots through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.inverse
 
@@ -74,9 +74,9 @@ Unproven. The call closure of `inverse` holds 59 declarations (760 lines) and wa
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `inverse` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/kinematics/src/services/AutoMovieKinematicsStatementMeasuring.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:46 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `prepareCompose(world)(inverse(world))` recovers identity across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.prepareCompose
 
@@ -94,29 +94,29 @@ Unproven. The call closure of `prepareCompose` holds 56 declarations (721 lines)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 15 test file(s) name `prepareCompose` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/compiler/src/internal/rig-reading/loopedRig.test.ts, packages/compiler/src/modelAttachment.test.ts and 12 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:60 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `prepareCompose` with `prepareRelative`, `prepareParent`, and `inverse` across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.prepareDirection
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareDirection` holds 8 declarations (187 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:117 and record the finding.
+The call closure (`prepareDirection`, `rigidTransform/prepareDirection`, `rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareDirection` (src/math/algebra/AutoMovieGeometryRigidTransform.ts:117) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareDirection` holds 8 declarations (187 lines) and was not read in full. 1 of 8 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareDirection`, `rigidTransform/prepareDirection`, `rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Method: active unit-quaternion rotation of a direction without translation, using `readRotatedVector` and `VECTOR_ROTATION_RESCALE = 16` overflow recovery. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `prepareDirection` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/kinematics/src/internal/mass-movement/prepareReserveReader.test.ts, packages/kinematics/src/internal/mass-movement/readMassParts.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:117 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'reads live translation for points and leaves directions translation-free' and 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verify `prepareDirection` across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.prepareLocalDirection
 
@@ -134,9 +134,9 @@ Unproven. The call closure of `prepareLocalDirection` holds 54 declarations (665
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareLocalDirection` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:131 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `prepareLocalDirection` inverts `prepareDirection` across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.prepareLocalPoint
 
@@ -154,9 +154,9 @@ Unproven. The call closure of `prepareLocalPoint` holds 56 declarations (691 lin
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `prepareLocalPoint` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/human/src/internal/figure-rig/figureRig.test.ts, packages/kinematics/src/services/AutoMovieKinematicsContactReading.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:103 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `prepareLocalPoint` inverts `preparePoint` across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.prepareParent
 
@@ -174,29 +174,29 @@ Unproven. The call closure of `prepareParent` holds 61 declarations (813 lines) 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareParent` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:147 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `prepareParent(child)(world)` recovers `parent` across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.preparePoint
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePoint` holds 8 declarations (198 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:89 and record the finding.
+The call closure (`preparePoint`, `rigidTransform/preparePoint`, `rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `preparePoint` (src/math/algebra/AutoMovieGeometryRigidTransform.ts:89) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePoint` holds 8 declarations (198 lines) and was not read in full. 2 of 8 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePoint`, `rigidTransform/preparePoint`, `rotateVector`, `readRotatedVector`, `recoverVectorRotation`, `VECTOR_ROTATION_RESCALE`, `create`) was read in full. Method: rigid point placement `position + R * p` (`rigidTransform/preparePoint.ts`, citing Drake), rotating via `readRotatedVector` with `VECTOR_ROTATION_RESCALE = 16` overflow recovery. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 10 test file(s) name `preparePoint` (src/internal/garment-cut/cutGarment.test.ts, src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/compiler/src/internal/rig-reading/environmentRig.test.ts and 7 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:89 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'reads live translation for points and leaves directions translation-free' and 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verify `preparePoint` across scales `1e-3`, `1`, `1e3`, live frame position reads, and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.prepareRelative
 
@@ -214,6 +214,6 @@ Unproven. The call closure of `prepareRelative` holds 61 declarations (807 lines
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 7 test file(s) name `prepareRelative` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/compiler/src/internal/rig-reading/modelTree.test.ts, packages/compiler/src/modelAttachment.test.ts and 4 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryRigidTransform.ts:75 and name it here.
+src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame group, point/direction, blend, bone, and root-pivot laws across scales and axes', verifies `prepareRelative(parent)(world)` recovers `child` across scales `1e-3`, `1`, `1e3` and all 3 axes through the public namespace.
 
-- satisfied: false
+- satisfied: true

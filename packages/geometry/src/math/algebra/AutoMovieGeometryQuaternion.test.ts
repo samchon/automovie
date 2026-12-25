@@ -163,6 +163,65 @@ describe("rotating vectors", () => {
       -Number.MAX_VALUE,
     );
   });
+
+  test("honors quaternion laws across unrelated axes, scales, and degenerate inputs", () => {
+    const id: IAutoMovieQuaternion = Quaternion.identity();
+    assert.notEqual(id, Quaternion.identity());
+    assert.deepEqual(id, Quaternion.create(0, 0, 0, 1));
+    assert.notEqual(Quaternion.copy(id), id);
+    assert.equal(Quaternion.dot(id, id), 1);
+
+    for (const axis of [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 2, y: -3, z: 6 },
+    ] as const) {
+      const turn = Quaternion.prepareAxisAngle(axis);
+      const q90: IAutoMovieQuaternion = turn(90);
+      const q180: IAutoMovieQuaternion = turn(180);
+      near(Quaternion.angle(id, q90), Math.PI / 2);
+      near(Quaternion.angle(id, q180), Math.PI);
+      near(Quaternion.angleAfterNormalize(q(q90.x * 5, q90.y * 5, q90.z * 5, q90.w * 5), id), Math.PI / 2);
+      for (const s of [1e-3, 1, 1e3]) {
+        const v: IAutoMovieVector3 = { x: 2 * s, y: -1 * s, z: 3 * s };
+        const rv: IAutoMovieVector3 = Quaternion.rotateVector(q90, v);
+        const into: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+        Quaternion.rotateVectorInto(q90, v, into);
+        assert.deepEqual(into, rv);
+        assert.ok(Math.abs(Quaternion.rotateVectorY(q90, v) - rv.y) <= 1e-11 * s);
+        const back: IAutoMovieVector3 = Quaternion.rotateVector(Quaternion.inverse(q90), rv);
+        assert.ok(Math.abs(back.x - v.x) <= 1e-10 * s);
+        assert.ok(Math.abs(back.y - v.y) <= 1e-10 * s);
+        assert.ok(Math.abs(back.z - v.z) <= 1e-10 * s);
+
+        const worldAA: IAutoMovieVector3 = Quaternion.conjugateAxisAngle(q90, v);
+        const boneAA: IAutoMovieVector3 = Quaternion.unconjugateAxisAngle(q90, worldAA);
+        assert.ok(Math.abs(boneAA.x - v.x) <= 1e-10 * s);
+        assert.ok(Math.abs(boneAA.y - v.y) <= 1e-10 * s);
+        assert.ok(Math.abs(boneAA.z - v.z) <= 1e-10 * s);
+      }
+
+      // fromAxisAngleVector and averageRotationsChordal across axes.
+      const len: number = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+      const angleRad: number = Math.PI / 3;
+      const fromVec: IAutoMovieQuaternion = Quaternion.fromAxisAngleVector({
+        x: (axis.x / len) * angleRad,
+        y: (axis.y / len) * angleRad,
+        z: (axis.z / len) * angleRad,
+      });
+      near(Quaternion.angle(fromVec, turn(60)), 0);
+      const avg: IAutoMovieQuaternion | null = Quaternion.averageRotationsChordal([id, q90], [1, 1]);
+      assert.ok(avg !== null);
+      near(Quaternion.angle(avg!, turn(45)), 0);
+    }
+
+    // Degenerate/no-value contracts.
+    assert.deepEqual(Quaternion.prepareAxisAngle({ x: 0, y: 0, z: 0 })(45), id);
+    assert.deepEqual(Quaternion.fromAxisAngleVector({ x: 0, y: 0, z: 0 }), id);
+    assert.equal(Quaternion.averageRotationsChordal([], []), null);
+    assert.equal(Quaternion.averageRotationsChordal([id, axisTurn("y", 180)], [1, 1]), null);
+  });
 });
 
 function q(x: number, y: number, z: number, w: number): IAutoMovieQuaternion {

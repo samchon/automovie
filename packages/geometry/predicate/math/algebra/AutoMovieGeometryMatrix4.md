@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `compose` holds 2 declarations (61 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMatrix4.ts:43 and record the finding.
+The call closure (`compose`, `matrix4/compose`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `compose` (src/math/algebra/AutoMovieGeometryMatrix4.ts:43) is decided by its arguments, the record it is called on and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `compose` holds 2 declarations (61 lines) and was not read in full. 0 of 2 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`compose`, `matrix4/compose`) was read in full. Method: column-major TRS affine matrix assembly from unit quaternion rotation matrix scaled per basis column and translation in column 3 by definition. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 5 test file(s) name `compose` (src/math/algebra/AutoMovieGeometryMatrix4.test.ts, packages/exchange/src/internal/delivery/gltf/decodeExternalAppearance.test.ts, packages/exchange/src/internal/delivery/gltf/invertMatrix4.test.ts and 2 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMatrix4.ts:43 and name it here.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes' and 'Compose/decompose round trips recover authored position, scale and rotation across trace and largest-diagonal extraction branches', exercise `compose` across scales `1e-3`, `1`, `1e3`, axes, non-uniform and zero scales through the public namespace; the matrix always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.decompose
 
@@ -34,9 +34,9 @@ Unproven. The call closure of `decompose` holds 131 declarations (1604 lines) an
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `decompose` (src/math/algebra/AutoMovieGeometryMatrix4.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMatrix4.ts:114 and name it here.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'Compose/decompose round trips recover authored position, scale and rotation across trace and largest-diagonal extraction branches' and 'decomposition completes collapsed basis directions without dividing by zero; the existing rotated examples must recompose their surviving columns, and genuine tiny scales must remain nonzero', verify `decompose` across all rotation branches, scales from `Number.MIN_VALUE` and `1e-20` to unit, mirrored axes, and rank-0/1/2 collapsed bases through the public namespace.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.identity
 
@@ -54,9 +54,9 @@ The call closure (`identity`, `identity`) was read in full. Method: column-major
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `identity` (src/math/algebra/AutoMovieGeometryMatrix4.test.ts, packages/exchange/src/internal/delivery/gltf/invertMatrix4.test.ts, packages/exchange/src/internal/gltf/scene/splitNodeMatrix.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMatrix4.ts:31 and name it here.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'column-major matrix algebra supplies identity, TRS composition and ordered matrix multiplication' and 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verify `identity` returns fresh non-aliasing unit matrices through the public namespace; the result always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.multiply
 
@@ -74,9 +74,9 @@ The call closure (`multiply`, `multiply`) was read in full. Method: column-major
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `multiply` (src/math/algebra/AutoMovieGeometryMatrix4.test.ts, packages/exchange/src/internal/delivery/gltf/invertMatrix4.test.ts, packages/exchange/src/internal/gltf-document/readGltfSkeletons.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMatrix4.ts:57 and name it here.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verifies `transformPoint(m1 * m2, p) = transformPoint(m1, transformPoint(m2, p))` across scales `1e-3`, `1`, `1e3` and distinct axes through the public namespace; the product always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.position
 
@@ -94,9 +94,9 @@ The call closure (`position`, `position`) was read in full. Method: column-major
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `position` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/math/algebra/AutoMovieGeometryMatrix4.ts:67 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', calls `position` across scales `1e-3`, `1`, `1e3` and mixed signs through the public namespace; the translation vector always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.transformDirection
 
@@ -114,9 +114,9 @@ The call closure (`transformDirection`, `transformDirection`) was read in full. 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `transformDirection` (src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, packages/exchange/src/internal/delivery/gltf/decodeExternalAppearance.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMatrix4.ts:95 and name it here.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verifies `transformDirection(m, p) = transformPoint(m, p) - position(m)` across scales `1e-3`, `1`, `1e3` and non-uniform scales through the public namespace; the direction always exists.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.transformPoint
 
@@ -134,6 +134,6 @@ The call closure (`transformPoint`, `transformPoint`) was read in full. Method: 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `transformPoint` (src/internal/model-parts/modelPartMatrices.test.ts, src/math/algebra/AutoMovieGeometryMatrix4.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMatrix4.ts:78 and name it here.
+src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verifies `transformPoint` under composed rotations, non-uniform scales, and translations across scales `1e-3`, `1`, `1e3` through the public namespace; the point always exists.
 
-- satisfied: false
+- satisfied: true
