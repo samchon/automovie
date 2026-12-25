@@ -1,12 +1,27 @@
 import type { IFault } from "./IFault";
 import { joinCells } from "./joinCells";
 
-/** Make one of the faults that follow each other without a gap, with the greatest miss among them. */
-export function joinFaults(faults: readonly IFault[]): IFault[] {
+/**
+ * Make one of the faults that follow each other without a gap, with the greatest miss among them.
+ *
+ * @param cuts Optional boundary seconds across which touching faults stay separate, so a
+ *   per-stretch `certain` excess in one phase or moment span does not bleed into an adjacent one.
+ */
+export function joinFaults(
+  faults: readonly IFault[],
+  cuts?: ReadonlySet<number>,
+): IFault[] {
   const joined: IFault[] = [];
   for (const fault of faults) {
     const before: IFault | undefined = joined.at(-1);
-    if (before === undefined || before.interval.end < fault.interval.start)
+    if (
+      before === undefined ||
+      before.interval.end < fault.interval.start ||
+      (cuts !== undefined &&
+        before.interval.end === fault.interval.start &&
+        cuts.has(fault.interval.start)) ||
+      ((before.certain ?? 0) > 0) !== ((fault.certain ?? 0) > 0)
+    )
       joined.push(fault);
     else
       joined[joined.length - 1] = {
