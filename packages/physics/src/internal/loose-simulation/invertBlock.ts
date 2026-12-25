@@ -1,21 +1,21 @@
-const P512: number = 2 ** 512;
-const M512: number = 2 ** -512;
-const P256: number = 2 ** 256;
-const M256: number = 2 ** -256;
-const P128: number = 2 ** 128;
-const M128: number = 2 ** -128;
-const P64: number = 2 ** 64;
-const M64: number = 2 ** -64;
-const P32: number = 2 ** 32;
-const M32: number = 2 ** -32;
-const P16: number = 2 ** 16;
-const M16: number = 2 ** -16;
-const P8: number = 2 ** 8;
-const M8: number = 2 ** -8;
-const P4: number = 2 ** 4;
-const M4: number = 2 ** -4;
 const P2: number = 4;
 const M2: number = 0.25;
+const P4: number = P2 * P2;
+const M4: number = M2 * M2;
+const P8: number = P4 * P4;
+const M8: number = M4 * M4;
+const P16: number = P8 * P8;
+const M16: number = M8 * M8;
+const P32: number = P16 * P16;
+const M32: number = M16 * M16;
+const P64: number = P32 * P32;
+const M64: number = M32 * M32;
+const P128: number = P64 * P64;
+const M128: number = M64 * M64;
+const P256: number = P128 * P128;
+const M256: number = M128 * M128;
+const P512: number = P256 * P256;
+const M512: number = M256 * M256;
 
 /** Exact power-of-two multiplier `s` bringing positive finite `maxAbs` into `[1, 2)` without rounding bits. */
 function invPow2(maxAbs: number): number {
