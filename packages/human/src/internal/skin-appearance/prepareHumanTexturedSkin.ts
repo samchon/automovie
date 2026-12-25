@@ -884,7 +884,7 @@ function roundWall(
   const { positions: placed, normals, indices }: IAutoMovieMesh = split;
   const turned: number[] | Float32Array = normals!;
   for (const { bone, worldPosition: { x, y, z } } of skin.restBones) {
-    if (bone !== "leftEye" && bone !== "rightEye") continue;
+    if (HUMAN_JOINT_TABLE.get(bone)?.part !== "Eye") continue;
     for (let i: number = 0; i < indices!.length; ++i) {
       const at: number = 3 * indices![i]!;
       if (wall[(i / 3) | 0] === 0 || placed[at + 2]! * z <= 0) continue;

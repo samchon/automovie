@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { weighHumanExpression } from "../skin-rig/weighHumanExpression";
@@ -138,7 +139,7 @@ export function prepareHumanLidTargets(
     const pair: Float64Array = shares[eye]!;
     const [cx, cy, cz] = side.centre;
     const [eyeLink, upperLink, lowerLink]: number[] = [side.eye, side.upper, side.lower].map(linkOf);
-    const suffix: string = side.eye === "leftEye" ? "Left" : "Right";
+    const suffix: string = HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right";
 
     // Only a vertex in the deforming band needs its clearance at every key.
     // Store near vertices in flat typed arrays and deduplicate unique

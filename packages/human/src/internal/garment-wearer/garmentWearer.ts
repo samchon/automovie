@@ -46,7 +46,7 @@ export function garmentWearer(
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
   // Tapes go round the trunk, so its joints carry their cuts.
   const segments = skin.restBones.filter(({ bone }) =>
-    HUMAN_JOINT_TABLE.get(bone)?.part === "trunk");
+    HUMAN_JOINT_TABLE.get(bone)?.region === "trunk");
   // Native prepared skin is +X anterior and +Z anatomical right. An
   // imported reflection cannot be repaired by rotating a lateral line.
   if (!segments.length || !left || !right || left.z >= right.z)

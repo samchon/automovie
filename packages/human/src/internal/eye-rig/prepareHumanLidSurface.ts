@@ -153,7 +153,7 @@ export function prepareHumanLidSurface(
         const point: AutoMovieVector3Tuple = [0, 1, 2].map((k) => positions[3 * v + k]! - side.centre[k]!) as AutoMovieVector3Tuple;
         return [v, { posed: point, point: [...point], gap: 0, upper: 0, lower: 0, conform: 0 }];
       }));
-    project(samples, side.radius, 1, blinkPitch, new Map());
+    poseCore(samples, side.radius, 1, blinkPitch, new Map());
     const closed: Map<number, AutoMovieVector3Tuple> = new Map(
       [...samples].map(([v, { point }]): [number, AutoMovieVector3Tuple] => [
         v,
@@ -166,7 +166,7 @@ export function prepareHumanLidSurface(
     )
       if (face.has(v)) meeting.set(v, shift);
   }
-  function project(
+  function poseCore(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
     closure: number,
@@ -212,15 +212,25 @@ export function prepareHumanLidSurface(
     }
     chords(samples, radius);
     outer?.project(samples, radius, carried);
+  }
+  function project(
+    samples: ReadonlyMap<number, IHumanLidSample>,
+    radius: (x: number, y: number, z: number) => number,
+    closure: number,
+    pitch: number,
+    carried: ReadonlyMap<number, IHumanLidShift>,
+  ): void {
+    const close: number = Math.max(0, closure);
+    const common: number = pitch - closure * blinkPitch;
+    poseCore(samples, radius, closure, pitch, carried);
     // Lids that are still apart press nothing, so the shift comes late.
     // When gaze or carried cheek/squint shifts move the closed seam away from
-    // the rest-blink line, meet the margins at the posed closed seam instead
-    // of pulling back toward the un-squinted blink line.
+    // the rest-blink line, meet the margins at the posed fully-closed seam
+    // (closure = 1) instead of pulling back toward the un-squinted blink line.
     if (close > 0 && outside.size > 0) {
       let shifts: ReadonlyMap<number, AutoMovieVector3Tuple> = meeting;
       if (Math.abs(common) > 1e-6 || carried.size > 0) {
         const posedOutside: Map<number, IHumanLidPoint> = new Map();
-        const posedClosed: Map<number, AutoMovieVector3Tuple> = new Map();
         for (const [v, point] of outside) {
           const [rx, ry, rz] = point.rest;
           const rSize: number = Math.hypot(rx, ry, rz);
@@ -231,8 +241,47 @@ export function prepareHumanLidSurface(
           const sy: number = sin * rx + cos * ry + (carriedShift?.[1] ?? 0);
           const sz: number = rz + (carriedShift?.[2] ?? 0);
           posedOutside.set(v, { ...point, rest: [sx, sy, sz] });
-          const sp = samples.get(v);
-          if (sp !== undefined) posedClosed.set(v, sp.point);
+        }
+        const posedClosed: Map<number, AutoMovieVector3Tuple> = new Map();
+        if (closure === 1) {
+          for (const [v, point] of posedOutside) {
+            const sp: IHumanLidSample | undefined = samples.get(v);
+            posedClosed.set(v, sp !== undefined ? sp.point : point.rest);
+          }
+        } else {
+          const closedSamples: Map<number, IHumanLidSample> = new Map();
+          for (const [v, sample] of samples) {
+            closedSamples.set(v, { ...sample, point: [...sample.point] });
+          }
+          for (const [v, point] of points) {
+            if (!closedSamples.has(v)) {
+              closedSamples.set(v, {
+                posed: [...point.rest],
+                point: [...point.rest],
+                gap: point.gap,
+                upper: 0,
+                lower: 0,
+                conform: 0,
+              });
+            }
+          }
+          for (const [v, point] of posedOutside) {
+            if (!closedSamples.has(v)) {
+              closedSamples.set(v, {
+                posed: [...point.rest],
+                point: [...point.rest],
+                gap: point.gap,
+                upper: 0,
+                lower: 0,
+                conform: 0,
+              });
+            }
+          }
+          poseCore(closedSamples, radius, 1, blinkPitch + common, carried);
+          for (const [v, point] of posedOutside) {
+            const sp: IHumanLidSample | undefined = closedSamples.get(v);
+            posedClosed.set(v, sp !== undefined ? sp.point : point.rest);
+          }
         }
         shifts = meetHumanLidMargins(mesh, indices, posedOutside, posedClosed, radius, blink);
       }
