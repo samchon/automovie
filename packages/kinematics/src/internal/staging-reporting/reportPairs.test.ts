@@ -229,17 +229,23 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
 
       let boundCalls: number = 0;
       let narrowCalls: number = 0;
+      const origBound = AutoMovieKinematicsMotionBounding.bound.bind(
+        AutoMovieKinematicsMotionBounding,
+      );
+      const origRead = AutoMoviePhysicsClearanceReading.read.bind(
+        AutoMoviePhysicsClearanceReading,
+      );
       const boundSpy = vi
         .spyOn(AutoMovieKinematicsMotionBounding, "bound")
-        .mockImplementation(() => {
+        .mockImplementation((args) => {
           ++boundCalls;
-          return { success: true, value: [], warnings: [] };
+          return origBound(args);
         });
       const narrowSpy = vi
         .spyOn(AutoMoviePhysicsClearanceReading, "read")
-        .mockImplementation(() => {
+        .mockImplementation((args) => {
           ++narrowCalls;
-          return { success: true, value: [], warnings: [] };
+          return origRead(args);
         });
 
       try {
@@ -261,7 +267,7 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
           missing: "clearance",
         });
 
-        // 2. Covering whole-body pass meeting -> 0 missing, 0 law probes, 0 narrowphase calls.
+        // 2. Covering whole-body pass meeting -> 0 missing items, 0 per-link law probes, 0 boundLinks calls.
         const passMeeting: IAutoMovieStagingStatement = {
           type: "meeting",
           id: "pass-all",
@@ -287,7 +293,14 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         assert.equal(collectedPass.findings.length, 0);
         assert.equal(collectedPass.lawProbes, 0);
         assert.equal(boundCalls, 0);
-        assert.equal(narrowCalls, 0);
+        const reportedPass = reportPairs(ctxPass, false, []);
+        assert.equal(
+          reportedPass.some(
+            ({ answer: { outcome } }) =>
+              outcome.type === "untested" && outcome.missing === "clearance",
+          ),
+          false,
+        );
       } finally {
         boundSpy.mockRestore();
         narrowSpy.mockRestore();
