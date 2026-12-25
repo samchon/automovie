@@ -86,6 +86,10 @@ test("normalizes layer roots including production root and keeps prefixFiles and
       "**/*.md",
       "!**/index.md",
     ]);
+    assert.deepEqual(
+      prefixFiles("docs/bible", ["./**/*.md", "!./index.md", "!./world\\**"]),
+      ["docs/bible/**/*.md", "!docs/bible/index.md", "!docs/bible/world/**"],
+    );
     assert.equal(isCitable(story, { layer: "rootLayer" }), true);
     assert.equal(isCitable(story, { layer: "winLayer" }), false);
   });

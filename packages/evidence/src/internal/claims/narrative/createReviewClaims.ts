@@ -51,7 +51,7 @@ export function createReviewClaims(
   const root: string = selected.root === "" ? base : `${base}/${selected.root}`;
   const lineage: IEvidenceMarkdownReference = {
     type: "markdown",
-    root: layer.root,
+    root: layer.root === "" ? "." : layer.root,
     files: layer.files,
     symbol: "h2",
     noEvidenceExclude: true,

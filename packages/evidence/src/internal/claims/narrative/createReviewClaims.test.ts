@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IEvidenceClaim } from "@wrtnlabs/evidence";
+import type {
+  IEvidenceClaim,
+  IEvidenceMarkdownReference,
+} from "@wrtnlabs/evidence";
 
 import type { IStory } from "../../manuscript/IStory";
+import { createLayerStory } from "../../manuscript/createLayerStory";
 import { findLayer } from "../../manuscript/findLayer";
 import { ProductionWorkflowFixture } from "../../test/evidence/ProductionWorkflowFixture";
 import { createReviewClaims } from "./createReviewClaims";
@@ -139,6 +143,25 @@ describe("createReviewClaims", (): void => {
         () => create(story, "screenplay"),
         /Review round must be a directory/u,
       );
+    });
+  });
+
+  test("emits a dot lineage root for a layer rooted at the production folder", (): void => {
+    ProductionWorkflowFixture.withRoot((root: string): void => {
+      seedReviewContracts(root);
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/review/draft/codex/001-open.md",
+        "# Review\n",
+      );
+      const story: IStory = createLayerStory({ location: root }, [
+        { name: "codex", root: "." },
+      ]);
+      const claims: IEvidenceClaim[] = create(story, "codex");
+      assert.equal(claims.length, 2);
+      const references: readonly IEvidenceMarkdownReference[] = claims[0]!
+        .reference as readonly IEvidenceMarkdownReference[];
+      assert.equal(references[0]?.root, ".");
     });
   });
 });
