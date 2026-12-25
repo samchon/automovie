@@ -6,7 +6,6 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { Vector3 } from "three";
 
 /**
  * Compose imported TRS without decomposing shear or normalizing the source.
@@ -17,10 +16,11 @@ export function composeLocalTransform(
   parent: IAutoMovieTransform,
   child: IAutoMovieTransform,
 ): IAutoMovieTransform {
-  const offset: Vector3 = new Vector3().copy(child.translation).multiply(
-    parent.scale,
-  );
-  const scale: Vector3 = new Vector3().copy(child.scale).multiply(parent.scale);
+  const offset: IAutoMovieVector3 = {
+    x: child.translation.x * parent.scale.x,
+    y: child.translation.y * parent.scale.y,
+    z: child.translation.z * parent.scale.z,
+  };
   const rotated: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     parent.rotation,
     offset,
@@ -31,6 +31,10 @@ export function composeLocalTransform(
       parent.rotation,
       child.rotation,
     ),
-    scale: { x: scale.x, y: scale.y, z: scale.z },
+    scale: {
+      x: child.scale.x * parent.scale.x,
+      y: child.scale.y * parent.scale.y,
+      z: child.scale.z * parent.scale.z,
+    },
   };
 }

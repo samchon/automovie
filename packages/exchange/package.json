@@ -47,9 +47,6 @@
     "@gltf-transform/core": "catalog:gltf",
     "saxes": "catalog:media"
   },
-  "peerDependencies": {
-    "three": "catalog:three"
-  },
   "devDependencies": {
     "@automovie/film": "workspace:^",
     "@automovie/config": "workspace:^",

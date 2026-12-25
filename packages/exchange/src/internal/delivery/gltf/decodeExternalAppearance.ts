@@ -35,6 +35,7 @@ import { admitSkinSets } from "../../gltf/skin/admitSkinSets";
 import { readGltfSkins } from "../../gltf/skin/readGltfSkins";
 import type { IExportAppearance } from "../admission/IExportAppearance";
 import { exportError } from "../admission/exportError";
+import { invertMatrix4 } from "./invertMatrix4";
 
 const IDENTITY: number[] = [
   1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
@@ -237,7 +238,7 @@ export function decodeExternalAppearance(
         vertexCount,
         mode,
       );
-      const targets: IAutoMovieMeshMorphTarget[] | undefined =
+      let targets: IAutoMovieMeshMorphTarget[] | undefined =
         readMorphTargets(structure, record.targets, targetNames);
 
       let meshSkin: IAutoMovieMeshSkin | null = null;
@@ -256,6 +257,7 @@ export function decodeExternalAppearance(
           rigWorldMatrices,
           positions,
           normals,
+          targets,
           vertexCount,
           findings,
         );
@@ -263,6 +265,7 @@ export function decodeExternalAppearance(
           meshSkin = decodedSkin.skin;
           positions = decodedSkin.positions;
           normals = decodedSkin.normals;
+          targets = decodedSkin.targets;
           transform = null;
         }
       }
@@ -283,9 +286,15 @@ export function decodeExternalAppearance(
           if (split.exact) {
             transform = split.transform;
           } else {
-            const baked = bakeMatrix(positions, normals, carrier.local);
+            const baked = bakeMatrix(
+              positions,
+              normals,
+              targets,
+              carrier.local,
+            );
             positions = baked.positions;
             normals = baked.normals;
+            targets = baked.targets;
             transform = null;
           }
         } else {
@@ -293,9 +302,10 @@ export function decodeExternalAppearance(
           if (split.exact) {
             transform = split.transform;
           } else {
-            const baked = bakeMatrix(positions, normals, world);
+            const baked = bakeMatrix(positions, normals, targets, world);
             positions = baked.positions;
             normals = baked.normals;
+            targets = baked.targets;
             transform = null;
           }
         }
@@ -547,12 +557,14 @@ function decodePrimitiveSkin(
   rigWorldMatrices: ReadonlyMap<string, number[]>,
   positions: Float32Array,
   normals: Float32Array | null,
+  targets: readonly IAutoMovieMeshMorphTarget[] | undefined,
   vertexCount: number,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): {
   readonly skin: IAutoMovieMeshSkin;
   readonly positions: Float32Array;
   readonly normals: Float32Array | null;
+  readonly targets: IAutoMovieMeshMorphTarget[] | undefined;
 } | null {
   let sets;
   try {
@@ -627,6 +639,33 @@ function decodePrimitiveSkin(
   const outNormals: Float32Array | null = normals
     ? new Float32Array(normals.length)
     : null;
+  const outTargets:
+    | {
+        readonly name: string;
+        readonly positions: Float32Array;
+        readonly normals: Float32Array | null;
+      }[]
+    | undefined =
+    targets && targets.length > 0
+      ? targets.map((target) => ({
+          name: target.name,
+          positions: new Float32Array(target.positions.length),
+          normals: target.normals
+            ? new Float32Array(target.normals.length)
+            : null,
+        }))
+      : undefined;
+  const worldNormalMatrix: readonly number[] | null = inverseTranspose3x3(
+    meshWorld[0]!,
+    meshWorld[1]!,
+    meshWorld[2]!,
+    meshWorld[4]!,
+    meshWorld[5]!,
+    meshWorld[6]!,
+    meshWorld[8]!,
+    meshWorld[9]!,
+    meshWorld[10]!,
+  );
 
   for (let v: number = 0; v < vertexCount; ++v) {
     const base: number = v * influencesPerVertex;
@@ -698,14 +737,33 @@ function decodePrimitiveSkin(
       outPositions[v * 3] = m0 * px + m4 * py + m8 * pz + m12;
       outPositions[v * 3 + 1] = m1 * px + m5 * py + m9 * pz + m13;
       outPositions[v * 3 + 2] = m2 * px + m6 * py + m10 * pz + m14;
+      const normalMatrix: readonly number[] | null = inverseTranspose3x3(
+        m0,
+        m1,
+        m2,
+        m4,
+        m5,
+        m6,
+        m8,
+        m9,
+        m10,
+      );
+      let baseNormalScale: number = 0;
       if (normals && outNormals) {
         const nx: number = normals[v * 3]!;
         const ny: number = normals[v * 3 + 1]!;
         const nz: number = normals[v * 3 + 2]!;
-        const tx: number = m0 * nx + m4 * ny + m8 * nz;
-        const ty: number = m1 * nx + m5 * ny + m9 * nz;
-        const tz: number = m2 * nx + m6 * ny + m10 * nz;
+        const tx: number = normalMatrix
+          ? normalMatrix[0]! * nx + normalMatrix[1]! * ny + normalMatrix[2]! * nz
+          : m0 * nx + m4 * ny + m8 * nz;
+        const ty: number = normalMatrix
+          ? normalMatrix[3]! * nx + normalMatrix[4]! * ny + normalMatrix[5]! * nz
+          : m1 * nx + m5 * ny + m9 * nz;
+        const tz: number = normalMatrix
+          ? normalMatrix[6]! * nx + normalMatrix[7]! * ny + normalMatrix[8]! * nz
+          : m2 * nx + m6 * ny + m10 * nz;
         const len: number = Math.hypot(tx, ty, tz);
+        baseNormalScale = len;
         if (len > 0) {
           outNormals[v * 3] = tx / len;
           outNormals[v * 3 + 1] = ty / len;
@@ -714,6 +772,46 @@ function decodePrimitiveSkin(
           outNormals[v * 3] = nx;
           outNormals[v * 3 + 1] = ny;
           outNormals[v * 3 + 2] = nz;
+        }
+      }
+      if (targets && outTargets) {
+        const offset: number = v * 3;
+        const normalInvScale: number =
+          baseNormalScale > 0 ? 1 / baseNormalScale : 1;
+        for (let t: number = 0; t < targets.length; ++t) {
+          const src: IAutoMovieMeshMorphTarget = targets[t]!;
+          const dst = outTargets[t]!;
+          if (offset + 2 < src.positions.length) {
+            const dx: number = src.positions[offset]!;
+            const dy: number = src.positions[offset + 1]!;
+            const dz: number = src.positions[offset + 2]!;
+            dst.positions[offset] = m0 * dx + m4 * dy + m8 * dz;
+            dst.positions[offset + 1] = m1 * dx + m5 * dy + m9 * dz;
+            dst.positions[offset + 2] = m2 * dx + m6 * dy + m10 * dz;
+          }
+          if (src.normals && dst.normals && offset + 2 < src.normals.length) {
+            const dnx: number = src.normals[offset]!;
+            const dny: number = src.normals[offset + 1]!;
+            const dnz: number = src.normals[offset + 2]!;
+            const tnx: number = normalMatrix
+              ? normalMatrix[0]! * dnx +
+                normalMatrix[1]! * dny +
+                normalMatrix[2]! * dnz
+              : m0 * dnx + m4 * dny + m8 * dnz;
+            const tny: number = normalMatrix
+              ? normalMatrix[3]! * dnx +
+                normalMatrix[4]! * dny +
+                normalMatrix[5]! * dnz
+              : m1 * dnx + m5 * dny + m9 * dnz;
+            const tnz: number = normalMatrix
+              ? normalMatrix[6]! * dnx +
+                normalMatrix[7]! * dny +
+                normalMatrix[8]! * dnz
+              : m2 * dnx + m6 * dny + m10 * dnz;
+            dst.normals[offset] = tnx * normalInvScale;
+            dst.normals[offset + 1] = tny * normalInvScale;
+            dst.normals[offset + 2] = tnz * normalInvScale;
+          }
         }
       }
     } else {
@@ -735,10 +833,86 @@ function decodePrimitiveSkin(
         meshWorld[6]! * py +
         meshWorld[10]! * pz +
         meshWorld[14]!;
+      let baseNormalScale: number = 0;
       if (normals && outNormals) {
-        outNormals[v * 3] = normals[v * 3]!;
-        outNormals[v * 3 + 1] = normals[v * 3 + 1]!;
-        outNormals[v * 3 + 2] = normals[v * 3 + 2]!;
+        const nx: number = normals[v * 3]!;
+        const ny: number = normals[v * 3 + 1]!;
+        const nz: number = normals[v * 3 + 2]!;
+        if (worldNormalMatrix) {
+          const tx: number =
+            worldNormalMatrix[0]! * nx +
+            worldNormalMatrix[1]! * ny +
+            worldNormalMatrix[2]! * nz;
+          const ty: number =
+            worldNormalMatrix[3]! * nx +
+            worldNormalMatrix[4]! * ny +
+            worldNormalMatrix[5]! * nz;
+          const tz: number =
+            worldNormalMatrix[6]! * nx +
+            worldNormalMatrix[7]! * ny +
+            worldNormalMatrix[8]! * nz;
+          const len: number = Math.hypot(tx, ty, tz);
+          baseNormalScale = len;
+          if (len > 0) {
+            outNormals[v * 3] = tx / len;
+            outNormals[v * 3 + 1] = ty / len;
+            outNormals[v * 3 + 2] = tz / len;
+          } else {
+            outNormals[v * 3] = nx;
+            outNormals[v * 3 + 1] = ny;
+            outNormals[v * 3 + 2] = nz;
+          }
+        } else {
+          outNormals[v * 3] = nx;
+          outNormals[v * 3 + 1] = ny;
+          outNormals[v * 3 + 2] = nz;
+        }
+      }
+      if (targets && outTargets) {
+        const offset: number = v * 3;
+        const normalInvScale: number =
+          baseNormalScale > 0 ? 1 / baseNormalScale : 1;
+        for (let t: number = 0; t < targets.length; ++t) {
+          const src: IAutoMovieMeshMorphTarget = targets[t]!;
+          const dst = outTargets[t]!;
+          if (offset + 2 < src.positions.length) {
+            const dx: number = src.positions[offset]!;
+            const dy: number = src.positions[offset + 1]!;
+            const dz: number = src.positions[offset + 2]!;
+            dst.positions[offset] =
+              meshWorld[0]! * dx + meshWorld[4]! * dy + meshWorld[8]! * dz;
+            dst.positions[offset + 1] =
+              meshWorld[1]! * dx + meshWorld[5]! * dy + meshWorld[9]! * dz;
+            dst.positions[offset + 2] =
+              meshWorld[2]! * dx + meshWorld[6]! * dy + meshWorld[10]! * dz;
+          }
+          if (src.normals && dst.normals && offset + 2 < src.normals.length) {
+            const dnx: number = src.normals[offset]!;
+            const dny: number = src.normals[offset + 1]!;
+            const dnz: number = src.normals[offset + 2]!;
+            if (worldNormalMatrix) {
+              dst.normals[offset] =
+                (worldNormalMatrix[0]! * dnx +
+                  worldNormalMatrix[1]! * dny +
+                  worldNormalMatrix[2]! * dnz) *
+                normalInvScale;
+              dst.normals[offset + 1] =
+                (worldNormalMatrix[3]! * dnx +
+                  worldNormalMatrix[4]! * dny +
+                  worldNormalMatrix[5]! * dnz) *
+                normalInvScale;
+              dst.normals[offset + 2] =
+                (worldNormalMatrix[6]! * dnx +
+                  worldNormalMatrix[7]! * dny +
+                  worldNormalMatrix[8]! * dnz) *
+                normalInvScale;
+            } else {
+              dst.normals[offset] = dnx;
+              dst.normals[offset + 1] = dny;
+              dst.normals[offset + 2] = dnz;
+            }
+          }
+        }
       }
     }
   }
@@ -752,6 +926,7 @@ function decodePrimitiveSkin(
     },
     positions: outPositions,
     normals: outNormals,
+    targets: outTargets,
   };
 }
 
@@ -783,8 +958,13 @@ function findCarrierLink(
 function bakeMatrix(
   positions: Float32Array,
   normals: Float32Array | null,
+  targets: readonly IAutoMovieMeshMorphTarget[] | undefined,
   m: readonly number[],
-): { readonly positions: Float32Array; readonly normals: Float32Array | null } {
+): {
+  readonly positions: Float32Array;
+  readonly normals: Float32Array | null;
+  readonly targets: IAutoMovieMeshMorphTarget[] | undefined;
+} {
   const outPos: Float32Array = new Float32Array(positions.length);
   for (let i: number = 0; i < positions.length; i += 3) {
     const x: number = positions[i]!;
@@ -794,37 +974,138 @@ function bakeMatrix(
     outPos[i + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
     outPos[i + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
   }
-  if (!normals) return { positions: outPos, normals: null };
-  // Inverse-transpose of the upper-left 3x3 for normals.
-  const c00: number = m[5]! * m[10]! - m[6]! * m[9]!;
-  const c01: number = m[6]! * m[8]! - m[4]! * m[10]!;
-  const c02: number = m[4]! * m[9]! - m[5]! * m[8]!;
-  const c10: number = m[2]! * m[9]! - m[1]! * m[10]!;
-  const c11: number = m[0]! * m[10]! - m[2]! * m[8]!;
-  const c12: number = m[1]! * m[8]! - m[0]! * m[9]!;
-  const c20: number = m[1]! * m[6]! - m[2]! * m[5]!;
-  const c21: number = m[2]! * m[4]! - m[0]! * m[6]!;
-  const c22: number = m[0]! * m[5]! - m[1]! * m[4]!;
-  const outNorm: Float32Array = new Float32Array(normals.length);
-  for (let i: number = 0; i < normals.length; i += 3) {
-    const x: number = normals[i]!;
-    const y: number = normals[i + 1]!;
-    const z: number = normals[i + 2]!;
-    const tx: number = c00 * x + c01 * y + c02 * z;
-    const ty: number = c10 * x + c11 * y + c12 * z;
-    const tz: number = c20 * x + c21 * y + c22 * z;
-    const len: number = Math.hypot(tx, ty, tz);
-    if (len > 0) {
-      outNorm[i] = tx / len;
-      outNorm[i + 1] = ty / len;
-      outNorm[i + 2] = tz / len;
-    } else {
-      outNorm[i] = x;
-      outNorm[i + 1] = y;
-      outNorm[i + 2] = z;
+  const normalMatrix: readonly number[] | null = inverseTranspose3x3(
+    m[0]!,
+    m[1]!,
+    m[2]!,
+    m[4]!,
+    m[5]!,
+    m[6]!,
+    m[8]!,
+    m[9]!,
+    m[10]!,
+  );
+  let outNorm: Float32Array | null = null;
+  let baseNormalScales: Float64Array | null = null;
+  if (normals) {
+    outNorm = new Float32Array(normals.length);
+    baseNormalScales = new Float64Array(normals.length / 3);
+    for (let i: number = 0; i < normals.length; i += 3) {
+      const x: number = normals[i]!;
+      const y: number = normals[i + 1]!;
+      const z: number = normals[i + 2]!;
+      const tx: number = normalMatrix
+        ? normalMatrix[0]! * x + normalMatrix[1]! * y + normalMatrix[2]! * z
+        : m[0]! * x + m[4]! * y + m[8]! * z;
+      const ty: number = normalMatrix
+        ? normalMatrix[3]! * x + normalMatrix[4]! * y + normalMatrix[5]! * z
+        : m[1]! * x + m[5]! * y + m[9]! * z;
+      const tz: number = normalMatrix
+        ? normalMatrix[6]! * x + normalMatrix[7]! * y + normalMatrix[8]! * z
+        : m[2]! * x + m[6]! * y + m[10]! * z;
+      const len: number = Math.hypot(tx, ty, tz);
+      baseNormalScales[i / 3] = len;
+      if (len > 0) {
+        outNorm[i] = tx / len;
+        outNorm[i + 1] = ty / len;
+        outNorm[i + 2] = tz / len;
+      } else {
+        outNorm[i] = x;
+        outNorm[i + 1] = y;
+        outNorm[i + 2] = z;
+      }
     }
   }
-  return { positions: outPos, normals: outNorm };
+  const outTargets: IAutoMovieMeshMorphTarget[] | undefined =
+    targets && targets.length > 0
+      ? targets.map((target): IAutoMovieMeshMorphTarget => {
+          const dstPos: Float32Array = new Float32Array(
+            target.positions.length,
+          );
+          for (let i: number = 0; i < target.positions.length; i += 3) {
+            const dx: number = target.positions[i]!;
+            const dy: number = target.positions[i + 1]!;
+            const dz: number = target.positions[i + 2]!;
+            dstPos[i] = m[0]! * dx + m[4]! * dy + m[8]! * dz;
+            dstPos[i + 1] = m[1]! * dx + m[5]! * dy + m[9]! * dz;
+            dstPos[i + 2] = m[2]! * dx + m[6]! * dy + m[10]! * dz;
+          }
+          let dstNorm: Float32Array | null = null;
+          if (target.normals) {
+            dstNorm = new Float32Array(target.normals.length);
+            for (let i: number = 0; i < target.normals.length; i += 3) {
+              const dnx: number = target.normals[i]!;
+              const dny: number = target.normals[i + 1]!;
+              const dnz: number = target.normals[i + 2]!;
+              const tnx: number = normalMatrix
+                ? normalMatrix[0]! * dnx +
+                  normalMatrix[1]! * dny +
+                  normalMatrix[2]! * dnz
+                : m[0]! * dnx + m[4]! * dny + m[8]! * dnz;
+              const tny: number = normalMatrix
+                ? normalMatrix[3]! * dnx +
+                  normalMatrix[4]! * dny +
+                  normalMatrix[5]! * dnz
+                : m[1]! * dnx + m[5]! * dny + m[9]! * dnz;
+              const tnz: number = normalMatrix
+                ? normalMatrix[6]! * dnx +
+                  normalMatrix[7]! * dny +
+                  normalMatrix[8]! * dnz
+                : m[2]! * dnx + m[6]! * dny + m[10]! * dnz;
+              const scale: number =
+                baseNormalScales && baseNormalScales[i / 3]! > 0
+                  ? 1 / baseNormalScales[i / 3]!
+                  : 1;
+              dstNorm[i] = tnx * scale;
+              dstNorm[i + 1] = tny * scale;
+              dstNorm[i + 2] = tnz * scale;
+            }
+          }
+          return {
+            name: target.name,
+            positions: dstPos,
+            normals: dstNorm,
+          };
+        })
+      : undefined;
+  return { positions: outPos, normals: outNorm, targets: outTargets };
+}
+
+/** Row-major inverse-transpose of a column-major 3x3 linear transform, or null if singular. */
+function inverseTranspose3x3(
+  m0: number,
+  m1: number,
+  m2: number,
+  m4: number,
+  m5: number,
+  m6: number,
+  m8: number,
+  m9: number,
+  m10: number,
+): readonly number[] | null {
+  const c00: number = m5 * m10 - m6 * m9;
+  const c01: number = m2 * m9 - m1 * m10;
+  const c02: number = m1 * m6 - m2 * m5;
+  const c10: number = m6 * m8 - m4 * m10;
+  const c11: number = m0 * m10 - m2 * m8;
+  const c12: number = m2 * m4 - m0 * m6;
+  const c20: number = m4 * m9 - m5 * m8;
+  const c21: number = m1 * m8 - m0 * m9;
+  const c22: number = m0 * m5 - m1 * m4;
+  const det: number = m0 * c00 + m4 * c01 + m8 * c02;
+  if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
+  const inv: number = 1 / det;
+  return [
+    c00 * inv,
+    c01 * inv,
+    c02 * inv,
+    c10 * inv,
+    c11 * inv,
+    c12 * inv,
+    c20 * inv,
+    c21 * inv,
+    c22 * inv,
+  ];
 }
 
 function selectSceneRoots(structure: IGltfStructure): number[] {
@@ -1295,46 +1576,4 @@ function minFilterMode(
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
-}
-
-/** General column-major 4x4 matrix inverse, or null if singular. */
-function invertMatrix4(m: readonly number[]): number[] | null {
-  const n00: number = m[0]!, n10: number = m[1]!, n20: number = m[2]!, n30: number = m[3]!;
-  const n01: number = m[4]!, n11: number = m[5]!, n21: number = m[6]!, n31: number = m[7]!;
-  const n02: number = m[8]!, n12: number = m[9]!, n22: number = m[10]!, n32: number = m[11]!;
-  const n03: number = m[12]!, n13: number = m[13]!, n23: number = m[14]!, n33: number = m[15]!;
-  const t00: number = n22 * n33 - n32 * n23;
-  const t01: number = n21 * n33 - n31 * n23;
-  const t02: number = n21 * n32 - n31 * n22;
-  const t03: number = n20 * n33 - n30 * n23;
-  const t04: number = n20 * n32 - n30 * n22;
-  const t05: number = n20 * n31 - n30 * n21;
-  const out: number[] = [
-    n11 * t00 - n12 * t01 + n13 * t02,
-    -(n10 * t00 - n12 * t03 + n13 * t04),
-    n10 * t01 - n11 * t03 + n13 * t05,
-    -(n10 * t02 - n11 * t04 + n12 * t05),
-    -(n01 * t00 - n02 * t01 + n03 * t02),
-    n00 * t00 - n02 * t03 + n03 * t04,
-    -(n00 * t01 - n01 * t03 + n03 * t05),
-    n00 * t02 - n01 * t04 + n02 * t05,
-    n01 * (n12 * n33 - n32 * n13) - n02 * (n11 * n33 - n31 * n13) + n03 * (n11 * n32 - n31 * n12),
-    -(n00 * (n12 * n33 - n32 * n13) - n02 * (n10 * n33 - n30 * n13) + n03 * (n10 * n32 - n30 * n12)),
-    n00 * (n11 * n33 - n31 * n13) - n01 * (n10 * n33 - n30 * n13) + n03 * (n10 * n31 - n30 * n11),
-    -(n00 * (n11 * n32 - n31 * n12) - n01 * (n10 * n32 - n30 * n12) + n02 * (n10 * n31 - n30 * n11)),
-    -(n01 * (n12 * n23 - n22 * n13) - n02 * (n11 * n23 - n21 * n13) + n03 * (n11 * n22 - n21 * n12)),
-    n00 * (n12 * n23 - n22 * n13) - n02 * (n10 * n23 - n20 * n13) + n03 * (n10 * n22 - n20 * n12),
-    -(n00 * (n11 * n23 - n21 * n13) - n01 * (n10 * n23 - n20 * n13) + n03 * (n10 * n21 - n20 * n11)),
-    n00 * (n11 * n22 - n21 * n12) - n01 * (n10 * n22 - n20 * n12) + n02 * (n10 * n21 - n20 * n11),
-  ];
-  const det: number = n00 * out[0]! + n01 * out[1]! + n02 * out[2]! + n03 * out[3]!;
-  if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
-  const inv: number = 1 / det;
-  // Transpose the cofactor matrix into column-major inverse.
-  return [
-    out[0]! * inv, out[4]! * inv, out[8]! * inv, out[12]! * inv,
-    out[1]! * inv, out[5]! * inv, out[9]! * inv, out[13]! * inv,
-    out[2]! * inv, out[6]! * inv, out[10]! * inv, out[14]! * inv,
-    out[3]! * inv, out[7]! * inv, out[11]! * inv, out[15]! * inv,
-  ];
 }
