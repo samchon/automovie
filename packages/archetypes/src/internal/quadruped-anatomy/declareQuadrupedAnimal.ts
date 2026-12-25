@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { QUADRUPED_MATERIALS } from "./QUADRUPED_MATERIALS";
 import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
 import { declareTack } from "../tack/declareTack";
 import { drawTack } from "../tack/drawTack";
@@ -181,7 +182,11 @@ export function declareQuadrupedAnimal<Id extends string>(
       root: "trunk",
       contacts: variants[0]!.contacts,
       // Every cohort wears the same tack.
-      own: { sites: QUADRUPED_RESTS, couplings: variants[0]!.couplings },
+      own: {
+        sites: QUADRUPED_RESTS,
+        couplings: variants[0]!.couplings,
+        materials: QUADRUPED_MATERIALS,
+      },
       joints: variants[0]!.joints,
       // A site that only some cohorts have cannot be named for all of them.
       sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((
