@@ -3,7 +3,7 @@ import type { AutoMovieHumanHairline } from "@automovie/interface";
 import type { IHumanHairline } from "./IHumanHairline";
 
 const round: IHumanHairline = {
-  front: 0.68,
+  front: 0.66,
   bell: 0,
   corner: 0.085,
   arch: 1.75,
@@ -21,11 +21,11 @@ const round: IHumanHairline = {
 };
 
 const mShaped: IHumanHairline = {
-  front: 0.68,
+  front: 0.66,
   bell: 0,
-  corner: 0.075,
+  corner: 0.07,
   arch: 1.75,
-  recession: 0.095,
+  recession: 0.08,
   peak: -0.18,
   peakDepth: 0.12,
   sideburn: 0.19,

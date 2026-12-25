@@ -107,9 +107,9 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     const skin: ISkin = head(true);
     // Forehead midline. The recession's bell still has its tail there, above a
     // front more than 0.42 ahead of the middle.
-    assert.ok(nclose(height(skin, "round", 0), 0.68 + RIM, 1e-6));
-    const tail: number = 0.095 * Math.exp(-((0.56 / 0.18) ** 2));
-    assert.ok(nclose(height(skin, "mShaped", 0), 0.68 + tail + RIM, 1e-6));
+    assert.ok(nclose(height(skin, "round", 0), 0.66 + RIM, 1e-6));
+    const tail: number = 0.08 * Math.exp(-((0.56 / 0.18) ** 2));
+    assert.ok(nclose(height(skin, "mShaped", 0), 0.66 + tail + RIM, 1e-6));
     for (const [shape, share] of [["round", 0.44], ["mShaped", 0.2]] as const) {
       // Over the middle of the ear.
       const over: number = TOP + 0.055 + RIM;
@@ -160,7 +160,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     }
     assert.ok(nclose(height(skin, "triangular", 0), height(skin, "round", 0), 1e-6));
     // Rectangular takes half of mShaped's temple recession, whose bell leaves half its tail at the midline.
-    const halfTail: number = 0.095 / 2 * Math.exp(-((0.56 / 0.18) ** 2));
+    const halfTail: number = 0.08 / 2 * Math.exp(-((0.56 / 0.18) ** 2));
     assert.ok(nclose(height(skin, "rectangular", 0), height(skin, "round", 0) + halfTail, 1e-6));
   });
 

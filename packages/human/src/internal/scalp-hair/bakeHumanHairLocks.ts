@@ -134,7 +134,8 @@ export function bakeHumanHairLocks(
     });
     for (let row: number = -pad; row < h + pad; ++row) {
       const level: number = Math.max(0, Math.min(h - 1, row));
-      const rim: number = 0.19 - 0.1 * back(card, (level + 0.5) / h);
+      const tRow: number = (level + 0.5) / h;
+      const rim: number = (0.19 - 0.1 * back(card, tRow)) * (0.65 + 0.35 * U.smoothstepBetween(0, 0.15, tRow));
       for (let column: number = -pad; column < w + pad; ++column) {
         const inner: number = Math.max(0, Math.min(w - 1, column));
         const at: number = CELL * (w * level + inner);
@@ -153,7 +154,7 @@ export function bakeHumanHairLocks(
         const expNeg2: number = AutoMovieGeometryMath.exp(-2 * opacityArg);
         const opacity: number = MOST * (1 - expNeg2) / (1 + expNeg2);
         const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        const shown: number = opacity * inside * (0.34 + 0.66 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.84, 1, t));
+        const shown: number = opacity * inside * (0.42 + 0.58 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.84, 1, t));
         shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
