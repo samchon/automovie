@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
+import { HUMAN_MATERIAL_SITES, type HumanMaterialSiteSpec } from "./HUMAN_MATERIAL_SITES";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
 import { palmSupport } from "./palmSupport";
@@ -24,8 +24,6 @@ type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoM
 
 const down: Point = { x: 0, y: -1, z: 0 };
 const forward: Point = { x: 0, y: 0, z: 1 };
-// Grant, Habes and Steward (1992), 50 mm power-grip handle, radius in metres.
-const gripRadius: number = 0.025;
 /**
  * Cosine between a ray and the bone above which the bone points out of the surface and tells no
  * direction along it, as at the crown and on top of the shoulders. Such a site looks ahead.
@@ -47,8 +45,10 @@ export function humanMaterialSite(
     return { success: true, value: { ...surface.value, normal: { ...down }, forward: { ...forward } } };
   const { bone, origin, toward, mesh } = surface.value;
   try {
+    const spec: HumanMaterialSiteSpec | undefined = HUMAN_MATERIAL_SITES[site];
+    if (!spec) throw new Error(`Unknown material site ${site}.`);
     const axis = unit(V.subtract(toward, origin));
-    if (site === "fistLeft" || site === "fistRight") {
+    if (spec.kind === "knuckle") {
       // Continue the third metacarpal through the measured knuckle.
       const radius = surface.value.knuckleRadius;
       if (!radius) throw new Error("Missing middle knuckle radius.");
@@ -62,7 +62,7 @@ export function humanMaterialSite(
         },
       };
     }
-    if (site === "back") {
+    if (spec.kind === "rearMidpoint") {
       const positions = mesh.positions;
       let top: number = -Infinity;
       let bottom: number = Infinity;
@@ -90,7 +90,7 @@ export function humanMaterialSite(
       mesh,
       "linear",
     );
-    if (site === "gripLeft" || site === "gripRight") {
+    if (spec.kind === "grip") {
       // The middle knuckle can lie on the tilted end cap. Starting there
       // rounds a zero crossing behind the ray. The first hit from below
       // is the same outer palmar exit without collecting and sorting hits.
@@ -106,7 +106,7 @@ export function humanMaterialSite(
       if (distance === null) throw new Error(`Ray misses ${bone} for ${site}.`);
       const point: Point = {
         x: toward.x,
-        y: bottom + distance - gripRadius,
+        y: bottom + distance - spec.clearance,
         z: toward.z,
       };
       return {
@@ -129,12 +129,12 @@ export function humanMaterialSite(
         triangle: hit.triangle,
       };
     }
-    const region = HUMANOID_SURFACE_REGION_TABLE[site];
-    if (region || site.startsWith("palm")) {
+    if (spec.kind === "region" || spec.kind === "palm") {
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
       let start: Point = V.prepareLerp(origin, toward)(0.5);
       let ray: { origin: Point; direction: Point } = { origin: start, direction: down };
-      if (region) {
+      if (spec.kind === "region") {
+        const { region } = spec;
         const { station } = region;
         const end: Point | undefined = surface.value.ends[station.toward];
         if (station.bone !== bone || !end)
@@ -208,21 +208,24 @@ export function humanMaterialSite(
         },
       };
     }
-    const tip = site.includes("Tip");
-    const normal = tip ? axis : tangent(down, axis);
-    const point = exit(
-      tip ? origin : V.prepareLerp(origin, toward)(0.5),
-      normal,
-    ).point;
-    return {
-      success: true,
-      value: {
-        bone,
-        point: V.subtract(point, origin),
+    if (spec.kind === "digit") {
+      const tip: boolean = spec.tip;
+      const normal = tip ? axis : tangent(down, axis);
+      const point = exit(
+        tip ? origin : V.prepareLerp(origin, toward)(0.5),
         normal,
-        forward: tangent(tip ? down : axis, normal),
-      },
-    };
+      ).point;
+      return {
+        success: true,
+        value: {
+          bone,
+          point: V.subtract(point, origin),
+          normal,
+          forward: tangent(tip ? down : axis, normal),
+        },
+      };
+    }
+    throw new Error(`Unsupported material site rule for ${site}.`);
   } catch (error) {
     return materialSiteFailure(bone, error);
   }
