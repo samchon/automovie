@@ -38,6 +38,13 @@ void test("refuses a route without points", (): void => {
   );
 });
 
+test("encloses the centre line of a run without a radius", () => {
+  assert.deepEqual(serviceSegmentBounds({
+    id: "line", system: "hot", from: "a", to: "b", section: 1, penetrations: [],
+    radius: 0, route: [{ x: 0, y: 1, z: 0 }, { x: 2, y: 1, z: -3 }],
+  }), { success: true, value: { min: { x: 0, y: 1, z: -3 }, max: { x: 2, y: 1, z: 0 } } });
+});
+
 test("rejects radius padding that overflows an otherwise finite route", () => {
   const result = serviceSegmentBounds({
     id: "wide", system: "hot", from: "a", to: "b", section: 1, penetrations: [],
