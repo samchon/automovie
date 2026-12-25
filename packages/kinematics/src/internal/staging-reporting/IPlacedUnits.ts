@@ -15,4 +15,10 @@ export interface IPlacedUnits {
 
   /** Seconds of the interval at which a curve has a knot, rising. */
   readonly knots: Float64Array;
+
+  /**
+   * Optional conservative upper bound on world-space surface speed (m/s) of a unit
+   * over `[from, to]`, enabling conservative-advancement stepping in `samplePlaced`.
+   */
+  readonly maxSpeed?: (unit: number, from: number, to: number) => number;
 }

@@ -1,10 +1,17 @@
-/** Curves with equal times and as many passes, so that one search serves them all. */
+/**
+ * Curves with equal times and as many passes, so that one search serves them all.
+ *
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): uniform time-bucket index for O(1) spline piece lookup.
+ */
 export interface ITimeGroup {
   /** Seconds of one pass, one more than there are pieces. */
   readonly times: Float64Array;
 
   /** Number of passes, 1 for curves that do not come again. */
   readonly passes: number;
+
+  /** Duration of one pass (`times[times.length - 1] - times[0]`). */
+  readonly passLength: number;
 
   /** Number of components of all its curves. */
   readonly width: number;
@@ -17,4 +24,13 @@ export interface ITimeGroup {
 
   /** Where each component goes in the list of values. */
   readonly slots: Int32Array;
+
+  /**
+   * Uniform time-bucket index (`bucketCount + 1` entries) mapping bucket `b` to
+   * piece range `[bucketStart[b], bucketStart[b + 1]]`. Empty when `invBucketWidth === 0`.
+   */
+  readonly bucketStart: Int32Array;
+
+  /** `bucketCount / passLength`, or `0` when the group has too few pieces to bucket. */
+  readonly invBucketWidth: number;
 }

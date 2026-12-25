@@ -47,7 +47,21 @@ export function prepareMotionReader(
       request.side ?? "right",
       request.rates ?? false,
     );
-  return answerWith({ read, batch: (requests) => requests.map(read) }, errors);
+  const batch = (
+    requests: readonly AutoMovieKinematicsMotionPlaying.IRead[],
+  ): IAutoMovieStagedSample[] => {
+    const cursor: Int32Array = new Int32Array(playback.groups.length);
+    return requests.map((request) =>
+      readStagedMotion(
+        playback,
+        request.second,
+        request.side ?? "right",
+        request.rates ?? false,
+        cursor,
+      ),
+    );
+  };
+  return answerWith({ read, batch }, errors);
 }
 
 type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>;

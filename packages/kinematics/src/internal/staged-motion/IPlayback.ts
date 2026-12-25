@@ -56,4 +56,14 @@ export interface IPlayback {
 
   /** The sections. */
   readonly sections: readonly ISection[];
+
+  /**
+   * Reentrant depth-indexed scratch stack for transient curve evaluation buffers.
+   * No returned value ever aliases these arrays; nested calls take distinct slots.
+   */
+  readonly scratch: {
+    depth: number;
+    readonly values: Float64Array[];
+    readonly rates: Float64Array[];
+  };
 }

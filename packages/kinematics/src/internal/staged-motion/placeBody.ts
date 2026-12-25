@@ -24,12 +24,24 @@ export function placeBody(
   side: AutoMovieCompilerSide,
   rated: boolean,
   holder: AutoMovieKinematicsTreeSweep.ISweep | null,
+  scratchValues?: Float64Array,
+  scratchRates?: Float64Array | null,
 ): AutoMovieKinematicsTreeSweep.ISweep {
   const width: number = rig.coordinates.length;
   // The root and each link that came off have a place and an attitude behind the coordinates.
   const size: number = width + 7 * (1 + (curves.parted?.length ?? 0));
-  const values: Float64Array = new Float64Array(size);
-  const rates: Float64Array | null = rated ? new Float64Array(size) : null;
+  const values: Float64Array = scratchValues && scratchValues.length >= size
+    ? scratchValues
+    : new Float64Array(size);
+  let rates: Float64Array | null = null;
+  if (rated) {
+    if (scratchRates && scratchRates.length >= size) {
+      scratchRates.fill(0, 0, size);
+      rates = scratchRates;
+    } else {
+      rates = new Float64Array(size);
+    }
+  }
   values.set(curves.still);
   const read = (curve: IAutoMovieStagedCurve, offset: number): void =>
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
@@ -40,9 +52,10 @@ export function placeBody(
       rates,
       offset,
     );
-  curves.coordinates.forEach((curve, index) => {
-    if (curve) read(curve, index);
-  });
+  for (let index: number = 0; index < curves.coordinates.length; ++index) {
+    const curve: IAutoMovieStagedCurve | null = curves.coordinates[index]!;
+    if (curve !== null) read(curve, index);
+  }
   read(curves.place, width);
   read(curves.attitude, width + 3);
   const root = placeRoot(

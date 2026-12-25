@@ -1,4 +1,3 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { ITimeGroup } from "./ITimeGroup";
@@ -9,6 +8,11 @@ import type { ITimeGroup } from "./ITimeGroup";
  * Outside its times a curve has the value of its nearest end and the rate 0. A side
  * counts there too: the end is inside from the left and the begin from the right. A
  * later pass has the pieces of the first one and what was gained since.
+ *
+ * Uses an optional call-local finger cursor and the group's uniform time-bucket index
+ * for O(1) piece lookup.
+ *
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): O(1) bucketed and finger-cached curve evaluation.
  */
 export function evaluateGroups(
   groups: readonly ITimeGroup[],
@@ -16,22 +20,117 @@ export function evaluateGroups(
   side: AutoMovieCompilerSide,
   values: Float64Array,
   rates: Float64Array | null,
+  cursor?: Int32Array,
 ): void {
-  for (const { times, passes, width, coefficients, rises, slots } of groups) {
-    const { piece, pass, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+  const isLeft: boolean = side === "left";
+  for (let g: number = 0; g < groups.length; ++g) {
+    const {
       times,
-      second,
-      side,
       passes,
-    );
+      passLength,
+      width,
+      coefficients,
+      rises,
+      slots,
+      bucketStart,
+      invBucketWidth,
+    } = groups[g]!;
+    const last: number = times.length - 1;
+    const t0: number = times[0]!;
+    let piece: number;
+    let pass: number;
+    let seconds: number;
+    let outside: boolean;
+
+    const endSecond: number = passes > 1 ? times[last]! + (passes - 1) * passLength : times[last]!;
+    if (isLeft ? !(t0 < second) : !(t0 <= second)) {
+      piece = 0;
+      pass = 0;
+      seconds = 0;
+      outside = true;
+    } else if (isLeft ? endSecond < second : endSecond <= second) {
+      piece = last - 1;
+      pass = passes - 1;
+      seconds = times[last]! - times[last - 1]!;
+      outside = true;
+    } else {
+      outside = false;
+      pass = 0;
+      if (passes > 1 && passLength > 0) {
+        pass = Math.floor((second - t0) / passLength);
+        if (pass < 0) pass = 0;
+        else if (pass >= passes) pass = passes - 1;
+        while (pass < passes - 1) {
+          const nextStart: number = t0 + (pass + 1) * passLength;
+          if (isLeft ? nextStart < second : nextStart <= second) ++pass;
+          else break;
+        }
+        while (pass > 0) {
+          const currStart: number = t0 + pass * passLength;
+          if (isLeft ? !(currStart < second) : !(currStart <= second)) --pass;
+          else break;
+        }
+      }
+      const shift: number = pass * passLength;
+      // 1. Check call-local finger cursor first (O(1) on sequential/batch reads).
+      let found: number = -1;
+      if (cursor !== undefined) {
+        const c: number = cursor[g]!;
+        if (c >= 0 && c < last) {
+          const cStart: number = times[c]! + shift;
+          const cEnd: number = times[c + 1]! + shift;
+          if (isLeft ? cStart < second && second <= cEnd : cStart <= second && second < cEnd)
+            found = c;
+          else if (c + 1 < last) {
+            const nEnd: number = times[c + 2]! + shift;
+            if (isLeft ? cEnd < second && second <= nEnd : cEnd <= second && second < nEnd)
+              found = c + 1;
+          }
+        }
+      }
+      if (found >= 0) {
+        piece = found;
+      } else {
+        // 2. Narrow bracket using O(1) uniform time-bucket index when available.
+        let low: number = 0;
+        let high: number = last;
+        if (invBucketWidth > 0) {
+          const local: number = second - shift - t0;
+          let b: number = Math.floor(local * invBucketWidth);
+          if (b < 0) b = 0;
+          else if (b >= last) b = last - 1;
+          low = bucketStart[b]!;
+          high = Math.min(last, bucketStart[b + 1]! + 1);
+          // Guard boundary rounding against shift/bucket edge.
+          if (low > 0 && (isLeft ? !(times[low]! + shift < second) : !(times[low]! + shift <= second)))
+            low = 0;
+          if (high < last && (isLeft ? times[high]! + shift < second : times[high]! + shift <= second))
+            high = last;
+        }
+        while (high - low > 1) {
+          const middle: number = (low + high) >> 1;
+          const midSecond: number = times[middle]! + shift;
+          if (isLeft ? midSecond < second : midSecond <= second) low = middle;
+          else high = middle;
+        }
+        piece = low;
+      }
+      if (cursor !== undefined) cursor[g] = piece;
+      const pieceStart: number = times[piece]! + shift;
+      seconds = second > pieceStart ? second - pieceStart : 0;
+    }
+
+    const base: number = 4 * width * piece;
     for (let component: number = 0; component < width; ++component) {
-      const first: number = 4 * (width * piece + component);
+      const first: number = base + 4 * component;
+      const k0: number = coefficients[first]!;
+      const k1: number = coefficients[first + 1]!;
+      const k2: number = coefficients[first + 2]!;
+      const k3: number = coefficients[first + 3]!;
       const slot: number = slots[component]!;
-      values[slot] =
-        AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, first, seconds) + pass * rises[component]!;
-      if (rates)
-        rates[slot] =
-          outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, first, seconds);
+      values[slot] = k0 + seconds * (k1 + seconds * (k2 + seconds * k3)) + pass * rises[component]!;
+      if (rates !== null)
+        rates[slot] = outside ? 0 : k1 + seconds * (2 * k2 + 3 * seconds * k3);
     }
   }
 }

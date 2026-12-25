@@ -88,15 +88,31 @@ export function reportPairs(
         }
       }
     if (asked.length === 0) return [...missing, ...recalled];
-    const placed = placeUnits(motion, units, interval);
-    const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, units[a]!, units[b]!);
+    // Filter `units` to only those referenced by `asked` so placeUnits never prepares unasked bodies.
+    const usedIndex: Map<number, number> = new Map();
+    const askedUnits: ISolidUnit[] = [];
+    const remap = (index: number): number => {
+      const hit: number | undefined = usedIndex.get(index);
+      if (hit !== undefined) return hit;
+      const next: number = askedUnits.length;
+      usedIndex.set(index, next);
+      askedUnits.push(units[index]!);
+      return next;
+    };
+    const remappedAsked: readonly IAskedPair[] = asked.map(({ a, b, law }) => ({
+      a: remap(a),
+      b: remap(b),
+      law,
+    }));
+    const placed = placeUnits(motion, askedUnits, interval);
+    const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, askedUnits[a]!, askedUnits[b]!);
     return [
       ...missing,
       ...recalled,
-      ...readPairs(placed, asked, interval, near).map((
+      ...readPairs(placed, remappedAsked, interval, near).map((
         { pair, ...found },
       ): IPairFinding => ({
-        a: units[pair.a]!.body, b: units[pair.b]!.body, statement: pair.law.statement,
+        a: askedUnits[pair.a]!.body, b: askedUnits[pair.b]!.body, statement: pair.law.statement,
         // What is only told is told once for both bodies. What is wrong names its links.
         part: found.outcome.type === "met" ? null : nameOf(pair),
         ...found,

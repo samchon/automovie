@@ -31,7 +31,7 @@ export function placeUnits(
     bodies,
     interval,
   });
-  const { first, knots, links, place } = travel.value;
+  const { first, knots, links, place, bend } = travel.value;
   const count: number = links.length;
   const parents: readonly number[] = units.map(
     ({ body, link }) => (first[body]! < 0 ? -1 : first[body]! + link),
@@ -43,16 +43,56 @@ export function placeUnits(
       ...units.map(({ solids }, unit) => ({ parent: parents[unit]!, line: null, solids: parents[unit]! < 0 ? [] : solids })),
     ],
   });
+  const secondBuf: Float64Array = new Float64Array(1);
+  const bentBuf: Float64Array = new Float64Array(4 * count);
+  let lastFrom: number = Number.NaN;
+  let lastTo: number = Number.NaN;
+  const balls: Float64Array = prepared.value.balls;
+  const unitReach: Float64Array = new Float64Array(units.length);
+  for (let u: number = 0; u < units.length; ++u) {
+    const off: number = 4 * (count + u);
+    const r: number = balls[off + 3]!;
+    unitReach[u] = Number.isFinite(r)
+      ? Math.hypot(balls[off]!, balls[off + 1]!, balls[off + 2]!) + r
+      : Infinity;
+  }
+  const maxSpeed = (unit: number, from: number, to: number): number => {
+    const parent: number = parents[unit]!;
+    if (parent < 0) return 0;
+    if (from !== lastFrom || to !== lastTo) {
+      bend(from, to, bentBuf);
+      lastFrom = from;
+      lastTo = to;
+    }
+    let still: boolean = true;
+    for (let k: number = parent; k >= 0; k = links[k]!.parent) {
+      if (bentBuf[4 * k]! > 0 || bentBuf[4 * k + 2]! > 0) {
+        still = false;
+        break;
+      }
+    }
+    if (still) return 0;
+    if (links[parent]!.parent < 0) {
+      const lin: number = bentBuf[4 * parent]!;
+      const ang: number = bentBuf[4 * parent + 2]!;
+      return ang === 0 ? lin : lin + ang * unitReach[unit]!;
+    }
+    return Infinity;
+  };
   return {
     bodies: prepared.value,
     slots: units.map((_, unit) => count + unit),
     missing: parents.map((parent) => (parent < 0 ? reason : null)),
     knots,
+    maxSpeed,
     place: (second, out) => {
-      place(Float64Array.of(second), out);
-      for (const [unit, parent] of parents.entries())
+      secondBuf[0] = second;
+      place(secondBuf, out);
+      for (let unit: number = 0; unit < parents.length; ++unit) {
+        const parent: number = parents[unit]!;
         if (parent < 0) out.set(ORIGIN, 7 * (count + unit));
         else out.copyWithin(7 * (count + unit), 7 * parent, 7 * parent + 7);
+      }
     },
   };
 }

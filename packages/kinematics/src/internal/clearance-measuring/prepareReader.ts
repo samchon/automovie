@@ -1,4 +1,7 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IPairTable } from "./IPairTable";
 import { listStages } from "./listStages";
@@ -15,8 +18,17 @@ export function prepareReader(
     openContext(movement),
     prepared.rules,
   );
+  // Pre-prepared per-interval LinkTravel cache so `at(t)` never re-prepares tracks on every call.
+  const travelCache: Map<
+    IAutoMovieMotionInterval,
+    {
+      readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
+      readonly places: Float64Array;
+      readonly secondBuf: Float64Array;
+    }
+  > = new Map();
   return {
-    at: (props) => pairsNear(movement, table, props),
+    at: (props) => pairsNear(movement, table, props, travelCache),
     during: (interval) => listStages(table, prepared.first, interval),
     seconds: (interval) => seenSeconds(interval, []),
   };

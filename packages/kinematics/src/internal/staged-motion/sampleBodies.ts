@@ -1,7 +1,6 @@
 import type {
-  IAutoMovieStagedBody,
+  AutoMovieCompilerSide,
   IAutoMovieStagedLoose,
-  IAutoMovieStagedPlacement,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
@@ -10,8 +9,27 @@ import type { IPlacedBody } from "./IPlacedBody";
 import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
 import { holdsAt } from "./holdsAt";
-import { partedDuring } from "./partedDuring";
 import { placeLoose } from "./placeLoose";
+
+/** Binary search sorted loose blocks for the one holding at `(second, side)`. */
+function findLooseSpan(
+  blocks: readonly ILooseSpan[],
+  second: number,
+  side: AutoMovieCompilerSide,
+): ILooseSpan | null {
+  let low: number = 0;
+  let high: number = blocks.length - 1;
+  while (low <= high) {
+    const mid: number = (low + high) >> 1;
+    const span: ILooseSpan = blocks[mid]!;
+    const { start, end } = span.block.interval;
+    if (holdsAt(span.block.interval, second, side)) return span;
+    if (side === "left" ? start >= second : start > second) high = mid - 1;
+    else if (end <= second) low = mid + 1;
+    else break;
+  }
+  return null;
+}
 
 /**
  * Give every body of the motion as it is played at one second, with its loose parts and with what has come
@@ -26,7 +44,7 @@ export function sampleBodies(
     if (!body) return { type: "absent" };
     const { links: { frames, velocities }, values, rates } = body;
     const spans: readonly (ILooseSpan | null)[] = playback.loose[number]!.map(
-      (blocks) => blocks.find(({ block }) => holdsAt(block.interval, played.second, played.side)) ?? null,
+      (blocks) => findLooseSpan(blocks, played.second, played.side),
     );
     const loose = spans.map((span) => (span
       ? placeLoose(span.block, played.second, played.side, frames, velocities)
@@ -35,12 +53,8 @@ export function sampleBodies(
     const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
     const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory ?? null);
     const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest ?? null);
-    const stated: IAutoMovieStagedBody = playback.motion.bodies[number]!;
-    const placement: IAutoMovieStagedPlacement = stated.placements[played.section.placements[number]!]!;
-    const parted: readonly number[] = partedDuring(stated, placement).map(({ link }) => link);
-    const opened: readonly number[] = (stated.opened ?? [])
-      .filter(({ second }) => (played.side === "left" ? second < played.second : second <= played.second))
-      .map(({ coupling }) => coupling);
+    const parted: readonly number[] = played.section.partedLinks[number]!;
+    const opened: readonly number[] = played.section.opened[number]!;
     return {
       ...(memory.some((one) => one !== null) ? { memory } : {}),
       ...(rest.some((one) => one !== null) ? { rest } : {}),
