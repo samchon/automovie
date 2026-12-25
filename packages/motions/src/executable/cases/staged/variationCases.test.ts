@@ -1,17 +1,53 @@
+import type { IAutoMovieStagingManner, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
+import { onPart } from "../../../internal/statement/onPart";
+import { here } from "../../../internal/test/here";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { worldAt } from "../../../internal/test/staging/worldAt";
+import { betweenSkill } from "../../../internal/variation/betweenSkill";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
+import { AXES } from "./AXES";
 import { variationCases } from "./variationCases";
 
 /** What a staging may be off, metres and seconds. */
 const TOLERANCE = 0.001;
 
-const { MARK, CROWD } = variationCases;
+const { CROWD } = variationCases;
 const REPEATS: readonly number[] = [0, 1, 2, 3, 4, 5];
+
+/** Reachable mark for the lightweight articulated arm rig, metres. */
+const MARK: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.65 };
+
+/** Resting return point between repeated shows, metres. */
+const REST: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.55 };
+
+const NOVICE = { place: 0.02, time: 0.05 } as const;
+const ELITE = { place: 0.008, time: 0.02 } as const;
+const SKILLS = {
+  novice: NOVICE,
+  practised: betweenSkill(NOVICE, ELITE, 0.5),
+  elite: ELITE,
+  steady: { place: 0, time: 0 },
+} as const;
+const SWAYS = { novice: 0.0096, elite: 0.006 } as const;
+
+const HABIT: number = 0.5;
+const FIRST: number = 0.9;
+const EACH: number = 0.8;
 
 useStageCompiler();
 
@@ -22,7 +58,7 @@ describe("Levels of one act", (): void => {
   let steady: IPlayedActs;
 
   beforeAll((): void => {
-    [novice, practised, elite, steady] = ["novice", "practised", "elite", "steady"].map((level) => playedOf(`variation-palm-${level}`)) as [IPlayedActs, IPlayedActs, IPlayedActs, IPlayedActs];
+    [novice, practised, elite, steady] = (["novice", "practised", "elite", "steady"] as const).map(playPalmLevel) as [IPlayedActs, IPlayedActs, IPlayedActs, IPlayedActs];
   });
 
   test("the same seed misses the same way at every level, by as much as its set says", (): void => {
@@ -54,13 +90,29 @@ describe("Levels of one act", (): void => {
 });
 
 test("nobody in a crowd raises the hand together with another one", (): void => {
-  const acts: IPlayedActs = playedOf("variation-crowd");
+  const acts: IPlayedActs = playActs({
+    seconds: 2,
+    bodies: CROWD.map((id, index) => placeReacher({ id, length: 0.5, at: { x: 1.4 * index, y: 0, z: 0 } })),
+    statements: CROWD.flatMap((person, index): readonly IAutoMovieStagingStatement[] => {
+      const moments = AutoMovieMotionVariation.offMoment({
+        id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: ELITE.time, habit: HABIT, key: "raised", cut: 2,
+      });
+      return [
+        ...moments,
+        AutoMovieMotionReach.through({
+          id: `${person} waves`, from: STAGE_START,
+          targets: [{ end: onPart(person, "tip"), target: worldAt({ x: 1.4 * index, y: 1.15, z: 0.55 }), arrives: at(`raised ${person}`), stance: UNSTATED }],
+        }),
+        mannerOf(person, moments.map(({ id }) => id), 3),
+      ];
+    }),
+  });
   const seconds: readonly number[] = CROWD.map((person) => acts.second(`raised ${person}`)).sort((a, b) => a - b);
   seconds.slice(1).forEach((second, index) => assert.ok(second - seconds[index]! > TOLERANCE, `${seconds}`));
 });
 
 test("a novice sways as much more than an elite as was measured", (): void => {
-  const [novice, elite] = ["novice", "elite"].map((level) => playedOf(`variation-stand-${level}`)) as [IPlayedActs, IPlayedActs];
+  const [novice, elite] = (["novice", "elite"] as const).map(playStandLevel) as [IPlayedActs, IPlayedActs];
   const gone = (acts: IPlayedActs, second: number) => acts.frame("a", null, second).position;
   const [far, near] = [gone(novice, 0), gone(elite, 0)];
   for (let second: number = 1; second < 8; second += 0.5)
@@ -68,13 +120,51 @@ test("a novice sways as much more than an elite as was measured", (): void => {
       assert.ok(Math.abs(gone(novice, second)[axis] - far[axis] - (4.8 / 3) * (gone(elite, second)[axis] - near[axis])) < 2.6 * TOLERANCE, `${axis} at ${second}`);
 });
 
-function playedOf(name: string): IPlayedActs {
-  const { misses: _, ...acts } = variationCases().find((one) => one.name === name)!.stage(UNLIKE_PEOPLE[0]);
-  return playActs(acts);
+function playPalmLevel(level: keyof typeof SKILLS): IPlayedActs {
+  const { place, time } = SKILLS[level];
+  const tip = onPart("a", "tip");
+  const mark = worldAt(MARK);
+  const rest = worldAt(REST);
+  const moments = REPEATS.map((index) => {
+    const plan = { ...after(`shown plan${index}`, STAGE_START, FIRST + index * EACH), location: here() };
+    return [plan, ...AutoMovieMotionVariation.offMoment({ id: `shown${index}`, location: here(), planned: at(plan.id), by: time, habit: HABIT, key: "shown", cut: 2 })];
+  });
+  const [first, ...others] = REPEATS.flatMap((index) => [
+    { end: tip, target: AutoMovieMotionVariation.offPlace({ target: mark, by: { x: place, y: place, z: place }, habit: HABIT, key: "mark", cut: 2 }), arrives: at(`shown${index}`), stance: UNSTATED },
+    { end: tip, target: rest, arrives: 0.35, stance: UNSTATED },
+  ]);
+  return playActs({
+    seconds: FIRST + REPEATS.length * EACH + 0.4,
+    bodies: [placeReacher({ id: "a", length: 0.5, at: ORIGIN })],
+    statements: [
+      ...moments.flat(),
+      AutoMovieMotionReach.through({ id: "shows", from: STAGE_START, targets: [first!, ...others] }),
+      mannerOf("a", ["shows", ...moments.flat().map(({ id }) => id)], 7),
+    ],
+  });
+}
+
+function playStandLevel(level: keyof typeof SWAYS): IPlayedActs {
+  return playActs({
+    seconds: 8,
+    gravity: 0,
+    bodies: [placeBox({ id: "a", half: { x: 0.15, y: 0.15, z: 0.15 }, mass: 1, at: { x: 0, y: 0.5, z: 0 } })],
+    statements: ([["aside", AXES.left, 5], ["ahead", AXES.ahead, 6]] as const).map(([id, move, seed]) =>
+      AutoMovieMotionPosture.layOver({
+        id: `sways ${id}`, location: here(), from: STAGE_START, lasts: null, ramp: 0.5, size: SWAYS[level],
+        law: { type: "noise", seed, frequency: 0.4, parts: 2 },
+        on: [{ type: "frame", frame: onPart("a"), in: { type: "world" }, move }],
+      }),
+    ),
+  });
+}
+
+function mannerOf(body: string, of: readonly string[], seed: number): IAutoMovieStagingManner {
+  return AutoMovieMotionVariation.manner({ id: `manner of ${body}`, location: here(), body, during: during(STAGE_START, null), of, seed });
 }
 
 function missedBy(acts: IPlayedActs, index: number): { readonly x: number; readonly y: number; readonly z: number } {
-  const { x, y, z } = acts.frame("a", "rightPalm", acts.second(`shown${index}`)).position;
+  const { x, y, z } = acts.frame("a", "tip", acts.second(`shown${index}`)).position;
   return { x: x - MARK.x, y: y - MARK.y, z: z - MARK.z };
 }
 

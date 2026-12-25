@@ -28,7 +28,21 @@ export namespace listStagedCases {
 
   /** Load only the staged cases whose families belong to `bucketIndex` of `buckets`. */
   export async function bucket(bucketIndex: number, buckets: number): Promise<readonly IStagedCase[]> {
-    return loadFamilies(familiesInBucket(bucketIndex, buckets));
+    return (await bucketByFamily(bucketIndex, buckets)).flatMap(([, cases]) => cases);
+  }
+
+  /** Load the families in `bucketIndex` of `buckets` preserving each family's case list. */
+  export async function bucketByFamily(
+    bucketIndex: number,
+    buckets: number,
+  ): Promise<readonly (readonly [family: string, cases: readonly IStagedCase[]])[]> {
+    const families: readonly string[] = familiesInBucket(bucketIndex, buckets);
+    return Promise.all(
+      families.map(async (family): Promise<readonly [string, readonly IStagedCase[]]> => {
+        const exported: Readonly<Record<string, () => readonly IStagedCase[]>> = await import(`./${family}Cases.ts`);
+        return [family, exported[`${family}Cases`]!()] as const;
+      }),
+    );
   }
 }
 

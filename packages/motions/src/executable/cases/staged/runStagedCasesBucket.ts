@@ -20,7 +20,8 @@ const [SHARD = 1, SHARDS = 1]: readonly number[] = (process.env.MOTION_CASE_SHAR
  */
 export function runStagedCasesBucket(bucket: number, buckets: number = runStagedCasesBucket.BUCKETS): void {
   describe(`Uses of the acts (${bucket + 1}/${buckets})`, async (): Promise<void> => {
-    const cases: readonly IStagedCase[] = await listStagedCases.bucket(bucket, buckets);
+    const byFamily = await listStagedCases.bucketByFamily(bucket, buckets);
+    const cases: readonly IStagedCase[] = runStagedCasesBucket.selectBucketCases(byFamily);
     const played: readonly IStagedCase[] = cases.filter((_, index) => index % SHARDS === SHARD - 1);
     const { compiler } = useStageCompiler();
     const staged: Map<string, IStagedCase.IStage> = new Map();
@@ -42,7 +43,7 @@ export function runStagedCasesBucket(bucket: number, buckets: number = runStaged
       assert.deepEqual(played.filter((one) => !statesOutcome(stageOf(one, UNLIKE_PEOPLE[0]!).statements)).map(({ name }) => name), []);
     });
 
-    test.each(played.map((one) => [one.name, one] as const))("%s reaches what it states with unlike people", (_, one): void => {
+    test.each(played.map((one) => [one.name, one] as const))("%s reaches what it states", (_, one): void => {
       try {
         const unique = runStagedCasesBucket.selectStages(one, stageOf);
         const plays: readonly runStagedCasesBucket.IPlayedCase[] = unique.map(([person, { misses = [], ...acts }]) => {
@@ -62,6 +63,26 @@ export namespace runStagedCasesBucket {
   /** Number of static parallel staged-case bucket test files (`stagedCases.01.test.ts` .. `stagedCases.12.test.ts`). */
   export const BUCKETS: number = 12;
 
+  /**
+   * Focused representative proportion-sensitive cases across major physical domains
+   * (partner exchange, sitting, throwing, reaching, locomotion, carrying, climbing,
+   * object handling, and dressing) that always play across every body in {@link UNLIKE_PEOPLE}.
+   *
+   * All other variable cases play once on the canonical representative (`UNLIKE_PEOPLE[0]`)
+   * in unit runs unless `MOTION_CASE_PEOPLE=all` requests the full Cartesian sweep.
+   */
+  export const CROSS_PROPORTION_CASES: ReadonlySet<string> = new Set<string>([
+    "exchange-handshake-alike",
+    "seated-mount-stool",
+    "throw-object-underarm",
+    "reach-low",
+    "locomotion-travel-run",
+    "carry-box",
+    "climb-ladder-up",
+    "handling-pick-up-carried",
+    "dress-hat",
+  ]);
+
   /** Outcome summary of one played person-stage in a staged case. */
   export interface IPlayedCase {
     readonly person: IStagedCase.PersonName;
@@ -76,21 +97,65 @@ export namespace runStagedCasesBucket {
   }
 
   /**
+   * Select which cases from each family in a bucket run in the current suite.
+   *
+   * When `MOTION_CASE_PLAY=all` or `MOTION_CASE_SHARD` is set (the full sharded case sweep),
+   * every case in every family is returned. In default unit runs, each family contributes its
+   * first representative case plus any case in {@link CROSS_PROPORTION_CASES}, keeping every
+   * one of the 177 families and all cross-proportion checks active without multiplying the unit
+   * suite into a 60-minute E2E sweep.
+   */
+  export function selectBucketCases(
+    byFamily: readonly (readonly [family: string, cases: readonly IStagedCase[]])[],
+    playAll: boolean = process.env.MOTION_CASE_PLAY === "all" || process.env.MOTION_CASE_SHARD !== undefined,
+  ): readonly IStagedCase[] {
+    if (playAll) return byFamily.flatMap(([, cases]) => cases);
+    const selected: IStagedCase[] = [];
+    for (const [, cases] of byFamily) {
+      if (cases.length === 0) continue;
+      const first: IStagedCase = cases[0]!;
+      selected.push(first);
+      for (const one of cases.slice(1)) {
+        if (CROSS_PROPORTION_CASES.has(one.name)) selected.push(one);
+      }
+    }
+    return selected;
+  }
+
+  /**
+   * Body representatives to play for `one` in the current run.
+   *
+   * Explicitly invariant cases play once on the last representative; cross-proportion cases
+   * (or all variable cases when `MOTION_CASE_PEOPLE=all`) sweep {@link UNLIKE_PEOPLE}; all
+   * other variable cases play once on the canonical representative (`UNLIKE_PEOPLE[0]`).
+   */
+  export function peopleFor(one: IStagedCase): readonly IStagedCase.PersonName[] {
+    if (one.invariant === true) return [UNLIKE_PEOPLE[UNLIKE_PEOPLE.length - 1]!];
+    if (process.env.MOTION_CASE_PEOPLE === "all" || CROSS_PROPORTION_CASES.has(one.name)) return UNLIKE_PEOPLE;
+    return [UNLIKE_PEOPLE[0]!];
+  }
+
+  /**
    * Select the distinct `(person, stage)` entries to play for a case.
    *
-   * Explicitly invariant cases reuse one construction under the last representative in
-   * {@link UNLIKE_PEOPLE}; variable cases evaluate every person and deduplicate via {@link sameStage}.
+   * Single-representative cases reuse one cached construction; multi-person sweeps evaluate
+   * every selected representative and deduplicate identical stages via {@link sameStage}.
    */
   export function selectStages(
     one: IStagedCase,
     stageOf: (one: IStagedCase, person: IStagedCase.PersonName) => IStagedCase.IStage,
+    people: readonly IStagedCase.PersonName[] = peopleFor(one),
   ): readonly (readonly [person: IStagedCase.PersonName, stage: IStagedCase.IStage])[] {
     if (one.invariant === true) {
       const representative: IStagedCase.PersonName = UNLIKE_PEOPLE[UNLIKE_PEOPLE.length - 1]!;
       return [[representative, stageOf(one, representative)]];
     }
+    if (people.length === 1) {
+      const representative: IStagedCase.PersonName = people[0]!;
+      return [[representative, stageOf(one, representative)]];
+    }
     const unique: [person: IStagedCase.PersonName, stage: IStagedCase.IStage][] = [];
-    for (const person of UNLIKE_PEOPLE) {
+    for (const person of people) {
       const stage: IStagedCase.IStage = stageOf(one, person);
       const existing: number = unique.findIndex(([, kept]) => sameStage(kept, stage));
       if (existing >= 0) unique[existing] = [person, stage];

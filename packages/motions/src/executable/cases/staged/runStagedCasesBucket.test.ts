@@ -331,6 +331,21 @@ describe("Staged harness performance and count guards", (): void => {
     assert.equal(productCalls, 6);
     assert.equal(variableResult.plays, 3);
     assert.deepEqual(variableResult.representatives, [[...UNLIKE_PEOPLE]]);
+
+    // Non-cross-proportion variable cases play once on the canonical person instead of sweeping all unlike people.
+    const standardCase: IStagedCase = all.find((one) => one.invariant !== true && !runStagedCasesBucket.CROSS_PROPORTION_CASES.has(one.name))!;
+    assert.ok(standardCase !== undefined, "expected a standard non-cross-proportion exchange case");
+    const standardResult = runCases([standardCase]);
+    assert.equal(standardResult.builds, 1);
+    assert.equal(standardResult.plays, 1);
+    assert.deepEqual(standardResult.representatives, [[UNLIKE_PEOPLE[0]!]]);
+
+    // Default unit bucket selection takes one representative per family plus any cross-proportion cases; playAll takes every case.
+    const unitPicked = runStagedCasesBucket.selectBucketCases([["exchange", all]], false);
+    assert.ok(unitPicked.includes(all[0]!));
+    assert.ok(unitPicked.some(({ name }) => name === "exchange-handshake-alike"));
+    assert.ok(unitPicked.length < all.length);
+    assert.equal(runStagedCasesBucket.selectBucketCases([["exchange", all]], true).length, all.length);
   });
 
   test("placeSitter reads the human rig product once per seated person", (): void => {
