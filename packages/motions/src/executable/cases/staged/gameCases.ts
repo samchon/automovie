@@ -1,15 +1,18 @@
 import { AutoMovieArchetypeChessBoard, AutoMovieArchetypeChessPiece, AutoMovieArchetypeDie, AutoMovieArchetypePlayingCard, AutoMovieArchetypeTabletopSocialProps as Tabletop } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -31,8 +34,8 @@ import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { leaning } from "../../../internal/statement/leaning";
 import { limbs } from "./limbs";
-import { metBy } from "./metBy";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { workBench } from "./workBench";
@@ -87,28 +90,67 @@ function captured(): IStagedCase {
   });
 }
 
+/** Metres of a side of a die. */
+const DIE: number = 0.016;
+
+/**
+ * The way of a die out of the hand: the parabola of its first speed, down on an edge, and quarter
+ * turns over its sides ever slower, until it lies.
+ *
+ * @param out Where it leaves the hand.
+ * @param speed Metres per second there.
+ * @param ends Second of the staging to which it lies.
+ */
+function tumbles(id: string, out: IAutoMovieVector3, speed: IAutoMovieVector3, ends: number): IAutoMovieStagingPath {
+  /** Eighths of a turn on the table. The first and every second one more end flat on a side. */
+  const [eighths, slows] = [7, 0.4] as const;
+  /** Metres of the middle of the die over the table, on an edge and flat. */
+  const [edge, flat] = [DIE / Math.SQRT2, DIE / 2];
+  const falls: number = (speed.y + Math.sqrt(speed.y ** 2 + 2 * STAGE_GRAVITY * (out.y - TOP - edge))) / STAGE_GRAVITY;
+  const pace: number = Math.hypot(speed.x, speed.z);
+  const mark = (seconds: number, turned: number, velocity?: IAutoMovieVector3) => {
+    const far: number = pace * falls + turned * flat;
+    return {
+      point: { place: { x: out.x + (speed.x / pace) * far, y: TOP + (turned % 2 === 0 ? edge : flat), z: out.z + (speed.z / pace) * far }, at: at("rolls/release", seconds), velocity },
+      key: { at: at("rolls/release", seconds), rotation: leaning({ yaw: (Math.atan2(speed.x, speed.z) * 180) / Math.PI, pitch: -45 * (turned + 1) }) },
+    };
+  };
+  const rolling = Array.from({ length: eighths - 1 }, (_, index) => mark(falls + slows * (1 - Math.sqrt(1 - (index + 1) / eighths)), index + 1));
+  const last = mark(falls + slows, eighths, ORIGIN);
+  const marks = [
+    mark(falls, 0, { ...speed, y: speed.y - STAGE_GRAVITY * falls }), mark(falls + 0.005, 0, ORIGIN), ...rolling, last,
+    { point: { ...last.point, at: at(STAGE_START.id, ends) }, key: { ...last.key, at: at(STAGE_START.id, ends) } },
+  ];
+  return {
+    type: "path", id: `${id} tumbles`, location: here(), during: during(at("rolls/release"), at(STAGE_START.id, ends)), pace: { type: "keyed" },
+    course: { type: "points", frame: shifted(onPart(id), { y: flat }), in: { type: "world" }, points: marks.map(({ point }) => point), attitude: { type: "keyed", keys: marks.map(({ key }) => key) } },
+  };
+}
+
 /** Two dice rattle three times in the closed hand, leave it together and part as they roll. */
 function rolled(): IStagedCase {
-  const [count, cycle] = [3, 0.3] as const;
+  const [count, cycle, seconds] = [3, 0.3, 4] as const;
   const palm = onPart("a", "rightPalm");
   const shaken = (up: number) => handAt("right", { out: 0.1, up, ahead: 0.36, fingers: { x: -0.4, y: 0, z: 1 }, palm: handAt.INWARD });
   const [high, low] = [shaken(-0.06), shaken(-0.12)];
   const release: IAutoMovieVector3 = { x: -0.12, y: 1.05, z: 0.4 };
+  const speeds = { die: { x: 0.15, y: 0.2, z: 0.8 }, other: { x: -0.15, y: 0.1, z: 0.6 } } as const;
   const opening = digitBends("a", "right", "flat");
   /** One die beside the other between the palm and the fingers. */
   const lies = (id: string, along: number) => inHand.holds(id, { a: onPart(id), b: shifted(palm, { y: 0.002, z: along }) }, at("rolls/release"));
   return companyCase("game-roll-dice", {
-    seconds: 4, tables: [workBench()], things: () => ["die", "other"].map((id) => inHand.loose(AutoMovieArchetypeDie.create({ location: here(), id, mass: 0.005 }))),
+    seconds, tables: [workBench()], things: () => ["die", "other"].map((id) => inHand.loose(AutoMovieArchetypeDie.create({ location: here(), id, mass: 0.005, fixed: { side: DIE } }))),
     does: () => [
       lies("die", 0.015), lies("other", 0.035), propAct.shapes("closes", STAGE_START, "right", FINGERS.gripped, 0.2, at("rolls/release")),
       propAct.leads("raises", BEGIN, palm, [[high, 0.6]], STEADY), propAct.rounds({ id: "shakes", from: at("raises/end"), end: palm, places: [[low, 0.5], [high, 1]], count, seconds: cycle, hold: STEADY }),
       AutoMovieMotionThrowing.throwObject({
         id: "rolls", location: here(), from: at("shakes/end"), thrown: onPart("die"), grips: [], windup: { type: "place", release: worldAt(release), turn: { x: 0, y: 0.05, z: -0.12 } },
-        leaves: { type: "speed", in: worldAt(release), velocity: { linear: { x: 0.15, y: 0.2, z: 0.8 } }, speedTolerance: 0.2 }, preparation: 0.2, delivery: 0.25, finish: 0.35,
+        leaves: { type: "speed", in: worldAt(release), velocity: { linear: speeds.die }, speedTolerance: 0.2 }, preparation: 0.2, delivery: 0.25, finish: 0.35,
         bearings: [], balanced: [], root: null, named: [], free: [], goes: null, guides: [], opens: { bends: opening, arrives: 0.1 }, returns: [goesHome({ arrives: 0.6 })],
       }),
-      AutoMovieMotionStrike.send({ id: "other rolls", location: here(), from: at("rolls/release"), thing: onPart("other"), leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: -0.15, y: 0.1, z: 0.6 } }, speedTolerance: 0.2 } }),
-      metBy(["die", "other"], ["table"], { type: "solid" }), looks(worldAt({ x: -0.1, y: TOP, z: 0.6 })),
+      AutoMovieMotionStrike.send({ id: "other rolls", location: here(), from: at("rolls/release"), thing: onPart("other"), leaves: { type: "speed", in: { type: "world" }, velocity: { linear: speeds.other }, speedTolerance: 0.2 } }),
+      // The other one lay two centimetres farther along the fingers.
+      tumbles("die", release, speeds.die, seconds), tumbles("other", { ...release, z: release.z + 0.02 }, speeds.other, seconds), looks(worldAt({ x: -0.1, y: TOP, z: 0.6 })),
       { ...after("rolled", at("rolls/release"), 0.7), location: here() }, { ...after("rattled", at("raises/end"), cycle / 2), location: here() }, seen.moved(onPart("die"), "raises/end", "rattled", { least: 0.02 }, AXES.down),
       ...["die", "other"].flatMap((id) => [seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.08 }, AXES.down), seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.1 }, AXES.ahead), seen.apart(onPart(id), palm, "rolls/end", { least: limbs.metre(0.1) })]),
       seen.apart(onPart("die"), onPart("other"), "rolled", { least: 0.03 }),

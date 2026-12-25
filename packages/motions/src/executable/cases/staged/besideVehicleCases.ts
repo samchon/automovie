@@ -1,10 +1,12 @@
 import { AutoMovieArchetypeBicycle } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieStagingInstant } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
@@ -50,7 +52,8 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All places, degrees and seconds are chosen.
  *
- * Whoever is struck is let go at the touch. The limits of the joints alone hold the body from then on.
+ * The second of the touch follows from the way of the car. From then on hips and back are led, and the
+ * limbs are left to the limits of their joints.
  */
 export function besideVehicleCases(): readonly IStagedCase[] {
   return [wheeled(), glided(), struck(), dodged()];
@@ -104,18 +107,28 @@ function glided(): IStagedCase {
   });
 }
 
-/** The car comes from the left of the person and brakes from the touch on. The body is thrown by it. */
+/** The car comes from the left of the person and brakes hard from the touch on. The body is thrown ahead of it, comes down on its back with the head first, and slides until it lies. */
 function struck(): IStagedCase {
-  /** The first moment at which the car touches the person. */
-  const touch: IAutoMovieStagingInstant = {
-    type: "instant", id: "struck", location: here(),
-    at: { type: "event", that: { type: "within", measure: { type: "clearance", a: { bodies: ["car"] }, b: { bodies: ["a"] } }, within: { most: 0 } } },
-  };
+  /** The car's speed, where its middle is at the begin, and metres from there to its front and from the middle of the person to the arm that it meets. */
+  const [speed, begins, front, arm] = [7, -9, 2.28, 0.25] as const;
+  const touch: number = (-begins - front - arm) / speed;
+  /** Seconds and metres in which it stops at seven tenths of the weight. */
+  const stops: number = speed / 6.9;
+  const reached: number = begins + speed * touch;
+  /** Hips over a place of the ground so many metres along the way of the car. */
+  const hips = (y: number, z: number, turned: IAutoMovieQuaternion) => ({ frame: onPart("a"), in: shifted(GROUND_TOP, { x: 0.2, y, z }, turned), place: ORIGIN, spread: { distance: 0.12, angle: 40 } });
+  const back = (part: string): IContact => ({ a: shifted(GROUND_TOP, undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { ...LYING, x: OPEN, z: OPEN }, from: "down", to: null, sets: null });
   return companyCase("beside-car-strikes", {
     seconds: 4, persons: [{ id: "a", at: { x: 0.2, y: 0, z: 0 }, facing: 90, moves: true }], things: () => [inCar.sedan("key", [])],
     does: () => [
-      touch, standsUntil("a", at("struck")), ...comes([{ at: 0, z: -9, speed: 7 }, { at: 1, z: -2, speed: 7 }, { at: 3, z: 5, speed: 0 }, { at: 4, z: 5, speed: 0 }]),
-      metBy(["car"], ["a"], { type: "solid", moves: "b" }), metBy(["a"], ["ground"], { type: "solid" }),
+      { ...after("struck", STAGE_START, touch), location: here() }, standsUntil("a", at("struck")),
+      ...comes([{ at: 0, z: begins, speed }, { at: touch, z: reached, speed }, ...[touch + stops, 4].map((second) => ({ at: second, z: reached + (speed * stops) / 2, speed: 0 }))]),
+      metBy(["a"], ["ground"], { type: "solid" }),
+      AutoMovieMotionPassage.course({
+        id: "thrown", location: here(), from: at("struck"), balanced: [],
+        beats: [beat("off", 0.1, { root: hips(0.95, 0.7, turnedBy("y", 90)) }), beat("down", 0.55, { root: hips(0.15, 4.6, SUPINE) }), beat("lain", 0.9, { root: hips(0.12, 7.8, SUPINE) })],
+        contacts: [back("seat"), back("upperBack")],
+      }),
       seen.moved(onPart("a"), "struck", at("struck", 1.5), { least: 1 }, AXES.ahead),
       seen.past(onPart("a"), GROUND_TOP, AXES.up, at(STAGE_START.id, 4), { most: limbs.metre(0.4) }),
     ],
@@ -159,6 +172,8 @@ interface IDriven {
   readonly speed: number;
 }
 
+/** On the back, with the head along `+Z`. */
+const SUPINE: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 };
 const START: number = 0.3;
 /** Seconds in which the hand comes to the grip. */
 const CLOSES: number = 0.8;
