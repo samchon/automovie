@@ -24,6 +24,9 @@ export interface IHumanSkinChainRig {
   /** Thickness of the part, metres. */
   readonly thickness: number;
 
+  /** Additional skeleton links (such as `head`) that `weigh` may reference. */
+  readonly anchors?: readonly string[];
+
   /**
    * Weigh a surface.
    *

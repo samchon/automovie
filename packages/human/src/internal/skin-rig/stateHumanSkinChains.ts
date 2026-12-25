@@ -11,6 +11,7 @@ import type { IHumanSkinChainRig } from "./IHumanSkinChainRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { placeHumanBones } from "./placeHumanBones";
+import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /**
  * State every chain of links that carries a soft part: the tongue, which follows from the mouth,
@@ -30,15 +31,40 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, bones, no
 ): ReadonlyMap<string, IHumanSkinChainRig> {
   const { weigh, helpers, motions, expressionJoints, floor } =
     deriveHumanTongueRig(mouth.tongue, jaw, undefined, mouth, gains);
+  const floorBinding: ReturnType<typeof prepareHumanMouthLiningBinding> | null =
+    mouth.teeth.length > 0 ? prepareHumanMouthLiningBinding(mouth) : null;
   return new Map<string, IHumanSkinChainRig>([
     ["tongue", {
       helpers,
+      ...(floorBinding !== null && { anchors: ["head"] }),
       motions,
       expressionJoints,
       floor,
       thickness: (mouth.tongue.dorsum - mouth.tongue.floor) / 1000,
-      weigh: ({ positions }) => (v) =>
-        weigh([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]),
+      weigh: ({ positions }) => (v) => {
+        const px: number = positions[3 * v]!;
+        const py: number = positions[3 * v + 1]!;
+        const pz: number = positions[3 * v + 2]!;
+        const chainWeights: ReadonlyMap<string, number> = weigh([px, py, pz]);
+        if (floorBinding === null) return chainWeights;
+        // The posterior tongue root rests on the hyoid/pharyngeal floor, whose
+        // jaw share fades smoothly to `head` along the same law as the mouth lining.
+        const jawShare: number = floorBinding([
+          1000 * px,
+          Math.min(1000 * py, mouth.tongue.floor),
+          1000 * pz,
+        ]).share;
+        if (jawShare >= 1) return chainWeights;
+        const blended: [string, number][] = [];
+        if (jawShare > 0) {
+          for (const [joint, weight] of chainWeights) {
+            const scaled: number = jawShare * weight;
+            if (scaled > 0) blended.push([joint, scaled]);
+          }
+        }
+        blended.push(["head", 1 - jawShare]);
+        return blended;
+      },
     }],
     ...chains.flatMap((chain): [string, IHumanSkinChainRig][] => {
       const stated: IHumanSkinChainRig | undefined = stateChain(chain, bones, notes);

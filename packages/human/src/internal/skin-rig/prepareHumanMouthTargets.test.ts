@@ -136,4 +136,29 @@ describe("prepareHumanMouthTargets", (): void => {
       );
     });
   });
+
+  test("keeps lips sealed when mouthClose combines with an upper lip roll", (): void => {
+    const indices: number[] = [];
+    const positions: number[] = [];
+    for (let column: number = 1; column < SHEETS.columns - 1; ++column) {
+      const v: number = SHEETS.at(1, 0, column);
+      const u: number = SHEETS.positions[3 * v + 2]! / 0.025;
+      const w: number = 1 - u * u;
+      indices.push(v);
+      positions.push(-0.004 * w, -0.001 * w, 0);
+    }
+    const rollUpper: IAutoMovieMeshMorphTarget = {
+      name: "mouthRollUpper",
+      indices,
+      positions,
+      normals: positions.map((): number => 0),
+    };
+    const targets: ReturnType<typeof run> = run([rollUpper]);
+    const close: IAutoMovieMeshMorphTarget = targets.get("mouthClose")!;
+    const pair: IAutoMovieMeshMorphTarget | undefined = targets.get("mouthRollUpper_mouthClose");
+    assert.ok(pair !== undefined, "expected mouthRollUpper_mouthClose combination corrective");
+    // Combined at partial weight (like PP's 0.6), the lips stay sealed in 3D.
+    const posed: number[] = mix([close, 1], [targets.get("mouthRollUpper"), 0.6], [pair, 0.6]);
+    assert.ok(SEAL.separation(posed) < 1e-9, `PP-like mix left ${SEAL.separation(posed)} m`);
+  });
 });

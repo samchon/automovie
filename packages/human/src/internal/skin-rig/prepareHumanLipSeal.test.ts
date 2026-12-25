@@ -117,6 +117,21 @@ describe("prepareHumanLipSeal", (): void => {
       assert.ok(Math.abs(forward(-1, corner)) < forward(-1, 10) / 4, `${forward(-1, corner)} in a corner`);
   });
 
+  test("brings lips with a resting sagittal overjet into 3D contact from corner to corner", (): void => {
+    const sheets: Sheets = createHumanLipSheets();
+    // Give the upper lip a realistic 2 mm forward overjet tapering smoothly to the corners.
+    const overjet: number[] = sheets.positions.map((value: number, i: number): number => {
+      if (i % 3 !== 0 || i >= 3 * sheets.lower) return value;
+      const z: number = sheets.positions[i + 2]!;
+      const u: number = z / 0.025;
+      return value + 0.002 * (1 - u * u);
+    });
+    const seal: IHumanLipSeal = sealOf({ ...sheets, positions: overjet });
+    assert.ok(seal.separation(overjet) > 0.002);
+    const { skin } = moved(seal, overjet, "close");
+    assert.ok(seal.separation(skin) < 1e-12, `residual separation ${seal.separation(skin)}`);
+  });
+
   test("is absent from a skin without two edges", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     assert.equal(

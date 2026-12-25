@@ -9,6 +9,9 @@ export interface IHumanLipSeal {
   /** Greatest height by which the lower edge passes the upper one, metres, 0 for none. */
   crossing(posed: ArrayLike<number>): number;
 
+  /** Greatest distance between the upper and lower edges across their shared lateral span, metres. */
+  separation(posed: ArrayLike<number>): number;
+
   /**
    * Write the shifts that part the crossed places of the edges.
    *

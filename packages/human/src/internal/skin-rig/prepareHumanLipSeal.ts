@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryShortestPathOperations,
   AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
@@ -22,10 +23,10 @@ import type { IHumanLipSeal } from "./IHumanLipSeal";
  * its own lip's alone.
  * A place at some distance from its lip's edge follows the mean way of the part
  * of the edge within that distance to either side, so the edge's own small waves
- * do not run down the chin. The lips join at the corners, where the edges fold
- * back on themselves and one lateral position has two places. The way forward is
- * therefore the mean over at least `FOLD` to either side, with none in the corners
- * and beyond them.
+ * do not run down the chin. When sealing the lips whole, both rims meet on one
+ * smooth 3D seam curve (degree-2 tricube local regression over `SEAM_SMOOTH` on
+ * dense rims, exact on coarse fixtures) so sagittal overjet and single-vertex
+ * mesh sawteeth between mismatched upper/lower stations leave no gap.
  *
  * @param input The skin at rest in metres, its triangles, the lips' edges
  *   (`readHumanMouthRimSides`), the lining by vertex, and the height of each lip's
@@ -45,6 +46,20 @@ export function prepareHumanLipSeal(input: {
   const upper: number[] = across(1);
   const lower: number[] = across(-1);
   if (upper.length < 2 || lower.length < 2) return null;
+
+  // Each commissure closes both lips though `readHumanMouthRimSides` assigns
+  // the shared corner vertex to one side. Close both polylines at their shared
+  // endpoints so both edges span the whole mouth from corner to corner.
+  const upperLine: number[] = [...upper];
+  const lowerLine: number[] = [...lower];
+  if (positions[3 * upperLine[0]! + 2]! < positions[3 * lowerLine[0]! + 2]!)
+    lowerLine.unshift(upperLine[0]!);
+  else if (positions[3 * lowerLine[0]! + 2]! < positions[3 * upperLine[0]! + 2]!)
+    upperLine.unshift(lowerLine[0]!);
+  if (positions[3 * upperLine[upperLine.length - 1]! + 2]! > positions[3 * lowerLine[lowerLine.length - 1]! + 2]!)
+    lowerLine.push(upperLine[upperLine.length - 1]!);
+  else if (positions[3 * lowerLine[lowerLine.length - 1]! + 2]! > positions[3 * upperLine[upperLine.length - 1]! + 2]!)
+    upperLine.push(lowerLine[lowerLine.length - 1]!);
 
   // Distances run over the edges near the mouth.
   const farthest: number = Math.max(input.upper.reach, input.lower.reach);
@@ -88,7 +103,7 @@ export function prepareHumanLipSeal(input: {
         offer: (other: number, length: number) => void,
       ): void => {
         for (const other of links.get(from) ?? [])
-          offer(other, Math.hypot(
+          offer(other, AutoMovieGeometryMath.hypot(
             positions[3 * other]! - positions[3 * from]!,
             positions[3 * other + 1]! - positions[3 * from + 1]!,
             positions[3 * other + 2]! - positions[3 * from + 2]!,
@@ -125,62 +140,121 @@ export function prepareHumanLipSeal(input: {
       : Math.min(1, other / (2 * own));
     return AutoMovieGeometryUnitStepOperations.smoothstep(t) * lip;
   }
-  const shares: [vertex: number, share: number, away: number][] = [];
+  const shares: [vertex: number, upperFade: number, lowerFade: number, away: number][] = [];
   for (const v of links.keys()) {
     const fixed: number | undefined = lining[v] === 0 ? undefined : wall[v]!;
-    const share: number =
-      HUMAN_LIP_CLOSURE.upper * fade(above[v]!, below[v]!, fixed, input.upper) -
-      (1 -
-        HUMAN_LIP_CLOSURE.upper) * fade(below[v]!, above[v]!, fixed, input.lower);
-    if (share !== 0) shares.push([v, share, Math.min(above[v]!, below[v]!)]);
+    const uFade: number = fade(above[v]!, below[v]!, fixed, input.upper);
+    const lFade: number = fade(below[v]!, above[v]!, fixed, input.lower);
+    if (uFade !== 0 || lFade !== 0)
+      shares.push([v, uFade, lFade, Math.min(above[v]!, below[v]!)]);
   }
   shares.sort(([a], [b]): number => a - b);
   const vertices: number[] = shares.map(([v]): number => v);
 
-  // The lower lip stands some way behind or before the upper one at rest, and keeps it.
-  const rest: number[] = [0, 0];
-  const at: number[] = [0, 0];
+  const pair: number[] = [0, 0, 0, 0];
   function write(
     posed: ArrayLike<number>,
     out: Float64Array,
     whole: boolean,
   ): void {
     const [from, to]: [number, number] = range(posed);
-    const [start, end]: [number, number] = range(positions);
-    /** The way to contact at a lateral position, forward and up. */
-    function way(z: number, axis: 0 | 1): number {
-      if (!read(posed, z, at) || !(whole || at[1]! < 0)) return 0;
-      if (axis === 1) return -at[1]!;
-      return whole && read(positions, start + (z - from) * (end - start) / (to - from), rest)
-        ? rest[0]! - at[0]!
-        : 0;
-    }
-    // Between two vertices of the edges the way runs straight.
-    const stations: number[] = [from, ...[...upper, ...lower]
+    // Between two vertices of the edges the way runs straight. Deduplicate
+    // coincident lateral stations so linear slopes never divide by zero.
+    const rawStations: number[] = [from, ...[...upper, ...lower]
       .map((v: number): number => posed[3 * v + 2]!)
       .filter((z: number): boolean => z > from && z < to)
       .sort((a: number, b: number): number => a - b), to];
-    const ways: [number[], number[]] = [
-      stations.map((z: number, k: number): number =>
-        k === 0 || k === stations.length - 1 ? 0 : way(z, 0),
-      ),
-      stations.map((z: number): number => way(z, 1)),
-    ];
-    const sums: [number[], number[]] = [
-      accumulate(stations, ways[0]),
-      accumulate(stations, ways[1]),
-    ];
+    const stations: number[] = [];
+    for (const z of rawStations) {
+      const prev: number | undefined = stations[stations.length - 1];
+      if (prev === undefined || z - prev > 1e-9) stations.push(z);
+    }
+    if (stations.length < 2) {
+      out.fill(0);
+      return;
+    }
+    const stationCount: number = stations.length;
+    const ux: number[] = new Array<number>(stationCount).fill(0);
+    const uy: number[] = new Array<number>(stationCount).fill(0);
+    const lx: number[] = new Array<number>(stationCount).fill(0);
+    const ly: number[] = new Array<number>(stationCount).fill(0);
+    const valid: Uint8Array = new Uint8Array(stationCount);
+    for (let k: number = 0; k < stationCount; ++k) {
+      if (!readPair(posed, stations[k]!, pair)) continue;
+      valid[k] = 1;
+      ux[k] = pair[0]!;
+      uy[k] = pair[1]!;
+      lx[k] = pair[2]!;
+      ly[k] = pair[3]!;
+    }
+
+    const uWayX: number[] = new Array<number>(stationCount).fill(0);
+    const uWayY: number[] = new Array<number>(stationCount).fill(0);
+    const lWayX: number[] = new Array<number>(stationCount).fill(0);
+    const lWayY: number[] = new Array<number>(stationCount).fill(0);
+    const uWeight: number = HUMAN_LIP_CLOSURE.upper;
+    const lWeight: number = 1 - uWeight;
+    if (whole) {
+      const seamX: number[] = new Array<number>(stationCount).fill(0);
+      const seamY: number[] = new Array<number>(stationCount).fill(0);
+      for (let k: number = 0; k < stationCount; ++k) {
+        if (valid[k] === 0) continue;
+        seamX[k] = lWeight * ux[k]! + uWeight * lx[k]!;
+        seamY[k] = lWeight * uy[k]! + uWeight * ly[k]!;
+      }
+      const smoothX: number[] = smoothSeam(stations, seamX, valid);
+      const smoothY: number[] = smoothSeam(stations, seamY, valid);
+      for (let k: number = 0; k < stationCount; ++k) {
+        if (valid[k] === 0) continue;
+        uWayX[k] = smoothX[k]! - ux[k]!;
+        uWayY[k] = smoothY[k]! - uy[k]!;
+        lWayX[k] = smoothX[k]! - lx[k]!;
+        lWayY[k] = smoothY[k]! - ly[k]!;
+      }
+    } else {
+      for (let k: number = 0; k < stationCount; ++k) {
+        if (valid[k] === 0) continue;
+        const dy: number = uy[k]! - ly[k]!;
+        if (!(dy < 0)) continue;
+        uWayY[k] = uWeight * (-dy);
+        lWayY[k] = -lWeight * (-dy);
+      }
+    }
+
+    const uSumX: number[] = accumulate(stations, uWayX);
+    const uSumY: number[] = accumulate(stations, uWayY);
+    const lSumX: number[] = accumulate(stations, lWayX);
+    const lSumY: number[] = accumulate(stations, lWayY);
     shares.forEach((
-      [v, share, away]: [number, number, number],
+      [v, uFade, lFade, away]: [number, number, number, number],
       i: number,
     ): void => {
       const z: number = Math.max(from, Math.min(to, posed[3 * v + 2]!));
-      for (const axis of [0, 1] as const) {
-        const reach: number = axis === 0 ? Math.max(FOLD, away) : away;
-        out[3 * i + axis] = share * (reach === 0
-          ? way(z, axis)
-          : (integrate(stations, ways[axis], sums[axis], z + reach) -
-              integrate(stations, ways[axis], sums[axis], z - reach)) / (2 * reach));
+      if (away === 0) {
+        const sx: number =
+          uFade * sampleLine(stations, uWayX, z) +
+          lFade * sampleLine(stations, lWayX, z);
+        const sy: number =
+          uFade * sampleLine(stations, uWayY, z) +
+          lFade * sampleLine(stations, lWayY, z);
+        out[3 * i] = sx;
+        out[3 * i + 1] = sy;
+      } else {
+        const inv: number = 1 / (2 * away);
+        const uAvgX: number =
+          (integrate(stations, uWayX, uSumX, z + away) -
+            integrate(stations, uWayX, uSumX, z - away)) * inv;
+        const lAvgX: number =
+          (integrate(stations, lWayX, lSumX, z + away) -
+            integrate(stations, lWayX, lSumX, z - away)) * inv;
+        const uAvgY: number =
+          (integrate(stations, uWayY, uSumY, z + away) -
+            integrate(stations, uWayY, uSumY, z - away)) * inv;
+        const lAvgY: number =
+          (integrate(stations, lWayY, lSumY, z + away) -
+            integrate(stations, lWayY, lSumY, z - away)) * inv;
+        out[3 * i] = uFade * uAvgX + lFade * lAvgX;
+        out[3 * i + 1] = uFade * uAvgY + lFade * lAvgY;
       }
       out[3 * i + 2] = 0;
     });
@@ -197,24 +271,26 @@ export function prepareHumanLipSeal(input: {
       }
       return [min, max];
     };
-    const [a, b]: [number, number] = ends(upper);
-    const [c, d]: [number, number] = ends(lower);
+    const [a, b]: [number, number] = ends(upperLine);
+    const [c, d]: [number, number] = ends(lowerLine);
     return [Math.max(a, c), Math.min(b, d)];
   }
 
   /**
-   * The upper edge's place over the lower one's at a lateral position, forward
-   * and up. An edge that folds back passes a position more than once, and its
-   * nearest parts count.
+   * Both edges' places `[upperX, upperY, lowerX, lowerY]` at a lateral position.
+   * An edge that folds back passes a position more than once, and its nearest
+   * parts count.
    */
-  function read(posed: ArrayLike<number>, z: number, out: number[]): boolean {
+  function readPair(posed: ArrayLike<number>, z: number, out: number[]): boolean {
     let best: number = Infinity;
-    pass(posed, upper, z, (x: number, y: number): void => {
-      pass(posed, lower, z, (otherX: number, otherY: number): void => {
+    pass(posed, upperLine, z, (x: number, y: number): void => {
+      pass(posed, lowerLine, z, (otherX: number, otherY: number): void => {
         if (Math.abs(y - otherY) >= best) return;
         best = Math.abs(y - otherY);
-        out[0] = x - otherX;
-        out[1] = y - otherY;
+        out[0] = x;
+        out[1] = y;
+        out[2] = otherX;
+        out[3] = otherY;
       });
     });
     return best < Infinity;
@@ -237,8 +313,25 @@ export function prepareHumanLipSeal(input: {
       let worst: number = 0;
       for (const v of upper) {
         const z: number = posed[3 * v + 2]!;
-        if (z >= from && z <= to && read(posed, z, at))
-          worst = Math.max(worst, -at[1]!);
+        if (z >= from && z <= to && readPair(posed, z, pair))
+          worst = Math.max(worst, pair[3]! - pair[1]!);
+      }
+      return worst;
+    },
+    separation: (posed: ArrayLike<number>): number => {
+      const [from, to]: [number, number] = range(posed);
+      let worst: number = 0;
+      for (const list of [upper, lower] as const) {
+        for (const v of list) {
+          const z: number = posed[3 * v + 2]!;
+          if (z >= from && z <= to && readPair(posed, z, pair)) {
+            const d: number = AutoMovieGeometryMath.hypot(
+              pair[0]! - pair[2]!,
+              pair[1]! - pair[3]!,
+            );
+            if (d > worst) worst = d;
+          }
+        }
       }
       return worst;
     },
@@ -249,8 +342,98 @@ export function prepareHumanLipSeal(input: {
   };
 }
 
-/** Length over which the edges fold at a corner of the mouth, metres. ESTIMATE. */
-const FOLD: number = 0.002;
+/**
+ * Half-width of the quadratic local-regression window on dense lip seams, metres.
+ * Spans ~5 rim edges on either side of a dense face mesh (0.27 mm edge spacing)
+ * to remove single-vertex sawteeth while preserving quadratic curvature, and
+ * leaves coarse synthetic sheets (> 1 mm spacing) untouched.
+ */
+const SEAM_SMOOTH: number = 0.0015;
+
+/**
+ * Smooth a 1D curve sampled on ascending `stations` by degree-2 tricube-weighted
+ * local regression (Cleveland 1979 LOESS). Fitting all stations including the
+ * commissure ends keeps the corner chord smooth and eliminates corner kinks
+ * where the upper and lower rims end at slightly different lateral coordinates.
+ */
+function smoothSeam(
+  stations: readonly number[],
+  values: readonly number[],
+  valid: Uint8Array,
+): number[] {
+  const n: number = stations.length;
+  const out: number[] = values.slice();
+  if (n < 5) return out;
+  for (let k: number = 0; k < n; ++k) {
+    if (valid[k] === 0) continue;
+    const z0: number = stations[k]!;
+    let s0: number = 0;
+    let s1: number = 0;
+    let s2: number = 0;
+    let s3: number = 0;
+    let s4: number = 0;
+    let b0: number = 0;
+    let b1: number = 0;
+    let b2: number = 0;
+    let count: number = 0;
+    let lo: number = k;
+    while (lo > 0 && z0 - stations[lo - 1]! < SEAM_SMOOTH) --lo;
+    let hi: number = k;
+    while (hi + 1 < n && stations[hi + 1]! - z0 < SEAM_SMOOTH) ++hi;
+    for (let j: number = lo; j <= hi; ++j) {
+      if (valid[j] === 0) continue;
+      const dz: number = stations[j]! - z0;
+      const u: number = Math.abs(dz) / SEAM_SMOOTH;
+      if (!(u < 1)) continue;
+      const u3: number = u * u * u;
+      const oneMinus: number = 1 - u3;
+      const w: number = oneMinus * oneMinus * oneMinus;
+      const x: number = dz / SEAM_SMOOTH;
+      const x2: number = x * x;
+      const y: number = values[j]!;
+      s0 += w;
+      s1 += w * x;
+      s2 += w * x2;
+      s3 += w * x2 * x;
+      s4 += w * x2 * x2;
+      b0 += w * y;
+      b1 += w * x * y;
+      b2 += w * x2 * y;
+      ++count;
+    }
+    if (count < 4) continue;
+    // Solve symmetric 3x3 normal system for constant term a = p(0) via Cramer's rule.
+    const c00: number = s2 * s4 - s3 * s3;
+    const c01: number = s3 * s2 - s1 * s4;
+    const c02: number = s1 * s3 - s2 * s2;
+    const det: number = s0 * c00 + s1 * c01 + s2 * c02;
+    if (Math.abs(det) <= 1e-18 * s0 * s2 * s4) continue;
+    out[k] = (b0 * c00 + b1 * c01 + b2 * c02) / det;
+  }
+  return out;
+}
+
+/** Linearly interpolate a broken line at lateral coordinate `z`. */
+function sampleLine(
+  stations: readonly number[],
+  values: readonly number[],
+  z: number,
+): number {
+  const last: number = stations.length - 1;
+  if (z <= stations[0]!) return values[0]!;
+  if (z >= stations[last]!) return values[last]!;
+  let low: number = 0;
+  let high: number = last;
+  while (high - low > 1) {
+    const middle: number = (low + high) >> 1;
+    if (stations[middle]! <= z) low = middle;
+    else high = middle;
+  }
+  const span: number = stations[high]! - stations[low]!;
+  if (span <= 0) return values[low]!;
+  const t: number = (z - stations[low]!) / span;
+  return values[low]! + t * (values[high]! - values[low]!);
+}
 
 /** How far a lip's motion runs on the skin, metres from its edge. */
 interface IHumanLipReach {
@@ -301,10 +484,8 @@ function integrate(
     else high = middle;
   }
   const along: number = z - stations[low]!;
-  const slope: number = (values[high]! -
-    values[low]!) /
-    (stations[high]! -
-    stations[low]!);
+  const span: number = stations[high]! - stations[low]!;
+  const slope: number = span > 0 ? (values[high]! - values[low]!) / span : 0;
   return sums[low]! + along * (values[low]! + slope * along / 2);
 }
 
@@ -318,7 +499,9 @@ function pass(
   for (let k: number = 1; k < edge.length; ++k) {
     const a: number = 3 * edge[k - 1]!;
     const b: number = 3 * edge[k]!;
-    const share: number = (z - posed[a + 2]!) / (posed[b + 2]! - posed[a + 2]!);
+    const denom: number = posed[b + 2]! - posed[a + 2]!;
+    if (denom === 0) continue;
+    const share: number = (z - posed[a + 2]!) / denom;
     if (!(share >= 0 && share <= 1)) continue;
     visit(
       posed[a]! + share * (posed[b]! - posed[a]!),
