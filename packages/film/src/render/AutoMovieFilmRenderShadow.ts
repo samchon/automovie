@@ -6,16 +6,15 @@ const resolveShadowProfileInternal = AutoMovieGeometryShadowAdmissionOperations.
 /** Public operations for Auto Movie Engine Render Shadow. */
 export namespace AutoMovieFilmRenderShadow {
   /**
-   * Resolve supported shadow allocation and submission multiplicity together. One
-   * light owns one shadow map; a point light rasterizes six cube faces.
-   * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Area lights allocate no shadow map. Disabled and noncasting
-   * lights therefore cost no shadow work. No camera culling reduces this bound.
+   * Resolve the shadow maps that a pass allocates and the work they cost. One light
+   * owns one shadow map; a point or area light rasterizes six cube faces.
+   * Directional and spot VSM add two fullscreen filtering triangles after their one
+   * depth face. Disabled and noncasting lights cost no shadow work. No camera
+   * culling reduces this bound.
    *
-   * A filter that `filters` does not state for a casting light's kind is refused
-   * with the original light path, before any resource or fictitious work is
-   * priced. Scalar and light-shape admission belong to their existing validators. A null policy, a scene with no environment,
-   * draws no shadow map and costs none.
+   * A casting light whose kind `filters` does not state for the policy's filter is
+   * told with its path and left out alone. A null policy, that of a scene with no
+   * environment, draws no shadow map and costs none.
    */
   export function resolveAutoMovieShadowProfile(
     props: IAutoMovieResolveShadowProfile.IProps,
