@@ -2,7 +2,7 @@
 
 ## Source
 
-Pair each source module by path with the document it realizes.
+Match each source module path to the document it realizes.
 
 | Location | Owns |
 | --- | --- |
@@ -10,44 +10,36 @@ Pair each source module by path with the document it realizes.
 | `src/composition/scenes/<film>/<scene>/` | One scene file's composition |
 | `src/composition/scenes/catalog/<module>/` | Module case for the review catalog |
 | `src/composition/films/<film>.ts` | One film |
-| `src/composition/films/catalog.ts` | The review catalog, never delivered |
+| `src/composition/films/catalog.ts` | Review catalog, never delivered |
 | `src/laws/<discipline>/` | Reusable action, model and environment declarations and authored design data |
-| `src/interactions/<discipline>/` | A relation that several scenes use |
+| `src/interactions/<discipline>/` | Multi-scene relations |
 | `src/consequences/effects/`, `src/consequences/sound/` | Commissioned outcome effects and sound cues |
-| `src/examples/` | The starter's worked beats, imported by no film |
-| `src/*.ts` | Page entries and the capture subject list |
+| `src/examples/` | Starter worked beats, imported by no film |
+| `src/*.ts` | Page entries and capture subject list |
 | `src/executable/` | Production entry points such as `check.ts` |
-| `src/integrations/<provider>/` | Code for an adopted provider or local tool |
-| `test/features/<source path>/` | Unit tests of the source at the same path |
+| `src/integrations/<provider>/` | Code for adopted providers or local tools |
+| `test/features/<source path>/` | Unit tests mirroring source paths |
 | `public/` | Small fixed browser inputs |
 
 ### Entities
 
-`<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights`. `cast` holds every subject that acts, whatever its body.
-
-Build cameras, lights and the film's look from the cinematography records. Hold weather and atmosphere as a set's state by story day.
+`<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights` (`cast` holds every acting subject regardless of body). Build cameras, lights and film look from cinematography records; hold weather and atmosphere as set state by story day.
 
 ### Scenes and films
 
-A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response and grade, its sound list and its loudness record.
-
-Register every film in `src/composition/films/index.ts`. Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`, and `<scene>` from its file name without `.md`.
-
-A catalog case is a function its implementation module exports, with the parameters of the behavior or state it shows.
+A film owns scene order, transitions, titles and subtitles; a direct 3D film also owns camera response, grade, sound list and loudness record. Register every film in `src/composition/films/index.ts`, deriving `<film>` from its `docs/body/screenplay/` path (`/` -> `--`) and `<scene>` from its filename without `.md`. Export each catalog case as a parameterized function from its implementation module.
 
 ### Laws, interactions and consequences
 
-Keep a custom action in its scene, a custom model family in its entity and a relation in its scene until a second one uses it. Then move it to `src/laws/<discipline>/` or `src/interactions/<discipline>/`. Put custom primitives in `src/laws/<discipline>/`.
+Keep custom actions in their scene, custom model families in their entity and relations in their scene until reused by a second consumer, then move them to `src/laws/<discipline>/` or `src/interactions/<discipline>/`. Place custom primitives in `src/laws/<discipline>/`.
 
 ### Integrations
 
-`src/integrations/<provider>/` realizes the `docs/prompts/` generation requests for an adopted provider. No film or scene calls it, because generation stays outside deterministic playback.
-
-Record each integration and its authority in [project context](../production/project-context.md). Keep setup in the runtime `README.md`, sample variables in `.env.example` and secrets in the ignored `.env`.
+`src/integrations/<provider>/` runs `docs/prompts/` generation requests outside deterministic playback; no film or scene imports it. Record each integration and authority in [project context](../production/project-context.md), setup in `README.md`, sample variables in `.env.example` and secrets in gitignored `.env`.
 
 ## Imports
 
-Import down this list. Tests may import any source folder.
+Import strictly downward (tests may import any source folder); subjects never import one another, and scenes never import one another:
 
 1. Hosts and commands
 2. Films
@@ -57,8 +49,6 @@ Import down this list. Tests may import any source folder.
 6. Laws
 7. Installed packages
 
-Subjects never import one another, and scenes never import one another.
-
 ## Files
 
-Export one declaration named after each production module's file, and preserve the entry points the installed hosts require. Add no production-specific rule to the lint configuration.
+Export one declaration matching each production module's filename, preserve host-required entry points and add no production-specific lint rules.

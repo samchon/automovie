@@ -2,36 +2,30 @@
 
 ## Reading as the recipient
 
-Read first without the authors' help, in a [separate context](../multi-agent/assignments.md#independent-review). The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded. Add a reader only for a question beyond the reviewer's competence.
+Read first in a [separate context](../multi-agent/assignments.md#independent-review) with only task, recipient and unannotated body; withhold opening-state comments, parents, author explanations and prior verdicts until the first reading is locked. Add a specialist reader only for questions outside the reviewer's competence.
 
 | Layer | Read as |
 | --- | --- |
 | Settings | Treatment writer and designer |
 | Brief | Screenplay writer and designer |
 | Treatments | Script writer |
-| Scripts | Screenplay writer following the story from scene to scene |
+| Scripts | Screenplay writer following the story scene to scene |
 | Screenplay | Audience, then filmmaker |
 
-Read every declared unit, in disjoint chunks if one exceeds a read. For each, record a quotation with its locator and any concrete loss to the recipient, and lock the response. Keep a loss even when upstream knowledge explains it.
+Read every declared unit (in disjoint chunks if needed), quote each concrete loss with its locator and lock the response; keep losses even when upstream knowledge would explain them.
 
-Then open the parents, requirements and cited studies yourself. Compare names, forms of address, quantities, dates, places, states, certainty, quotations, action, picture and sound with them, and check that each passage adds the decisions its layer owns.
-
-Compare recurring forms and voices across the film. Judge scene headings, parentheticals, first-entry appearance and opening state by their function. Judge a disputed passage against a version that preserves the same information, timing and pressure, and keep its form only when its effect is visible in context.
+Then open parents, requirements and cited studies to verify names, forms of address, quantities, dates, places, states, certainty, quotations, action, picture, sound and layer-owned decisions. Check recurring forms and voices across the film, judging headings, parentheticals, first-entry appearance, opening states and disputed passages by their contextual effect.
 
 ## Classification
 
-On the long route, an independent classifier checks every script scene for story gaps and continuity, and every screenplay sentence for redundant explanation, unplayable action, unearned knowledge and wording that breaks the speaker's voice, period or register. It works from the layer, neighboring passages, requirements and parents, without author explanations or earlier verdicts.
+On the long route, an independent classifier checks every script scene for story gaps and continuity, and every screenplay sentence for redundant explanation, unplayable action, unearned knowledge and voice, period or register breaks, using only the layer, neighbors, requirements and parents.
 
-Record the revision, the coverage and the failure types checked. For screenplay sentences keep a table of each locator with the failures found, or `-` for none. Record every instance of a recurring cause, and lock the findings before reading the author's response.
-
-The author repairs or objects on factual grounds, and the classifier rules by the effect on the recipient. It then rechecks changed passages, neighbors and dependent statements, and changes an earlier classification only when the text, a parent, a source or the requirements warrant it. Classification ends when no failure remains. It cannot close a pass.
+Record revision, coverage and failure types (tabulating every screenplay sentence locator and its failures or `-`), capture every recurring instance and lock findings before reading author responses. The author repairs or objects on factual grounds, the classifier rules by recipient effect and rechecks changed and dependent passages, altering prior rulings only on changed text, parents, sources or requirements. Classification ends at zero failures but never closes a pass.
 
 ## Findings and decisions
 
-Raise a wording finding only when the words impair comprehension, contradict a parent or violate a requirement or a direction of the user. Record the revision, scope, findings with quoted support, causes, achievements to protect, author decisions, limits and outcome at the [review locations](../story/document-layout.md).
+Raise wording findings only when wording impairs comprehension, contradicts a parent or violates a requirement or user direction. Record revision, scope, quoted findings, causes, achievements to protect, author decisions, limits and outcome at the [review locations](../story/document-layout.md).
 
-The author records each decision with its grounds. The reviewer withdraws or rebuts a disputed finding, and the author's final response closes that exchange. Carry unresolved losses into the verdict for the director. Reopen a settled finding only with a change in the text, a parent or a source.
+The author documents grounds for each decision; the reviewer withdraws or rebuts disputes, and the author's final response closes the exchange, carrying unresolved losses to the director. Reopen settled findings only on text, parent or source changes. Repair accepted findings in [cause rounds](../story/repair.md#cause-rounds), route parent defects to [their owner](../story/repair.md#where-a-decision-belongs) and route recurring uncovered losses to [discovery](../story/planning.md#discovery).
 
-The author repairs accepted findings only, in [cause rounds](../story/repair.md#cause-rounds). Send a defect in a parent to [its owner](../story/repair.md#where-a-decision-belongs) and a recurring uncovered loss to [discovery](../story/planning.md#discovery).
-
-Carry a unit review forward only if its body and cited context are unchanged. A whole-work review reads every selected body afresh.
+Carry a unit review forward only while its body and cited context stay unchanged; whole-work reviews read every selected body afresh.

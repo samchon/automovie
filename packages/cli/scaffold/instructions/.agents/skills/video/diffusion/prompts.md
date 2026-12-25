@@ -2,25 +2,25 @@
 
 ## Input roles
 
-Use the endpoint's field names, reference IDs and numbering. If it reads roles from text, name what each input supplies, and distinguish the video to edit from a motion reference, continuation or frame anchor. When the endpoint sees the coarse render itself, say what each proxy stands for.
+Use endpoint field names, reference IDs and numbering. Where roles come from text, state what each input supplies, distinguishing edited video from motion references, continuations and frame anchors, and mapping coarse-render proxies to what they stand for.
 
 ## Shared description
 
-Describe recurring appearance and the film's look once from adopted records, and save the description with the [generation requests](../../production/media-records.md#files). Reuse its words until the story changes a costume, prop or place.
+Write recurring appearance and film look once from adopted records, save beside [generation requests](../../production/media-records.md#files) and reuse verbatim until a scripted change alters costume, prop or set.
 
 ## Request paragraph
 
-Give the action, reaction and result in order, with the decisive contacts, handoffs, gaze changes and occlusions, where the camera ends, and the light where a cue depends on it. Name similar subjects by their [scene identities](../../story/screenplay.md#scene-elements) and visible distinctions when they cross or exchange objects. Return a missing story decision to [its owner](../../story/repair.md#where-a-decision-belongs).
+State action, reaction and outcome in order with decisive contacts, handoffs, gaze shifts, occlusions, ending camera and cue-critical light. Distinguish similar crossing or exchanging subjects by [scene identity](../../story/screenplay.md#scene-elements) and visible traits, returning missing story decisions to [their owner](../../story/repair.md#where-a-decision-belongs):
 
-- For an edit, name the change and what must persist.
-- Between still frames, describe the motion, the camera and the end state.
+- For edits, state what changes and what persists.
+- Between still anchors, describe motion, camera and end state.
 
-If the endpoint rewrites prompts, inspect the effective text where it is available, and protect fixed dialogue and reference bindings.
+When the endpoint rewrites prompts, inspect effective text if exposed and protect fixed dialogue and reference bindings.
 
 ## Sound
 
-For commissioned native sound, use the endpoint's audio mode and dialogue notation, with the speaker, the exact line and the accompanying action. Time effects to their causes. Leave a score that the edit adds out of the request, but keep music the scene presents as an event.
+For commissioned native sound, use the endpoint's audio mode and dialogue notation with speaker, exact line and accompanying action, timing effects to causes and omitting edit-added score while keeping diegetic scene music.
 
 ## Pre-submission check
 
-Look at the submitted frames around every required change and transition. Match subjects, action, camera, reference roles, prompt and timing to the recorded cues.
+Inspect submitted frames around every required change and transition, matching subjects, action, camera, reference roles, prompt and timing to recorded cues.

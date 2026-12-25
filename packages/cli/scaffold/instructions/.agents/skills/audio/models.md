@@ -1,8 +1,8 @@
 # Audio models
 
-<!-- @reference Every linked page was opened on 2026-12-23. -->
+<!-- @reference Every linked page was opened on 2026-12-23; Codex native audio capabilities were checked on 2026-12-26. -->
 
-Follow [model choice](../production/model-choice.md) and check rights under [source choice](acquisition.md#source-choice). These facts were checked on 2026-12-23. Check languages, inputs, controls, normalization, limits, formats and seeds in the guide of the exact checkpoint or endpoint.
+Follow [model choice](../production/model-choice.md) and check rights under [source choice](acquisition.md#source-choice). These facts were checked on 2026-12-23, and Codex native audio on 2026-12-26. Verify languages, inputs, controls, normalization, limits, formats and seeds in the guide of the exact checkpoint or endpoint.
 
 ## Speech
 
@@ -62,3 +62,7 @@ Follow [model choice](../production/model-choice.md) and check rights under [sou
 
 - [ElevenLabs Music](https://elevenlabs.io/docs/api-reference/music/compose) accepts a single prompt or a structured composition plan. Controls for instrumental output and section durations depend on the request mode and model version.
 - [Lyria](https://aistudio.google.com/docs/music-generation) accepts text or an image for music. The clip and full-song endpoints have different duration behavior.
+
+## Combined audio
+
+- Codex native audio generates and layers stereo sound effects, ambience or room tone, instrumental music and synthetic speech or narration from a supplied script, with timeline cueing and conversational mix refinement. It is a Codex or ChatGPT UI tool rather than an API, and disallows voice cloning, singing or lyrics, artist imitation and uploading or editing pre-existing audio files. Adopt exported files under [take adoption](acquisition.md#take-adoption).

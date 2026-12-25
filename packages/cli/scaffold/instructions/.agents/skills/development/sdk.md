@@ -2,19 +2,19 @@
 
 <!-- @reference Production and workspace manifests and published package.json exports in @automovie/archetypes, @automovie/motions, @automovie/compiler and @automovie/interface. The production starter's package.json and the catalogs AutoMovieCliScaffold.renderWorkspace writes. -->
 
-Use the packages of one installation, resolved beside the production's `PROJECT.md`. Before first importing one, add it to the `package.json` of the production that imports it. Use `catalog:automovie` for an SDK package and `catalog:` for any other that the default catalog in `pnpm-workspace.yaml` offers. Restore a missing capture browser with `pnpm exec playwright-core install`.
+Use packages from one installation resolved beside the production's `PROJECT.md`. Before importing a package, add it to that production's `package.json` using `catalog:automovie` for SDK packages and `catalog:` for other default-catalog entries in `pnpm-workspace.yaml`. Restore missing capture binaries with `pnpm exec playwright-core install ffmpeg chromium-headless-shell`.
 
 ## Declarations
 
-Find each declaration through the `exports` of the installed `package.json`, and follow its JSDoc for units, frames, limits, defaults and findings. Import only from a published entry, never through `src`, `lib` or `internal`. If none has a required operation, report it to the package owner and write no substitute.
+Find declarations through each installed `package.json`'s `exports`, and follow their JSDoc for units, frames, limits, defaults and findings. Import only from published entries, never `src`, `lib` or `internal`. If no package offers a required operation, report it to the package owner and write no substitute.
 
 ## Compiler
 
-<!-- @reference `AutoMovieCompiler` and its `model`, `environment`, `motion` and `film` facades in @automovie/compiler. -->
+<!-- @reference `AutoMovieCompiler` and its `model`, `environment`, `staging`, `motion` and `film` facades in @automovie/compiler. -->
 
-Submit the declarations to an `AutoMovieCompiler` session from `@automovie/compiler`, request results through its `model`, `environment`, `staging`, `motion` and `film` facades, and close the session after use.
+Submit declarations to an `AutoMovieCompiler` session from `@automovie/compiler`, request results through its `model`, `environment`, `staging`, `motion` and `film` facades, and close the session after use.
 
-Request a result only when an output, effect or check uses it. Read each result together with its findings, because a result can come back imperfect. Look at what was drawn, then repair what each finding names. When no result comes back, supply what the finding says is missing.
+Request a result only when an output, effect or check uses it. Read every result with its findings, because partial results return alongside defects; inspect what was drawn and repair each finding. When no result returns, supply what the finding reports missing.
 
 ## Media exchange
 

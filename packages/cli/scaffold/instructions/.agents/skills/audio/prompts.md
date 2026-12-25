@@ -1,53 +1,43 @@
 # Audio prompts
 
-Set format, duration, language and speaker binding in the [endpoint's](models.md) own fields instead of prompt text.
+Set format, duration, language and speaker binding in the [endpoint's](models.md) fields instead of prompt text.
 
 ## Speech
 
 ### Spoken text
 
-Write the exact lines. Spell ambiguous numbers, dates and abbreviations as they should be read, and use pronunciation dictionaries, aliases or phonemes for readings that matter. For [direct 3D synthesis](acquisition.md#take-adoption), the text sent matches both the dialogue line and its receipt.
+Write exact lines, spelling ambiguous numbers, dates and abbreviations as spoken and using pronunciation dictionaries, aliases or phonemes where readings matter. For [direct 3D synthesis](acquisition.md#take-adoption), sent text must match both dialogue line and receipt.
 
 ### Voice design
 
-Describe the voice's lasting sound, and keep the scene's intonation in its performance direction. Reuse a designed voice's accepted audio as a cloning reference, because a seed alone cannot preserve identity.
+Describe lasting vocal traits separately from scene intonation. Reuse a designed voice's accepted audio as a cloning reference, because a seed alone cannot preserve identity.
 
 ### Performance and dialogue
 
 <!-- @reference [ElevenLabs speech prompting](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices), [Gemini speech generation](https://aistudio.google.com/docs/speech-generation#prompting-guide), and [scenario-labs/skills](https://github.com/scenario-labs/skills): audio prompting uses different delivery and turn syntax. -->
 
-Give the delivery in audible terms, in the documented delivery field or inline notation, apart from the transcript. A plain transcript field may read a stage direction or speaker name aloud.
+State delivery in audible terms using the documented delivery field or inline notation apart from the transcript, because plain transcript fields can read stage directions or speaker names aloud.
 
-Generate an exchange together where the endpoint supports the required turn-taking. Otherwise place separate takes against the cut.
-
-Try the line with the hardest reading or delivery first, and compare voices on the same words when casting. [Listen](listening.md) before batching, and [adopt the take](acquisition.md#take-adoption) with its text, controls and inputs.
+Generate exchanges together where turn-taking is supported; otherwise align separate takes to the cut. Test the hardest line first, cast voices on identical words, [listen](listening.md) before batching and [adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
 
 ## Voice cloning
 
-Clone a voice to speak new words, and convert a performance to retain its delivery. Check [permission](acquisition.md#source-choice) first.
+Clone a voice for new words; convert a performance to keep existing timing and delivery. Check [permission](acquisition.md#source-choice) first.
 
-Use a clean single-speaker reference whose delivery fits the task, because continuation carries its emotion, pace and recording character. Trim at complete phrase boundaries, and match the length and format the model requires. Check any reference transcript against the audio, and keep it separate from the new words.
-
-Bind each character to the same accepted reference bytes throughout, record their digest, the conditioning mode and the transcript, and check each take for variation even so.
+Use a clean single-speaker reference matching the target delivery, trimmed at phrase boundaries to the required length and format, with any reference transcript verified and kept separate from new text. Bind each character to one accepted reference throughout (recording digest, conditioning mode and transcript) and still inspect each take for drift.
 
 ### Performance conversion
 
-When the words and delivery already work but the voice drifts, convert the existing speech to the accepted voice. [Separate](film-sound.md#separation) dialogue from the mix first so music and effects are not converted with it.
-
-Compare duration and word boundaries with the source, and listen for retained expression, voice identity and artifacts. Then replace the dialogue stem and recheck [synchronization](../video/diffusion/finishing.md#partial-repair).
+When words and timing work but voice drifts, [separate](film-sound.md#separation) dialogue first so music and effects are untouched, convert to the accepted voice, compare duration and word boundaries, listen for expression and artifacts, then replace the stem and recheck [sync](../video/diffusion/finishing.md#partial-repair).
 
 ## Effects and ambience
 
 <!-- @reference [ElevenLabs sound effects](https://elevenlabs.io/docs/overview/capabilities/sound-effects) distinguishes generation controls from requested repetitions. [Stable Audio prompting](https://stability.ai/guides/stable-audio-3-prompt-guide) describes sources, triggers and acoustic perspective. -->
 
-For an effect, name the source, its action and the sound at the listener's position. For ambience, describe the steady bed and any permitted change.
-
-Count requested repetitions and check the loop seam. For exact repetitions or contact times, place separate effects in the cut.
+For effects, name source, action and sound at listener position; for ambience, describe the steady bed and permitted changes. Count requested repetitions, check loop seams and place separate effects in the cut for exact contact times.
 
 ## Music
 
 <!-- @reference The [ElevenLabs composition endpoint](https://elevenlabs.io/docs/api-reference/music/compose) separates prompt and section-plan modes. -->
 
-Describe the score's role, instruments, pulse and arrangement. Use a documented section plan or tempo and duration fields when the cue needs them.
-
-Measure the accepted passage before placing a musical hit against a cut.
+Specify role, instruments, pulse and arrangement, using section-plan, tempo or duration fields when the cue requires them. Measure accepted passages before aligning musical hits to cuts.
