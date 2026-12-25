@@ -317,4 +317,49 @@ describe("A curve of a movement that is known at every second", (): void => {
       `expected bounded knot count on C^1 kink, got ${c1Turning.value.times.length}`,
     );
   });
+
+  test("fitTurning handles ULP-scale linear spans without bogus undecided findings or cross-boundary reads", (): void => {
+    // Reproduces the exact 7-ULP span from Stance step (`[0.6970277652185105, 0.6970277652185113]`)
+    // where binary64 rounding of `start + share * length` previously caused `throughFour` and
+    // unrounded `u = share * length` to manufacture a ~614x rate-error finding on a linear curve.
+    const t0: number = 0.6970277652185105;
+    const t1: number = 0.6970277652185113;
+    const ulpLinear = fitTurning(
+      [t0, t1],
+      (second, side) => {
+        // Also place a genuine jump strictly AFTER t1 (on the right side of t1) to verify
+        // sub-ULP rounding never reads past `end` with side="right".
+        const past: boolean = second > t1 || (second === t1 && side === "right");
+        assert.equal(past, false, `unexpected cross-boundary read at ${second} (${side})`);
+        const dt: number = second - t0;
+        return {
+          success: true,
+          value: {
+            mass: 50,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: {
+              x: -0.3274719538669982 - 327.6 * dt,
+              y: -0.41649359707595984 - 107.6 * dt,
+              z: 0.19356523340292503 - 375.9 * dt,
+            },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      ({ reason }) => assert.fail(`unexpected undecided on 7-ULP linear span: ${reason}`),
+      0.001,
+    );
+    assert.ok(ulpLinear.success);
+    assert.deepEqual(Array.from(ulpLinear.value.times), [t0, t1]);
+    for (let i: number = 0; i < ulpLinear.value.coefficients.length; ++i)
+      assert.ok(
+        ulpLinear.value.coefficients[i]! > -Infinity && ulpLinear.value.coefficients[i]! < Infinity,
+        `coefficient ${i} must be finite, got ${ulpLinear.value.coefficients[i]}`,
+      );
+    // Cubic and quadratic coefficients must be 0 (exact linear interpolation, no 1/length^3 blowup).
+    assert.equal(ulpLinear.value.coefficients[2], 0);
+    assert.equal(ulpLinear.value.coefficients[3], 0);
+  });
 });

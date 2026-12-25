@@ -39,6 +39,13 @@ const STALL_DEPTH: number = 8;
 const SHORTEST_HALVINGS: number = 4;
 
 /**
+ * Minimum piece width, in binary64 time ULPs, for which 4-point cubic fitting (`throughFour`)
+ * places interior `1/3` and `2/3` knots accurately without `1/length^3` rounding blowup.
+ * Shorter sub-nanosecond spans use exact linear interpolation and still verify interior looks.
+ */
+const LINEAR_ULPS: number = 1e6;
+
+/**
  * Write the angular momentum of some bodies about their common centre over time.
  *
  * Its rate is what enters a balance, and nobody knows that rate at one second. So each piece
@@ -79,26 +86,56 @@ export function fitTurning(
     stallStreak: number,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
-    const inner: IMassState[] = [];
-    for (const share of [1 / 3, 2 / 3, ...LOOKS]) {
-      const one: IAutoMovieStagingResult<IMassState> = read(
-        start + share * length,
-        "right",
+    const timeUlp: number =
+      Math.max(1, Math.abs(start), Math.abs(end)) * Number.EPSILON;
+    const linear: boolean = length <= LINEAR_ULPS * timeUlp;
+    const readInside = (
+      sampleTime: number,
+    ): IAutoMovieStagingResult<IMassState> => {
+      if (sampleTime <= start) return { success: true, value: a };
+      if (sampleTime >= end) return { success: true, value: d };
+      return read(sampleTime, "right");
+    };
+    const lookTimes: readonly number[] = LOOKS.map(
+      (share) => start + share * length,
+    );
+    const looks: IMassState[] = [];
+    for (let look: number = 0; look < lookTimes.length; ++look) {
+      const one: IAutoMovieStagingResult<IMassState> = readInside(
+        lookTimes[look]!,
       );
       if (!one.success) return one;
-      inner.push(one.value);
+      looks.push(one.value);
     }
-    const [b, c, ...looks] = inner;
-    const states: readonly IMassState[] = [a, d, ...inner];
-    const piece: number[] = (["x", "y", "z"] as const).flatMap((axis) =>
-      throughFour(
+    let piece: number[];
+    const states: IMassState[] = [a, d, ...looks];
+    if (linear) {
+      piece = (["x", "y", "z"] as const).flatMap((axis) => [
         a.turning[axis],
-        b!.turning[axis],
-        c!.turning[axis],
-        d.turning[axis],
-        length,
-      ),
-    );
+        (d.turning[axis] - a.turning[axis]) / length,
+        0,
+        0,
+      ]);
+    } else {
+      const b: IAutoMovieStagingResult<IMassState> = readInside(
+        start + (1 / 3) * length,
+      );
+      if (!b.success) return b;
+      const c: IAutoMovieStagingResult<IMassState> = readInside(
+        start + (2 / 3) * length,
+      );
+      if (!c.success) return c;
+      states.push(b.value, c.value);
+      piece = (["x", "y", "z"] as const).flatMap((axis) =>
+        throughFour(
+          a.turning[axis],
+          b.value.turning[axis],
+          c.value.turning[axis],
+          d.turning[axis],
+          length,
+        ),
+      );
+    }
     // Without weight the load is as great as the change of the movement asks.
     const pull: number =
       fall +
@@ -109,7 +146,13 @@ export function fitTurning(
     let worstRaw: number = 0;
     for (let look: number = 0; look < looks.length; ++look) {
       const { turning, mass } = looks[look]!;
-      const u: number = LOOKS[look]! * length;
+      const sampleTime: number = lookTimes[look]!;
+      const u: number =
+        sampleTime <= start
+          ? 0
+          : sampleTime >= end
+            ? length
+            : sampleTime - start;
       const at = (axis: number): number =>
         piece[4 * axis]! + u * (piece[4 * axis + 1]! + u * (piece[4 * axis + 2]! + u * piece[4 * axis + 3]!));
       const missed: IAutoMovieVector3 = { x: at(0) - turning.x, y: at(1) - turning.y, z: at(2) - turning.z };

@@ -98,22 +98,33 @@ export function fitCurve(props: {
         piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
       );
     const looks: INumbers[] = [];
+    const lookOffsets: number[] = [];
     for (let look: number = 0; look < LOOKS.length; ++look) {
+      const sampleTime: number = start + LOOKS[look]! * length;
       if (look === 0 && preMid !== null) {
         looks.push(nearSide(kind, preMid, from.values));
+        lookOffsets.push(sampleTime <= start ? 0 : sampleTime >= end ? length : sampleTime - start);
         continue;
       }
-      const one: IAutoMovieStagingResult<INumbers> = read(
-        start + LOOKS[look]! * length,
-        "right",
-      );
+      if (sampleTime <= start) {
+        looks.push(from);
+        lookOffsets.push(0);
+        continue;
+      }
+      if (sampleTime >= end) {
+        looks.push(to);
+        lookOffsets.push(length);
+        continue;
+      }
+      const one: IAutoMovieStagingResult<INumbers> = read(sampleTime, "right");
       if (!one.success) return one;
       looks.push(nearSide(kind, one.value, from.values));
+      lookOffsets.push(sampleTime - start);
     }
     let worst: number = 0;
     for (let look: number = 0; look < looks.length; ++look) {
       const { values, rates } = looks[look]!;
-      const second: number = LOOKS[look]! * length;
+      const second: number = lookOffsets[look]!;
       for (let c: number = 0; c < width; ++c) {
         const valueMiss: number = Math.abs(
           AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - values[c]!,
