@@ -1,4 +1,7 @@
-import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryDisjointSetOperations,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
@@ -116,7 +119,9 @@ export function createRecoverySurfaceCut(
       crossings.push({
         rows,
         length: distance[a]! + distance[b]! + surface.adjacency[a]!.get(b)!,
-        word: JSON.stringify([vertexKeys[a]!, vertexKeys[b]!].sort()),
+        word: JSON.stringify(
+          [vertexKeys[a]!, vertexKeys[b]!].sort(AutoMovieGeometryText.compareCodeUnits),
+        ),
       });
     }
     crossings.sort(

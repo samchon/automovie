@@ -30,7 +30,7 @@ export function settleRecoverySettings<
   let settled: Settings = given;
   for (const name of names) {
     const value: unknown = given[name];
-    const rule: IRecoverySettingRule = own?.[name] ?? common[name]!;
+    const rule: IRecoverySettingRule = (own?.[name] ?? common[name])!;
     if (value === undefined || meets(value, rule)) continue;
     const { assumed } = rule;
     found.push(recoveryAdmissionFinding(
