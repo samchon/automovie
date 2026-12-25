@@ -1,6 +1,5 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -15,8 +14,8 @@ import { formsMesh } from "./formsMesh";
  * Two convex cells that share a whole face with opposite normals cover it for
  * each other. A form without a convex cell contributes its mesh faces as exposed,
  * and faces that coincide with the same orientation or meet a covered interface
- * stay exposed; each condition is reported once through `tell`. `skip` leaves out
- * a face by its first corner, its normal and the tolerance of its form.
+ * stay exposed. Each condition is reported once through `tell`. Only a convex cell
+ * can have a cut face identified by `skip` from its corner, normal and tolerance.
  */
 export function exposedFaces(
   forms: readonly IModelForm[],
@@ -48,7 +47,6 @@ export function exposedFaces(
           y: mesh.positions[k + 1]!,
           z: mesh.positions[k + 2]!,
         });
-      const tolerance: number = placeWeldDistance(vertices);
       const count: number = mesh.indices?.length ?? vertices.length;
       for (let i: number = 0; i + 2 < count; i += 3) {
         const a: IAutoMovieVector3 = vertices[mesh.indices ? mesh.indices[i]! : i]!;
@@ -62,7 +60,6 @@ export function exposedFaces(
           y: raw.y / size,
           z: raw.z / size,
         };
-        if (skip(a, normal, tolerance)) continue;
         faces.push({ loop: [a, b, c], normal, covered: false });
       }
       continue;

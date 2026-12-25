@@ -187,6 +187,12 @@ function sectionPlane(
     area = add(area, cross(arm, subtract(row[(i + 1) % row.length]!, origin)));
     if (length(arm) > length(wide)) wide = arm;
   }
+  // Oppositely wound lobes can cancel even when the section spans a plane.
+  if (length(area) === 0)
+    for (const point of row) {
+      const candidate: IAutoMovieVector3 = cross(wide, subtract(point, origin));
+      if (length(candidate) > length(area)) area = candidate;
+    }
   const normal: IAutoMovieVector3 = normalize(area);
   if (length(normal) <= 0) return null;
   const x: IAutoMovieVector3 = normalize(wide);

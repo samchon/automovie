@@ -84,7 +84,8 @@ test("a taut strap over a block is as short as the tangents and arcs of its edge
   assert.equal(points.length, 65);
   assert.ok(vclose(points[0]!, { x: -2, y: 0, z: 0 }, 1e-9) && vclose(points[64]!, { x: 2, y: 0, z: 0 }, 1e-9));
   // The bars touch a round edge from outside, so their run is a little longer than the arc.
-  assert.ok(run(points) > OVER_BLOCK - 0.002 && run(points) < OVER_BLOCK + 0.02, `${run(points)} for ${OVER_BLOCK}`);
+  assert.ok(run(points) > OVER_BLOCK - 0.002 && run(points) < OVER_BLOCK + 0.02,
+    `${run(points)} for ${OVER_BLOCK}, clearance ${clearance(points)}, stations ${JSON.stringify(points.filter((_, i) => i % 8 === 0))}`);
   assert.ok(clearance(points) >= 0.25 - 0.0015);
 });
 
@@ -93,20 +94,20 @@ test("a held strap passes each of its places and a taut one does not", (): void 
   const held: IAutoMovieVector3[] = ends(layout({ parts: ["block"], anchors }, { block }, 16));
   assert.ok(held.some((point) => vclose(point, { x: 0, y: 0, z: 3 }, 1e-9)));
   const taut: IAutoMovieVector3[] = ends(layout({ parts: ["block"], anchors, taut: true }, { block }, 16));
-  assert.ok(Math.max(...taut.map(({ z }) => z)) < 1.3);
+  assert.ok(Math.max(...taut.map(({ z }) => z)) < 1.3, JSON.stringify(taut));
 });
 
 test("a strap over two parts is straight across the hollow between them", (): void => {
   const result: Layout = layout(
     { parts: ["block", "beside"], anchors: [at(-2, 0, 0), at(2, 0, 4), at(6, 0, 0)], taut: true }, { block, beside }, 64);
-  assert.deepEqual(kinds(result), []);
+  assert.deepEqual(kinds(result), [], result.success ? undefined : JSON.stringify(result.errors));
   for (const { x, z } of ends(result)) if (x > 1 && x < 3) assert.ok(nclose(z, 1.25, 0.005), `${z} at ${x}`);
 });
 
 test("a closed strap round a block has the run of its sides and one turn of its corners", (): void => {
   const anchors: Over["anchors"] = [at(2, 0, 0), at(0, 0, 2), at(-2, 0, 0), at(0, 0, -2)];
   const result: Layout = layout({ parts: ["block"], anchors, closed: true, taut: true }, { block }, 128);
-  assert.deepEqual(kinds(result), []);
+  assert.deepEqual(kinds(result), [], result.success ? undefined : JSON.stringify(result.errors));
   const points: IAutoMovieVector3[] = ends(result);
   assert.ok(vclose(points[0]!, points.at(-1)!, 1e-9));
   assert.ok(nclose(run(points), 8 + 2 * Math.PI * 0.25, 0.03), `${run(points)}`);

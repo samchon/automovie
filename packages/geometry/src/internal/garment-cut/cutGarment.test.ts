@@ -189,10 +189,10 @@ test("measured section and height drive a coupled length fitting", (): void => {
       { runs: [{ piece: "p", run: "right" }], equals: "level" },
     ] }],
     pieces: [{ id: "p", grain: { x: 1, y: 0 }, runs: [
-      { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
-      { id: "right", from: { x, y: 0 }, allowance: 0 },
-      { id: "top", from: { x, y }, allowance: 0 },
-      { id: "left", from: { x: 0, y }, allowance: 0 },
+      { id: "base", from: { x: 0, y: 0 }, allowance: 0, opening: "rim" },
+      { id: "right", from: { x, y: 0 }, allowance: 0, opening: "rim" },
+      { id: "top", from: { x, y }, allowance: 0, opening: "rim" },
+      { id: "left", from: { x: 0, y }, allowance: 0, opening: "rim" },
     ] }] },
   });
   assert.ok(result.success, JSON.stringify(result));
@@ -208,10 +208,10 @@ test("a fitting that its condition leaves out keeps the starting value of its un
       ...base, density: null, figures: [{ id: "wide", value: wide }], unknowns: [{ id: "width", from: 0.75, below: 2 }],
       solve: [{ when: { figure: "wide", positive: true }, unknowns: ["width"], lengths: [{ runs: [{ piece: "p", run: "base" }], equals: 0.25 }] }],
       pieces: [{ id: "p", grain: { x: 1, y: 0 }, runs: [
-        { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
-        { id: "right", from: { x, y: 0 }, allowance: 0 },
-        { id: "top", from: { x, y: 1 }, allowance: 0 },
-        { id: "left", from: { x: 0, y: 1 }, allowance: 0 },
+        { id: "base", from: { x: 0, y: 0 }, allowance: 0, opening: "rim" },
+        { id: "right", from: { x, y: 0 }, allowance: 0, opening: "rim" },
+        { id: "top", from: { x, y: 1 }, allowance: 0, opening: "rim" },
+        { id: "left", from: { x: 0, y: 1 }, allowance: 0, opening: "rim" },
       ] }],
     } });
     assert.ok(result.success, JSON.stringify(result));
@@ -953,8 +953,8 @@ describe("openings inside a piece", (): void => {
     assert.equal(result.value.topology!.rims.find(({ names }) => names[0] === "eye")!.particles.length, 16);
   });
 
-  it("hangs a bag from the upper lip, and a line across the opening ends at the lips", () => {
-    const result = cut([hanging], {
+  it.each([0, 0.01])("hangs a bag from the upper lip with %s m allowance, and a line across the opening ends at the lips", (allowance) => {
+    const result = cut([{ ...hanging, legs: [{ ...hanging.legs[0], allowance }, hanging.legs[1]] }], {
       pieces: [bag],
       seams: [{ id: "hang", a: [{ panel: "front", edge: "upper", from: 0, to: 1 }], b: [{ panel: "bag", edge: "top", from: 1, to: 0 }] }],
       overlays: [{ id: "sides", side: "inner", runs: ["left", "base", "right"].map((edge) => ({ panel: "bag", edge, from: 0, to: 1 })),
@@ -964,8 +964,23 @@ describe("openings inside a piece", (): void => {
     });
     assert.ok(result.success, JSON.stringify(result));
     const topology = result.value.topology!;
-    assert.ok(Math.abs(weigh(topology) - (2 - 0.006 + 0.18)) < 1e-9);
     const { a, b } = topology.seams.find(({ id }) => id === "hang")!;
+    // Only the upper lip has a seam allowance. Each adjacent triangle gives
+    // one third of its area to each corner under the pressed seam.
+    let turned: number = 0;
+    if (allowance > 0) {
+      const lip = new Set(a);
+      for (const [i, count] of topology.plies!.entries())
+        assert.equal(count, lip.has(i) ? 2 : 1);
+      for (let i: number = 0; i < topology.indices.length; i += 3) {
+        const triangle = topology.indices.slice(i, i + 3);
+        const [p, q, r] = triangle.map((v) => topology.flat[v]!);
+        const area = Math.abs(p!.x * (q!.y - r!.y) + q!.x * (r!.y - p!.y) + r!.x * (p!.y - q!.y)) / 2;
+        turned += area * triangle.filter((v) => lip.has(v)).length / 3;
+      }
+      assert.ok(turned > 0);
+    }
+    assert.ok(Math.abs(weigh(topology) - (2 - 0.006 + 0.18 + turned)) < 1e-9);
     // The line across the piece gives the upper lip a station, and the bag receives it.
     assert.deepEqual(b.map((v) => Math.round(topology.flat[v]!.x * 1e6) / 1e6), [0, 0.3, 0.6]);
     for (const [i, v] of a.entries()) assert.equal(topology.particles[v], topology.particles[b[i]!]);

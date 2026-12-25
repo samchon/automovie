@@ -114,7 +114,7 @@ test("a new grip placement changes both tails but preserves the measured rest ma
   const reader: IAutoMovieModelReader = modelReader(record, { tables: ["repose"], sites: [] });
   const [moved, direct, coincident] = reader.batch([
     { type: "repose", contacts: { hand: { ...identity(), translation: finish } } },
-    { type: "repose", contacts: {}, transforms: { rein: identity() } },
+    { type: "repose", contacts: {}, transforms: { [rein.id]: identity() } },
     { type: "repose", contacts: { nock: identity() } },
   ]);
   assert.ok(moved.success && !direct.success && !coincident.success);
@@ -122,7 +122,7 @@ test("a new grip placement changes both tails but preserves the measured rest ma
   cylinder(moved.value.model.parts, "strap", 4.75, { x: 1.875, y: 4, z: 0 }, left);
   for (const site of moved.value.model.affordances)
     if (site.id === "hand" || site.id === "nock") assert.ok(vclose(axis(site.frame, "x"), left, 1e-12));
-  assert.ok(nclose(moved.value.model.masses.rein!, 2, 1e-12));
+  assert.ok(nclose(moved.value.model.masses[rein.id]!, 2, 1e-12));
   assert.ok(nclose(moved.value.model.properties!.mass, 8, 1e-12));
 });
 

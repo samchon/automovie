@@ -342,7 +342,7 @@ test("a stated count is drawn whole, and the sizes that follow from it read the 
   assert.deepEqual(few.errors.map(({ segments, value }) => [segments, value]),
     [[["fixed", "rungs"], 1.4], [["fixed", "rungs"], 1]]);
   // An option that asks for a count gives way where the stated value is none.
-  const chosen = drawModel({ family: "ladder", units: { rungs: "" }, fixed: { rungs: 6.5 }, choices: { kind: { options: {
+  const chosen = drawModel({ family: "ladder", unseeded: "midpoint", units: { rungs: "" }, fixed: { rungs: 6.5 }, choices: { kind: { options: {
     counted: { limits: { rungs: count } }, measured: { limits: { rungs: { ...count, whole: undefined } } },
   } } } });
   assert.ok(chosen.success);

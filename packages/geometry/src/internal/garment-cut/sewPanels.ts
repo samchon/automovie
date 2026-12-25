@@ -98,8 +98,7 @@ export function sewPanels(
       if (!piece) continue;
       const { gap, run, share } = cutNearest({ edges: cutEdges(piece) }, point, near);
       if (gap > 2 * near) lines.get(panel)!.push({ points: [point] });
-      else if (!piece.edges.some(({ id }) => id === run))
-        cutMark(runs.get(panel)!.get(run)!, share);
+      else cutMark(runs.get(panel)!.get(run)!, share);
     }
   const pairs: ICutStitch[] = seams.map(
     (seam: IAutoMovieGarmentSeam): ICutStitch => CutFault.of(seam, () => cutStitch(seam, runs)),

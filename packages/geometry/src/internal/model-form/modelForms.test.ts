@@ -304,15 +304,23 @@ test("collinear boundary samples do not select winding or conceal a crossed stri
 });
 
 test("a square net fills a hexagon, and strings leave its hole open", (): void => {
-  const hexagon = [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 2 }, from: 0, to: 360, segments: 6 }];
-  const strung = (holes: IAutoMovieVector2[][]): IAutoMovieMesh => drawn(build(net({ width: 0.02, depth: 0.01,
-    panel: { outline: hexagon, holes }, families: [{ along: { x: 0, y: 3 }, gaps: 4 }] }))).mesh;
-  // Strings at -1, 0 and 1 of a hexagon with corners at both ends of X stand on its two level sides.
-  const length: number = 3 * 2 * Math.sqrt(3);
-  assertThreads(strung([]), 0.02 * 0.01, length);
-  // The square takes one unit out of the middle string and only touches none of the others.
-  assertThreads(strung([[{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }]]),
-    0.02 * 0.01, length - 1);
+  // A whole ellipse stays analytic regardless of its drawing resolution.
+  const hexagon: IAutoMovieVector2[] = [
+    { x: 2, y: 0 }, { x: 1, y: Math.sqrt(3) }, { x: -1, y: Math.sqrt(3) },
+    { x: -2, y: 0 }, { x: -1, y: -Math.sqrt(3) }, { x: 1, y: -Math.sqrt(3) },
+  ];
+  const circle = [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 2 }, from: 0, to: 360, segments: 6 }];
+  // The two outer strings at -1 and 1 reach the same four corners in both
+  // openings. Only the circle carries the middle string the full diameter.
+  for (const [outline, middle] of [[hexagon, 2 * Math.sqrt(3)], [circle, 4]] as const) {
+    const strung = (holes: IAutoMovieVector2[][]): IAutoMovieMesh => drawn(build(net({ width: 0.02, depth: 0.01,
+      panel: { outline, holes }, families: [{ along: { x: 0, y: 3 }, gaps: 4 }] }))).mesh;
+    const length: number = 4 * Math.sqrt(3) + middle;
+    assertThreads(strung([]), 0.02 * 0.01, length);
+    // The square removes one unit from the middle string.
+    assertThreads(strung([[{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }]]),
+      0.02 * 0.01, length - 1);
+  }
 });
 
 test("a basket of diamonds closes round a truncated cone", (): void => {

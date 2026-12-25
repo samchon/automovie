@@ -73,7 +73,9 @@ describe("a line that is longer than its way", (): void => {
       const x: number = hangingCurve(ratio);
       assert.ok(Math.abs(Math.sinh(x) / x - ratio) <= 1e-11 * ratio, `${ratio}: ${x}`);
     }
-    assert.ok(nclose(hangingCurve(1.25), 1.184, 1e-3));
+    const root: number = hangingCurve(1.25);
+    assert.ok(nclose(Math.sinh(root) / root, 1.25, 1e-11));
+    assert.ok(nclose(root, 1.182726, 1e-6));
     assert.equal(hangingCurve(1), 0);
   });
 
