@@ -434,6 +434,20 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(tie.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
   });
 
+  test("forearm and hand keep out of the trunk by as much as they do when the arm hangs", (): void => {
+    const apart = rig.relations!.flatMap((relation) => relation.type === "apart" ? [relation] : []);
+    const pairs = apart.map(({ a, b }) => [...a, ...b].join("/")).sort();
+    assert.deepEqual(pairs, ["left", "right"].flatMap((side) => ["LowerArm", "Hand"].flatMap((bone) =>
+      ["hips", "spine", "chest"].map((trunk) => `${side}${bone}/${trunk}`))).sort());
+    for (const { a: [arm], b: [trunk], gap, tolerance } of apart) {
+      assert.ok(gap <= 0 && tolerance > 0, `${arm} ${trunk} ${gap}`);
+      const other = apart.find(({ a, b }) => a[0] === arm!.replace("left", "right") && b[0] === trunk)!;
+      assert.ok(nclose(gap, other.gap, 0.001), `${arm} ${trunk}`);
+    }
+    // A hand hangs far below the chest, so it may not enter it at all.
+    assert.equal(apart.find(({ id }) => id === "leftHand/chest")!.gap, 0);
+  });
+
   test("the breastbone gives way by the measured share of a chest's own depth", (): void => {
     const pressed = (of: Rig) => of.channels!.find(({ id }) => id === "compression")!;
     const { unit, rest: still, range } = pressed(rig);
@@ -502,7 +516,10 @@ describe("The rig of a person", (): void => {
     };
     const rounded: string | undefined = figureWarnings(rig).map(({ value }) => String(value)).find((value) => value.startsWith("crown, "));
     assert.match(rounded!, /nose.*leftElbow.*rightKnee/u);
+    const deep: readonly string[] = rig.relations!.flatMap((relation) =>
+      relation.type === "apart" && relation.gap < 0 ? [relation.id] : []);
     const assumed: readonly string[] = [
+      ...(deep.length === 0 ? [] : [deep.join(", ")]),
       "coco-wholebody", "skin",
       "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
       "leftUpperLeg.flexion, rightUpperLeg.flexion", "compression",

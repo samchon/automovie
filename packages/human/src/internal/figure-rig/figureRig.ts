@@ -24,6 +24,7 @@ import { figureJoints } from "./figureJoints";
 import { figureLandmarks } from "./figureLandmarks";
 import { figureLinks } from "./figureLinks";
 import { figureMirror } from "./figureMirror";
+import { figureRelations } from "./figureRelations";
 import { figureShares } from "./figureShares";
 import { footSites } from "./footSites";
 import { handSites } from "./handSites";
@@ -32,7 +33,8 @@ import { regionSites } from "./regionSites";
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
  * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face,
- * the give of the breastbone, the mouths of speech and the surfaces that touch.
+ * the give of the breastbone, the mouths of speech, the surfaces that touch and what the
+ * arms keep from the trunk.
  *
  * Nobody measured a comfort, a speed or a stiffness of these joints, so none is stated.
  */
@@ -84,6 +86,7 @@ export function figureRig(
       ...jaw.couplings,
     ],
     shares: figureShares(figure),
+    relations: figureRelations(figure, joints),
     carriers: [
       {
         link: "hips",

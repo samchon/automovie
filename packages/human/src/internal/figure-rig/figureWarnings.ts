@@ -18,7 +18,7 @@ import { humanFinding } from "../model/humanFinding";
  * @param face Whether nose and ears stand by the measures of the person's own head.
  */
 export function figureWarnings(
-  { joints, shares, sites }: IAutoMovieModelProducts["rig"],
+  { joints, relations, shares, sites }: IAutoMovieModelProducts["rig"],
   age?: number,
   face: boolean = false,
 ): readonly Finding[] {
@@ -31,6 +31,8 @@ export function figureWarnings(
   const single: readonly string[] = strong.filter(({ bySpeed }) => !bySpeed).map(
     ({ name }) => name,
   );
+  const deep = (relations ?? []).flatMap((relation) =>
+    relation.type === "apart" && relation.gap < 0 ? [relation] : []);
   return [
     ...(sites?.some(({ id }) => id === SITES.eyes) ? [] : [warning(
       SITES.eyes, "both eyes among the measured joints",
@@ -62,6 +64,11 @@ export function figureWarnings(
       "leftLowerArm, rightLowerArm", "the measured place of the elbow by the place of the hand",
       "The elbow is assumed to stay down and back. The direction says nothing for a hand high above the shoulder.",
     ),
+    ...(deep.length === 0 ? [] : [warning(
+      deep.map(({ id }) => id).join(", "), "an arm that hangs beside the trunk without entering it",
+      `The arm that hangs straight down at rest already lies up to ${Math.ceil(Math.max(...deep.map(({ gap }) => -gap)) * 1000)} mm deep in the trunk. ` +
+      "Each of these pairs may lie as deep as it does at rest in every other pose too, and deeper is told.",
+    )]),
     warning(
       "leftUpperLeg.flexion, rightUpperLeg.flexion", "how far this person raises a straight leg",
       "The range is that of a hip whose knee is bent. The muscles behind the thigh stop most people earlier when the knee is straight, and training moves that limit, so no number is assumed.",

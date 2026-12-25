@@ -13,6 +13,7 @@ import type {
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { FIGURE_DIGITS } from "./FIGURE_DIGITS";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
+import { restFrames } from "./restFrames";
 
 /**
  * The chains of a figure, each at rest where its site lies when every coordinate is 0.
@@ -28,17 +29,7 @@ export function figureEnds(
   sites: readonly IAutoMovieRigSite[],
 ): readonly IAutoMovieRigEnd[] {
   const { ENDS, SITES } = AutoMovieHumanRigIds;
-  const frames: Map<string, IAutoMovieRigidTransform> = new Map();
-  for (const { parent, child, frame } of joints) {
-    const carrier: IAutoMovieRigidTransform | undefined = frames.get(parent);
-    // Only the root has no joint that leads to it, and its own frame is the figure's.
-    frames.set(
-      child,
-      carrier === undefined
-        ? frame
-        : AutoMovieGeometryRigidTransform.prepareCompose(carrier)(frame),
-    );
-  }
+  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(joints);
   const elbow: IAutoMovieRigBendDirection = AutoMovieGeometryVector3.normalize({
     x: 0,
     y: -1,
