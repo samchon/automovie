@@ -119,3 +119,17 @@ test("two skins have no join where the crossing is cut away", () => {
   for (const { at, hold } of cut) assert.ok(hold < 0.99, `${hold} at ${at.join(", ")}`);
   for (const { at, hold } of kept) assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
 });
+
+test("facing skins keep their full share near tangency beside a third crossing part", () => {
+  // Two balls of radius 5 touch tangentially at (0, 9, 1) while each crosses a trunk of radius 8.
+  const trunk: ILoftComposition.IPart = ball("trunk", [0, 0, 0], 8);
+  const left: ILoftComposition.IPart = ball("left", [5, 9, 1], 5);
+  const right: ILoftComposition.IPart = ball("right", [-5, 9, 1], 5);
+  const tree: ILoftComposition = { type: "union", radius: 0.5, children: [trunk, left, right] };
+  const facing: ReturnType<typeof shares> = shares(tree, "left").filter(
+    ({ at }) => at[0] < 0.25 && at[1] > 8.2 && at[1] < 9.8 && Math.abs(at[2] - 1) < 1,
+  );
+  assert.ok(facing.length > 0);
+  for (const { at, hold } of facing)
+    assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
+});

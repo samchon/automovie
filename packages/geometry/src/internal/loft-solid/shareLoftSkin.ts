@@ -10,6 +10,7 @@ import { measureLoftFold } from "./measureLoftFold";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { turnLoftFrame } from "./turnLoftFrame";
 
 /** Surfaces closer than half a cell of the finer part are one skin to the mesh that is cut from them. */
 const SAME_SKIN: number = 1 / 2;
@@ -84,6 +85,8 @@ interface IBeside {
   readonly cell: number;
   /** Width of the join with it here. */
   readonly width: number;
+  /** Widest active join within reach of this vertex, for fold narrowing. */
+  readonly fold: number;
 }
 
 /** Parts that add to a body, each with what is taken away from it. */
@@ -99,14 +102,16 @@ function settleSkin(
   part: ILoftComposition.IPart, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, radius: number, cutters: readonly ILoftComposition[],
 ): ISettled {
   const { solid, frame } = part;
-  const { positions, charts, period } = solid;
+  const { positions, normals, charts, period } = solid;
   const count: number = positions.length / 3;
   const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
     const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
+    const [nx, ny, nz] = turnLoftFrame(frame, normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
     const isCut = (by: readonly ILoftComposition[]): boolean => by.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0);
     const bare: boolean = isCut(cutters);
     let best: IBeside | null = null;
-    let open: IBeside = { far: solid.detail, cell: solid.detail, width: 0 };
+    let open: IBeside = { far: solid.detail, cell: solid.detail, width: 0, fold: 0 };
+    let fold: number = 0;
     for (const [other, { width, cutters: cuts }] of joins) {
       const cell: number = Math.min(solid.detail, other.solid.detail);
       // Beyond the round of the join and one cell nothing depends on the distance.
@@ -115,10 +120,17 @@ function settleSkin(
         { solid: other.solid, root: 0 }, ...enterLoftFrame(other.frame, x, y, z), limit,
       );
       // Two skins of which one is taken away here have no join.
-      if (reading && reading.distance < limit) best = { far: reading.distance, cell, width: bare || isCut(cuts) ? 0 : width };
-      else if (!best && limit > open.far) open = { far: limit, cell, width: 0 };
+      if (reading && reading.distance < limit) {
+        const joinWidth: number = bare || isCut(cuts) ? 0 : width;
+        if (Math.abs(reading.distance) < joinWidth) fold = Math.max(fold, joinWidth);
+        const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
+        // Skins facing each other outside or at tangency do not trace one skin.
+        if (reading.distance < -1e-6 * cell || nx * ox + ny * oy + nz * oz > 0)
+          best = { far: reading.distance, cell, width: joinWidth, fold };
+        else if (!best && limit > open.far) open = { far: limit, cell, width: 0, fold };
+      } else if (!best && limit > open.far) open = { far: limit, cell, width: 0, fold };
     }
-    return best ?? open;
+    return best ? { ...best, fold } : { ...open, fold };
   });
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
@@ -132,10 +144,10 @@ function settleSkin(
   const ends: IWays = from((v) => closing[v]!);
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
   const rooms: Float64Array = measureWays(links, (v) => {
-    const { far, width } = others[v]!;
-    if (closing[v] || Math.abs(far) >= width) return Infinity;
-    const radius: number = measureLoftFold(solid, v, 2 * width);
-    return radius < 2 * width ? radius : Infinity;
+    const { fold } = others[v]!;
+    if (closing[v] || !(fold > 0)) return Infinity;
+    const radius: number = measureLoftFold(solid, v, 2 * fold);
+    return radius < 2 * fold ? radius : Infinity;
   }).ways;
   // A round narrower than one cell is an edge to the mesh.
   const folds: Float64Array = rooms.map((room, v) => 1 / Math.max(others[v]!.cell, room / 2));
@@ -152,7 +164,8 @@ function settleSkin(
     const band: number = out + inside;
     const sine: number = (others[clear.from[v]!]!.far - others[buried.from[v]!]!.far) / (band || 1);
     const width: number = Math.min(others[v]!.width, 1 / folds[v]!);
-    const crossing: number = width && ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from)) * (1 - ease(band / width - 1));
+    const scale: number = Math.max(width, others[v]!.cell);
+    const crossing: number = width && ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from)) * (1 - ease(band / scale - 1));
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   return { holds, folds };
