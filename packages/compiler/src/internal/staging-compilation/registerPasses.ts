@@ -143,8 +143,27 @@ export function registerPasses(
     key: (rigs) => rigs.map((rig) => rig.digest || rig),
     compute: (context, rigs) => ({
       success: true,
-      value: assembleClearance(rigs, (rig) => prepareRigClearance(context, rig)).value.bodies,
+      value: assembleClearanceBodies(rigs, (rig) => prepareRigClearance(context, rig)),
     }),
+  });
+
+  // Assembled multi-rig clearance (`{ bodies, first, rules }` + shifted findings) cached
+  // per immutable ordered rig selection so repeated `prepareClearance` calls across legs,
+  // steps and pose rounds perform zero re-allocation, parent rebasing, or finding shifting.
+  const prepareAssembledClearance = records.record<
+    readonly IAutoMovieResolvedRig[],
+    AutoMovieKinematicsClearanceMeasuring.IPrepared,
+    AutoMovieStagingFindingKind,
+    AutoMovieKinematicsClearanceMeasuring.IPrepared
+  >({
+    name: "stagingCompilation.clearanceAssembly",
+    key: (rigs) => rigs.map((rig) => rig.digest || rig),
+    compute: (context, rigs) =>
+      assembleClearance(
+        rigs,
+        (rig) => prepareRigClearance(context, rig),
+        prepareClearanceBodies(context, rigs).value,
+      ),
   });
 
   const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
@@ -212,17 +231,10 @@ export function registerPasses(
     fly: fly(context),
     simulateLoose: simulateLoose(context),
     followLoose: followLoose(context),
-    prepareClearance: (_unit, { rigs }) => {
-      const assembled = assembleClearance(rigs, (rig) => prepareRigClearance(context, rig));
-      if (rigs.length === 0) return assembled;
-      return {
-        ...assembled,
-        value: {
-          ...assembled.value,
-          bodies: prepareClearanceBodies(context, rigs).value,
-        },
-      };
-    },
+    prepareClearance: (_unit, { rigs }) =>
+      rigs.length === 0
+        ? emptyClearance()
+        : prepareAssembledClearance(context, rigs),
     // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing.
     measureClearances: (_unit, props) =>
       AutoMovieKinematicsClearanceMeasuring.measure(props),
@@ -256,8 +268,29 @@ function stripLocation(rig: IAutoMovieRig): IAutoMovieRig {
   return rest;
 }
 
-/** Concatenate per-rig cached clearance preparations in O(total links). */
-function assembleClearance(
+/** Fresh empty clearance preparation for a staging with zero bodies. */
+function emptyClearance(): IAutoMovieStagingResult<
+  AutoMovieKinematicsClearanceMeasuring.IPrepared,
+  AutoMovieKinematicsClearanceMeasuring.IPrepared
+> {
+  return {
+    success: true,
+    value: {
+      bodies: {
+        links: [],
+        faults: [],
+        balls: new Float64Array(0),
+        trees: [],
+        cores: [],
+      },
+      first: new Int32Array(0),
+      rules: [],
+    },
+  };
+}
+
+/** Concatenate per-rig clearance `bodies` payloads in O(total links). */
+function assembleClearanceBodies(
   rigs: readonly IAutoMovieResolvedRig[],
   prepareOne: (
     rig: IAutoMovieResolvedRig,
@@ -265,27 +298,9 @@ function assembleClearance(
     AutoMovieKinematicsClearanceMeasuring.IPrepared,
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >,
-): IAutoMovieStagingResult<
-  AutoMovieKinematicsClearanceMeasuring.IPrepared,
-  AutoMovieKinematicsClearanceMeasuring.IPrepared
-> {
-  if (rigs.length === 0) {
-    return {
-      success: true,
-      value: {
-        bodies: {
-          links: [],
-          faults: [],
-          balls: new Float64Array(0),
-          trees: [],
-          cores: [],
-        },
-        first: new Int32Array(0),
-        rules: [],
-      },
-    };
-  }
-  if (rigs.length === 1) return prepareOne(rigs[0]!);
+): AutoMoviePhysicsClearancePreparing.IPrepared {
+  if (rigs.length === 0) return emptyClearance().value.bodies;
+  if (rigs.length === 1) return prepareOne(rigs[0]!).value.bodies;
   const parts = rigs.map(prepareOne);
   let totalLinks: number = 0;
   for (const part of parts) totalLinks += part.value.bodies.links.length;
@@ -294,15 +309,10 @@ function assembleClearance(
   const balls: Float64Array = new Float64Array(totalLinks * 4);
   const trees: (readonly (Float64Array | null)[])[] = [];
   const cores: AutoMoviePhysicsClearancePreparing.IPrepared["cores"][number][] = [];
-  const first: Int32Array = new Int32Array(parts.length);
-  const rules: AutoMovieKinematicsClearanceMeasuring.IPrepared["rules"][number][] = [];
-  const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
-  const warnings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
 
   for (let i: number = 0; i < parts.length; ++i) {
     const part = parts[i]!;
     const begin: number = links.length;
-    first[i] = begin;
     const { bodies } = part.value;
     for (const link of bodies.links)
       links.push(
@@ -312,24 +322,65 @@ function assembleClearance(
     balls.set(bodies.balls, begin * 4);
     trees.push(...bodies.trees);
     cores.push(...bodies.cores);
+  }
+  return { links, faults, balls, trees, cores };
+}
+
+/** Concatenate per-rig cached clearance offsets, rules and shifted findings over kept `bodies`. */
+function assembleClearance(
+  rigs: readonly IAutoMovieResolvedRig[],
+  prepareOne: (
+    rig: IAutoMovieResolvedRig,
+  ) => IAutoMovieStagingResult<
+    AutoMovieKinematicsClearanceMeasuring.IPrepared,
+    AutoMovieKinematicsClearanceMeasuring.IPrepared
+  >,
+  bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
+): IAutoMovieStagingResult<
+  AutoMovieKinematicsClearanceMeasuring.IPrepared,
+  AutoMovieKinematicsClearanceMeasuring.IPrepared
+> {
+  if (rigs.length === 0) return emptyClearance();
+  if (rigs.length === 1) {
+    const part = prepareOne(rigs[0]!);
+    return {
+      ...part,
+      value: {
+        ...part.value,
+        bodies,
+      },
+    };
+  }
+  const parts = rigs.map(prepareOne);
+  const first: Int32Array = new Int32Array(parts.length);
+  const rules: AutoMovieKinematicsClearanceMeasuring.IPrepared["rules"][number][] = [];
+  const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
+  const warnings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
+  let begin: number = 0;
+
+  for (let i: number = 0; i < parts.length; ++i) {
+    const part = parts[i]!;
+    first[i] = begin;
     rules.push(part.value.rules[0] ?? []);
+    const offset: number = begin;
     const shift = (
       finding: AutoMovieKinematicsStepPlaying.IFinding,
     ): AutoMovieKinematicsStepPlaying.IFinding =>
-      begin > 0 &&
+      offset > 0 &&
       finding.segments[0] === "links" &&
       typeof finding.segments[1] === "number"
         ? {
             ...finding,
-            segments: ["links", begin + finding.segments[1], ...finding.segments.slice(2)],
+            segments: ["links", offset + finding.segments[1], ...finding.segments.slice(2)],
           }
         : finding;
     if (!part.success) errors.push(...part.errors.map(shift));
     if (part.warnings) warnings.push(...part.warnings.map(shift));
+    begin += part.value.bodies.links.length;
   }
 
   const value: AutoMovieKinematicsClearanceMeasuring.IPrepared = {
-    bodies: { links, faults, balls, trees, cores },
+    bodies,
     first,
     rules,
   };

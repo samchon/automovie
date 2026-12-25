@@ -453,23 +453,103 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
           assert.equal(cached.value.bodies.links[5]!.parent, 4);
         }
       }
-      // Exactly 1 `rigClearance` compute per distinct rig (`rigA` and `rigB`).
+      // Exactly 1 `rigClearance` compute per distinct rig (`rigA` and `rigB`),
+      // and 1 `clearanceAssembly` + 1 `clearanceBodies` compute per distinct non-empty ordered rig selection!
       assert.equal(executes.get("stagingCompilation.rigClearance"), 2);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 2);
+      assert.equal(executes.get("stagingCompilation.clearanceAssembly"), 2);
 
-      // Verify shifted fault segments when a rig with a faulty solid appears after another rig.
+      // Repeated multi-rig clearance calls on the exact same ordered rig selection `[A, B, A]`
+      // perform ZERO additional assembly, bodies, or per-rig BVH computations, and return the
+      // exact same kept object inside a recorded compilation frame.
+      for (let rep: number = 0; rep < 3; ++rep) {
+        const again = read(db, (context) =>
+          passesFor(context).prepareClearance(`prep-rep-${rep}`, { rigs: [rigA, rigB, rigA] }),
+        );
+        assert.ok(again.success);
+        assert.deepEqual(Array.from(again.value.first), [0, 2, 4]);
+      }
+      assert.equal(executes.get("stagingCompilation.rigClearance"), 2);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 2);
+      assert.equal(executes.get("stagingCompilation.clearanceAssembly"), 2);
+
+      // Inside a recorded compilation frame, repeated multi-rig calls return the exact same `store.kept`
+      // assembled preparation AND `store.kept` `bodies` by `===`!
+      const checkSameRef = db.register<
+        null,
+        { readonly samePrepared: boolean; readonly sameBodies: boolean; readonly preparedKept: boolean; readonly bodiesKept: boolean },
+        never
+      >({
+        name: "test.multiClearanceRef",
+        opaque: true,
+        execute(context) {
+          const p = passesFor(context);
+          const p1 = p.prepareClearance("c1", { rigs: [rigA, rigB, rigA] });
+          const p2 = p.prepareClearance("c2", { rigs: [rigA, rigB, rigA] });
+          return {
+            success: true,
+            value: {
+              samePrepared: p1.value === p2.value,
+              sameBodies: p1.value.bodies === p2.value.bodies,
+              preparedKept: db.store.kept.has(p1.value),
+              bodiesKept: db.store.kept.has(p1.value.bodies),
+            },
+          };
+        },
+      });
+      const refCheck = read(db, (context) => checkSameRef(context, { input: null }));
+      assert.ok(refCheck.success);
+      assert.equal(refCheck.value.samePrepared, true);
+      assert.equal(refCheck.value.sameBodies, true);
+      assert.equal(refCheck.value.preparedKept, true);
+      assert.equal(refCheck.value.bodiesKept, true);
+      assert.equal(executes.get("stagingCompilation.clearanceAssembly"), 2);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 2);
+
+      // Reordering rigs (`[B, A, A]`) triggers +1 assembly & +1 bodies with 0 new `rigClearance` builds.
+      const reordered = read(db, (context) =>
+        passesFor(context).prepareClearance("prep-reordered", { rigs: [rigB, rigA, rigA] }),
+      );
+      assert.ok(reordered.success);
+      assert.equal(executes.get("stagingCompilation.rigClearance"), 2);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 3);
+      assert.equal(executes.get("stagingCompilation.clearanceAssembly"), 3);
+
+      // Editing a participating rig (`rigB` -> `rigB2`) invalidates cleanly (+1 rigClearance, +1 bodies, +1 assembly).
+      const b2 = AutoMovieKinematicsRigAdmission.admit({ rig: rigOf("rig-b", 0.7) });
+      assert.ok(b2.success && b2.value !== null);
+      const editedMulti = read(db, (context) =>
+        passesFor(context).prepareClearance("prep-edited", { rigs: [rigA, b2.value!, rigA] }),
+      );
+      const bulkEdited = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rigA, b2.value!, rigA] });
+      assert.equal(editedMulti.success, bulkEdited.success);
+      assert.deepEqual(editedMulti.value.bodies.balls, bulkEdited.value.bodies.balls);
+      assert.equal(executes.get("stagingCompilation.rigClearance"), 3);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 4);
+      assert.equal(executes.get("stagingCompilation.clearanceAssembly"), 4);
+
+      // Verify shifted fault segments when a rig with a faulty solid appears after another rig,
+      // and verify exact finding replay on repeated calls with 0 extra assembly computes!
       const faulty = AutoMovieKinematicsRigAdmission.admit({ rig: rigOf("rig-bad", 0.2, true) });
       if (faulty.value !== null) {
         const directSingle = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [faulty.value] });
         const directBulk = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rigA, faulty.value] });
-        const cachedBulk = read(db, (context) =>
-          passesFor(context).prepareClearance("prep-bad", { rigs: [rigA, faulty.value!] }),
+        const cachedBulk1 = read(db, (context) =>
+          passesFor(context).prepareClearance("prep-bad-1", { rigs: [rigA, faulty.value!] }),
         );
-        assert.equal(cachedBulk.success, directBulk.success);
-        if (!directSingle.success && !directBulk.success && !cachedBulk.success) {
+        const assembliesAfterBad1 = executes.get("stagingCompilation.clearanceAssembly");
+        const cachedBulk2 = read(db, (context) =>
+          passesFor(context).prepareClearance("prep-bad-2", { rigs: [rigA, faulty.value!] }),
+        );
+        assert.equal(executes.get("stagingCompilation.clearanceAssembly"), assembliesAfterBad1);
+        assert.equal(cachedBulk1.success, directBulk.success);
+        assert.equal(cachedBulk2.success, directBulk.success);
+        if (!directSingle.success && !directBulk.success && !cachedBulk1.success && !cachedBulk2.success) {
           assert.deepEqual(
-            cachedBulk.errors.map((e) => e.segments),
+            cachedBulk1.errors.map((e) => e.segments),
             directBulk.errors.map((e) => e.segments),
           );
+          assert.deepEqual(cachedBulk2.errors, cachedBulk1.errors);
         }
       }
     } finally {
