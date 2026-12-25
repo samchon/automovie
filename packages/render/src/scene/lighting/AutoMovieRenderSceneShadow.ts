@@ -4,10 +4,23 @@ import type * as THREE from "three";
 import { applyShadowParticipation } from "../../internal/environment-lighting/applyShadowParticipation";
 import { invalidateShadowPrograms } from "../../internal/environment-lighting/invalidateShadowPrograms";
 import { nameUndrawnShadows } from "../../internal/environment-lighting/nameUndrawnShadows";
+import { rendererShadowType } from "../../internal/environment-lighting/rendererShadowType";
 import { resetSceneShadowTargets } from "../../internal/environment-lighting/resetSceneShadowTargets";
 
 /** Public operations for Auto Movie Scene Shadow. */
 export namespace AutoMovieRenderSceneShadow {
+  /**
+   * Prepare the filter that a scene names, for a host that sets the
+   * `shadowMap.type` of its own renderer: `applyRendererEnvironment` sets it for a
+   * built scene. Only under `soft` does light come through a thin part of a skin
+   * that states no thickness.
+   */
+  export function prepareFilter(
+    type: IAutoMovieSceneShadows["type"],
+  ): THREE.ShadowMapType {
+    return rendererShadowType(type);
+  }
+
   /**
    * Release every shadow map the lights of a scene hold and have the next draw
    * make them again, after the filter of the shadows changed or before the
