@@ -1,3 +1,5 @@
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+
 /**
  * Evaluate the order-2 dipole/quadrupole/octupole solid-angle Taylor expansion at offset
  * `(qx, qy, qz)` from a node's area-weighted centroid (Barill et al. SIGGRAPH 2018).
@@ -17,6 +19,13 @@ export function evaluateFastWindingMultipole(
   const iq2: number = 1 / q2;
   const iq4: number = iq2 * iq2;
   if (iq4 === Infinity) return null;
+  // Detect overflow before contracting signed moments. With area A and
+  // radius R, the absolute sums are bounded by 3A, (3 + 3·9)AR and
+  // (1.5·27 + 7.5·27)AR². The next power of two above 243 covers all
+  // three, since AR lies between A and AR² in the working units.
+  const area: number = fwn[fo]!;
+  const second: number = area * fwn[fo + 26]!;
+  if (256 * area === Infinity || 256 * second === Infinity) return null;
   const iq: number = Math.sqrt(iq2);
   const rx: number = qx * iq;
   const ry: number = qy * iq;
@@ -26,6 +35,8 @@ export function evaluateFastWindingMultipole(
   const r2z: number = rz * rz;
   const w0: number =
     -iq2 * (rx * fwn[fo + 4]! + ry * fwn[fo + 5]! + rz * fwn[fo + 6]!);
+  // Detect overflow of each scaled term before combining terms of opposite signs.
+  if (overflowsBinary64(w0)) return null;
   const nxx: number = fwn[fo + 7]!;
   const nyy: number = fwn[fo + 8]!;
   const nzz: number = fwn[fo + 9]!;
@@ -42,6 +53,9 @@ export function evaluateFastWindingMultipole(
           rx * ry * (fwn[fo + 10]! + fwn[fo + 11]!) +
           ry * rz * (fwn[fo + 12]! + fwn[fo + 13]!) +
           rz * rx * (fwn[fo + 14]! + fwn[fo + 15]!)));
+  if (overflowsBinary64(w1)) return null;
+  const partial: number = w0 + w1;
+  if (overflowsBinary64(partial)) return null;
   const nxxx: number = fwn[fo + 16]!;
   const nyyy: number = fwn[fo + 17]!;
   const nzzz: number = fwn[fo + 18]!;
@@ -68,7 +82,7 @@ export function evaluateFastWindingMultipole(
           r2x * t1x +
           r2y * t1y +
           r2z * t1z));
-  const contrib: number = w0 + w1 + w2;
-  // Descend if the expansion overflowed, including opposite overflowing terms.
-  return Math.abs(contrib) < Infinity ? contrib : null;
+  if (overflowsBinary64(w2)) return null;
+  const contrib: number = partial + w2;
+  return overflowsBinary64(contrib) ? null : contrib;
 }
