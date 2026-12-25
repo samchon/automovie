@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanInput,
 } from "@automovie/interface";
 
-import { HUMAN_MATERIAL_SITES, type HumanMaterialSiteSpec } from "./HUMAN_MATERIAL_SITES";
+import { HUMAN_MATERIAL_SITES } from "./HUMAN_MATERIAL_SITES";
+import type { HumanMaterialSiteSpec } from "./HumanMaterialSiteSpec";
 import { humanSiteBone } from "./humanSiteBone";
 
 /**

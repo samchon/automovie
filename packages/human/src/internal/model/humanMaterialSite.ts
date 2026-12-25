@@ -12,7 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
-import { HUMAN_MATERIAL_SITES, type HumanMaterialSiteSpec } from "./HUMAN_MATERIAL_SITES";
+import { HUMAN_MATERIAL_SITES } from "./HUMAN_MATERIAL_SITES";
+import type { HumanMaterialSiteSpec } from "./HumanMaterialSiteSpec";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
 import { palmSupport } from "./palmSupport";
