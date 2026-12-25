@@ -5,16 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import type { IWay } from "./IWay";
+import { rigidFrameLink } from "./rigidFrameLink";
 
 /** The greatest speed of a bank that the rig of the way's link allows, or `null` when it states none. */
 export function rollLimit(
   staging: IAutoMovieResolvedStaging,
   { frame }: Pick<IWay, "frame">,
 ): IAutoMovieStagingOpponentLimit | null {
-  if (frame.type !== "fixed" || frame.body === -1) return null;
-  const { id, rig } = staging.bodies[frame.body]!;
+  const link = rigidFrameLink(frame);
+  if (link === null) return null;
+  const { id, rig } = staging.bodies[link.body]!;
   const number: number = rig.carriers.findIndex(
-    ({ link }) => link === frame.link,
+    (carrier) => carrier.link === link.link,
   );
   const stated: IAutoMovieRigCarrier | undefined = rig.rig.carriers?.[number];
   if (stated?.roll === undefined) return null;

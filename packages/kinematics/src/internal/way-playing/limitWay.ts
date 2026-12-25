@@ -13,6 +13,7 @@ import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKine
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IWay } from "./IWay";
 import { limitTrack } from "./limitTrack";
+import { rigidFrameLink } from "./rigidFrameLink";
 import { wayTracks } from "./wayTracks";
 
 /**
@@ -33,11 +34,11 @@ export function limitWay(props: {
   const tracks: AutoMovieKinematicsPathTiming.ITrack[] = [
     limitTrack(laid.place, {}, null),
   ];
-  if (way.frame.type !== "fixed" || way.frame.body === -1)
+  const link = rigidFrameLink(way.frame);
+  if (link === null)
     return { success: true, value: tracks };
 
-  const { frame } = way;
-  const body: IAutoMovieResolvedBody = staging.bodies[frame.body]!;
+  const body: IAutoMovieResolvedBody = staging.bodies[link.body]!;
   const add = (
     curve: IAutoMovieStagedCurve | null,
     part: string,
@@ -56,7 +57,7 @@ export function limitWay(props: {
     );
   };
   body.rig.carriers.forEach((carrier, number): void => {
-    if (carrier.link !== frame.link) return;
+    if (carrier.link !== link.link) return;
     const stated: IAutoMovieRigCarrier = body.rig.rig.carriers![number]!;
     add(laid.place, stated.link, "speed", "speed", stated.speed, "m/s");
     add(
@@ -79,7 +80,7 @@ export function limitWay(props: {
     );
   });
 
-  if (way.path.pace.type !== "fastest" || frame.link === 0)
+  if (way.path.pace.type !== "fastest" || link.link === 0)
     return { success: true, value: tracks };
   const joints: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = wayTracks(
     props,

@@ -276,13 +276,14 @@ function listReads(
       root: false,
     })),
     ...(typeof by === "object"
-      ? heldReadsOfFrame(by.way.in, schedule.seconds, interval.start).map(
-          ({ body: other, second }) => ({
-            body: other,
-            interval: { start: second, end: second },
-            root: false,
-          }),
-        )
+      ? [
+          ...heldReadsOfFrame(by.way.in, schedule.seconds, interval.start),
+          ...heldReadsOfFrame(by.way.frame, schedule.seconds, interval.start),
+        ].map(({ body: other, second }) => ({
+          body: other,
+          interval: { start: second, end: second },
+          root: false,
+        }))
       : []),
   ];
 }

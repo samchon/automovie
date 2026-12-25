@@ -11,6 +11,7 @@ import { holderLink } from "../frame-owners/holderLink";
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
+import { waysOfRoot } from "../way-playing/waysOfRoot";
 import type { IRootSection } from "./IRootSection";
 import { basesAt } from "./basesAt";
 
@@ -32,9 +33,7 @@ export function rootSections(
   const { staging, schedule, holders } = timed;
   const sections: IRootSection[] = [];
   for (const body of staging.bodies.keys()) {
-    const ways: readonly IPlayedWay[] = timed.ways.filter(
-      ({ way: { frame } }) => frame.type === "fixed" && frame.body === body && frame.link === 0,
-    );
+    const ways: readonly IPlayedWay[] = waysOfRoot(timed, body);
     for (const held of holders) {
       if (held.body !== body) continue;
       const phase: IAutoMovieMotionInterval = schedule.phases[held.phase]!.interval;
@@ -162,15 +161,15 @@ function depthOf(
   phase: number,
   open: readonly number[],
 ): number {
-  const { staging, schedule, holders, ways } = timed;
+  const { staging, schedule, holders } = timed;
   const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
   const holder: number = holders.find((one) => one.body === body && one.phase === phase)?.holder ??
     -1;
   const bearer: number = holder === -1
     ? -1
     : (holderLink(staging, body, holder)?.body ?? -1);
-  const beside: readonly number[] = ways.flatMap(({ way, interval }) =>
-    way.frame.type === "fixed" && way.frame.body === body && way.frame.link === 0 && interval.start <= end && start <= interval.end
+  const beside: readonly number[] = waysOfRoot(timed, body).flatMap(({ way, interval }) =>
+    interval.start <= end && start <= interval.end
       ? liveBodiesOfFrame(way.in, schedule.seconds, Math.max(start, interval.start))
       : [],
   );
