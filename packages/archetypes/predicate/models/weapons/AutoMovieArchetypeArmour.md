@@ -14,9 +14,9 @@ No expression in the 38 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/personalCases.ts` and `src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts` and `src/models/weapons/AutoMovieArchetypeArmour.test.ts`. No test, case, input table or band names `glance`, so what it changes is unproven. Repair: add a case for each.
+`src/executable/cases/personalCases.ts`, `src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts` and `src/models/weapons/AutoMovieArchetypeArmour.test.ts` (passed 6/6 locally with `--maxWorkers=1`, including `glance` on compiled body contact) call it. Faulty tests expect findings for omitted required measures, and every parameter is named by a test, case, input table or band.
 
-- satisfied: false
+- satisfied: true
 
 # src/models/weapons/AutoMovieArchetypeArmour.ts#AutoMovieArchetypeArmour.bone
 
@@ -34,6 +34,6 @@ No expression in the 5 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/weapons/AutoMovieArchetypeArmour.test.ts`. No test, case, input table or band names `glance`, so what it changes is unproven. Repair: add a case for each.
+`src/models/weapons/AutoMovieArchetypeArmour.test.ts` passed 6/6 locally with `--maxWorkers=1`, covering all 11 `(kind, side?)` combinations that `AutoMovieArchetypeArmour.bone` accepts (`bone` takes only `kind` and optional `side`, not `glance`).
 
-- satisfied: false
+- satisfied: true

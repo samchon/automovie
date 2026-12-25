@@ -140,4 +140,43 @@ describe("AutoMovieArchetypeDress", (): void => {
     assert.ok(!badLength.success);
     assert.ok(badLength.errors.some(({ path }) => path === "$.skirt.length"), JSON.stringify(badLength.errors));
   });
+
+  it("carries the author's fabric onto the cut and a separate skirt fabric onto skirt panels", (): void => {
+    const fabric: NonNullable<AutoMovieArchetypeDress.IParams["fabric"]> = {
+      id: "cotton-poplin",
+      thickness: 0.0006,
+      warp: 550,
+      weft: 420,
+      shear: 70,
+      bending: 0.00004,
+      damping: 0.015,
+    };
+    const skirtFabric: NonNullable<AutoMovieArchetypeDress.ISkirt["fabric"]> = {
+      id: "silk-organza",
+      density: 0.06,
+      thickness: 0.00025,
+      warp: 480,
+      weft: 460,
+      shear: 60,
+      bending: 0.00002,
+      damping: 0.01,
+    };
+    const plain = cutGarment(AutoMovieArchetypeDress.draft(undefined, dressParams()));
+    const dressed = cutGarment(
+      AutoMovieArchetypeDress.draft(undefined, {
+        ...dressParams({ skirt: { fabric: skirtFabric } }),
+        fabric,
+      }),
+    );
+    assert.ok(plain.success && dressed.success, JSON.stringify([plain, dressed]));
+    assert.equal(plain.value.fabric, undefined);
+    assert.deepEqual(dressed.value.fabric, fabric);
+    assert.deepEqual(
+      dressed.value.pattern.panels
+        .filter(({ fabric: own }) => own?.id === "silk-organza")
+        .map(({ id }) => id)
+        .sort(),
+      ["back", "front"],
+    );
+  });
 });

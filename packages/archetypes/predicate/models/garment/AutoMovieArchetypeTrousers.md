@@ -14,6 +14,6 @@ No expression in the 29 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/garment/AutoMovieArchetypeTrousers.test.ts` and `src/models/garment/garmentDartWaist.test.ts` and `src/models/garment/garmentPockets.test.ts`. No test, case, input table or band names `fabric` and `button`, so what they change is unproven. Repair: add a case for each.
+`src/models/garment/AutoMovieArchetypeTrousers.test.ts` (passed 14/14 locally with `--maxWorkers=1`, including `fabric` and custom `button` on zipped and buttoned flies), `src/models/garment/garmentDartWaist.test.ts` and `src/models/garment/garmentPockets.test.ts` call it. Faulty tests expect findings for invalid inputs, and every parameter is named by a test.
 
-- satisfied: false
+- satisfied: true

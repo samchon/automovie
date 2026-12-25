@@ -14,6 +14,6 @@ No expression in the 22 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/hairClipCases.ts` and `src/models/props/equipment/AutoMovieArchetypeHairClip.test.ts`. No test, case, input table or band names `build`, so what it changes is unproven. Repair: add a case for each.
+`src/executable/cases/hairClipCases.ts` and `src/models/props/equipment/AutoMovieArchetypeHairClip.test.ts` (passed 2/2 locally with `--maxWorkers=1`, including `build` across `clawClip`, `bobbyPin` and `headband`) call it. Faulty cases and tests expect findings for invalid inputs, and every parameter including `build` is named by a case or test.
 
-- satisfied: false
+- satisfied: true

@@ -215,4 +215,37 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.deepEqual(plies(), [2, 2, 3, 3]);
     assert.deepEqual(plies({ waist: 3, hem: 2 }), [3, 2, 2, 2]);
   });
+
+  it("carries the author's fabric and custom fly buttons onto the cut", (): void => {
+    const fabric: NonNullable<AutoMovieArchetypeTrousers.IParams["fabric"]> = {
+      id: "cotton-twill",
+      thickness: 0.0009,
+      warp: 650,
+      weft: 480,
+      shear: 85,
+      bending: 0.00005,
+      damping: 0.015,
+    };
+    const button = { shape: { type: "sphere", radius: 0.008 }, mass: 0.005 } as const;
+    const plain = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, params));
+    const zipped = cutGarment(
+      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fabric, fly: [0.3, 0.65], button }),
+    );
+    const buttoned = cutGarment(
+      AutoMovieArchetypeTrousers.draft(undefined, {
+        ...params,
+        fly: [0.3, 0.65],
+        slider: null,
+        button,
+      }),
+    );
+    assert.ok(plain.success && zipped.success && buttoned.success, JSON.stringify([plain, zipped, buttoned]));
+    assert.equal(plain.value.fabric, undefined);
+    assert.deepEqual(zipped.value.fabric, fabric);
+    assert.equal(zipped.value.solids!.find(({ id }) => id === "waistButton")!.mass, 0.005);
+    assert.deepEqual(
+      buttoned.value.solids!.map(({ id, mass }) => [id, mass]),
+      [["waistButton", 0.005], ["flyButton0", 0.005], ["flyButton1", 0.005]],
+    );
+  });
 });

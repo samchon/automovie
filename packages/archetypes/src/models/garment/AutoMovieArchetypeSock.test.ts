@@ -105,4 +105,21 @@ describe("AutoMovieArchetypeSock", (): void => {
       JSON.stringify(right.points),
     );
   });
+
+  it("carries the author's fabric properties onto the cut", (): void => {
+    const fabric: NonNullable<AutoMovieArchetypeSock.IParams["fabric"]> = {
+      id: "merino-rib",
+      thickness: 0.0018,
+      warp: 320,
+      weft: 140,
+      shear: 45,
+      bending: 0.00003,
+      damping: 0.02,
+    };
+    const plain = cut();
+    const knit = cut({ fabric });
+    assert.ok(plain.success && knit.success, JSON.stringify([plain, knit]));
+    assert.equal(plain.value.fabric, undefined);
+    assert.deepEqual(knit.value.fabric, fabric);
+  });
 });

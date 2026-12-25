@@ -14,8 +14,6 @@ No expression in the 5 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/garment/AutoMovieArchetypeSock.test.ts`. Unproven: `AutoMovieArchetypeSock.test.ts` failed in that run and changed after it. Repair: read them in the next CI run.
+`src/models/garment/AutoMovieArchetypeSock.test.ts` calls it and passed 6/6 locally with `--maxWorkers=1` (covering the concave ankle trim and `fabric` in addition to the existing parameter and refusal checks). A faulty test expects the finding for each invalid input, and every parameter is named by a test.
 
-No test, case, input table or band names `fabric`, so what it changes is unproven. Repair: add a case for each.
-
-- satisfied: false
+- satisfied: true

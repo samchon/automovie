@@ -91,4 +91,15 @@ describe("a named piece of armour", (): void => {
       requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
     }
   });
+
+  test("carries a stated glancing angle onto compiled body contact and omits contact without one", (): void => {
+    const plain = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1)),
+    );
+    const glancing = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084", glance: 55 }, 1)),
+    );
+    assert.equal(plain.model.contact, null);
+    assert.equal(glancing.model.contact?.glance, 55);
+  });
 });

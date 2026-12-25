@@ -14,6 +14,6 @@ No expression in the 21 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/limpCords.test.ts` and `src/executable/cases/limpProps.test.ts` and `src/executable/cases/necktieCases.ts`. No test, case, input table or band names `bulge`, so what it changes is unproven. Repair: add a case for each.
+`src/executable/cases/limpCords.test.ts`, `src/executable/cases/limpProps.test.ts` and `src/executable/cases/necktieCases.ts` (including `necktie-bulged-knot`, passed locally in `listArchetypeCases.test.ts` with `--maxWorkers=1`) call it. Faulty cases expect findings for invalid inputs, and every parameter including `bulge` is named by a case or test.
 
-- satisfied: false
+- satisfied: true

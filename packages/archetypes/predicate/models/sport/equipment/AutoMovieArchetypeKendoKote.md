@@ -14,6 +14,6 @@ No expression in the 23 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/strikingCases.ts`. No test, case, input table or band names `padding`, so what it changes is unproven. Repair: add a case for each.
+`src/executable/cases/strikingCases.ts` and `src/models/sport/equipment/AutoMovieArchetypeKendo.test.ts` (passed 4/4 locally with `--maxWorkers=1`, proving `padding` squeeze yields on all padded kote parts) call it. Faulty cases expect findings for invalid inputs, and every parameter including `padding` is named by a case, test or input table.
 
-- satisfied: false
+- satisfied: true

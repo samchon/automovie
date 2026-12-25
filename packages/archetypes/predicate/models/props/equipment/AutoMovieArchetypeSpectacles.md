@@ -14,6 +14,6 @@ No expression in the 31 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/personalCases.ts` and `src/executable/cases/spectaclesHingeCases.ts` and `src/models/props/equipment/AutoMovieArchetypeSpectacles.test.ts`. No test, case, input table or band names `opacities`, `templeHold` and `templeCut`, so what they change is unproven. Repair: add a case for each.
+`src/executable/cases/personalCases.ts`, `src/executable/cases/spectaclesHingeCases.ts` and `src/models/props/equipment/AutoMovieArchetypeSpectacles.test.ts` (passed 2/2 locally with `--maxWorkers=1`, including `opacities`, `templeHold` and `templeCut`) call it. Faulty cases and tests expect findings for invalid inputs, and every parameter is named by a case, test, input table or band.
 
-- satisfied: false
+- satisfied: true

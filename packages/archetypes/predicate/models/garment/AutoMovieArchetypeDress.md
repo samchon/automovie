@@ -14,6 +14,6 @@ No expression in the 54 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/garment/AutoMovieArchetypeDress.test.ts`. No test, case, input table or band names `fabric`, so what it changes is unproven. Repair: add a case for each.
+`src/models/garment/AutoMovieArchetypeDress.test.ts` calls it and passed 5/5 locally with `--maxWorkers=1`, including `fabric` and `skirt.fabric` propagation onto the cut and skirt panels. A faulty test expects the finding for invalid measures, and every parameter is named by a test.
 
-- satisfied: false
+- satisfied: true

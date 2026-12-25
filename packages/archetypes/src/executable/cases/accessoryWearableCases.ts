@@ -125,9 +125,32 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     create: () => belt({ width: 0.003 }),
     promises: [RESTING_PROMISE, MASS_PROMISE],
   },
+  "accessoryWearable-belt-own-loop": {
+    create: () => belt({ loop: { behind: 2.5, width: 3, height: 4 } }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "the keeper is as wide along the strap as stated",
+        read: { type: "extent", along: "x", parts: ["keeper"] },
+        equals: { read: { type: "dimension", id: "thickness" }, times: 3 },
+      },
+      {
+        name: "the keeper stands as high over the strap as stated",
+        read: { type: "extent", along: "y", parts: ["keeper"] },
+        equals: { read: { type: "dimension", id: "thickness" }, times: 4 },
+      },
+      {
+        name: "the keeper stands further behind the buckle as stated",
+        read: { type: "gap", from: ["keeper"], to: ["buckle"] },
+        least: 0.08,
+      },
+    ],
+  },
   ...faultyCases(belt, {
     "accessoryWearable-belt-shorter-than-the-waist": [{ waist: 1.2 }, "The strap goes round the waist and through its buckle."],
     "accessoryWearable-belt-without-strap": [{ length: 0.14 }, "A strap runs between the tongue and the keeper."],
+    "accessoryWearable-belt-loop-past-tongue": [{ loop: { behind: 20 } }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
     "accessoryWearable-belt-pin-into-strap": [{ pinTravel: 200 }, "A pin turned half round lies on the strap behind it."],
     "accessoryWearable-belt-round-no-waist": [{ waist: { breadth: 0, depth: 0.2 } }, "A closed belt leaves room from side to side."],
