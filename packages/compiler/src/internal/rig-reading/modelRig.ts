@@ -15,6 +15,7 @@ import { chartSymmetries } from "./chartSymmetries";
 import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
+import { limpHolds } from "./limpHolds";
 import { modelCords } from "./modelCords";
 import { modelCouplings } from "./modelCouplings";
 import { modelFlow } from "./modelFlow";
@@ -73,7 +74,7 @@ export function modelRig(
     modelLinks(source, tree),
     tree,
   );
-  report.push(...modelLosses(whole, bare));
+  report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);
   const sites: readonly IAutoMovieRigSite[] = [
