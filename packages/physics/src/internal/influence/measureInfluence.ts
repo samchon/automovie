@@ -254,7 +254,7 @@ export function measureInfluence(
         return [{
           second, statement,
           push: {
-            on: { body, link: law.at.link, answers: true }, point: { x: at[0], y: at[1], z: at[2] },
+            on: { body: bodies[body].body, link: law.at.link, answers: true }, point: { x: at[0], y: at[1], z: at[2] },
             impulse: { x, y, z }, moment: moment ? { x: mx, y: my, z: mz } : null,
           },
         }];
@@ -266,7 +266,7 @@ export function measureInfluence(
         return {
           second, statement,
           push: {
-            on: { body, link, answers: true }, point: { x: origin[0], y: origin[1], z: origin[2] },
+            on: { body: bodies[body].body, link, answers: true }, point: { x: origin[0], y: origin[1], z: origin[2] },
             impulse: { x: own[0], y: own[1], z: own[2] }, moment: { x: own[3], y: own[4], z: own[5] },
           },
         };

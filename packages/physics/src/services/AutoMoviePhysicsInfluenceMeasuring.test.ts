@@ -58,7 +58,8 @@ describe("Forces along a known movement", (): void => {
     for (const tolerance of [0.01, 0.0001]) {
       const measured = AutoMoviePhysicsInfluenceMeasuring.measure({ ...given, bodies: [{ body: 0, links: [link] }], roots: [fall], tolerance });
       const reader = AutoMoviePhysicsInfluencePreparing.prepare({ ...given, ...depth, body: { body: 0, links: [link] } });
-      assert.ok(measured.success && reader.success);
+      assert.ok(measured.success, measured.success ? "" : measured.errors[0].reason);
+      assert.ok(reader.success, reader.success ? "" : reader.errors[0].reason);
       const { applied: [{ force }], entered, assumed } = measured.value;
       for (let k: number = 0; k < 500; ++k) {
         const second = (k + 0.5) / 250;

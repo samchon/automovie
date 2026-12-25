@@ -216,6 +216,16 @@ export function aimFlight(
           statement: last.statement,
           tolerance: near,
         });
+        if (found.projected && passing && pass && round + 1 < ROUNDS) {
+          const [end, via] = found.projected;
+          if (
+            Vector.distance(way, lead(last, end, carry.place)) > distance ||
+            Vector.distance(pass, lead(passing, via, carry.pass)) > distance
+          ) {
+            [before, passes] = found.projected;
+            continue;
+          }
+        }
         time = found;
         arrival = found.prefers;
         off = Vector.distance(way, lead(last, arrival, carry.place));

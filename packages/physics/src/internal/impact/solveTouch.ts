@@ -97,10 +97,13 @@ export function solveTouch(
       - coupling[0] * (coupling[0] + loosened * rubbed[0]) * soft[0]
       - coupling[1] * (coupling[1] + loosened * rubbed[1]) * soft[1];
     let next: number = push - speed / slope;
-    const settled: boolean = Math.abs(next - push) <= STILL * push;
+    // The current push is a bracket endpoint. A root that rounds back to
+    // that endpoint must not be replaced by a bisection or another doubling.
+    if (next === push) return write(push, rubbed);
     if (!(next > low &&
       next < high))
       next = high === Infinity ? 2 * push : (low + high) / 2;
+    const settled: boolean = Math.abs(next - push) <= STILL * push;
     push = next;
     if (settled || step === STEPS) return write(push, rub(push).push);
   }

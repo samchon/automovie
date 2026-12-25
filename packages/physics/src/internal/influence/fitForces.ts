@@ -41,8 +41,6 @@ export function fitForces(
   const times: number[] = [knots[0]!];
   const coefficients: Float64Array[] = [];
   let miss: IForceFit.IMiss | null = null;
-  const totalDuration: number = Math.max(0, knots[knots.length - 1]! - knots[0]!);
-  const minPiece: number = Math.max(SIGN_SHORTEST, totalDuration / MOST);
 
   const at = (second: number): Float64Array => {
     const out: Float64Array = new Float64Array(width);
@@ -184,11 +182,13 @@ export function fitForces(
           error >= 0.9 * parentError &&
           error <= 1.15 * parentError;
         const nextStall: number = stalled ? stallCount + 1 : 0;
+        // The count budget is shared. A brief entry into a fluid may need
+        // shorter pieces than the mean duration of a uniformly sampled fit.
         const canSplit: boolean =
           error > 1 &&
           depth < MAX_DEPTH &&
           nextStall < 3 &&
-          length >= 2 * minPiece &&
+          length >= 2 * SIGN_SHORTEST &&
           coefficients.length + open.length + 1 < MOST;
         if (canSplit) {
           open.push(

@@ -50,9 +50,20 @@ export function prepareWaveSum(
   }
   // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
   // by at most |k| d, which can move the normal even for sub-millimetre d.
-  const tolerance: number =
-    (1 - steepness) *
-    Math.min(PLACE, PHASE / maximumWavenumber);
+  const least: number = 1 - steepness;
+  const tolerance: number = least * Math.min(PLACE, PHASE / maximumWavenumber);
+  // A rest-coordinate error d moves height by at most slope*d. The unit
+  // normal changes by at most k*(slope + steepness)*d / least, from the
+  // changes to the vertical gradient and the horizontal Jacobian.
+  const slope: number = waves.reduce(
+    (sum, wave) => sum + AutoMovieGeometryMath.hypot(wave.slopeX, wave.slopeZ),
+    0,
+  );
+  const target: number = Math.min(
+    tolerance,
+    (least * SURFACE) / slope,
+    (least * least * SURFACE) / (slope + steepness) / maximumWavenumber,
+  );
   const displaced: readonly number[] = waves.flatMap((wave, i) =>
     wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
   );
@@ -126,7 +137,7 @@ export function prepareWaveSum(
       residual >= 0 &&
       !AutoMovieGeometryMath.overflowsBinary64(residual)
     ) {
-      if (residual <= tolerance) return offset;
+      if (residual <= target) return offset;
       const determinant: number = state.xx * state.zz - state.xz * state.xz;
       if (determinant > 0) {
         const stepX: number =
@@ -148,7 +159,7 @@ export function prepareWaveSum(
             if (next.x === offset.x && next.z === offset.z) break;
             const candidate: IFluidWavesHorizontal = horizontal(next, phases);
             const error: number = AutoMovieGeometryMath.hypot(candidate.x, candidate.z);
-            if (error <= tolerance || error < (1 - scale / 4) * residual) {
+            if (error <= target || error < (1 - scale / 4) * residual) {
               offset = next;
               state = candidate;
               residual = error;
@@ -156,6 +167,12 @@ export function prepareWaveSum(
             }
           }
         }
+      }
+      // At extreme scales the next coordinate may not be representable.
+      // The film-resolution bound still applies to the last accepted iterate.
+      if (residual <= tolerance) {
+        horizontal(offset, phases);
+        return offset;
       }
       break;
     }
@@ -170,8 +187,8 @@ export function prepareWaveSum(
     timePhases: Float64Array,
   ): AutoMoviePhysicsFluidWaves.ISample {
     let height: number = level;
-    let hx: number = 0;
-    let hz: number = 0;
+    let nx: number = 0;
+    let nz: number = 0;
     let vx: number = 0;
     let vy: number = 0;
     let vz: number = 0;
@@ -183,16 +200,16 @@ export function prepareWaveSum(
       const sine: number = AutoMovieGeometryMath.sin(angle);
       const cosine: number = AutoMovieGeometryMath.cos(angle);
       height += wave.amplitude * cosine;
-      hx -= wave.slopeX * sine;
-      hz -= wave.slopeZ * sine;
+      nx += wave.slopeX * sine;
+      nz += wave.slopeZ * sine;
       vx += wave.travelX * cosine;
       vy += wave.riseRate * sine;
       vz += wave.travelZ * cosine;
     }
-    const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
-    const nx: number = -hx / scale;
+    const scale: number = Math.max(1, Math.abs(nx), Math.abs(nz));
+    nx /= scale;
     const ny: number = 1 / scale;
-    const nz: number = -hz / scale;
+    nz /= scale;
     const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
     const up: number = ny / norm;
     if (up > 0)
@@ -418,3 +435,7 @@ const PLACE: number = 0.001;
 
 /** Radians that the phase of the shortest wave may miss: half a degree. */
 const PHASE: number = Math.PI / 360;
+
+/** Half the staged surface budget of 1e-4 metres and 1e-4 in unit normal,
+ * leaving the other half for writing the mesh in single precision. */
+const SURFACE: number = 0.00005;

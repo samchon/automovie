@@ -126,14 +126,14 @@ export function prepareFluidLaw(
   const surfaces: readonly IFluidSurface[] = bounded
     ? [own]
     : rivals.flatMap(({ bounded: ends, surface }) => (ends ? [surface] : []));
-  /** The least height of each solid above each surface and the greatest one. */
+  /** Entry, the boundary between the two layers of cells, and exit. */
   const depths = surfaces.flatMap((surface) =>
     solids.map(
       (solid) =>
         (
           second: number,
           links: readonly Float64Array[],
-        ): readonly [number, number] => {
+        ): readonly [number, number, number] => {
           const points: readonly IFlowPoint[] = lies(
             surface,
             solid,
@@ -142,6 +142,7 @@ export function prepareFluidLaw(
           );
           return [
             Math.min(...points.map(({ height, span }) => height - span)),
+            readShare(points) - 0.5,
             Math.max(...points.map(({ height, span }) => height + span)),
           ];
         },
@@ -166,7 +167,7 @@ export function prepareFluidLaw(
       ...rivals.flatMap(({ during: { start, end } }) => [start, end]),
     ],
     signs: depths.flatMap((read) =>
-      [0, 1].map(
+      [0, 1, 2].map(
         (end) =>
           (second: number, links: readonly Float64Array[]): number =>
             read(second, links)[end],

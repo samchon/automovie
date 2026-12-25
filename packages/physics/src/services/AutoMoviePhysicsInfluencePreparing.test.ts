@@ -105,8 +105,16 @@ describe("Forces as a function of the state", (): void => {
     const turned = (angle: number): number => read(beam, state([long / 4, level, 0], undefined, undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]), 0)[5];
     const slope = Math.atan((-2 * Math.PI * high) / long);
     assert.ok(turned(0) < 0 && Math.abs(turned(slope)) < -0.05 * turned(0), `${turned(0)}, ${turned(slope)}`);
-    // Water goes with the wave on its crest and against it in its trough.
-    const drifts = prepare([sphere(0.1)], [sea]);
+    // Without horizontal particle displacement, drag alone has no X component.
+    const vertical = prepare([sphere(0.1)], [sea], { drag: 1, settles: 0 });
+    for (const x of [0, long / 2])
+      near(read(vertical, state([x, height(x), 0]), 0)[0], 0, 1e-12);
+    // A circular orbit has horizontal reach equal to the amplitude. Water
+    // goes with the wave on its crest and against it in its trough.
+    const drifts = prepare([sphere(0.1)], [fluid({
+      surface: sea.surface,
+      waves: { type: "gerstner", level: 1, waves: [{ amplitude: high, length: long, direction: vector(1), steepness: 2 * Math.PI * high / long }] },
+    })]);
     assert.ok(read(drifts, state([0, height(0), 0]), 0)[0] > 0 && read(drifts, state([long / 2, height(long / 2), 0]), 0)[0] < 0);
     // Waves that cannot be are told, and the surface stays plain.
     const flat = ask([sphere(0.1)], [{ ...sea, waves: { type: "gerstner", level: 1, waves: [{ amplitude: -1, length: long, direction: vector(1), steepness: 0 }] } }], calm);
