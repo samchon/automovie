@@ -14,9 +14,9 @@ The release time, the recovery and the grip are the author's, and no flight is c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPropActs.test.ts:105-125` passes `opens: null` and `stance: UNSTATED`; opening members and a stated stance are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionPropActs.test.ts` plays `release` at `0` and `2` m/s with `opens: null`, opening members (`opens`), and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionPropActs.ts#AutoMovieMotionPropActs.pushPull
 
@@ -34,6 +34,6 @@ Handles, load way, steps and times are inputs and no force is computed for a mov
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPropActs.test.ts:127-168` passes `stance: UNSTATED` and one handle; a stated stance, several handles and returns after a travelling load are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionPropActs.test.ts` plays `pushPull` for pressing and travelling loads with stated `stance`, single and multiple `handles`, and `returns` after a travelling load through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

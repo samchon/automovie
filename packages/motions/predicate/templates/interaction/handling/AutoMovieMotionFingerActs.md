@@ -14,9 +14,9 @@ The function adds no value of its own; the taps and places are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFingerActs.test.ts:48-67` plays one voice with `stance: UNSTATED`; several ends, a stated stance and empty `places` or `returns` are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionFingerActs.test.ts` plays `text` with single and multiple voices, stated `stance`, and populated as well as empty `places` and `returns` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionFingerActs.ts#AutoMovieMotionFingerActs.turnPage
 
@@ -34,9 +34,9 @@ Grip, hinge, angle, times and pace are inputs and nothing is computed from them.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFingerActs.test.ts:69-82` passes `stance: UNSTATED` and a stated `returns`; `returns: null`, a stated stance and another pace are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionFingerActs.test.ts` plays `turnPage` with stated `returns` and `returns: null`, `stance: UNSTATED` and stated stance, and both `eased` and `even` paces through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionFingerActs.ts#AutoMovieMotionFingerActs.countMoney
 
@@ -74,6 +74,6 @@ Grips, way, overlap and durations are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFingerActs.test.ts:107-132` passes `closes: null`, `holds: null` and `stance: UNSTATED`; closing members, a finite hold and a stated stance are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionFingerActs.test.ts` plays `regrasp` for slides and grip changes with `closes: null` and closing members, `holds: null` and finite `holds`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

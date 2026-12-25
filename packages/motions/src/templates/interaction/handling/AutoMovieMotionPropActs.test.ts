@@ -166,4 +166,70 @@ describe("Things that are let go and loads that are worked against", (): void =>
       assertNear(played.frame("walker", null, second).position.z, stride * second, `trunk at ${second}`, 0.003);
     }
   });
+
+  test("release covers opening members and stated stance", (): void => {
+    const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 1.04, z: 0 } });
+    const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 } });
+    const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
+    const played = playActs({
+      seconds: 0.8, bodies: [shelf, cube, member],
+      statements: [AutoMovieMotionPropActs.release({
+        id: "lets", from: STAGE_START, lets: 0.3, after: 0.3,
+        opens: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }], arrives: 0.2 },
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("member"), on: worldAt({ x: 2, y: 0, z: 0 }) }] },
+        grip: {
+          a: { type: "offset", from: onPart("shelf", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } },
+          b: { type: "offset", from: onPart("cube", "middle"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: STILL } },
+          begin: { over: 0 },
+        },
+      })],
+    });
+    assertNear(played.second("lets/open"), 0.3, "open");
+    assertNear(played.value("member", "bend", 0.5), -30, "opens bend reached", 0.6);
+  });
+
+  test("pushPull covers stated stance, multiple handles, and returns after a travelling load", (): void => {
+    const open = { turnX: { type: "open" as const }, turnY: { type: "open" as const }, turnZ: { type: "open" as const } };
+    const twoHandles = playActs({
+      seconds: 2.2,
+      bodies: [placeReacher({ id: "left", length: 0.5, at: { x: -0.15, y: 0, z: 0 } }), placeReacher({ id: "right", length: 0.5, at: { x: 0.15, y: 0, z: 0 } }), table],
+      statements: [AutoMovieMotionPropActs.pushPull({
+        id: "presses", from: STAGE_START, arrives: 0.6, work: { type: "presses", lasts: 0.6 }, recovers: 0.4,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("left"), on: worldAt({ x: -0.15, y: 0, z: 0 }) }] },
+        handles: [
+          { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: -0.15, y: 0, z: 0 }, rotation: STILL } }, b: onPart("left", "tip"), hold: open, load: { type: "force", normal: 20 } },
+          { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: 0.15, y: 0, z: 0 }, rotation: STILL } }, b: onPart("right", "tip"), hold: open, load: { type: "force", normal: 20 } },
+        ],
+        returns: [],
+      })],
+    });
+    assertNear(distanceOf(twoHandles.frame("left", "tip", 0.9, "left").position, { x: -0.15, y: 0.6, z: 0.65 }), 0, "left handle presses");
+    assertNear(distanceOf(twoHandles.frame("right", "tip", 0.9, "left").position, { x: 0.15, y: 0.6, z: 0.65 }), 0, "right handle presses");
+
+    // Travelling load with return after release.
+    const [height, stride, legs] = [0.52, 0.24, 4];
+    const { steps, seconds: last } = walkerSteps({ legs, height, stride, passes: 2 });
+    const ground = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+    const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: stride } });
+    const helper = placeReacher({ id: "helper", length: 0.5, at: { x: 2, y: 0, z: 0 } });
+    const back: IAutoMovieVector3 = { x: 2, y: 0.9, z: 0.5 };
+    const travelled = playActs({
+      seconds: last + 0.6, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride }), helper],
+      statements: [AutoMovieMotionPropActs.pushPull({
+        id: "pushes", from: STAGE_START, arrives: 0, stance: UNSTATED, recovers: 0.5,
+        returns: [{ end: onPart("helper", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
+        handles: [{ a: { type: "offset", from: onPart("cart"), by: { position: { x: 0, y: height - 0.2, z: -0.6 }, rotation: turnedBy("z", 180) } }, b: onPart("walker") }],
+        work: {
+          type: "travels",
+          load: {
+            pace: { type: "even", ramp: 0 },
+            course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + stride * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+          },
+          steps: { ...steps, carrier: null },
+        },
+      })],
+    });
+    assertNear(travelled.second("pushes/end"), last + 0.5, "returns after travelling load extends end");
+    assertNear(distanceOf(travelled.frame("helper", "tip", last + 0.5).position, back), 0, "return met after travelling load");
+  });
 });

@@ -47,4 +47,35 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     for (const second of [3.3, 4, 4.9]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("put", "top", second).position), 0, `the second one is held at ${second}`);
     for (const second of [4.9, 5.5]) assertNear(distanceOf(played.frame("put", null, second).position, { x: 0, y: 0.63, z: 0.6 }), 0, `it lies at ${second}`);
   });
+
+  test("stage covers stated stances, closing members, and finite stows holds", (): void => {
+    const closeArm = (target: string) => ({
+      on: { bodies: [target] }, depth: 0.001, opens: [{ coordinate: { body: "arm", of: "bend" }, value: -80 }] as const,
+      members: [{ solid: { body: "arm", part: "far" }, by: [{ body: "arm", of: "bend" }] as const, later: 0, spread: 0.5 }] as const,
+      parts: null,
+    });
+    const stance = { ...UNSTATED, bearings: [{ type: "stays" as const, end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] };
+    const played = playActs({
+      seconds: 5.5,
+      bodies: [placeReacher({ id: "arm", length: 0.45, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }), table, cube("kept", 0.15), cube("put", -0.15)],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "waits", from: STAGE_START, a: onTable(-0.15), b: onPart("put", "bottom"), lasts: { type: "instant", id: "sorts/stowed" }, stance: UNSTATED }),
+        AutoMovieMotionSelectiveSetDown.stage({
+          id: "sorts", from: STAGE_START,
+          takes: { ...takes("kept", 0.15, { x: 0.1, y: 0.85, z: 0.6 }), closes: closeArm("kept"), stance },
+          selects: { ...takes("put", -0.15, { x: -0.1, y: 0.85, z: 0.6 }), closes: closeArm("put"), stance },
+          stowed: 0.8,
+          stows: {
+            to: { a: onPart("palm", "tip"), b: onPart("kept", "bottom"), hold: OPEN }, overlap: 0.1, holds: 2.5,
+            closes: { bends: [{ coordinate: { body: "palm", of: "bend" }, value: -75 }], arrives: 0.15 },
+            stance,
+          },
+          sets: { place: { a: onTable(0), b: onPart("put", "bottom"), clear: 0.04 }, arrives: 0.8, releases: 0.1, opens: null, returns: null, stays: null, stance },
+        }),
+      ],
+    });
+    assertNear(played.second("sorts/end"), 5, "end");
+    assertNear(distanceOf(played.frame("put", null, 5.2).position, { x: 0, y: 0.63, z: 0.6 }), 0, "put set down with stances and closes");
+    assertNear(distanceOf(played.frame("palm", "tip", 4.5).position, played.frame("kept", "bottom", 4.5).position), 0, "kept held during finite holds");
+  });
 });

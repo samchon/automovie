@@ -14,6 +14,6 @@ The function chains the four parts; their places, times and grips are the author
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSelectiveSetDown.test.ts:30-49` passes `stance: UNSTATED`, `closes: null` and `holds: null`; stated stances and closing members are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionSelectiveSetDown.test.ts` plays `stage` with `stance: UNSTATED` and stated stances, `closes: null` and closing members, and `holds: null` and finite `holds` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

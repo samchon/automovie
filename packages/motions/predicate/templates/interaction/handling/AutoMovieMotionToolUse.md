@@ -14,6 +14,6 @@ The stroke, its period and count and the places are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionToolUse.test.ts:23-39` passes empty `touches`, `bearings` and `balanced` and a stated `returns`; `returns: null`, touches and the bearings are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true

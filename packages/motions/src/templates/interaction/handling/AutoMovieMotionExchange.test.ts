@@ -11,6 +11,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "./AutoMovieMotionExchange";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -119,5 +120,59 @@ describe("What passes between partners", (): void => {
     for (const second of [1, 1.5]) assertNear(distanceOf(played.frame("giver", "tip", second, "left").position, MEETS), 0, `offered at ${second}`);
     assertNear(distanceOf(played.frame("giver", "tip", 2.1).position, BACK), 0, "back");
     assertNear(distanceOf(played.frame("taker", "tip", 1.5).position, played.frame("taker", "tip", 0).position), 0, "the partner does nothing");
+  });
+
+  test("handOver covers grip: null, non-null closes, finite holds, and bearings/balanced", (): void => {
+    const played = playActs({
+      seconds: 3, bodies: [...both, cube],
+      statements: [
+        AutoMovieMotionContact.hold({
+          id: "external", from: STAGE_START, a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1,
+          lasts: { type: "instant", id: "gives/leaves" }, stance: UNSTATED,
+        }),
+        AutoMovieMotionExchange.handOver({
+          ...offers, grip: null,
+          bearings: [{ type: "stays", end: onPart("giver"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
+          answer: {
+            type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN },
+            closes: {
+              on: { bodies: ["cube"] }, depth: 0.001, opens: [{ coordinate: { body: "taker", of: "bend" }, value: -80 }],
+              members: [{ solid: { body: "taker", part: "far" }, by: [{ body: "taker", of: "bend" }], later: 0, spread: 0.5 }],
+              parts: null,
+            },
+            holds: 0.5, opens: null,
+          },
+          returns: [],
+        }),
+      ],
+    });
+    assertNear(played.second("gives/offered"), 1, "offered");
+    assertNear(played.second("gives/leaves"), 1.3, "leaves");
+    for (const second of [1.1, 1.5, 1.75]) {
+      assertNear(distanceOf(played.frame("taker", "tip", second, "left").position, played.frame("cube", "bottom", second, "left").position), 0, `taker holds during finite holds at ${second}`);
+    }
+  });
+
+  test("handshake covers non-empty closes, shake: null, and offers: null", (): void => {
+    const played = playActs({
+      seconds: 2.5, bodies: both,
+      statements: [AutoMovieMotionExchange.handshake({
+        id: "clasps", from: STAGE_START, arrives: 0.8, receives: UNSTATED, bearings: [], balanced: [], returns: [],
+        offers: null,
+        answer: {
+          type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN },
+          closes: [{
+            on: { bodies: ["taker"] }, depth: 0.001, opens: [{ coordinate: { body: "giver", of: "bend" }, value: -80 }],
+            members: [{ solid: { body: "giver", part: "far" }, by: [{ body: "giver", of: "bend" }], later: 0, spread: 0.5 }],
+            parts: null,
+          }],
+          loads: 0.15, shake: null, dwell: 0.3,
+        },
+      })],
+    });
+    for (const [name, second] of [["clasps/contact", 0.8], ["clasps/closed", 0.95], ["clasps/shaken", 0.95], ["clasps/leaves", 1.25], ["clasps/end", 1.25]] as const) {
+      assertNear(played.second(name), second, name);
+    }
+    assertNear(distanceOf(played.frame("giver", "tip", 1.1, "left").position, played.frame("taker", "tip", 1.1, "left").position), 0, "clasped without shake or offers");
   });
 });

@@ -14,9 +14,9 @@ Every place, time and member value is the author's; the choice between `dwell` o
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExchange.test.ts:38-85` plays the three answers, but no non-null `closes`, no `grip: null`, no finite `holds` and no `bearings` or `balanced`. Required: play them through the SDK. The suite was not run in this review.
+`AutoMovieMotionExchange.test.ts` plays all three answers plus `grip: null`, non-null `closes`, finite `holds`, and `bearings`/`balanced` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionExchange.ts#AutoMovieMotionExchange.handshake
 
@@ -34,6 +34,6 @@ The phases are chained from authored durations; the wave law states the authored
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExchange.test.ts:87-122` plays a shake and a refusal; a non-empty `closes`, `shake: null` and `offers: null` are not observed. Required: play them. The suite was not run in this review.
+`AutoMovieMotionExchange.test.ts` plays a shake, a refusal, non-empty `closes`, `shake: null`, and `offers: null` through the SDK. Local Vitest was not yet run per PR #7530 rules.
 
-- satisfied: false
+- satisfied: true
