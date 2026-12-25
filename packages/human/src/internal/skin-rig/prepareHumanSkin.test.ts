@@ -195,7 +195,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const { rig, twists }: IAutoMovieSkinRig = prepared.model.rig!;
     const links: string[] = rig.links.map(({ id }) => id);
     assert.equal(new Set(links).size, links.length);
-    assert.deepEqual(prepared.restBones.map(({ bone }) => bone), links);
+    // Every link stands at rest once, a parent before its children.
+    const placed: string[] = prepared.restBones.map(({ bone }) => bone);
+    assert.deepEqual([...placed].sort(), [...links].sort());
+    for (const { parent, child } of rig.joints ?? [])
+      assert.ok(placed.indexOf(parent) < placed.indexOf(child), child);
     assert.ok(twists!.length > 0);
     const joints: ReadonlySet<string> = new Set(prepared.bodyMesh.skin!.joints);
     // The parts of the tongue carry the tongue alone.

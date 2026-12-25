@@ -17,7 +17,7 @@ export function verifyHumanArchive(
     if (!document || typeof document !== "object" ||
         !("bodyMesh" in document &&
           "model" in document &&
-          "skeleton" in document &&
+          "restBones" in document &&
           "coordinates" in document))
       return false;
     // A generic archive can carry an independent revision. Registered
