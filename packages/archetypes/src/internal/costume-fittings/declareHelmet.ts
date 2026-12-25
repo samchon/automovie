@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 import { scaled } from "../authored-measures/scaled";
 import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
+import { armourFacets } from "./armourFacets";
 import { armourPadding } from "./armourPadding";
 
 /**
@@ -18,7 +19,7 @@ export function declareHelmet(
   build: AutoMovieArchetypeArmour.IBuild,
   colors: Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>,
 ): IArmourShell {
-  const { rim, brow, visor, cover: own } = build;
+  const { facet, rim, brow, visor, cover: own } = build;
   const plate = { color: colors.plate, surface: "steel" } as const;
   const ball = { dimension: "shellRadius" } as const;
   const halfDepth = scaled(0.5, { dimension: "depth" } as const);
@@ -58,8 +59,8 @@ export function declareHelmet(
     latitude: Arc,
     arc: Arc | null,
     steps: { latitudes: number; longitudes: number } = {
-      latitudes: facets(latitude),
-      longitudes: arc === null ? 16 : facets(arc),
+      latitudes: armourFacets(facet, latitude),
+      longitudes: armourFacets(facet, arc),
     },
   ): IArmourShell.Part => ({
     id,
@@ -177,10 +178,3 @@ type Arc = IAutoMovieModelShapeTube.IArc;
 
 /** A shell closed all round, whose author states no opening. */
 const CLOSED: AutoMovieArchetypeArmour.ICover = { upper: null, lower: null };
-
-/** Turn of one flat face of a helmet, degrees. */
-const FACET: number = 22.5;
-
-/** Flat faces over an arc, at least one. */
-const facets = ({ from, to }: Arc): number =>
-  Math.max(1, Math.round((to - from) / FACET));

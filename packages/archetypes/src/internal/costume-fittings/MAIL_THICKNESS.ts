@@ -1,6 +1,7 @@
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
  * Thickness of the solid steel sheet that weighs as much as a mail shirt of the same
@@ -19,7 +20,7 @@ export const MAIL_THICKNESS: IAutoMovieModelLaw<AutoMovieArchetypeArmour.Dimensi
   ],
   value: {
     operator: "/",
-    left: { operator: "/", left: { dimension: "mass" }, right: 7850 },
+    left: { operator: "/", left: { dimension: "mass" }, right: MATERIAL_DENSITIES.steel },
     right: {
       operator: "*",
       left: { dimension: "sheetWidth" },

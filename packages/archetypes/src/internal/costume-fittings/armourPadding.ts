@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import type { IArmourShell } from "./IArmourShell";
+import { armourFacets } from "./armourFacets";
 
 /** A helmet's lining: the author's pad between the plate and the wearer's head. */
 export function armourPadding(
@@ -11,6 +12,7 @@ export function armourPadding(
     left: { dimension: "shellRadius" },
     right: { dimension: "thickness" },
   };
+  const latitude = { from: 0, to: 90 } as const;
   return {
     id: "padding",
     color,
@@ -20,9 +22,9 @@ export function armourPadding(
       type: "dome",
       radii: { x: inside, y: inside, z: inside },
       wall: { dimension: "pad" },
-      latitude: { from: 0, to: 90 },
-      latitudes: 4,
-      longitudes: 16,
+      latitude,
+      latitudes: armourFacets(build.facet, latitude),
+      longitudes: armourFacets(build.facet, null),
       touch: "face",
     },
   };

@@ -1,12 +1,14 @@
 import type { IAutoMovieModelShapeTube } from "@automovie/interface";
 
 import type { IArmourShell } from "./IArmourShell";
+import { armourFacets } from "./armourFacets";
 
 /**
- * A limb guard's wall: an oval tube of sixteen facets from the part's origin up.
+ * A limb guard's wall: an oval tube of flat faces from the part's origin up.
  *
  * @param across Outer half breadth along X, metres.
  * @param along Outer half depth along Z, metres.
+ * @param facet Turn of one flat face, degrees.
  * @param fitted Whether the facets' middles, not their corners, lie on these
  *   sizes, so that the round limb inside touches every facet.
  * @param arc The part of the turn it covers; all of it when absent.
@@ -16,13 +18,14 @@ export function armourSleeve(
   across: IArmourShell.Length,
   along: IArmourShell.Length,
   wall: IArmourShell.Length,
+  facet: number,
   fitted: boolean,
   arc?: IAutoMovieModelShapeTube.IArc,
 ): IArmourShell.Part["shape"] {
   const inner = (outer: IArmourShell.Length): IArmourShell.Length =>
     ({ operator: "-", left: outer, right: wall });
   const breadth: IArmourShell.Length = inner(across);
-  const segments = arc === undefined ? 16 : (arc.to - arc.from) / 22.5;
+  const segments = armourFacets(facet, arc ?? null);
   if (fitted)
     return {
       type: "tube",

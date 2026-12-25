@@ -26,6 +26,7 @@ export function declareLimbGuard(
       { operator: "*", left: 0.5, right: { dimension: "width" } },
       { operator: "*", left: 0.5, right: { dimension: "depth" } },
       { dimension: "thickness" },
+      build.facet,
       fitted,
       { from, to: from + 180 },
     ),

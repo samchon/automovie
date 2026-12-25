@@ -19,6 +19,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
  *   within 0.001. The survey's own report was not read.
  */
 export const ARMOUR_BUILD: AutoMovieArchetypeArmour.IBuild = {
+  facet: 22.5,
   rim: 45,
   brow: -22.5,
   crown: 3 / 8,

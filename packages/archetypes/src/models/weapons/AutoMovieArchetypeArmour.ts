@@ -104,6 +104,12 @@ export namespace AutoMovieArchetypeArmour {
 
   /** What the museum records do not give of a piece's build. */
   export interface IBuild {
+    /**
+     * Turn of one flat face of a round shell, degrees, a divisor of 90. A smaller
+     * one draws the shell rounder.
+     */
+    facet: number;
+
     /** Angle of a domed helmet's rim from straight down at its centre, degrees. */
     rim: number;
 

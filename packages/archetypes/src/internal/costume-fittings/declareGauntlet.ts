@@ -12,7 +12,7 @@ import { armourSleeve } from "./armourSleeve";
 export function declareGauntlet(
   fitted: boolean,
   right: boolean,
-  { hand }: AutoMovieArchetypeArmour.IBuild,
+  { facet, hand }: AutoMovieArchetypeArmour.IBuild,
   color: string,
 ): IArmourShell {
   const plate = { color, surface: "steel" } as const;
@@ -48,6 +48,7 @@ export function declareGauntlet(
           halfWidth,
           share(depth, 0.5),
           thickness,
+          facet,
           fitted,
         ),
       },
