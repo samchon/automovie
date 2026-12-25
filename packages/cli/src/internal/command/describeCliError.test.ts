@@ -6,11 +6,11 @@ import { describeCliError } from "./describeCliError";
 describe("describeCliError", () => {
   test("lists the message and each cause on its own line, ending at the first non-Error value", () => {
     const error: Error = new Error("Render failed", {
-      cause: new Error("FFmpeg exited with 1", { cause: "disk full" }),
+      cause: new Error("Encoder exited with 1", { cause: "disk full" }),
     });
     assert.equal(
       describeCliError(error),
-      "Render failed\n  caused by: FFmpeg exited with 1\n  caused by: disk full\n",
+      "Render failed\n  caused by: Encoder exited with 1\n  caused by: disk full\n",
     );
     // A non-Error cause is stringified and ends the chain, even if it has a cause field.
     assert.equal(

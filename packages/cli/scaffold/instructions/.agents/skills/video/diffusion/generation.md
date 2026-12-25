@@ -31,6 +31,4 @@ Compare matched hint and take frames for contacts, outcomes, identity, placement
 
 ## Placement in time
 
-<!-- @reference The [FFmpeg filter guide](https://ffmpeg.org/ffmpeg-filters.html) covers trim, setpts and fps. -->
-
 Place takes by decoded timestamps and time base, and distinguish trims, retimes and rebases. If an extension returns its input joined to new footage, place only the new footage. Choose in and out frames from consecutive frames and record them. Recheck new takes, trims and speed changes against their neighbors, with picture and sound aligned.

@@ -4,12 +4,7 @@
  * A workspace is shared between machines, so a name Windows refuses is refused
  * everywhere.
  *
- * @reference Microsoft Learn, "Naming Files, Paths, and Namespaces", section
- *   "Naming Conventions"
- *   (https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file, read
- *   2026-12-23): the reserved characters, the reserved device names, also with
- *   an extension and with the superscript digits, and the refused final space
- *   or period.
+ * @reference [Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file): reserved characters, device names, and refused trailing spaces or periods
  */
 export function isPortableSegment(segment: string): boolean {
   return (

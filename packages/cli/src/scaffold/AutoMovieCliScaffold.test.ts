@@ -202,10 +202,7 @@ function mapTree(files: Record<string, string>): ITree {
 /**
  * Every link of every page that does not reach its file or heading.
  *
- * Ported from `remark-validate-links` 13.1.0
- * (remarkjs/remark-validate-links@22799a03c5412aab5dd24e70158b1b71ff6ac971,
- * `lib/index.js`: the `visit` over each tree, `urlToPath` and `normalize`),
- * reduced to relative files.
+ * @reference [remark-validate-links](https://github.com/remarkjs/remark-validate-links): relative file and heading link validation
  */
 function broken(tree: ITree, graph: Map<string, Set<string>>): IBroken[] {
   const parsed: Map<string, Root> = new Map();
@@ -324,9 +321,9 @@ function follow(
 
 /**
  * GitHub's anchors for one page's headings, in order: each repeat of a slug
- * gets the next `-<n>`. Ported from `BananaSlug.slug` in `github-slugger`
- * (Flet/github-slugger@3461c4350868329c8530904d170358bca1d31448,
- * `index.js`).
+ * gets the next `-<n>`.
+ *
+ * @reference [github-slugger](https://github.com/Flet/github-slugger): unique heading slug numbering
  */
 function slugger(): (text: string) => string {
   const occurrences: Map<string, number> = new Map();

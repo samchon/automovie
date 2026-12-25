@@ -37,6 +37,6 @@ Declare in `sound.rooms` each place whose reverberation should be heard.
 
 ## Silence and levels
 
-For deliberate quiet that the silence check stops, add a `silence` [allowance](../production/assembly.md#black-still-and-silent-stretches).
+For deliberate quiet that the silence check reports in `render-report.json`'s `findings`, add a `silence` [allowance](../production/assembly.md#black-still-and-silent-stretches).
 
 Set the delivery intent's `loudness` to the profile targets, with a separate one for dialogue when it has its own level. When the render reports a line too far from the dialogue target, regenerate it closer to that level.
