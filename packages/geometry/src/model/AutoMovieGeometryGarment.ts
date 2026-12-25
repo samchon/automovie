@@ -15,6 +15,7 @@ import { nameGarmentPart } from "../internal/garment-cut/nameGarmentPart";
 import { placeGarmentSolids } from "../internal/garment-cut/placeGarmentSolids";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
 import { resolveGarmentSite } from "../internal/garment-cut/resolveGarmentSite";
+import { rimWeights as computeRimWeights } from "../internal/garment-cut/rimWeights";
 import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
@@ -82,6 +83,16 @@ export namespace AutoMovieGeometryGarment {
     fastened?: readonly string[],
   ): IAutoMovieRigidTransform | null {
     return readGarmentSite(site, at, fastened);
+  }
+
+  /**
+   * Compute normalized chord-length barycentric weights around a closed 3D polygonal rim,
+   * assigning each vertex half of its two incident chord lengths divided by total perimeter.
+   */
+  export function rimWeights(
+    points: readonly IAutoMovieVector3[],
+  ): readonly number[] {
+    return computeRimWeights(points);
   }
 
   /**

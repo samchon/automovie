@@ -33,6 +33,8 @@ export { findRigCoordinates } from "../internal/rig-reading/findRigCoordinates";
 export { groupRigNumbers } from "../internal/rig-reading/groupRigNumbers";
 export { numberRigNames } from "../internal/rig-reading/numberRigNames";
 export { openReport } from "../internal/rig-reading/openReport";
+export { projectHalfTurnAxis } from "../internal/rig-reading/projectHalfTurnAxis";
 export { readRigFrame } from "../internal/rig-reading/readRigFrame";
 export { readRigLaws } from "../internal/rig-reading/readRigLaws";
 export { refuseName } from "../internal/rig-reading/refuseName";
+export { resolveJointMotion } from "../internal/rig-reading/resolveJointMotion";

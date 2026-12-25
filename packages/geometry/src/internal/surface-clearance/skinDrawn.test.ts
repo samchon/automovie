@@ -376,4 +376,30 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     assert.equal(unplaced["root"], undefined);
     assert.ok(Math.abs(unplaced["limb"]! - 0.1) < 1e-9);
   });
+
+  test("contactFacePatch extracts coplanar box/hull contact patches and falls back to point otherwise", (): void => {
+    const boxSolid = {
+      kind: "box",
+      id: "foot",
+      material: "rubber",
+      transform: { position: { x: 0, y: 0.2, z: 0 }, rotation: STILL.rotation },
+      halfExtents: { x: 0.15, y: 0.2, z: 0.1 },
+    } as const;
+    const patch = Clearance.contactFacePatch(STILL, [boxSolid]);
+    assert.equal(patch.type, "patch");
+    assert.equal(patch.outline.length, 4);
+
+    // Contact plane shifted away from the box faces -> point.
+    const lifted = Clearance.contactFacePatch(
+      { position: { x: 0, y: -0.5, z: 0 }, rotation: STILL.rotation },
+      [boxSolid],
+    );
+    assert.equal(lifted.type, "point");
+
+    // Round solids have no flat face corners -> point.
+    const round = Clearance.contactFacePatch(STILL, [
+      { kind: "sphere", id: "ball", material: "rubber", transform: STILL, radius: 0.2 },
+    ]);
+    assert.equal(round.type, "point");
+  });
 });

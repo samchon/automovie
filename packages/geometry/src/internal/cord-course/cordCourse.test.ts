@@ -176,4 +176,45 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(Math.abs(Math.abs(slat.corners[1]!.x - slat.corners[0]!.x) - 2) < 1e-9);
     assert.ok(Math.abs(slat.flat[0]!.thickness - 0.02) < 1e-9);
   });
+
+  test("cordWay parameterizes open and closed polylines, computes discrete curvature, and orthogonalizes normals", (): void => {
+    // Open L-shape of two unit legs meeting at a 90-degree turn: |b - a| / |b + a| = 1,
+    // so discrete curvature is 4 * 1 / (1 + 1) = 2 m^-1.
+    const openWay = Cord.cordWay({
+      corners: [
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 1, y: 1, z: 0 },
+      ],
+      closed: false,
+    });
+    assert.ok(Math.abs(openWay.length - 2) < 1e-12);
+    assert.ok(Math.abs(openWay.bend - 2) < 1e-12);
+    assert.equal(openWay.side(0.5), 0);
+    assert.equal(openWay.side(1.5), 1);
+    const mid = openWay.at(1.5);
+    assert.ok(Math.abs(mid.x - 1) < 1e-12 && Math.abs(mid.y - 0.5) < 1e-12);
+    assert.ok(Math.abs(openWay.nearest({ x: 1.4, y: 0.75, z: 0 }) - 1.75) < 1e-12);
+
+    // Closed unit square has perimeter 4 and curvature 2 at all four corners.
+    const closedWay = Cord.cordWay({
+      corners: [
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 1, y: 0, z: 1 },
+        { x: 0, y: 0, z: 1 },
+      ],
+      closed: true,
+    });
+    assert.ok(Math.abs(closedWay.length - 4) < 1e-12);
+    assert.ok(Math.abs(closedWay.bend - 2) < 1e-12);
+
+    // Gram-Schmidt normal orthogonalization removes component along segment (1, 0, 0).
+    const orth = Cord.orthogonalizeSegmentNormal(
+      { x: 0.6, y: 0.8, z: 0 },
+      { x: 0, y: 0, z: 0 },
+      { x: 2, y: 0, z: 0 },
+    );
+    assert.ok(Math.abs(orth.x) < 1e-12 && Math.abs(orth.y - 1) < 1e-12 && Math.abs(orth.z) < 1e-12);
+  });
 });
