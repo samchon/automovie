@@ -1,10 +1,12 @@
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRig,
+  IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { admitRig } from "../internal/staging-reading/admitRig";
+import { namedParts } from "../internal/staging-reading/namedParts";
 
 /** Admit a rig before anything reads it. */
 export namespace AutoMovieKinematicsRigAdmission {
@@ -12,6 +14,27 @@ export namespace AutoMovieKinematicsRigAdmission {
   export interface IProps {
     /** The rig as it was declared. */
     readonly rig: IAutoMovieRig;
+
+    /**
+     * Ids of the links and joints that a staging names, as {@link named} lists them. The links
+     * that only follow are then left out of the rig, except for these and their leaders.
+     * Absent, every link stays.
+     */
+    readonly keep?: readonly string[];
+  }
+
+  /** What a staging may name of a rig. */
+  export interface INamed {
+    /** The rig as it was declared. */
+    readonly rig: IAutoMovieRig;
+
+    /** The staging as it was declared. */
+    readonly staging: IAutoMovieStaging;
+  }
+
+  /** List the links and joints of a rig that a staging names anywhere, by their ids in order. */
+  export function named(props: INamed): readonly string[] {
+    return namedParts(props.rig, props.staging);
   }
 
   /**
@@ -38,7 +61,13 @@ export namespace AutoMovieKinematicsRigAdmission {
    * An absent value is no error. It stays absent, and the solve that needs it
    * tells so. `mass` is `null` as soon as one link does not state its own.
    *
-   * The result depends on the content of the rig alone. Equal rigs give equal
+   * With `keep`, a link without a solid, a mass or a use, whose joint only follows others and
+   * which carries nothing that stays, is left out with its joint and its couplings. A solve
+   * then opens and a motion stores what the body can decide, however many links its drives
+   * have. `whole` holds the rig with all of them, and whoever reads where links are places
+   * them from their leaders.
+   *
+   * The result depends on the content of the rig and on `keep`. Equal rigs give equal
    * digests, wherever they were written. The cost grows with the links, the
    * coordinates and the points of loose parts. A rig with faults is read again
    * after each round of them.
@@ -46,6 +75,6 @@ export namespace AutoMovieKinematicsRigAdmission {
   export function admit(
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
-    return admitRig(props.rig);
+    return admitRig(props.rig, props.keep);
   }
 }

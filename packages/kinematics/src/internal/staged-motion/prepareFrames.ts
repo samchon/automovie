@@ -18,16 +18,18 @@ import type { FramePlacer } from "./FramePlacer";
 import { StagedMoments } from "./StagedMoments";
 import { followFrames } from "./followFrames";
 import { settleFrame } from "./settleFrame";
+import { wholeMotion } from "./wholeMotion";
 
 /**
  * Find what the names in the asked frames mean in a motion and prepare their
  * placing. Frames that are stated alike are resolved once and share their place. One that
- * means nothing in the motion has no place at any second.
+ * means nothing in the motion has no place at any second. A link that was left out of the rig of
+ * its body because it only follows is found like any other one.
  */
 export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
 ): IAutoMovieStagingResult<Reader, Reader> {
-  const { motion }: { readonly motion: IAutoMovieStagedMotion } = props;
+  const motion: IAutoMovieStagedMotion = wholeMotion(props.motion);
   const report: Reading.IReadingReport = Reading.openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
   const layouts: Map<number, Reading.IRigLayout> = new Map();

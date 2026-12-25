@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagedMotion,
@@ -9,6 +10,7 @@ import type { IPlayback } from "./IPlayback";
 import { cutSections } from "./cutSections";
 import { groupCurves } from "./groupCurves";
 import { spanLoose } from "./spanLoose";
+import { isWhole } from "./isWhole";
 
 /**
  * Bring a sound motion into the order in which it is read.
@@ -44,6 +46,13 @@ export function prepareStagedMotion(
     }
     return curves[curve]!;
   };
+  const wholes: IPlayback["wholes"] = motion.bodies.map(({ rig }, number) => {
+    if (!computed[number] || !isWhole(rig)) return null;
+    const { links, mass } = wants.get(number) ?? {};
+    return !links || mass || links.some((link) => link >= rig.whole!.first.link)
+      ? AutoMovieGeometryRigPoseOperations.prepareWholeRig(rig)
+      : null;
+  });
   const numbers: [slot: number, value: number][] = [];
   const coordinates: readonly (Int32Array | null)[] = motion.bodies.map(
     (body, number) => {
@@ -55,6 +64,7 @@ export function prepareStagedMotion(
       const read: Uint8Array | null = readCoordinates(
         body.rig,
         wants.get(number),
+        wholes[number]!,
       );
       return body.coordinates.map((curve, index) => {
         if (curve >= 0 && (!read || read[index])) return lay(curve);
@@ -79,6 +89,7 @@ export function prepareStagedMotion(
     still,
     curves,
     coordinates,
+    wholes,
     masses: weighed.map((one) => one && one.masses),
     findings: weighed.flatMap((one) => one?.findings ?? []),
     wants: motion.bodies.map((_, number) => wants.get(number) ?? {}),
@@ -89,13 +100,18 @@ export function prepareStagedMotion(
   };
 }
 
-/** Which coordinates lie on the way from the root to the wanted links, or `null` for all. */
+/**
+ * Which coordinates lie on the way from the root to the wanted links or lead one that does, or
+ * `null` for all.
+ */
 function readCoordinates(
   { links, coordinates }: IAutoMovieResolvedRig,
   want: AutoMovieKinematicsTreeSweep.IWant | undefined,
+  whole: IPlayback["wholes"][number],
 ): Uint8Array | null {
   if (!want?.links || want.mass) return null;
   const read: Uint8Array = new Uint8Array(coordinates.length);
+  for (const leader of whole?.leaders ?? []) read[leader] = 1;
   for (const asked of want.links)
     for (let link: number = asked; link >= 0; link = links[link]!.parent) {
       const { first, count } = links[link]!;

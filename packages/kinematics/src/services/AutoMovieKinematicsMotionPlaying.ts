@@ -9,6 +9,7 @@ import type {
 
 import { prepareMotionReader } from "../internal/staged-motion/prepareMotionReader";
 import { readMotionState } from "../internal/staged-motion/readMotionState";
+import { wholeMotion } from "../internal/staged-motion/wholeMotion";
 
 /** Read a written motion at any second. */
 export namespace AutoMovieKinematicsMotionPlaying {
@@ -59,6 +60,19 @@ export namespace AutoMovieKinematicsMotionPlaying {
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>, IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
     return prepareMotionReader(props);
+  }
+
+  /**
+   * Give a motion with all links of its bodies, for whoever names or shows links.
+   *
+   * A rig is admitted without the links that only follow. Here they stand behind the others with
+   * their coordinates, so every number of the motion keeps its meaning, and a reader of the
+   * result places them from their leaders. It is the same motion where no rig lacks a link.
+   */
+  export function whole(
+    props: { readonly motion: IAutoMovieStagedMotion },
+  ): IAutoMovieStagedMotion {
+    return wholeMotion(props.motion);
   }
 
   /** The moment at which a motion hands on its state. */

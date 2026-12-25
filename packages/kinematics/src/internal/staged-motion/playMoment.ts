@@ -55,11 +55,16 @@ export function playMoment(
     const body: IAutoMovieStagedBody = motion.bodies[number]!;
     const placement: IAutoMovieStagedPlacement = body.placements[section.placements[number]!]!;
     const slots: Int32Array = playback.coordinates[number]!;
-    const own: Float64Array = Float64Array.from(slots, (slot) => values[slot]!);
-    const ownRates: Float64Array | null = rates &&
+    const read: Float64Array = Float64Array.from(slots, (slot) => values[slot]!);
+    const readRates: Float64Array | null = rates &&
       Float64Array.from(slots, (
       slot,
     ) => rates[slot]!);
+    const whole: IPlayback["wholes"][number] = playback.wholes[number]!;
+    const own: Float64Array = whole ? whole.values(read) : read;
+    const ownRates: Float64Array | null = whole && readRates
+      ? whole.rates(own, readRates)
+      : readRates;
     const root = placeRoot(
       values,
       rates,

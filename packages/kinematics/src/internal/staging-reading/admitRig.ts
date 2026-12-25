@@ -14,6 +14,7 @@ import { checkRigMaterials } from "./checkRigMaterials";
 import { checkRigRelations } from "./checkRigRelations";
 import { checkRigSounds } from "./checkRigSounds";
 import { digestRig } from "./digestRig";
+import { leaveFollowers } from "./leaveFollowers";
 import { listRigRemedies } from "./listRigRemedies";
 import { placeLooseSites } from "./placeLooseSites";
 import { readMended } from "./readMended";
@@ -41,9 +42,14 @@ const PARTS: readonly string[] = [
   "habits",
 ];
 
-/** Write a rig with numbers in place of names, without what cannot be read. `null` when no link is left. */
+/**
+ * Write a rig with numbers in place of names, without what cannot be read. `null` when no link is left.
+ *
+ * @param keep Links and joints that stay although they only follow. Absent, all links stay.
+ */
 export function admitRig(
   rig: IAutoMovieRig,
+  keep?: readonly string[],
 ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
   const { value, errors, warnings } = readMended(rig, {
     read: readRig,
@@ -51,7 +57,13 @@ export function admitRig(
     propose: listRigRemedies,
     order: PARTS,
   });
-  return answerReading(value, errors, warnings);
+  const left: IAutoMovieResolvedRig | null = value && keep
+    ? leaveFollowers(value, keep, (text) => {
+        const shorter: IRead = readRig(text);
+        return shorter.report.errors.length === 0 ? shorter.value : null;
+      })
+    : value;
+  return answerReading(left, errors, warnings);
 }
 
 /** One reading. Its value counts only when the report has no error. */

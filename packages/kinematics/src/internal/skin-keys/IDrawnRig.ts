@@ -9,7 +9,7 @@ export interface IDrawnRig {
   /** Where the root of the staged rig stands in the frame of the model at rest. */
   readonly root: IAutoMovieRigidTransform;
 
-  /** The staged rig where the model rests, in the frame of the model. */
+  /** The staged rig with all of its links where the model rests, in the frame of the model. */
   readonly rest: AutoMovieGeometryRigPoseOperations.IPosedRig;
 
   /** Number of the staged link that carries each link of the model. */

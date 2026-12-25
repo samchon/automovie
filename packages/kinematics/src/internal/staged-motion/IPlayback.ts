@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigMass,
   IAutoMovieStagedMotion,
@@ -31,6 +32,12 @@ export interface IPlayback {
    * one which is not read is no number.
    */
   readonly coordinates: readonly (Int32Array | null)[];
+
+  /**
+   * What gives the coordinates that only follow and have no curve their values, by the number
+   * of the body. `null` for a body where nobody reads one.
+   */
+  readonly wholes: readonly (AutoMovieGeometryRigPoseOperations.IWholeRig | null)[];
 
   /** What is computed of each computed body beside its velocities, by the number of the body. */
   readonly wants: readonly AutoMovieKinematicsTreeSweep.IWant[];
