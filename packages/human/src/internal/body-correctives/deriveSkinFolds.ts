@@ -33,9 +33,9 @@ import type { IHumanBone } from "../skin-rig/IHumanBone";
  * @param given Bones whose skin moves by a law of its own. They make no fold.
  * @returns The folds and the vertices inside them. A joint that meets no skin to a side
  *   has no fold there.
- * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`: the plateau,
- *   the range of bend over which a fold sets in, and the passes on a mesh of its size, which `SPREAD`
- *   states free of that size. The source lists the folds of one body by hand.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the plateau, the range of bend over
+ *   which a fold sets in, and the passes on a mesh of its size, which `SPREAD` states free of that
+ *   size. It lists the folds of one body by hand
  */
 export function deriveSkinFolds(
   skin: { readonly positions: ArrayLike<number>; readonly indices: ArrayLike<number> },
