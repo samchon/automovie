@@ -65,8 +65,8 @@ export function createHandgunArchetype(
   const own = (
     model: IAutoMovieModelChoice<Dimension>,
     ...more: readonly Dimension[]
-  ): NonNullable<IAutoMovieModelOption<Dimension>["choices"]> => ({
-    sizes: specimenChoice<Dimension>(
+  ): NonNullable<IAutoMovieModelOption<Dimension>["choices"]> => {
+    const sizes = specimenChoice<Dimension>(
       params.sizes,
       {},
       HANDGUN_UNITS,
@@ -85,9 +85,27 @@ export function createHandgunArchetype(
           ...more,
         ],
       },
-    ),
-    ...(params.sizes === "specimen" ? rejectSights.choices : {}),
-  });
+    );
+    const specimenChoices = {
+      ...sizes.options.specimen.choices,
+      ...rejectSights.choices,
+    };
+    return {
+      sizes: {
+        ...sizes,
+        options: {
+          ...sizes.options,
+          specimen: {
+            ...sizes.options.specimen,
+            choices:
+              Object.keys(specimenChoices).length > 0
+                ? specimenChoices
+                : undefined,
+          },
+        },
+      },
+    };
+  };
 
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "handgun",

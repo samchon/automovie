@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { SURFBOARD_FIN_REFERENCE } from "./SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_LAWS } from "./SURFBOARD_LAWS";
@@ -81,26 +82,16 @@ export function createSurfboardArchetype(
             : []),
         ],
         choices: {
-          model: {
-            value: model,
-            // A board drawn from the seed is one of the maker's.
-            options:
-              model === "specimen"
-                ? {
-                    specimen: {
-                      limits: authoredLimits<Dimension>(SURFBOARD_UNITS, {
-                        length: "The specimen has a length.",
-                        width: "The specimen has a width.",
-                        thickness: "The specimen has a thickness.",
-                      }),
-                    },
-                  }
-                : {
-                    "5'10": { figures: SURFBOARD_MODELS["5'10"] },
-                    "6'0": { figures: SURFBOARD_MODELS["6'0"] },
-                    "6'2": { figures: SURFBOARD_MODELS["6'2"] },
-                  },
-          },
+          model: modelChoice<Dimension>(
+            model,
+            SURFBOARD_MODELS,
+            SURFBOARD_UNITS,
+            {
+              length: "The specimen has a length.",
+              width: "The specimen has a width.",
+              thickness: "The specimen has a thickness.",
+            },
+          ),
           // A board without fins reports the size of one.
           ...(fins === "none"
             ? {

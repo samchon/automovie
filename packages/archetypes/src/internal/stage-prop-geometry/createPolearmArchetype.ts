@@ -170,11 +170,17 @@ export function createPolearmArchetype(
               lance: {
                 limits: { ...lanceHead, diameter: shaft.diameter },
                 choices: {
-                  model: {
-                    value:
-                      (kind === "lance" ? params.model : undefined) ??
+                  model: modelChoice<Dimension>(
+                    (kind === "lance" ? params.model : undefined) ??
                       "pattern1894",
-                    options: {
+                    { pattern1894: {} },
+                    POLEARM_UNITS,
+                    {
+                      length: shaft.length,
+                      ...(headed ? { headLength: head.headLength } : {}),
+                      mass,
+                    },
+                    {
                       pattern1894: {
                         bands: POLEARM_BANDS.lance,
                         limits: {
@@ -195,15 +201,8 @@ export function createPolearmArchetype(
                           },
                         },
                       },
-                      specimen: {
-                        limits: {
-                          length: shaft.length,
-                          ...(headed ? { headLength: head.headLength } : {}),
-                          mass,
-                        },
-                      },
                     },
-                  },
+                  ),
                 },
               },
             },
