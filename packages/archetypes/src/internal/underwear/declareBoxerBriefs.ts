@@ -24,8 +24,8 @@ const SIDES = ["left", "right"] as const;
  *
  * The front and the back lie in two halves along their centre line.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bruce`: the pieces,
- *   by the files that the steps name, with its `bulge` at 0, the least it offers.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the pieces of Bruce with
+ *   its `bulge` at 0, the least it offers
  */
 export function declareBoxerBriefs(
   location: IAutoMovieCompilerLocation | undefined,
@@ -43,9 +43,8 @@ export function declareBoxerBriefs(
     spacing: params.spacing,
     figures: figures(measures, cut, block),
     pieces: SIDES.flatMap((side) => pieces(params, cut, block, side)),
-    // The source meets two circles for both leg corners (`back.mjs` 33-40,
-    // `side.mjs` 35-43) and steps the front's tusk until it fits the inset
-    // (`front.mjs` 67-104).
+    // The source meets two circles for both leg corners and steps the front's tusk
+    // until it fits the inset.
     unknowns: [
       { id: "back.turn", above: -90, below: 90 },
       { id: "side.turn", above: -90, below: 90 },
@@ -170,7 +169,7 @@ function of(
   return { at, plus };
 }
 
-/** The shared figures of `init.mjs` 10-51 and the fitting's ranges. */
+/** The shared figures and the fitting's ranges. */
 function figures(
   measures: Underwear.IMeasures,
   cut: Underwear.IBoxerBriefsCut,
@@ -253,11 +252,10 @@ function pieces(
   const back: number = hips.back / 2;
   // Each side takes half of what the front and the back leave of the hips.
   const flank: number = (1 - (hips.front + hips.back)) / 2;
-  // `front.mjs` 45-46: the split stands below the top by the inset's rest of the
+  // The split stands below the top by the inset's rest of the
   // whole height, and the front flares over that rest.
   const split: Coordinate = of({ height: rise - (1 + rise) * (1 - inset) });
   const flare: number = (1 + rise) * (1 - inset) * cut.flare;
-  // `front.mjs` 53-57.
   const tusk: number = cut.hips * block.tusk;
   const halfGusset: Coordinate = of({ gusset: cut.hips / 2 });
   const long: Coordinate = of({ height: 1 + rise });
@@ -285,7 +283,6 @@ function pieces(
         turn: { y: 180 },
       },
       points: [
-        // `back.mjs` 33-40.
         {
           type: "shift",
           id: "leg",
@@ -293,7 +290,6 @@ function pieces(
           degrees: of({ "back.turn": 1 }, -90),
           length: long,
         },
-        // `back.mjs` 54-57.
         {
           type: "point",
           id: "side",
@@ -301,7 +297,6 @@ function pieces(
           y: lifted(lift.side),
         },
       ],
-      // `back.mjs` 59-67.
       runs: [
         {
           id: "crotch",
@@ -345,7 +340,6 @@ function pieces(
         },
       },
       points: [
-        // `side.mjs` 35-43.
         {
           type: "shift",
           id: "leg",
@@ -354,7 +348,6 @@ function pieces(
           length: long,
         },
       ],
-      // `side.mjs` 55-65.
       runs: [
         { ...hem, from: "leg" },
         { id: "front", from: { x: of({ girth: flank }), y: foot }, allowance },
@@ -376,7 +369,6 @@ function pieces(
           z: GARMENT_STAND.bottoms.front,
         },
       },
-      // `front.mjs` 167-175, its raised side from 139-143.
       runs: [
         { id: "tusk", from: { x: 0, y: raised }, allowance },
         {
@@ -424,7 +416,6 @@ function pieces(
         },
       },
       points: [
-        // `inset.mjs` 23-33.
         {
           type: "toward",
           id: "tip",
@@ -450,7 +441,6 @@ function pieces(
           degrees: -90,
         },
       ],
-      // `inset.mjs` 41-49.
       runs: [
         { ...hem, from: { x: 0, y: foot } },
         { id: "gusset", from: { x: of({ thigh: leg.inset }), y: foot }, allowance },

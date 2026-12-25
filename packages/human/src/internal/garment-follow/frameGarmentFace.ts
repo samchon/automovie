@@ -6,8 +6,7 @@ import type { IGarmentBind } from "./IGarmentBind";
  * Read the axes of one face of a skin: along its first edge, off the face and
  * across the edge.
  *
- * Ported from Humanoit, `axes` in `src/clothing/pattern-fit.js` (revision
- * ab8ca9cf, MIT).
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the axes of a face, ported
  *
  * @returns Unit axes, or `null` for a face without an area.
  */

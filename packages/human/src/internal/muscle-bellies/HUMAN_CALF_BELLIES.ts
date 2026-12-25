@@ -6,8 +6,8 @@ import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
  * Effort of the calf over the ankle's flexion in degrees, whole from 0.52
  * radians of plantar flexion.
  *
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg.js`,
- *   `lowerLegDrive`: `lift`, on a leg that carries the body's weight.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the lift of the calf, on a leg
+ *   that carries the body's weight
  *
  * The angle stands for the effort, since a pose declares none: a foot that hangs
  * and points down shows the calf of a raised heel.
@@ -33,9 +33,8 @@ const BENT: number = (1.45 * 180) / Math.PI;
  * Baltzopoulos and Sargeant 1998, "In vivo measurements of the triceps surae
  * complex architecture in man", J Physiol 512).
  *
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg-contours.js`,
- *   `paths`, `calf-fibres.js`, `calfFibres`, and
- *   `lower-leg.js`, `lowerLegDrive`.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the contours of the lower leg,
+ *   the fibres of the calf and what drives them
  */
 export const HUMAN_CALF_BELLIES: readonly IHumanMuscleBelly[] = [
   {

@@ -18,8 +18,7 @@ import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
  * Every hair is laid out from the front, and each of its points is bound to the
  * skin behind it.
  *
- * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`: these two
- *   steps.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): these two steps
  *
  * @param surface Rest skin.
  * @param line Middle line of the side.

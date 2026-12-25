@@ -23,9 +23,9 @@ const SIDES: readonly Side[] = ["left", "right"];
  * Briefs of a front that reaches under the crotch and a back, each in two halves
  * from the centre line outward.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra`: the pieces
- *   without its bulge and its pockets. It cuts each face in one and folds its draft
- *   along the centre line, so the centre seams stand where that fold lies.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the pieces of Umbra
+ *   without its bulge and its pockets. It cuts each face in one and folds its draft along the
+ *   centre line, so the centre seams stand where that fold lies
  */
 export function declareBriefs(
   location: IAutoMovieCompilerLocation | undefined,
@@ -167,7 +167,6 @@ function piece(
       turn: { y: isFront ? 0 : 180 },
     },
     points: briefsPoints(face, cut, underwearBlock(params, "briefs")),
-    // `front.mjs` 33-39, and `base.mjs` 341-345, 365-371 and 437-445.
     runs: [
       { id: "split", from: "centreSplit", allowance },
       { id: "leg.crotch", from: "split", along: BRIEFS_BACK_LEG[face], ...leg },

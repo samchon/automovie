@@ -5,8 +5,8 @@ import { frameGarmentFace } from "./frameGarmentFace";
  * Bind a place to one face of the neutral skin by the shares of the nearest
  * point on it, and keep the way between them on the face's own axes.
  *
- * Ported from Humanoit, `attachAnchors` in `src/clothing/pattern-fit.js`
- * (revision ab8ca9cf, MIT).
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the anchors of its patterns on
+ *   the skin, ported
  *
  * @param shares Barycentric shares that `closestPointOnTriangle` writes.
  * @returns The binding, or `null` for a face without an area.

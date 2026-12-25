@@ -39,9 +39,9 @@ const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
  * @param skin The rest skin and its joints, in metres, +Z to the wearer's
  *   right, and the greatest error of a point that is allowed, metres.
  * @returns The targets, none on a leg without skin round its shin.
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg.js`,
- *   `bindLeg`, and `calf-fibres.js`, `calfFibres`. Each target is balanced by
- *   itself and carries the lift of full effort, so efforts scale it evenly.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of the lower leg
+ *   and the fibres of the calf. Here each target is balanced by itself and carries the lift of
+ *   full effort, so efforts scale it evenly
  */
 export function prepareHumanCalfTargets(skin: {
   positions: ArrayLike<number>;

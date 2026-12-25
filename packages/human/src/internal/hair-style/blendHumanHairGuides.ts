@@ -19,10 +19,9 @@ import { opposeHumanHairWays } from "./opposeHumanHairWays";
  * sides crosses over a wide band as it does at a whorl. The weight itself falls so
  * fast that the hair would part along a line.
  *
- * @reference GroomLab engine/core/src/operators/interpolate.cpp at 2a830cf3
- *   (Apache-2.0): the weight `((R - d) / (R d)) ^ 2` and the reach at the next
- *   guide. The method alone is taken. Distances are angles round the head, not
- *   ways along the skin.
+ * @reference [GroomLab](https://github.com/thekesslereffect/groomlab): the weight `((R - d) /
+ *   (R d)) ^ 2` and the reach at the next guide. The method alone is taken. Distances are
+ *   angles round the head, not ways along the skin
  *
  * @param guides Authored locks.
  * @param at Unit direction of the place.

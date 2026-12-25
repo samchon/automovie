@@ -108,8 +108,8 @@ export function prepareHumanHeadHair(
  * Waver of the hairline, metres: two crossed sines of 1.15 and 0.62 mm over the
  * forehead's width.
  *
- * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT),
- *   `hairline_distance`.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the waver of its
+ *   hairline
  */
 function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): number {
   const x: number = 1000 * (point[2] - centre[2]);
@@ -122,7 +122,7 @@ function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): num
 /**
  * Vertices of one cut.
  *
- * @reference Humanoit src/hair-studio/curves.js at ab8ca9cf (MIT): the most that it
- *   admits, 20,000 hairs of 24 points.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the most that it admits, 20,000
+ *   hairs of 24 points
  */
 const VERTICES: number = 2 * 24 * 20_000;

@@ -14,8 +14,8 @@ import type { IHumanBrowSupport } from "./IHumanBrowSupport";
  * keeps its rest offset, which the head's own turn turns. A hair takes the light of the skin it lies on, so its normal is that
  * of the triangle.
  *
- * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `BrowBinding.sample`,
- *   ported. It leaves the head's turn to skinning.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the sampling of a bound
+ *   brow, ported. It leaves the head's turn to skinning
  *
  * @param support Rest skin under each vertex.
  * @param posed Skin to stand on.

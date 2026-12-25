@@ -4,8 +4,8 @@ import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
  * Read a belly's section between its given ones by a cubic that passes through
  * them. A place past an end reads the end's section.
  *
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg-contours.js`,
- *   `profile`.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the profile of a contour of the
+ *   lower leg
  */
 export function readHumanBellySection(
   sections: readonly IHumanMuscleBelly.ISection[],

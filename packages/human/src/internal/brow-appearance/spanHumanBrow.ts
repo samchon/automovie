@@ -7,8 +7,8 @@ import { HUMAN_BROW_LANDMARKS } from "./HUMAN_BROW_LANDMARKS";
  * by least squares. Two mirrored sides leave no turn and no sideways shift. The middles of
  * its five brow pairs then give the stations.
  *
- * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `brow_layout`: the
- *   middle of five landmark pairs. It reads them from a fitted face.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the middle of five
+ *   landmark pairs. It reads them from a fitted face
  *
  * @param inner Distance from the midline and height of the inner corner, in any unit.
  * @param outer The same of the outer corner.

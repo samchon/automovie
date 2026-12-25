@@ -20,9 +20,9 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
  * because a hair has no sign. Hairs are laid over one another from the head outward,
  * so the outer ones show and the picture holds the depth of the lock.
  *
- * @reference Humanoit src/hair-studio/locks/cards-atlas.js at ab8ca9cf (MIT), `raster`: the thin
- *   hairs, their spread and shortening of 7.5 percent. It averages all hairs of a
- *   texel, and has no bound of 3 mm.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): of the raster of its card atlas
+ *   the thin hairs, their spread and shortening of 7.5 percent. It averages all hairs of a
+ *   texel, and has no bound of 3 mm
  *
  * @param strands Hair of the cut.
  * @param colours Shade of every point, three factors each.

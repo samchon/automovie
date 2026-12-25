@@ -6,8 +6,8 @@ import type { IHumanHairRandom } from "./IHumanHairRandom";
  * A 32-bit xorshift, read by its top 24 bits. A stream of its own keeps every
  * other hair in place when one changes.
  *
- * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `Random`: the
- *   generator, ported.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the generator of its
+ *   head hair, ported
  *
  * @param seed Nonzero 32-bit state.
  */

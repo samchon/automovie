@@ -13,10 +13,9 @@ import { frameHumanHair } from "./frameHumanHair";
  * room to wind into it, and its wave flattens to the side. Waves wider than a
  * curl swing from side to side more than out.
  *
- * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
- *   `generate_procedural_groom`: a helix that opens over the first quarter. The
- *   axes carried without twist, the shorter opening and the flattening are ours.
- *   ESTIMATE: a wave goes out for 0.4 of its way aside.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): a helix that opens over
+ *   the first quarter. The axes carried without twist, the shorter opening and the flattening
+ *   are ours. ESTIMATE: a wave goes out for 0.4 of its way aside
  *
  * @param path Points from the centre of the head, metres, changed in place.
  * @param from Index of the point that stays in place.

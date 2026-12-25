@@ -10,8 +10,8 @@ import { lightenHumanHair } from "./lightenHumanHair";
  * It is lit from either side. The hairs carry their shades and their own colours in
  * their picture, which only darkens, so the lightest hair shows here.
  *
- * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), the material of
- *   `createBrows`: roughness 0.78, both sides.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the material of its brows:
+ *   roughness 0.78, both sides
  *
  * @param side The wearer's side.
  * @param color Authored colour.

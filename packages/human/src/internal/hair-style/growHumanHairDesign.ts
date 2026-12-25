@@ -57,10 +57,9 @@ import { trimHumanHair } from "./trimHumanHair";
  * A hair depends on its follicle and on the first `POOL` follicles, among which
  * the visible locks are chosen, and not on how many follicles there are.
  *
- * @reference Humanoit src/hair-studio/author.js at ab8ca9cf (MIT): a style as
- *   named locks with a width, a weight, a stagger and a taper toward the tip.
- *   Its positions are millimetres of one head, and here angles and distances
- *   off the skin.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): a style as named locks with a
+ *   width, a weight, a stagger and a taper toward the tip. Its positions are millimetres of
+ *   one head, and here angles and distances off the skin
  *
  * @param design Style.
  * @param head Middle of the head, metres, and the height of the vertex over it.

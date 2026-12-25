@@ -36,11 +36,10 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  * that hangs together with the point's own place, and otherwise the nearest skin
  * round that place. Such a corner exists once for each skin it follows.
  *
- * Ported from Humanoit, `bind` in `src/clothing/tailored-bind.js` (revision
- * ab8ca9cf, MIT). There the offset of a corner turns with the joint of the
- * nearest skin. Here it turns with the face, as the pins do there, because a
- * posed skin comes without its joints. The skin of one limb is told from another
- * here by the way over the surface.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of tailored
+ *   clothes, ported. There the offset of a corner turns with the joint of the nearest skin.
+ *   Here it turns with the face, as the pins do there, because a posed skin comes without its
+ *   joints. The skin of one limb is told from another here by the way over the surface
  *
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot
  *   carry them.

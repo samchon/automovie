@@ -29,9 +29,8 @@ import { pickHumanHairRoots } from "./pickHumanHairRoots";
  * is followed as seldom as the scalp there is to be covered. The cover is
  * measured again after each sixteenth of them.
  *
- * @reference Humanoit src/hair-studio/surface-flow.js at ab8ca9cf (MIT), `surfaceFibers`:
- *   a surface of 65 of 100 hairs whose measured cover places the others. The ways
- *   and the repeated measure are ours.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): a surface of 65 of 100 hairs
+ *   whose measured cover places the others. The ways and the repeated measure are ours
  *
  * @param roots Follicles of the whole scalp.
  * @param count Hairs that a full head would draw. Thin hair draws fewer.

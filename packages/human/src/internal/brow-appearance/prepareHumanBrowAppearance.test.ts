@@ -15,7 +15,6 @@ import type { IHumanBrowSkin } from "./IHumanBrowSkin";
 import { prepareHumanBrowAppearance } from "./prepareHumanBrowAppearance";
 import { shadeHumanBrowHairs } from "./shadeHumanBrowHairs";
 
-/** Hairs of one brow, and the vertices of each, in Humanoit ab8ca9cf's browWarp. */
 /** Hairs of a brow. */
 function countOf(set: IHumanBrowSet): number {
   return set.count / CORNERS;

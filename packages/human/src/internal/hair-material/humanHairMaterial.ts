@@ -21,17 +21,13 @@ import { lightenHumanHair } from "./lightenHumanHair";
  * round side of its own, so it has no fibres on it. One shaft cannot hold several
  * colours and takes their mean.
  *
- * @reference Humanoit at 7c9c898 (MIT), src/portrait/hair.js, the combed
- *   material of `hair`: roughness 0.669 for a shaft, a lobe stretched by 0.39 across the
- *   strands, and a sheen at roughness 0.54 of 0.12 of the hair's own colour, without
- *   its index of 1.39; https://github.com/azakhary/humanoit
- * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/strand-detail.js,
- *   `shadeFiber`: a hair reflects `0.28 + 0.72 f` of its gloss of 0.45. The
- *   share `f` of light from the front is one on a head of strands, whose far sides
- *   are hidden, and averages one half around a shaft, which gives 0.288; https://github.com/azakhary/humanoit
- * @reference [Humanoit](https://github.com/azakhary/humanoit): the roughness, the stretch and
- *   the width and shift of the highlight of a head of strands, at the gloss that its cuts
- *   start with
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): of its combed material the
+ *   roughness of 0.669 for a shaft, a lobe stretched by 0.39 across the strands, and a sheen
+ *   at roughness 0.54 of 0.12 of the hair's own colour, without its index of 1.39. A hair
+ *   reflects `0.28 + 0.72 f` of its gloss of 0.45. The share `f` of light from the front is
+ *   one on a head of strands, whose far sides are hidden, and averages one half around a
+ *   shaft, which gives 0.288. Of a head of strands the roughness, the stretch and the width
+ *   and shift of the highlight, at the gloss that its cuts start with
  * @reference [Marschner et al. 2003](https://doi.org/10.1145/882262.882345): the index 1.55 of keratin
  *
  * @param color Hair colour.

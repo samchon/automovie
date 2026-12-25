@@ -16,9 +16,8 @@ import { readHumanBellySection } from "./readHumanBellySection";
  * @param extent Half extents of the limb at the place, outward and forward, in
  *   metres.
  * @returns The lift, 0 beyond the belly's ends.
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/calf-fibres.js`,
- *   `fibre`, for the radius of a slice that keeps its volume. The source
- *   shortens the middle of the belly alone and holds both ends.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the radius of a slice that
+ *   keeps its volume. It shortens the middle of the belly alone and holds both ends
  */
 export function liftHumanMuscleBelly(
   belly: Pick<IHumanMuscleBelly, "sections" | "contraction">,

@@ -17,11 +17,9 @@ import { coarsenHumanHairGrid } from "./coarsenHumanHairGrid";
  * under the hair reads the same grid, and the cones widen on skin that faces down,
  * across which the hanging hair turns.
  *
- * @reference Humanoit src/hair-studio/locks/optics.js at 7c9c898 (MIT),
- *   `densityGrid`, and src/hair-studio/strand-light.js, `bakeStrandLight`, ported.
- *   It reads the grid in a shader for lights that move.
- * @reference Humanoit src/hair-studio/strand-shadow.js at ab8ca9cf (MIT),
- *   `strandVisibility`: the light of the skin under the hair.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the grid of the density and the
+ *   light baked from it, ported, and the light of the skin under the hair. It reads the grid
+ *   in a shader for lights that move
  *
  * @param strands Hair of the cut.
  * @param centre Middle of the head, figure metres.

@@ -7,9 +7,8 @@ import type { IHumanHairTile } from "./IHumanHairTile";
  * every strip. Shelves are filled from the longest strip on. The texel is the
  * finest that fits. An image that cannot hold a picture of every strip doubles its edge.
  *
- * @reference GroomLab engine/core/include/groomlab/cards.h at 2a830cf3
- *   (Apache-2.0): textures packed by their size in the world. The method alone is
- *   taken.
+ * @reference [GroomLab](https://github.com/thekesslereffect/groomlab): textures packed by
+ *   their size in the world. The method alone is taken
  *
  * @param strips Width and length of each strip, metres.
  * @param edge Usual edge of the image, texels.

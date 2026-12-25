@@ -11,9 +11,9 @@ import { roundHumanHair } from "./roundHumanHair";
  * Each step turns toward the ground by the weight of the hair below it, so a
  * short end stands and a long one hangs. A step along the skin keeps its length.
  *
- * @reference GroomLab engine/gpu/shaders/look.slang at 2a830cf3 (Apache-2.0),
- *   gravity: `bend = ds Lb² / (2 l³)` with the bending length `l` of 4.6 cm, and
- *   the turned share `1 - exp(-2 bend / pi)`. The method alone is taken.
+ * @reference [GroomLab](https://github.com/thekesslereffect/groomlab): gravity: `bend = ds Lb²
+ *   / (2 l³)` with the bending length `l` of 4.6 cm, and the turned share `1 - exp(-2 bend /
+ *   pi)`. The method alone is taken
  *
  * @param path Points from the centre of the head, metres, filled from `from` on.
  * @param from Index of the first point to fill, at least two.
@@ -164,10 +164,9 @@ const CREEP: number = 0.35;
 /**
  * Way over which hair on a shoulder slows down, metres.
  *
- * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/settle.js, `planDrape`:
- *   the arc of 0.18 m over which it spreads the way round an obstacle. It turns
- *   the hair before the contact, where this slows its slide after it;
- *   https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the arc of 0.18 m over which it
+ *   spreads the way round an obstacle. It turns the hair before the contact, where this slows
+ *   its slide after it
  */
 const SLIDE: number = 0.18;
 

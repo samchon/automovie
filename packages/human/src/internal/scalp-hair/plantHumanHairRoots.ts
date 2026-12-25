@@ -21,9 +21,9 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
  * share is a thinner cut. The density fades over the soft centimetre of a grown
  * hairline.
  *
- * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `extract` and the
- *   density test of `build_sampled`, ported. It fades the density over 6 mm, which
- *   reads as the rim of a cap.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the triangles of the
+ *   scalp and the density test of its sampling, ported. It fades the density over 6 mm, which
+ *   reads as the rim of a cap
  *
  * @param skin Rest body in figure metres.
  * @param hairline Distance inside the hairline at a point, metres.

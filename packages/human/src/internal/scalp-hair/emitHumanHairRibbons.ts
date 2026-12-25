@@ -17,10 +17,9 @@ import { enterHumanHair } from "./enterHumanHair";
  * both ways, so its normals face out of the head from either side. It is opaque, so near its
  * root it is as narrow as it shows there.
  *
- * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/render.js, the vertex
- *   shader of its strands: one strip for each hair, lit by the way out of the
- *   head. It turns each strip to the camera, which this does not;
- *   https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): of the shader of its strands
+ *   one strip for each hair, lit by the way out of the head. It turns each strip to the
+ *   camera, which this does not
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.

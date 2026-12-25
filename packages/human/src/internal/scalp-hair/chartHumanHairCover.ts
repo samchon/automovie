@@ -11,8 +11,8 @@ import type { IHumanHairChart } from "./IHumanHairChart";
  * at the skin meets on average, and skin under a cover of three shows
  * through hair that lies at random on e^-3 of its area.
  *
- * @reference Humanoit src/hair-studio/surface-flow.js at ab8ca9cf (MIT), `surfaceChart`:
- *   the chart by the angle from the crown.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the chart by the angle from the
+ *   crown
  *
  * @param centre Middle of the head, figure metres.
  */

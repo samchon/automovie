@@ -19,12 +19,9 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  * The ear is a surface of its own and is read directly. Without one the source's
  * default ear applies. The scalp is where the source's probability reaches 0.35.
  *
- * @reference charbaby src/charbaby/hair/canonical_scalp.py at 047e164d (MIT),
- *   `build_anatomical_6zone_scalp_prior` and the frame and ear extents of
- *   `extract_topological_ear_pinna`, ported. It finds the ear by how far it stands
- *   off the head.
- * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
- *   `generate_procedural_groom`: the band in which the middle rises.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the scalp of six zones,
+ *   and the frame and the extents of the ear, ported. It finds the ear by how far it stands
+ *   off the head. Also the band in which the middle of the hairline rises
  *
  * @param skin Rest skin, +X forward and +Y up.
  * @param shape Label of the hairline.

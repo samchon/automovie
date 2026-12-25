@@ -19,9 +19,9 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
  * which covers the same share of a pixel. The line is the fitted one and the width
  * is that of `IAutoMovieHumanBrowAppearance`.
  *
- * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`, ported
- *   with its style controls at rest. It blends a hair by an opacity, and draws one
- *   middle line and one width for its own face.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the layout of its brows, ported
+ *   with its style controls at rest. It blends a hair by an opacity, and draws one middle line
+ *   and one width for its own face
  *
  * @param line Middle line of one side.
  * @param side The wearer's side.

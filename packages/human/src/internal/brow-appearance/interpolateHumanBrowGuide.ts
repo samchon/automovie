@@ -5,8 +5,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * The line is a cubic Hermite curve over normalized arc length, with central
  * derivatives for uneven spacing. The height is linear over the same arc.
  *
- * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `_interpolate` and
- *   `brow_layout`, ported.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the layout of a brow and
+ *   its interpolation, ported
  *
  * @param stations Sideways distance, height and brow height of each station,
  *   the nose end first.

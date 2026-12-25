@@ -1,11 +1,10 @@
 /**
  * Read a grid of hair density over a patch as wide as asked.
  *
- * @reference Humanoit src/hair-studio/strand-shadow.js at ab8ca9cf (MIT),
- *   `strandCone`: the level of detail that a patch's width picks, the fade over
- *   half that width at the border, where empty cells mix with hair in coarser
- *   levels, and the correction for a cone that is open in part. The levels are
- *   those that a graphics driver makes, each cell the mean of eight.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the level of detail that a
+ *   patch's width picks, the fade over half that width at the border, where empty cells mix
+ *   with hair in coarser levels, and the correction for a cone that is open in part. The
+ *   levels are those that a graphics driver makes, each cell the mean of eight
  *
  * @param data Density in every cell, across, then up, then along.
  * @param size Cells across, up and along.

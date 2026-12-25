@@ -18,9 +18,9 @@ import type { IHumanHairShell } from "./IHumanHairShell";
  * Each cell casts one ray at the surface, and one that leaves through the open
  * neck takes the distance of the cell above it.
  *
- * @reference Humanoit src/hair-studio/scalp-field.js at ab8ca9cf (MIT), `scalpField` and
- *   `fromScalp`, ported. It fills the cells from triangles and ends the table
- *   0.135 m under the eyes, the neck of its one head.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the field round its scalp,
+ *   ported. It fills the cells from triangles and ends the table 0.135 m under the eyes, the
+ *   neck of its one head
  *
  * @param cranium Head the hair lies on.
  */

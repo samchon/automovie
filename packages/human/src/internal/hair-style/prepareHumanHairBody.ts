@@ -10,9 +10,9 @@ import type { IHumanHairBody } from "./IHumanHairBody";
  * goes down on one side. Hair lies on the clothes, so it stays off the skin by their
  * thickness. The maps end at the lowest place of the body, which no hair passes.
  *
- * @reference Humanoit src/hair-studio/contact.js and settle.js at ab8ca9cf
- *   (MIT): the front and the back map, and one side of the shoulder for the
- *   whole of a hair. The top map takes the place of its search by turns.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the front and the back map, and
+ *   one side of the shoulder for the whole of a hair. The top map takes the place of its
+ *   search by turns
  *
  * @param skin Rest body in figure metres.
  * @param centre Middle of the head.

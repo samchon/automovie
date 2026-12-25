@@ -31,9 +31,11 @@ import { separated } from "./separated";
 /**
  * Place rigid charts directly and settle held or sewn panels with the shell solver.
  *
- * GarmentCode d44962997902 pygarment/garmentcode/panel.py:338–346.
  * A rigid chart preserves both yarn lengths. A seam whose endpoints still
  * disagree requires a drape solution and cannot be averaged into contact.
+ *
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): a panel placed
+ *   as a rigid chart
  *
  * What is wrong with a layer is told beside the layers that could be placed. A layer that has no place is left out by
  * itself, and the next one lies on those that are there. A garment that the solver could not bring to rest, or that does
