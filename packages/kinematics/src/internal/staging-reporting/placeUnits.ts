@@ -102,7 +102,9 @@ export function placeUnits(
     }
     let still: boolean = true;
     for (let k: number = parent; k >= 0; k = links[k]!.parent) {
-      if (bentBuf[4 * k]! !== 0 || bentBuf[4 * k + 2]! !== 0) {
+      const lin: number = bentBuf[4 * k]!;
+      const ang: number = bentBuf[4 * k + 2]!;
+      if (lin !== 0 || ang !== 0) {
         still = false;
         break;
       }
