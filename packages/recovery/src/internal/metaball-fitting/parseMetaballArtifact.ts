@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryRegistration,
 } from "@automovie/interface";
 
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballRegistration } from "./IMetaballRegistration";
 import { admitMetaballPolicy } from "./admitMetaballPolicy";
 import { admitMetaballRegistration } from "./admitMetaballRegistration";
@@ -13,7 +14,8 @@ import { parseMetaballPart } from "./parseMetaballPart";
  * Project only declared properties. Core admits the field domain on prepare. A
  * document of another version, registration or policy cannot be read; a
  * malformed part only loses what is wrong with it. Lines about missing names and
- * replaced limits go to the given list.
+ * replaced limits go to the given list. A registration that states its unit by
+ * the word "mm", as saved before it held a length, is read as millimetres.
  */
 export function parseMetaballArtifact(
   json: string,
@@ -45,7 +47,12 @@ export function parseMetaballArtifact(
   if (!record(data) || data.version !== 1 || data.units !== "m" ||
       typeof data.source !== "string" || !Array.isArray(data.parts))
     throw new RangeError("Expected a version-one metre artifact.");
-  if (!registration(data.registration) || !fitPolicy(data.policy))
+  const saved: unknown = data.registration;
+  const registered: unknown =
+    record(saved) && saved.metresPerUnit === undefined && saved.units === "mm"
+      ? { ...saved, metresPerUnit: METRES_PER_MILLIMETRE }
+      : saved;
+  if (!registration(registered) || !fitPolicy(data.policy))
     throw new RangeError("Malformed registration or fit policy.");
   const policy: Artifact.IPolicy = admitMetaballPolicy(data.policy, diagnostics);
   const parts: Artifact.IPart[] = data.parts.map(
@@ -54,7 +61,7 @@ export function parseMetaballArtifact(
   );
   const named: IMetaballRegistration = admitMetaballRegistration(
     data.source,
-    data.registration,
+    registered,
     parts.map((part: Artifact.IPart): string => part.id),
   );
   diagnostics.push(...named.diagnostics);

@@ -75,6 +75,20 @@ describe("reconstructMetaballs", () => {
     assert.ok(overlap.value[0]!.meshToSource!.uncoveredMm2 > 0);
   });
 
+  test("reads a document whose registration names millimetres by a word", () => {
+    const artifact: Artifact = fit(pair());
+    function named(units: string): string {
+      return JSON.stringify({
+        ...artifact, registration: { ...artifact.registration, metresPerUnit: undefined, units },
+      });
+    }
+    const current: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);
+    const older: Artifact.IReplay = read(named("mm"), 0.014);
+    assert.equal(older.artifact.registration.metresPerUnit, 0.001);
+    assert.deepEqual(older, current);
+    assert.equal(Reconstruction.reconstructMetaballs(named("inch"), { spacing: 0.014 }).type, "refused");
+  });
+
   test("refuses empty lists but reports missing coefficients when replay meshes survive", () => {
     const source: Artifact.ISource = pair();
     // Exact copies isolate the saved IDs from extraction and sampling errors.
