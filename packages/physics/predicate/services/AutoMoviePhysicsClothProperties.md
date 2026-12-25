@@ -90,6 +90,6 @@ No module state. Each value is resolved by itself.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The tests give no invalid `bulkDensity` (`prepareClothProperties.ts:89-96`), no invalid `bendingLength` (`:129-137`) and no invalid gravity beside a bending length (`:150-158`). Repair: verify those findings. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsClothProperties.test.ts` covers Peirce's law rescaling, omitted optional defaults, and `"range"` findings for invalid `bulkDensity`, `bendingLength`, and `gravity`, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

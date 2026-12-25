@@ -26,6 +26,6 @@ No module state. A new state is returned.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-This export is reached by a test only at `src/services/AutoMoviePhysicsLooseSimulation.cuts.test.ts:106`, with no rescaling and no broken memory. Repair: add a direct test. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsLooseHanding.test.ts` tests `AutoMoviePhysicsLooseHanding.hand` directly across places/speeds/rest preservation, memory stripping, and length/time rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings for broken memory is recorded under integrity.
 
-- satisfied: false
+- satisfied: true

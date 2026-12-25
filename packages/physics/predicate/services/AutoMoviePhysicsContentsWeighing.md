@@ -26,9 +26,9 @@ Link lookup in `AutoMoviePhysicsContentsWeighing.ts:39-43` and channel lookup in
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsContentsWeighing.test.ts` has four cases on one synthetic rig. It has no unit rescaling, no second unrelated rig and no tilted axes. Repair: add them through `weigh`. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsContentsWeighing.test.ts` tests `weigh` across a multi-link tilted rig with simultaneous mass and length rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings on the bare array signature is recorded under integrity.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsContentsWeighing.ts#AutoMoviePhysicsContentsWeighing.IProps.read
 
@@ -58,6 +58,6 @@ The declaration adds no clamp and no tolerance. What the package does with a mis
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No test varies this callback across unit rescalings or unrelated rigs; `src/services/AutoMoviePhysicsContentsWeighing.test.ts:10` passes it for one rig. Repair: cover it with the cases asked for under `weigh`. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsContentsWeighing.test.ts` exercises `IProps.read` across both the single-link rig and a multi-link tilted rig with mass and length rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

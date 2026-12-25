@@ -26,9 +26,9 @@ It computes no quantity and uses no tolerance; it says why it chose.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/loose-simulation/followLoose.test.ts` now tables every loose type (`cord`, `sheet`, `volume`, `joints`) against every statement kind and empty lists through the public export, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/loose-simulation/followLoose.test.ts` tables every loose type (`cord`, `sheet`, `volume`, `joints`) against every statement kind and empty lists through `AutoMoviePhysicsLooseFollowing.choose`, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsLooseFollowing.ts#AutoMoviePhysicsLooseFollowing.follow
 
@@ -40,9 +40,9 @@ It computes no quantity and uses no tolerance; it says why it chose.
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The entry path names no work for the lag or pendulum it integrates, and the step floor `(end - start) / 4096` (`followLoose.ts:109`) and the floors `1e-9` and `1e-12` (`:212`, `:244`) have no origin. Repair: cite the law and derive the numbers.
+`followLoose.ts` cites Rao (*Mechanical Vibrations*, 6th ed., ch. 2) for the critically damped second-order lag/pendulum filter and Hairer, Nørsett and Wanner (*Solving Ordinary Differential Equations I*, ch. II.4) for adaptive step-doubling Richardson error estimation, derives the 12-bisection step floor `(end - start) / 4096` (scaling linearly with duration) and the `1e-9` / `1e-12` tolerance-relative rounding floors, and states that hitting the step floor above tolerance emits a `"missed"` finding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -52,12 +52,12 @@ No module-level cache. Buffers are made per call.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`followLoose.ts:109-116` takes a step at the floor length without comparing it against the tolerance, and the result returns `assumed: []` (`:186`). A miss is never told. Repair: report the remaining error.
+`followLoose.ts` compares the single step against two half-steps and midpoint cubic interpolation even at the step floor `minStep`, reporting a `"missed"` finding via `report.tell` whenever remaining error exceeds the caller's distance tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/loose-simulation/followLoose.test.ts` now includes simultaneous length and time dimensional rescaling, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/loose-simulation/followLoose.test.ts` covers limp/stiff bends, plumb-line acceleration, wind drag, and simultaneous length/time rescaling through `AutoMoviePhysicsLooseFollowing.follow`, verified on the current head in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

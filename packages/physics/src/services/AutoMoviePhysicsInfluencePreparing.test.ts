@@ -465,5 +465,33 @@ describe("Forces as a function of the state", (): void => {
       near(scaledRun.pushOut[k]!, baseRun.pushOut[k]! * sP, 1e-11 * sP);
       near(scaledRun.pushOut[k + 3]!, baseRun.pushOut[k + 3]! * sLmom, 1e-11 * sLmom);
     }
+
+    // IFrameTold.read throws RangeError on non-finite, zero, or non-orthonormal rotation frames.
+    for (const badFrame of [
+      [Number.NaN, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+    ]) {
+      const badReader = prepare(
+        [box(0.5, 0.5, 0.5)],
+        [
+          {
+            ...base,
+            type: "force",
+            at: link(0, 0, 0),
+            in: {
+              type: "told",
+              read: (_second, out): void => {
+                out.set(badFrame);
+              },
+            },
+            force: vector(1, 0, 0),
+            moment: null,
+          },
+        ],
+      );
+      assert.throws(() => read(badReader, state(), 1), RangeError);
+    }
   });
 });

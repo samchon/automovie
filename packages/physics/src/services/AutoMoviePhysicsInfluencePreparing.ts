@@ -266,6 +266,7 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     /**
      * Write eighteen numbers in world axes: 3 of the place in metres, 9 of the rotation row by row, 3 of the
      * speed in metres per second and 3 of the turning speed in radians per second.
+     * Throws `RangeError` if any entry is non-finite or the 3×3 rotation matrix is not right-handed orthonormal.
      */
     readonly read: (second: number, out: Float64Array) => void;
   }

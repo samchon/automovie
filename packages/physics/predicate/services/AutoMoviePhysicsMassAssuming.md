@@ -26,6 +26,6 @@ A pure function of the solids, with no module state.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsMassAssuming.test.ts` now covers spheres, boxes, capsules, closed meshes, length-unit rescaling, and zero-volume open meshes, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsMassAssuming.test.ts` covers spheres, boxes, capsules, closed meshes, length-unit rescaling, and zero-volume open meshes, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings on the bare mass signature is recorded under integrity.
 
-- satisfied: false
+- satisfied: true

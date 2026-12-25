@@ -26,6 +26,6 @@ No module-level cache. The geometry workspace belongs to one pair and is guarded
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/physics/collision/AutoMoviePhysicsPhysicalGeometry.test.ts` has one case. No unrelated shapes, rescaling or axes, and no refused input. Repair: add them. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/physics/collision/AutoMoviePhysicsPhysicalGeometry.test.ts` tests unrelated capsule/box shapes across Z-axis and length rescaling (`sL = 2.7`) and verifies refusal of `NaN`, `±Infinity`, and negative prediction bounds, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

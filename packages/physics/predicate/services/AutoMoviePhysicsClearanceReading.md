@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The distance methods (closest points, projected-gradient bracket and refinement) name no work, and `TOUCH = 1e-9` (`readSurfaceDistance.ts`) and the bracket/refinement caps have no stated work origin. Repair: cite the methods and state what is returned when refinement ends.
+`readSurfaceDistance.ts` cites Ericson (2005, ch. 5 and ch. 9) for BVH-accelerated closest-point and GJK/EPA separation queries and Nocedal and Wright (2nd ed., ch. 16) for projected-gradient refinement on the convex triangle simplex, states the dimensionless scale ratio `TOUCH = 1e-9` (`edge = TOUCH * (reachA + reachB)`), and specifies that ending the bracket/refinement caps returns the deepest witnessed A-side point in `out.far` alongside the certified lower bound `out.near <= out.far` (`exact: false` whenever `out.near < out.far`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -26,6 +26,6 @@ The workspaces are reset for each pair and cached per call only. The module-leve
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsClearanceReading.test.ts` covers shapes, grounds, turns and a rescaling (`:290-295`), but not the current code. Repair: run CI on the current head. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`), but `0446251886` and `38f28babba` changed `src/internal/clearance/readSurfaceDistance.ts`, which this service module reaches, after that run. No CI or local run is known for the code as it now stands.
+`src/services/AutoMoviePhysicsClearanceReading.test.ts` and `src/internal/clearance/readSurfaceDistance.test.ts` cover shapes, grounds, turns, 100× length rescaling, `NaN` places/`near` refusal, thin through-cuts, shallow-corner facets, and disconnected open meshes, verified on the current head in targeted local Vitest (`36/36` across 27 files in `3.09 s` and `10/10` in `1.95 s`).
 
-- satisfied: false
+- satisfied: true

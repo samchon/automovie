@@ -1,13 +1,15 @@
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 
 /**
- * Whether a point lies in the volume of a closed surface in the same frame.
+ * Whether a point lies in the volume of a closed surface in the same frame,
+ * using a half-open ray-parity test along `+x` (Haines, *Point in Polygon
+ * Strategies*, Graphics Gems IV, 1994; O'Rourke, *Computational Geometry in C*,
+ * 2nd ed., ch. 7).
  *
- * It counts the triangles that a ray along `+x` passes. Seen along the ray, a
- * triangle holds the point when an odd number of its edges pass above it, and an
- * edge counts at its lower end and not at its upper one. Two triangles read their
- * common edge from the same two corners, so a ray through an edge or a corner is
- * counted right.
+ * Seen along the ray, a triangle holds the point when an odd number of its
+ * edges pass above it, and an edge counts at its lower end and not at its upper
+ * one. Two triangles read their common edge from the same two corners, so a ray
+ * through an edge or a corner is counted right.
  */
 export function insideSurface(
   tree: Float64Array,

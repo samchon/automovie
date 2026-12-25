@@ -26,6 +26,6 @@ No module-level cache. The mass map (`measureInfluence.ts:72`) is made per call.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsInfluenceMeasuring.test.ts` has no unit rescaling and no invalid tolerance. Repair: add both. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsInfluenceMeasuring.test.ts` covers dimensional force/moment rescaling and `"range"` findings for non-positive and `NaN` tolerances, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

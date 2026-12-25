@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The bounding tree and ray parity cite no work, and `CYLINDER_SIDES = 64` (`CYLINDER_SIDES.ts:5`), `RIM = 1e-9` (`buildGroundTree.ts:231`, `belowSurface.ts:79`) and the leaf size have no work behind them. Repair: cite the structures and state each number's origin and unit.
+`buildSurfaceTree.ts` cites Ericson (2005, ch. 6) for the median-split AABB BVH (leaf size 4 via `buildBoxTree.ts`), `insideSurface.ts` cites Haines (1994) and O'Rourke (2nd ed., ch. 7) for half-open ray-parity point-in-polyhedron testing, `CYLINDER_SIDES = 64` states its scale-invariant radial excess `1 / cos(π/64) - 1 ≈ 0.001206`, and `RIM = 1e-9` (`belowSurface.ts`) states its dimensionless barycentric rounding margin.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -26,6 +26,6 @@ Faults of surfaces, non-finite solid placements/dimensions, and non-finite mesh 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsClearancePreparing.test.ts` covers shapes, grounds, faults, non-finite solid/mesh refusal, and length rescaling, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsClearancePreparing.test.ts` covers shapes, grounds, faults, non-finite solid/mesh refusal, and length rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

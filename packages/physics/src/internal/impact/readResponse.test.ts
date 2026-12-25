@@ -42,4 +42,15 @@ describe("The answer of a pair", (): void => {
     const { value, kinds } = respond({ a: { ...WOOD, pairs: [{ with: "steel", restitution: 0.1 }] }, b: { ...STEEL, pairs: [{ with: "wood", restitution: 0.3 }] } });
     assert.deepEqual([value.restitution, kinds], [0.1, ["conflict"]]);
   });
+
+  test("two layered press materials return pressed null with a warning", (): void => {
+    const layered: IAutoMovieRigMaterial = {
+      ...WOOD,
+      pressed: { area: 0.01, rows: [{ force: 100, depth: 0.01 }], greatest: 0.05 },
+    };
+    const res = AutoMoviePhysicsImpact.respond({ a: layered, b: { ...layered, id: "sand" } });
+    assert.equal(res.success, true);
+    assert.equal(res.value.pressed, null);
+    assert.ok(res.warnings?.some(({ kind }) => kind === "missing"));
+  });
 });

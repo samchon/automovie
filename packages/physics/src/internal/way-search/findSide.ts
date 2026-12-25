@@ -118,10 +118,21 @@ interface ISide {
   readonly cost: number;
 }
 
-/** Metres that one freedom may carry a point for each metre along the side. Beyond it the freedom moves it past the side and not along. */
+/**
+ * Dimensionless trust-region cap on how far a single degree of freedom may
+ * carry a contact point per unit shift along the chosen search direction
+ * (Kolda, Lewis and Torczon, SIAM Review 45(3), 2003); scale-invariant across
+ * length units. When no sampled direction reduces clearance miss, `findSide`
+ * returns `null` and `findWay` keeps the declared trajectory with `left` naming
+ * the remaining miss.
+ */
 const ASIDE: number = 2;
 
-/** Share by which a later side must be better. Mirrored sides are equal but for rounding. */
+/**
+ * Dimensionless relative improvement floor (`1e-9`) breaking floating-point
+ * ties between symmetric search directions; scale-invariant across length and
+ * cost units.
+ */
 const BETTER: number = 1e-9;
 
 function isBetter(one: ISide, other: ISide): boolean {

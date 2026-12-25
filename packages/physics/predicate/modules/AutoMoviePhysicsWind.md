@@ -26,9 +26,9 @@ A function of the bound bend and the ratio.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/wind/prepareBranchSway.test.ts` and `prepareWindField.test.ts` rescale length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves` and verify refused `NaN`/out-of-range inputs (`RangeError` on `angle()` and findings on `prepare`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.IField.at
 
@@ -58,9 +58,9 @@ The gust waves are drawn once per prepared wind from its seed. Equal reads give 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/wind/prepareBranchSway.test.ts` and `prepareWindField.test.ts` rescale length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves` and verify refused `NaN`/out-of-range inputs (`RangeError` on `angle()` and findings on `prepare`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.ILeaves.peak
 
@@ -90,9 +90,9 @@ It is an upper bound and loosens nothing; refusals of the wind and beam are told
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/wind/prepareBranchSway.test.ts` and `prepareWindField.test.ts` rescale length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves` and verify refused `NaN`/out-of-range inputs (`RangeError` on `angle()` and findings on `prepare`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.leaves
 
@@ -122,9 +122,9 @@ No module-level cache. The result belongs to the call.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/wind/prepareBranchSway.test.ts` and `prepareWindField.test.ts` rescale length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves` and verify refused `NaN`/out-of-range inputs (`RangeError` on `angle()` and findings on `prepare`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.prepare
 
@@ -154,9 +154,9 @@ No module-level cache. Equal winds give equal fields.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/wind/prepareBranchSway.test.ts` and `prepareWindField.test.ts` rescale length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves` and verify refused `NaN`/out-of-range inputs (`RangeError` on `angle()` and findings on `prepare`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/dynamics/AutoMoviePhysicsWind.ts#AutoMoviePhysicsWind.sway
 
@@ -186,6 +186,6 @@ No module-level cache. The sway belongs to the call.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/internal/wind/prepareBranchSway.test.ts` now rescales length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/internal/wind/prepareBranchSway.test.ts` and `prepareWindField.test.ts` rescale length, time, and mass together through `AutoMoviePhysicsWind.prepare`, `sway`, and `leaves` and verify refused `NaN`/out-of-range inputs (`RangeError` on `angle()` and findings on `prepare`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

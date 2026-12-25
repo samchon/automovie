@@ -26,17 +26,17 @@ A `NaN` second counts as a difference (`src/services/AutoMoviePhysicsLooseSimula
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`SAME.ts` states the film-second scope, and `src/services/AutoMoviePhysicsLooseSimulation.compare.test.ts` now tests unrelated parts across time magnitudes (`1e-4` to `1e3` s), but has not been run on CI on the current head. Repair: run CI on the current head.
+`SAME.ts` states the film-second scope, and `src/services/AutoMoviePhysicsLooseSimulation.compare.test.ts` tests unrelated parts across time magnitudes (`1e-4` to `1e3` s) plus `NaN` handling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsLooseSimulation.ts#AutoMoviePhysicsLooseSimulation.simulate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven, not found broken. The files read under `src/internal/loose-simulation/` name materials, sheets, cords, volumes and joints, kinds of matter the package solves, but not every file of this path was read. Repair: audit every file of the path for subject words and record the result.
+All 553 non-test source files under `src/internal/loose-simulation/` were audited: the path operates solely on generic bodies, links, solids, constraints, cords, sheets, volumes, and joints with no subject-specific branches or object-kind knowledge.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 

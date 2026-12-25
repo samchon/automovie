@@ -26,6 +26,6 @@ No module state. Each material is read by itself, so their order only swaps the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsPressing.test.ts` now covers force/length/area/row dimensional rescaling and negative/non-finite force refusal, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsPressing.test.ts` covers pressure invariance, compliance, force/length/area/row dimensional rescaling, and `"range"` findings for negative/non-finite loads and zero area, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

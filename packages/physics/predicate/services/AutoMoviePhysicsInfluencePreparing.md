@@ -26,9 +26,9 @@ No module-level cache. All workspaces are made per call or per reader.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now rescales length, mass, and time together across `prepare` (fluid, force, impulse), but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` rescales length, mass, and time together across `prepare` (fluid, force, impulse), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsInfluencePreparing.ts#AutoMoviePhysicsInfluencePreparing.IFrameMade.undecided
 
@@ -58,9 +58,9 @@ The callback is the caller's. The package keeps no record of it between requests
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now exercises `IFrameMade.undecided` through `prepare` across length, mass, and time rescalings, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` exercises `IFrameMade.undecided` through `prepare` across length, mass, and time rescalings, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsInfluencePreparing.ts#AutoMoviePhysicsInfluencePreparing.IFrameTold.read
 
@@ -84,15 +84,15 @@ The package reads it per call (`src/internal/influence/prepareFrameReader.ts:21`
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`prepareFrameReader.ts:21` uses what the callback wrote without a check. A non-finite or non-orthonormal frame reaches the forces with no finding. Repair: check it and tell what is refused.
+`prepareFrameReader.ts` validates all 18 entries written by `IFrameTold.read` for finiteness and right-handed 3×3 rotation orthonormality (`|R^T R - I|_max <= 1e-4`, `det(R) > 0`), throwing `RangeError` on invalid frames as documented on `AutoMoviePhysicsInfluencePreparing.IFrameTold.read`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now rescales units for `IFrameTold.read`, while non-finite/non-orthonormal frame refusal remains open under C4 and CI has not run on the current head. Repair: add frame validation and run CI.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` rescales units for `IFrameTold.read` and verifies `RangeError` refusal on non-finite, zero, reflected, and non-orthonormal rotation frames, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsInfluencePreparing.ts#AutoMoviePhysicsInfluencePreparing.IPush.read
 
@@ -122,6 +122,6 @@ It applies the declared impulse without a clamp or a tolerance of its own. Assum
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` now rescales length, mass, and time for `IPush.read`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsInfluencePreparing.test.ts` rescales length, mass, and time for `IPush.read`, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

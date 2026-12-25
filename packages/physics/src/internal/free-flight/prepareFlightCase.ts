@@ -42,10 +42,25 @@ export function prepareFlightCase(
   from: number,
   to: number,
 ): IFlightCase {
-  const near: number = tolerance.distance > 0 ? tolerance.distance : NEAR;
-  const degrees: number = tolerance.angle > 0 ? tolerance.angle : CLOSE;
+  const near: number = Number.isFinite(tolerance.distance) && tolerance.distance > 0 ? tolerance.distance : NEAR;
+  const degrees: number = Number.isFinite(tolerance.angle) && tolerance.angle > 0 ? tolerance.angle : CLOSE;
   if (near !== tolerance.distance || degrees !== tolerance.angle)
-    report.tell("range", [tolerance.distance, tolerance.angle], "tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a distance and an angle above 0.");
+    report.tell("range", [tolerance.distance, tolerance.angle], "finite tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a finite distance and angle above 0.");
+  const gravityFinite: boolean =
+    Number.isFinite(gravity.x) &&
+    Number.isFinite(gravity.y) &&
+    Number.isFinite(gravity.z);
+  const safeGravity: IAutoMovieVector3 = gravityFinite
+    ? gravity
+    : { x: 0, y: 0, z: 0 };
+  if (!gravityFinite)
+    report.tell(
+      "range",
+      null,
+      "a finite gravity vector in m/s²",
+      `Body ${given.body} received a non-finite gravity vector. Zero gravity is taken.`,
+      "Give finite gravity components.",
+    );
 
   const solids: readonly AutoMoviePhysicsFlight.ISolid[] = declared.map(
     (one, solid) => {
@@ -78,7 +93,7 @@ export function prepareFlightCase(
   };
 
   const body: IFlightBody = prepareFlightBody({ shape });
-  let weight: IAutoMovieVector3 = gravity;
+  let weight: IAutoMovieVector3 = safeGravity;
   let reader: IFlightCase["outside"] = outside;
   if (outside) need("mass");
   if (
@@ -94,7 +109,7 @@ export function prepareFlightCase(
     state[6] = 1;
     outside.read(from, state, force);
     weight =
-      Vector.addScaled(gravity, { x: force[0], y: force[1], z: force[2] }, 1 / mass);
+      Vector.addScaled(safeGravity, { x: force[0], y: force[1], z: force[2] }, 1 / mass);
     reader = null;
   }
 

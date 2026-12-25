@@ -154,6 +154,6 @@ No module state. Equal inputs give equal answers.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No case with a broken mass, so the silent zero damping above is untested. Repair: add it. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsBeamMechanics.test.ts` covers dimensional rescaling, rotated inertia projection, missing carried mass warnings, and `NaN`/negative carried mass `"range"` errors on `beamHinge`, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

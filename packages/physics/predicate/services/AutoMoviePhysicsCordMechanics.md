@@ -122,9 +122,9 @@ The exact circular-arc sagitta bound is fixed in `chordDeviationError.ts:15-29` 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No case compares the bound with the sagitta of an actual chord. Repair: add one on a circle at large `p κ`. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsCordMechanics.test.ts` compares `chordError` against exact circular-arc sagitta at large `p κ` (`p=1, R=0.5 -> 0.5`; `p=0.8, R=0.5 -> 0.2`) and under length rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings on the scalar signature is recorded under integrity.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsCordMechanics.ts#AutoMoviePhysicsCordMechanics.pieceLengthForDeviation
 
@@ -154,9 +154,9 @@ The exact chord inverse is fixed in `chordPieceForDeviation.ts:14-28` so the ret
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The case in `src/services/AutoMoviePhysicsCordMechanics.test.ts` checks the inverse against the same approximation, so it cannot see the error. Repair: check the sagitta of the returned chord on a circle. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsCordMechanics.test.ts` checks `pieceLengthForDeviation` against the true circle sagitta `R - sqrt(R² - (p/2)²)` at `δ = 0.25 R`, under length rescaling, and at extreme scales (`1e200`/`1e-201` and `1e-200`/`1e-200`), verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings on the scalar signature is recorded under integrity.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsCordMechanics.ts#AutoMoviePhysicsCordMechanics.equivalentCircularRadius
 

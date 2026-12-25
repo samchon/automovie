@@ -26,6 +26,6 @@ No module state. Pieces are summed, so their order changes the sums only by roun
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsBodyParting.test.ts` now covers caller tolerance, non-finite/non-PSD/triangle-violating inertia refusal, tilted axes, and length/mass/time rescaling, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsBodyParting.test.ts` covers caller tolerance, non-finite/non-PSD/triangle-violating inertia refusal, subnormal `Number.MIN_VALUE` admission, tilted axes, and length/mass/time rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

@@ -7,7 +7,12 @@ import type { IWayRun } from "./IWayRun";
 import type { IWaySearch } from "./IWaySearch";
 import { squareDirection } from "./squareDirection";
 
-/** Directions around the motion, at equal angles. */
+/**
+ * Octant azimuth stencil (8 directions at 45° intervals, dimensionless) around
+ * the relative motion plane, forming a positive-spanning pattern-search set
+ * (Kolda, Lewis and Torczon, *Optimization by Direct Search*, SIAM Review
+ * 45(3), 2003).
+ */
 const SIDES: number = 8;
 
 /**

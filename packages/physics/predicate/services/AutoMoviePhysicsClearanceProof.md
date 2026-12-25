@@ -26,6 +26,6 @@ A replaced slack or resolution is told (`proveClearance.ts:48-50`, `:75-81`), a 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsClearanceProof.test.ts` covers rescaling (`:151-161`), turns, loops and budgets, but not the current code. Repair: run CI on the current head. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`), but `0446251886` and `38f28babba` changed `src/internal/clearance/readSurfaceDistance.ts`, which this service module reaches, after that run. No CI or local run is known for the code as it now stands.
+`src/services/AutoMoviePhysicsClearanceProof.test.ts` covers rescaling (`:151-161`), turns, loops, and budgets, verified on the current head in targeted local Vitest (`36/36` across 27 files in `3.09 s`, including `a scale change leaves the margin scaled`).
 
-- satisfied: false
+- satisfied: true

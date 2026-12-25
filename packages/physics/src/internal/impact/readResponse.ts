@@ -65,11 +65,23 @@ export function readResponse(
     );
   });
   const [layer, second] = rule.layers;
+  const allTold: IFinding[] = [...told];
+  if (layer !== undefined && second !== undefined)
+    allTold.push(
+      createFinding(
+        "AutoMoviePhysicsImpact.respond",
+        "missing",
+        null,
+        "at most one material with measured press rows in a single-layer response",
+        `Both ${names} define layered press tables; a single-layer press table cannot represent two layers in series, so pressed is returned as null.`,
+        "Use AutoMoviePhysicsPressing.press to evaluate both layered materials together.",
+      ),
+    );
   return answerWith({
     friction: rule.friction, sliding: rule.sliding, restitution: rule.restitution, stated: rule.stated, compliance: rule.give,
     // The rows of two layers over each other are those of neither.
     pressed: layer !== undefined && second === undefined ? layer.pressed : null,
-  }, told);
+  }, allTold);
 }
 
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;

@@ -21,6 +21,16 @@ import { writeWitness } from "./writeWitness";
  * Read the distance of a solid A from a surface B, or with `inside` what is left from A
  * to that surface around it.
  *
+ * Uses BVH-accelerated closest-point and GJK/EPA separation queries (Ericson,
+ * *Real-Time Collision Detection*, Morgan Kaufmann, 2005, ch. 5 and ch. 9)
+ * paired with projected-gradient descent on the convex triangle simplex
+ * (Nocedal and Wright, *Numerical Optimization*, 2nd ed., ch. 16) to witness
+ * off-centre and thin through-cuts against closed surfaces. When the bracket
+ * (`<= 40` halvings down to `edge`) or local refinement (`<= 16` steps) ends,
+ * the function retains the deepest witnessed A-side point in `out.far` and a
+ * conservative certified lower bound `out.near <= out.far` (`exact: false`
+ * whenever `out.near < out.far`).
+ *
  * The distance of a volume is that of its points: outward positive, and within the
  * volume negative by the way to the nearest wall. For A it is the least over all points
  * of its corners' hull, less its radius, and over all points of B within A. As long as
@@ -530,5 +540,9 @@ export function readSurfaceDistance(
   }
 }
 
-/** Share of both sizes below which two surfaces count as touching: rounding with six digits to spare. */
+/**
+ * Dimensionless scale ratio (`1e-9`) applied to `corners.reach + b.corners.reach`
+ * as the touch band `edge` (scales linearly with length units), leaving six
+ * decimal digits above binary64 rounding.
+ */
 const TOUCH: number = 1e-9;

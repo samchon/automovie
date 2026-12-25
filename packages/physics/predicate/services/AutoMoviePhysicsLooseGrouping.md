@@ -26,6 +26,6 @@ No tolerance is loosened and nothing is clamped: a member without a bounding hol
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsLooseGrouping.test.ts` has four cases, all along x, with no rescaling and no permuted equal holds. Repair: add them. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsLooseGrouping.test.ts` tests equal-reach hold join-order permutation invariance (`[A,B,C]` vs `[B,A,C]`), Y/Z axes, and simultaneous length and time rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

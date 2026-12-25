@@ -618,4 +618,32 @@ describe("A free body", (): void => {
     const [first, second] = [0, 1].map(() => fly({ body: ball(0.1, 1, 0.4), start: closed(vector(0, 1), vector(1, 0, 0.3), vector(20, 40, 60)), solids: [floor({}, 0.4)] }));
     assert.deepEqual(first, second);
   });
+
+  test("refuses non-finite gravity and start states with range findings", (): void => {
+    const badGravity = AutoMoviePhysicsFlight.fly({
+      body: ball(0.1, 1, 0.4),
+      gravity: { x: 0, y: Number.NaN, z: 0 },
+      tolerance,
+      interval: { start: 0, end: 1 },
+      start: closed(vector(0, 1), vector(1, 0, 0), zero),
+      wishes: [],
+      outside: null,
+      solids: [],
+    });
+    assert.equal(badGravity.success, false);
+    assert.ok(badGravity.errors.some(({ kind }) => kind === "range"));
+
+    const badStart = AutoMoviePhysicsFlight.fly({
+      body: ball(0.1, 1, 0.4),
+      gravity: vector(0, -9.81, 0),
+      tolerance,
+      interval: { start: 0, end: 1 },
+      start: closed(vector(Number.POSITIVE_INFINITY, 1), vector(1, 0, 0), zero),
+      wishes: [],
+      outside: null,
+      solids: [],
+    });
+    assert.equal(badStart.success, false);
+    assert.ok(badStart.errors.some(({ kind }) => kind === "range"));
+  });
 });

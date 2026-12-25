@@ -53,5 +53,9 @@ export function squareDirection(
   }
 }
 
-/** Share of a length below which a direction counts as lying along another one. */
+/**
+ * Dimensionless Gram-Schmidt orthogonality floor (`1e-6` of the input vector's
+ * norm) below which a direction counts as collinear with the motion axis;
+ * scale-invariant across length and speed units.
+ */
 const ALONG: number = 1e-6;

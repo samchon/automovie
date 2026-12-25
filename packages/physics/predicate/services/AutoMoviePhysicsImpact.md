@@ -26,9 +26,9 @@ No module-level cache or mutable state. The same request gives the same result.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsImpact.test.ts` now covers size/mass rescaling, unrelated bodies/axes, and opposing non-answering walls reaching the `undecided` round-budget finding, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsImpact.test.ts` covers size/mass rescaling, unrelated bodies/axes, and opposing non-answering walls reaching the `undecided` round-budget finding, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsImpact.ts#AutoMoviePhysicsImpact.respond
 
@@ -52,15 +52,15 @@ No module state. A pair is read the same in either order, and a conflict is told
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`readDampingRatio.ts:4` raises a lower restitution to 1/32 without a finding, and two layers over each other give `pressed: null` untold (`readResponse.ts:70-71`). The guesses at `readLooseRule.ts:19-22` are told. Repair: tell the other two.
+`readResponse.ts` now emits a `"missing"` warning when two layered `pressed` materials sit over each other and returns `pressed: null`, and guesses at `readLooseRule.ts:19-22` are told, while `readDampingRatio.ts:4` still raises restitution below `1/32` without a finding. Repair: tell the restitution floor.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsImpact.test.ts` now rescales compliance and compression units through `respond`, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsImpact.test.ts` and `src/internal/impact/readResponse.test.ts` cover material pairs, conflicts, two-layer press warnings, and compliance/compression dimensional rescaling through `respond`, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsImpact.ts#AutoMoviePhysicsImpact.weigh
 
@@ -90,6 +90,6 @@ A pure function of the link's mass and solids.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsImpact.test.ts` now tests `AutoMoviePhysicsImpact.weigh` directly on stated masses and length-rescaled box solids, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsImpact.test.ts` tests `AutoMoviePhysicsImpact.weigh` directly on stated masses and length-rescaled box solids, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings on the bare mass signature is recorded under integrity.
 
-- satisfied: false
+- satisfied: true

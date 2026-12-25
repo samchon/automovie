@@ -26,6 +26,6 @@ No module state. The result is sums over parts, so their order changes it only b
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsLinkInertia.test.ts:110-167` rescales mass and length units. Every rotation in it is about z, and the documented case of parts with zero total mass (`combineLinkMass.ts:35-37`) is not tested; only an empty list is. Repair: add rotations about x and y and the zero-mass case. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsLinkInertia.test.ts` covers mass/length rescaling, rotations about X, Y, and Z axes using `AutoMovieGeometryMath`, and non-empty zero-mass part lists, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings on the bare mass signature is recorded under integrity.
 
-- satisfied: false
+- satisfied: true

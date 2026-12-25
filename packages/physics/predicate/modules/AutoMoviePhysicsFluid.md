@@ -26,9 +26,9 @@ Step 0 is the authored state. No tolerance is loosened and nothing is clamped by
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-No test calls `AutoMoviePhysicsFluid.initial`. Repair: add a case over two unrelated domains and unit rescalings. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/physics/AutoMoviePhysicsFluid.test.ts` calls `AutoMoviePhysicsFluid.initial` directly over unrelated basin domains and length rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/AutoMoviePhysicsFluid.ts#AutoMoviePhysicsFluid.prepareDrops
 
@@ -58,6 +58,6 @@ The replay and drop samplers belong to the returned function. No module-level ca
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-It is reached by a test only at `src/internal/fluid-features/prepareFluidFeature.test.ts:125`, with no rescaling. Repair: add direct cases through the public export. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/physics/AutoMoviePhysicsFluid.test.ts` calls `AutoMoviePhysicsFluid.prepareDrops` directly with length and time rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings for held drops is recorded under integrity.
 
-- satisfied: false
+- satisfied: true

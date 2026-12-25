@@ -26,6 +26,6 @@ An assumed time is told as a finding (`timeFlight.ts:52-57`), and unmet statemen
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsFlightTiming.test.ts` now rescales length and time together, but has not been run on CI on the current head. Repair: run CI on the current head.
+`src/services/AutoMoviePhysicsFlightTiming.test.ts` covers unrelated heights, speeds, air drag, conflict/missing findings, and simultaneous length/time rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true

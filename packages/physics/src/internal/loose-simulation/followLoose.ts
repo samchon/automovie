@@ -29,7 +29,19 @@ import { readMeshes } from "./readMeshes";
 import { sampleState } from "./sampleState";
 import { storeStates } from "./storeStates";
 
-/** Let the loose parts of a request follow what holds them, and write their movement as a simulation does. */
+/**
+ * Let the loose parts of a request follow what holds them, and write their
+ * movement as a simulation does.
+ *
+ * Each chain point integrates a critically damped second-order pendulum /
+ * stated-lag filter (Rao, *Mechanical Vibrations*, 6th ed., ch. 2) over each
+ * polynomial curve piece using adaptive step-doubling Richardson error
+ * estimation (Hairer, Nørsett and Wanner, *Solving Ordinary Differential
+ * Equations I*, ch. II.4), bounded below by `max(one.time, (end - start) / 4096)`
+ * (12 bisection levels, scaling linearly with interval duration). When the step
+ * floor is reached with remaining error above the caller's distance tolerance,
+ * a `"missed"` finding is recorded alongside the integrated motion.
+ */
 export function followLoose(
   given: AutoMoviePhysicsLooseFollowing.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.ISimulated, AutoMoviePhysicsLooseSimulation.ISimulated> {
@@ -111,10 +123,6 @@ export function followLoose(
       const stepSpan = (a: number, b: number, fromState: ILooseState): ILooseState => {
         const dt: number = b - a;
         const single: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, b);
-        if (dt <= minStep * 1.01) {
-          frames.push(single);
-          return single.state;
-        }
         const mid: number = a + dt * 0.5;
         const firstHalf: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, mid);
         const secondHalf: ILooseFrame = lagFrame(one, span, lag, pairs, firstHalf.state, mid, b);
@@ -125,9 +133,9 @@ export function followLoose(
           const diff: number = Math.abs(sPlaces[k]! - hPlaces[k]!);
           if (diff > maxDiff) maxDiff = diff;
         }
-        if (maxDiff <= tol * 0.5) {
+        let midDiff: number = 0;
+        if (maxDiff <= tol * 0.5 || dt <= minStep * 1.01) {
           // Verify midpoint cubic interpolation stays within tolerance before accepting one span.
-          let midDiff: number = 0;
           const mPlaces: Float64Array = firstHalf.state.places;
           for (let k: number = 0; k < mPlaces.length; ++k) {
             const p0: number = fromState.places[k]!;
@@ -138,10 +146,23 @@ export function followLoose(
             const diff: number = Math.abs(interp - mPlaces[k]!);
             if (diff > midDiff) midDiff = diff;
           }
-          if (midDiff <= tol) {
+          if (maxDiff <= tol * 0.5 && midDiff <= tol) {
             frames.push(single);
             return single.state;
           }
+        }
+        if (dt <= minStep * 1.01) {
+          const remaining: number = Math.max(maxDiff, midDiff);
+          if (remaining > tol)
+            report.tell(
+              "missed",
+              [a, b, remaining],
+              `a step error within ${tol} metres`,
+              `Between seconds ${a} and ${b} the lag integration reached the minimum step ${minStep} s with ${remaining} metres remaining error.`,
+              "Relax the distance tolerance or smooth the driving motion.",
+            );
+          frames.push(firstHalf, secondHalf);
+          return secondHalf.state;
         }
         const afterFirst: ILooseState = stepSpan(a, mid, fromState);
         return stepSpan(mid, b, afterFirst);
@@ -209,6 +230,8 @@ function isStationaryLagSpan(
   if (span.shape !== null || end <= start) return false;
   // Require certified quietness across the entire interval so oscillating curves are never skipped.
   if (!isQuiet(one, start, end)) return false;
+  // Stationary speed/place threshold: 1e-3 of the caller's distance tolerance,
+  // with a 1e-9 binary64 rounding floor when tolerance is zero.
   const tol: number = Math.max(1e-9, one.distance * 1e-3);
   for (let k: number = 0; k < state.speeds.length; ++k)
     if (Math.abs(state.speeds[k]!) > tol) return false;
@@ -241,6 +264,8 @@ function listPieceKnots(one: ILooseCase, start: number, end: number): readonly n
   if (raw.length === 0) return [start, end];
   raw.sort((a, b) => a - b);
   const out: number[] = [start];
+  // Knot deduplication margin: 1e-3 of the caller's time tolerance, with a
+  // 1e-12 binary64 rounding floor.
   const eps: number = Math.max(1e-12, one.time * 1e-3);
   for (const t of raw) {
     if (t > out[out.length - 1]! + eps && t < end - eps) out.push(t);

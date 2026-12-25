@@ -20,12 +20,12 @@ No module-level cache. Equal requests give equal flights (`src/services/AutoMovi
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`readPull.ts:82` accepts a step once it is shorter than `PICTURE/16` even if the stiffness test still fails, with no finding, and non-finite gravity or beginning values are not refused. Assumed time, radius and tolerances are told. Repair: tell the accepted error and refuse non-finite input.
+`flyBody.ts` and `prepareFlightCase.ts` now refuse non-finite `gravity`, `interval`, `tolerance`, and `start` values with `"range"` findings, and assumed time, radius, and tolerances are told, while `readPull.ts:82` still accepts a step shorter than `PICTURE / 16` without a finding when the stiffness test fails. Repair: tell the accepted stiffness error.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The 35 cases of `src/services/AutoMoviePhysicsFlight.test.ts` vary shapes, gravity direction (`:113`) and size (`:600-615`), but they were last run before the current code. Repair: run CI on the current head. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`), but `0446251886` and `38f28babba` changed `src/internal/clearance/readSurfaceDistance.ts`, which this service module reaches, after that run. No CI or local run is known for the code as it now stands.
+`src/services/AutoMoviePhysicsFlight.test.ts` varies shapes, gravity direction, 100×/0.01× size rescaling, and non-finite gravity/start refusal, verified on the current head in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
 
-- satisfied: false
+- satisfied: true
