@@ -104,7 +104,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "y").low) <= 1e-12);
     assert.ok(
       Math.abs(knuckle.high - x.high) <= 1e-12 &&
-        Math.abs(knuckle.size - 0.03) <= 1e-12,
+        Math.abs(knuckle.size - FOOD_SIZES.drumstick.knuckleLength!) <= 1e-12,
     );
     assert.ok(Math.abs(x.low + x.high) <= 1e-12, "centred on the origin");
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
@@ -114,7 +114,7 @@ describe("AutoMovieArchetypeFood", (): void => {
       Math.abs(grip.frame.translation.x - (knuckle.low + knuckle.high) / 2) <=
         1e-12,
     );
-    assert.equal(grip.aperture, 0.015);
+    assert.equal(grip.aperture, FOOD_SIZES.drumstick.knuckleDiameter);
     assert.ok(Math.abs(bite.frame.translation.x - x.low) <= 1e-12);
   });
 

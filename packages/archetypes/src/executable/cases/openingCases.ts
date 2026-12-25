@@ -1,3 +1,4 @@
+import { SECTIONAL_DOOR_BUILD } from "../../internal/building-openings/SECTIONAL_DOOR_BUILD";
 import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
 import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
 import { WINDOW_BUILD } from "../../internal/building-openings/WINDOW_BUILD";
@@ -320,7 +321,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "five panels cover the opening but for one joint",
         read: { type: "extent", parts: [0, 1, 2, 3, 4].map((k) => `panel-${k}`), along: "y" },
-        equals: BUILDING_INPUTS.sectionalDoor.height - 0.004,
+        equals: BUILDING_INPUTS.sectionalDoor.height - SECTIONAL_DOOR_BUILD.joint,
         within: 1e-9,
       },
       {
@@ -350,7 +351,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         // Half of the opening less a rail, less the travel.
-        equals: (1.05 - 0.08) / 2 - 0.4,
+        equals: (BUILDING_INPUTS.hung.height - WINDOW_BUILD.rail) / 2 - 0.4,
         within: 1e-6,
       },
       {

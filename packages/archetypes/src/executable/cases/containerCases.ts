@@ -119,7 +119,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the tray is 30 mm tall",
         read: { type: "extent", along: "y" },
-        equals: 0.03,
+        equals: TRAY_MODELS.smula.height,
         within: 1e-9,
       },
     ],
@@ -443,7 +443,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "and that maker's mass",
         read: { type: "mass" },
-        equals: 0.9,
+        equals: POUR_VESSEL_MODELS.pitcher.alcoa.fixed.mass,
       },
     ],
   },

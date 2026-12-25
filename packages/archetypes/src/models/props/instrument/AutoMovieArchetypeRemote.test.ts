@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeRemote", (): void => {
 
   test("builds the recorded Siri Remote without a seed and reports overriding its fixed width", () => {
     const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ model: "siri" }));
-    assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - 0.035) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - REMOTE_MODELS.siri.width) <= 1e-12);
     for (const width of [0.035, 0.043]) {
       const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ model: "siri", width }));
       assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes("width")), `${width}`);

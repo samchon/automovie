@@ -444,7 +444,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the usable grip ends where the hoist begins",
         read: { type: "size", site: "grip", of: "length" },
-        equals: 1.95 - 0.755,
+        equals: TEXTILE_INPUTS.cloth.flag.staffLength - TEXTILE_INPUTS.cloth.flag.width,
         within: 1e-9,
       },
       at("grip", "y", "staffLength", (1.95 - 0.755) / (2 * 1.95)),

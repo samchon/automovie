@@ -1,3 +1,5 @@
+import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
+import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanIrisColor,
@@ -161,8 +163,8 @@ test("omitted groups keep the prepared appearance without scanning the surface",
   // Oil scales the reflection of one rough dielectric: microfacet width 0.274,
   // the square of perceptual roughness, and index 1.4.
   for (const paint of [dry, oily]) {
-    assert.ok(nclose(paint.roughness! ** 2, 0.274, 1e-12));
-    assert.equal(paint.ior, 1.4);
+    assert.ok(nclose(paint.roughness! ** 2, HUMAN_FACE_GLOSS.body.width, 1e-12));
+    assert.equal(paint.ior, HUMAN_SKIN_SURFACE.index);
   }
   assert.deepEqual([dry.specularIntensity, oily.specularIntensity], [0, 1]);
   assert.equal(read(undefined, { oiliness: 1 }), oily);

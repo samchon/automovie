@@ -1,3 +1,4 @@
+import { COIN_BUILD } from "../../internal/coin/COIN_BUILD";
 import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -37,8 +38,8 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("edge", "y", 0),
       facingPromise("faceObverse", "y", 0),
       facingPromise("faceReverse", "y", 180),
-      ...placedAt("faceObverse", { y: 0.9 * REFERENCE.thickness }),
-      ...placedAt("faceReverse", { y: 0.1 * REFERENCE.thickness }),
+      ...placedAt("faceObverse", { y: (1 - COIN_BUILD.relief) * REFERENCE.thickness }),
+      ...placedAt("faceReverse", { y: COIN_BUILD.relief * REFERENCE.thickness }),
     ],
   },
   "coin-quarter-dollar": {

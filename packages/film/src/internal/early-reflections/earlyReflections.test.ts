@@ -1,3 +1,4 @@
+import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieEnvironmentRoomFace, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieSoundAbsorption,
@@ -98,7 +99,7 @@ describe("the first echoes in a room", (): void => {
     assert.ok(nclose(floor({ patches: [rug] })!, 10 * Math.log10(0.25), 1e-9));
     assert.equal(floor({ patches: [{ ...rug, absorption: takes(1) }] }), undefined);
     // A mean free time of 4 · 72 / (108 · 343) s, of a fall by 60 dB in 0.4 s.
-    assert.ok(nclose(floor({ absorption: null })!, (-60 * (4 * 72) / (108 * 343)) / 0.4, 1e-9));
+    assert.ok(nclose(floor({ absorption: null })!, (-60 * (4 * 72) / (108 * SPEED_OF_SOUND)) / 0.4, 1e-9));
   });
 });
 
@@ -128,7 +129,7 @@ function pcm(...props: Parameters<typeof mix>): Float32Array<ArrayBufferLike> {
 describe("a mix in a room with faces", (): void => {
   // The mean free time is 373 samples. The echo of the floor arrives after
   // (√13 − 3) m, which is 85 samples, before every later one.
-  const floor: number = Math.round(((Math.sqrt(13) - 3) / 343) * RATE);
+  const floor: number = Math.round(((Math.sqrt(13) - 3) / SPEED_OF_SOUND) * RATE);
 
   test("holds each echo after the way it takes, at the level of that way", (): void => {
     const heard: Float32Array<ArrayBufferLike> = pcm({});
@@ -145,7 +146,7 @@ describe("a mix in a room with faces", (): void => {
     const turned = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
     const faces: IAutoMovieSoundRoomFace[] = box.filter(({ id }): boolean => id === "north");
     const heard: Float32Array<ArrayBufferLike> = pcm({ faces, gainDb: -200 }, turned);
-    const first: number = Math.round((2 / 343) * RATE);
+    const first: number = Math.round((2 / SPEED_OF_SOUND) * RATE);
     // The image stands 3 m before the camera and 4 m to its right, 5 m away. The wall leaves four fifths.
     const level: number = Math.sqrt(0.8) / 5;
     assert.ok(nclose(heard[first * 2]!, level * Math.sqrt(0.1), 1e-5));
@@ -158,12 +159,12 @@ describe("a mix in a room with faces", (): void => {
     }
     const whole: Float32Array<ArrayBufferLike> = pcm({ faces: undefined });
     assert.deepEqual(pcm({ reflections: 0 }), whole);
-    const free: number = Math.round(((4 * 72) / (108 * 343)) * RATE);
+    const free: number = Math.round(((4 * 72) / (108 * SPEED_OF_SOUND)) * RATE);
     const silent: Float32Array<ArrayBufferLike> = pcm({ gainDb: -400 });
     const echoed: Float32Array = pcm({}).map((value, index): number => value - silent[index]!);
     assert.ok(echoed.subarray(0, free * 2).every((value): boolean => Math.abs(value) < 1e-7));
     const left: number = energy(echoed) / energy(whole.subarray(2));
-    assert.ok(nclose(left, Math.exp((-6 * Math.LN10 * 4 * 72) / (108 * 343 * 0.4)), 1e-3));
+    assert.ok(nclose(left, Math.exp((-6 * Math.LN10 * 4 * 72) / (108 * SPEED_OF_SOUND * 0.4)), 1e-3));
   });
 
   test("names a face without a plane, a share above one and a broken order", (): void => {

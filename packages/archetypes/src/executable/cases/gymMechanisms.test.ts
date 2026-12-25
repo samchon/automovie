@@ -1,3 +1,4 @@
+import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_MAT_SIZES";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
 import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
@@ -173,7 +174,7 @@ test("the mat sizes preserve the manufacturer's paired measurements", () => {
     near(archetypeExtent(reader, "x").size, width * AutoMovieArchetypeUnits.INCH);
     near(archetypeExtent(reader, "z").size, length * AutoMovieArchetypeUnits.INCH);
   }
-  for (const [size, length, mass] of [["71in", 71, 3.4], ["85in", 85, 4.3]] as const) {
+  for (const [size, length, mass] of [["71in", 71, EXERCISE_MAT_SIZES.yoga["71in"].mass], ["85in", 85, EXERCISE_MAT_SIZES.yoga["85in"].mass]] as const) {
     const declaration = AutoMovieArchetypeExerciseMat.create({ kind: "yoga", size }, 1);
     const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
     near(model.dimensions.length!, length * AutoMovieArchetypeUnits.INCH);

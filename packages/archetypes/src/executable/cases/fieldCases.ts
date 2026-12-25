@@ -1,3 +1,4 @@
+import { WATER_POLO_GOAL_BANDS } from "../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FIELD_GOAL_BANDS } from "../../internal/field-and-court/FIELD_GOAL_BANDS";
 import { PUTTING_GREEN_HOLE } from "../../internal/field-and-court/PUTTING_GREEN_HOLE";
@@ -162,7 +163,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["crossbar"], align: { y: "min" } },
           along: "y",
         },
-        equals: 2.44,
+        equals: FIELD_GOAL_BANDS.footballGoal.height!.value,
         within: 1e-12,
       },
     ],
@@ -177,9 +178,9 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("net-rear", "y", "min", 0, 0.003),
       // Its upper edge ends at the crossbar's height, behind its front face: the
       // square twine of 4 mm, leaning, lifts its rear corner over that.
-      partReaches("net-rear", "y", "max", 2.44 + 0.002 * (Math.cos(LEAN) + 2 * Math.sin(LEAN))),
+      partReaches("net-rear", "y", "max", FIELD_GOAL_BANDS.footballGoal.height!.value + 0.002 * (Math.cos(LEAN) + 2 * Math.sin(LEAN))),
       partReaches("net-top", "z", "min", -0.9, 0.003),
-      partReaches("net-top", "y", "center", 2.44, 0.003),
+      partReaches("net-top", "y", "center", FIELD_GOAL_BANDS.footballGoal.height!.value, 0.003),
       partReaches("net-left", "x", "center", 3.72, 0.003),
       partReaches("net-left", "z", "min", -2, 0.003),
       partReaches("net-right", "x", "center", -3.72, 0.003),
@@ -748,7 +749,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["crossbar"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.9,
+        equals: WATER_POLO_GOAL_BANDS.height!.value,
         within: 1e-9,
       },
     ],

@@ -814,11 +814,11 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       // The bar is 30 mm thick, its back at the total depth and its top level
       // with the body's.
-      ...placedAt("grip", { x: 0, y: 0.99 - 0.015, z: 0.33 - 0.73 + 0.015 }),
+      ...placedAt("grip", { x: 0, y: BIN_MODELS.wheelieBin["240L"].height - 0.015, z: BIN_MODELS.wheelieBin["240L"].depth / 2 - BIN_MODELS.wheelieBin["240L"].overallDepth + 0.015 }),
       {
         name: "the bin is its catalogue depth from its front to its handle",
         read: { type: "extent", along: "z" },
-        equals: 0.73,
+        equals: BIN_MODELS.wheelieBin["240L"].overallDepth,
         within: FACET,
       },
       {
@@ -869,7 +869,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "size", site: "grip", of: "length" },
         equals: BIN_MODELS.wheelieBin["240L"].handle,
       },
-      ...placedAt("lid", { x: 0, y: 1.06, z: -0.33 }),
+      ...placedAt("lid", { x: 0, y: BIN_MODELS.wheelieBin["240L"].top, z: -BIN_MODELS.wheelieBin["240L"].depth / 2 }),
       {
         name: "the bin weighs 12.5 kg",
         read: { type: "mass" },

@@ -1,3 +1,4 @@
+import { HIGH_JUMP_APPARATUS } from "../../internal/track-apparatus/HIGH_JUMP_APPARATUS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -107,7 +108,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the bar's left end keeps 10 mm from its upright, as the rule's figure asks",
         read: { type: "gap", from: ["barEnd-left"], to: ["upright-left"] },
-        equals: 0.01,
+        equals: HIGH_JUMP_APPARATUS.highJump.clear,
         within: 1e-6,
       },
       {

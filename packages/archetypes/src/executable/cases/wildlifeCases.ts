@@ -121,7 +121,7 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the tail lies flat, as thick as a wing",
         read: { type: "extent", parts: ["tail"], along: "y" },
-        equals: 0.012 * 0.33,
+        equals: BIRD_BUILD.wingThickness * 0.33,
         within: 1e-9,
       },
       ...(["left", "right"] as const).map(

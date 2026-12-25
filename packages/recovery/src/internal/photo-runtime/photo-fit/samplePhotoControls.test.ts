@@ -25,14 +25,19 @@ describe("synthetic photo controls", () => {
   });
 
   it("keeps six-dimensional labels unique and each interior axis stratified", () => {
-    assert.deepEqual([training.length, boundary.length, validation.length], [8192, 1024, 1024]);
+    assert.deepEqual([training.length, boundary.length, validation.length], [
+      BODY_CONTROL_DESIGN.training,
+      // Every corner, and the pairs of faces of each axis.
+      2 ** BODY_CONTROL_DESIGN.axes + 2 * BODY_CONTROL_DESIGN.axes * BODY_CONTROL_DESIGN.pairs,
+      BODY_CONTROL_DESIGN.validation,
+    ]);
     const labels: Set<string> = new Set();
     for (const row of [...training, ...boundary, ...validation]) {
-      assert.equal(row.length, 6);
+      assert.equal(row.length, BODY_CONTROL_DESIGN.axes);
       assert.ok(row.every((x: number): boolean => x >= 0 && x <= 1));
       labels.add(row.join(","));
     }
-    assert.equal(labels.size, 10240);
+    assert.equal(labels.size, training.length + boundary.length + validation.length);
     for (const block of [training, validation])
       for (let axis: number = 0; axis < 6; ++axis) {
         const bins: Set<number> = new Set();
@@ -64,7 +69,7 @@ describe("synthetic photo controls", () => {
     }
     assert.equal(corners, 64);
     for (let axis: number = 0; axis < 6; ++axis) {
-      assert.equal(faces[2 * axis]!.size, 80);
+      assert.equal(faces[2 * axis]!.size, BODY_CONTROL_DESIGN.pairs);
       assert.deepEqual(faces[2 * axis], faces[2 * axis + 1]);
     }
   });

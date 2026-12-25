@@ -21,10 +21,10 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     );
     const head = publication.model.affordances.find(({ id }) => id === "head");
     assert.ok(head !== undefined);
-    assert.ok(Math.abs(head.frame.translation.y - 0.45) <= 1e-12);
+    assert.ok(Math.abs(head.frame.translation.y - POTTERY_WHEEL_SIZE.height) <= 1e-12);
     assert.deepEqual(head.parts, ["head"]);
     assert.ok(
-      Math.abs(archetypeExtent(reader, "x", ["head"]).size - 0.3) <= 1e-12,
+      Math.abs(archetypeExtent(reader, "x", ["head"]).size - POTTERY_WHEEL_SIZE.head) <= 1e-12,
     );
     assert.ok(
       Math.abs(archetypeExtent(reader, "y", ["head"]).high - 0.45) <= 1e-12,

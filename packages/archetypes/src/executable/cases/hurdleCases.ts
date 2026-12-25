@@ -1,3 +1,4 @@
+import { HURDLE_REFERENCE } from "../../internal/track-apparatus/HURDLE_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -203,7 +204,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("leftWeight"),
       travelPromise("rightWeight", "reverse"),
-      partReaches("leftWeight", "z", "min", 0.0125 - 0.4),
+      partReaches("leftWeight", "z", "min", 0.0125 - HURDLE_REFERENCE.weightSetback),
       partReaches("rightWeight", "z", "max", -0.0125),
     ],
   },

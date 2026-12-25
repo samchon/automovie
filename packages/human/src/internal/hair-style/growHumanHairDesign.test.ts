@@ -1,3 +1,4 @@
+import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
 import assert from "node:assert/strict";
 import type {
   AutoMovieVector3Tuple,
@@ -215,7 +216,7 @@ test("a short hair that stands for many is laid as several thin ones", (): void 
     ++judged;
     const own: Float32Array = radii.subarray(points * hair, points * (hair + 1));
     assert.ok(own.filter((half: number): boolean => half === 0).length >= 3, `hair ${hair}`);
-    assert.ok(Math.max(...own) < 0.0000335 * 12 / 2, `hair ${hair}`);
+    assert.ok(Math.max(...own) < HUMAN_HAIR_RADIUS * 12 / 2, `hair ${hair}`);
     for (let k: number = 0; k < points; ++k)
       assert.ok(Math.hypot(...[0, 1, 2].map((axis: number): number =>
         positions[3 * (points * hair + k) + axis]! - positions[3 * points * hair + axis]!)) < 0.03, `hair ${hair} point ${k}`);

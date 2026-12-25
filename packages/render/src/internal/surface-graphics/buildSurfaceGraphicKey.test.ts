@@ -1,3 +1,4 @@
+import { SURFACE_GRAPHIC_SEAL_ALPHA } from "./SURFACE_GRAPHIC_SEAL_ALPHA";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieColor, IAutoMovieFont, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
@@ -62,7 +63,7 @@ describe("buildSurfaceGraphicKey", (): void => {
     assert.equal(meshAt(group, 0).material.colorWrite, false);
     const [rectSeal, imageSeal] = [meshAt(group, 3), meshAt(group, 4)];
     for (const seal of [rectSeal, imageSeal])
-      assert.deepEqual([seal.material.colorWrite, seal.material.depthWrite, seal.material.alphaTest], [false, true, 1 / 510]);
+      assert.deepEqual([seal.material.colorWrite, seal.material.depthWrite, seal.material.alphaTest], [false, true, SURFACE_GRAPHIC_SEAL_ALPHA]);
     assert.deepEqual([rectSeal.material.map, imageSeal.material.map, imageSeal.geometry], [null, wide, meshAt(group, 2).geometry]);
     // A printed layer is lit and receives shadow, but nothing in a graphic casts.
     assert.deepEqual([meshAt(group, 1).receiveShadow, meshAt(group, 1).castShadow], [true, false]);

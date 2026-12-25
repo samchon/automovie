@@ -1,3 +1,5 @@
+import { TARGET_REFERENCE } from "../../internal/shooting-target/TARGET_REFERENCE";
+import { INHALER_REFERENCE } from "../../internal/inhaler/INHALER_REFERENCE";
 import { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
 import { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
 import { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
@@ -50,14 +52,14 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       facingPromise("face", "z", 0),
-      ...placedAt("face", { x: 0, y: 1.73, z: 0.0381 }),
+      ...placedAt("face", { x: 0, y: TARGET_REFERENCE.dartboard.middle!, z: 0.0381 }),
       // The black sector of the twenty, at the top.
       partReaches("ring5dark-0", "x", "center", 0),
-      partReaches("ring5dark-0", "y", "max", 1.73 + 0.162, 0.001),
+      partReaches("ring5dark-0", "y", "max", TARGET_REFERENCE.dartboard.middle! + 0.162, 0.001),
       partReaches("body", "z", "min", 0),
       // The twenty at the top and the three at the bottom, between face and edge.
-      partReaches("number20digit1", "y", "max", 1.73 + 0.19775 + 0.0149, 0.001),
-      partReaches("number3digit1", "y", "min", 1.73 - 0.19775 - 0.0149, 0.001),
+      partReaches("number20digit1", "y", "max", TARGET_REFERENCE.dartboard.middle! + 0.19775 + 0.0149, 0.001),
+      partReaches("number3digit1", "y", "min", TARGET_REFERENCE.dartboard.middle! - 0.19775 - 0.0149, 0.001),
       // The six to the thrower's right.
       partReaches("number6digit1", "x", "max", 0.19775 + 0.0149, 0.001),
     ],
@@ -67,7 +69,7 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      ...placedAt("face", { x: 0, y: 1.3, z: 0.301 }),
+      ...placedAt("face", { x: 0, y: TARGET_REFERENCE.archery.middle!, z: TARGET_REFERENCE.archery.depth! + TARGET_REFERENCE.archery.layer! }),
       {
         name: "the outermost ring is as wide as the face",
         read: { type: "extent", parts: ["ring5"], along: "x" },
@@ -98,7 +100,7 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       facingPromise("mouthpiece", "z", 0),
       ...placedAt("mouthpiece", { x: 0, z: 0.0275 }),
-      ...placedAt("canister", { x: 0, y: 0.075, z: 0 }),
+      ...placedAt("canister", { x: 0, y: INHALER_REFERENCE.height, z: 0 }),
     ],
   },
   "inhaler-pressed": {

@@ -1,3 +1,5 @@
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { SANITARY_BANDS } from "../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { BEER_TAP_BANDS } from "../../internal/plumbing-fixtures/BEER_TAP_BANDS";
 import { VALVE_MODELS } from "../../internal/plumbing-fixtures/VALVE_MODELS";
 import { PLUMBING_INPUTS } from "./internal/PLUMBING_INPUTS";
@@ -174,7 +176,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "its worktop lies as high as a counter's",
         read: { type: "distance", from: { at: {} }, to: { site: "edge" }, along: "y" },
-        equals: 0.914,
+        equals: archetypeRange(SANITARY_BANDS.kitchenSink.rim!).minimum,
         within: 1e-9,
       },
       {
@@ -186,7 +188,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the bowl is as deep as the sheet says",
         read: { type: "distance", from: { parts: ["floor"], align: { y: "max" } }, to: { site: "bowl" }, along: "y" },
-        equals: 0.241,
+        equals: archetypeRange(SANITARY_BANDS.kitchenSink.basinDepth!).minimum,
         within: 1e-9,
       },
       {
@@ -864,13 +866,13 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the physical rim is 254 mm across",
         read: { type: "extent", along: "x", parts: ["rim"] },
-        equals: 0.254,
+        equals: VALVE_MODELS["4in"].wheel,
         within: 1e-9,
       },
       {
         name: "the handwheel is 254 mm across",
         read: { type: "size", site: "wheel", of: "radius" },
-        equals: 0.127,
+        equals: VALVE_MODELS["4in"].wheel / 2,
       },
       {
         name: "the handwheel levels 610 mm over the pipe's axis",
@@ -891,7 +893,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the 6 in valve's bore comes from its row",
         read: { type: "dimension", id: "bore" },
-        equals: 0.15,
+        equals: VALVE_MODELS["6in"].bore,
       },
       {
         name: "the 6 in valve's height comes from its row",

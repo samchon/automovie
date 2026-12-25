@@ -1,3 +1,7 @@
+import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
+import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
+import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
@@ -319,10 +323,10 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
     const shine: number = material(drawn).specularIntensity! * strength[2 * (SIZE * y + x) + 1]! / 255;
     // The second shell is the nail. No triangle joins the two.
     if (skin.coordinates[3 * from] === 1) {
-      assert.ok(nclose(material(drawn).roughness * factor, 0.32, 0.003));
+      assert.ok(nclose(material(drawn).roughness * factor, HUMAN_GLOSS_ROUGHNESS.nail, 0.003));
       assert.equal(shine, 1);
     } else {
-      assert.ok(Math.abs(material(drawn).roughness * factor - own[SIZE * y + x]!) < 0.119 + 0.003, "skin keeps its own");
+      assert.ok(Math.abs(material(drawn).roughness * factor - own[SIZE * y + x]!) < HUMAN_SKIN_HOLLOW_GLOSS.roughness + 0.003, "skin keeps its own");
       assert.equal(shine, 0, "skin without oil reflects nothing");
     }
   });
@@ -336,12 +340,12 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
   const met: number[] = [];
   for (let i: number = 0; i < shade.length / 3; ++i) {
     // The bed of a nail is darker than its edge too, and as smooth as the edge.
-    if (shade[3 * i + 2]! === 255 || Math.abs(rough[3 * i + 1]! - 255 * 0.32) < 1) continue;
+    if (shade[3 * i + 2]! === 255 || Math.abs(rough[3 * i + 1]! - 255 * HUMAN_GLOSS_ROUGHNESS.nail) < 1) continue;
     met.push(255 * smooth[i]!);
     // The shade of blue light gives the depth that the gloss must follow, within its
     // rounding: half a byte of the shade is 1.06 of the gloss, whose two are rounded too.
     const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.3 * 0.45);
-    assert.ok(Math.abs(rough[3 * i + 1]! - 255 * smooth[i]! - 255 * 0.119 * depth) < 2.1);
+    assert.ok(Math.abs(rough[3 * i + 1]! - 255 * smooth[i]! - 255 * HUMAN_SKIN_HOLLOW_GLOSS.roughness * depth) < 2.1);
   }
   assert.ok(met.length > 20, `${met.length} hollows`);
   // The nose is 17 bytes smoother than the upper lip, so the hollows tell the regions apart.
@@ -431,8 +435,8 @@ test("each finish control changes only its own output", (): void => {
   const pores: Uint8Array = read(plain, material(plain).baseColorTexture);
   assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 245));
   for (let i: number = 0; i < pores.length; i += 3) assert.ok(pores[i]! >= pores[i + 1]! && pores[i + 1]! >= pores[i + 2]!);
-  assert.ok(nclose(material(plain).roughness ** 2, 0.274, 1e-12));
-  assert.equal(material(plain).ior, 1.4);
+  assert.ok(nclose(material(plain).roughness ** 2, HUMAN_FACE_GLOSS.body.width, 1e-12));
+  assert.equal(material(plain).ior, HUMAN_SKIN_SURFACE.index);
   assert.equal(material(plain).specularIntensity, 0.4);
   // The grain is one tile of 51.2 mm at the texel of the body.
   const grain: IAutoMovieMaterial["detailNormalTexture"] = material(plain).detailNormalTexture;

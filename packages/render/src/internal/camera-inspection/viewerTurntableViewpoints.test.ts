@@ -1,3 +1,4 @@
+import { VIEWPOINT_MARGIN } from "./VIEWPOINT_MARGIN";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
@@ -54,7 +55,7 @@ describe("viewerTurntableViewpoints", (): void => {
 
   test("defaults the distance factor to 1.25 and carries a stated one on every viewpoint", (): void => {
     for (const viewpoint of viewerTurntableViewpoints({ azimuthCount: 3, elevationsDeg: [0] }))
-      assert.equal(viewpoint.distanceFactor, 1.25);
+      assert.equal(viewpoint.distanceFactor, VIEWPOINT_MARGIN);
     for (const viewpoint of viewerTurntableViewpoints({ azimuthCount: 3, elevationsDeg: [0], distanceFactor: 3 }))
       assert.equal(viewpoint.distanceFactor, 3);
   });
@@ -62,7 +63,7 @@ describe("viewerTurntableViewpoints", (): void => {
   test("makes a single azimuth stand at zero", (): void => {
     assert.deepEqual(
       viewerTurntableViewpoints({ azimuthCount: 1, elevationsDeg: [90] }),
-      [{ id: "az000-el090", azimuthDeg: 0, elevationDeg: 90, distanceFactor: 1.25 }],
+      [{ id: "az000-el090", azimuthDeg: 0, elevationDeg: 90, distanceFactor: VIEWPOINT_MARGIN }],
     );
   });
 

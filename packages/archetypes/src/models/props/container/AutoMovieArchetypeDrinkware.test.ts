@@ -151,7 +151,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
       neckHeight: 0.06,
     }),
   );
-  close(archetypeExtent(stock.reader, "y").size, 0.2229, "oi30416 height");
+  close(archetypeExtent(stock.reader, "y").size, DRINKWARE_MODELS.beerBottle.oi30416.height, "oi30416 height");
   close(stock.model.properties!.mass, DRINKWARE_MODELS.beerBottle.oi30416.mass, "oi30416 mass");
   close(
     stationerySite(stock.model, "mouth").frame.translation.y,

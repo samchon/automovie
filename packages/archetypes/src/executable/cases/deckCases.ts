@@ -76,7 +76,7 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["stanchion-left-1"] },
           along: "z",
         },
-        equals: 1.5,
+        equals: DECK_GUARD.spacing,
         within: 1e-12,
       },
     ],

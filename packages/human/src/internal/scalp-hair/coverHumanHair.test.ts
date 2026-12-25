@@ -1,3 +1,4 @@
+import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -107,7 +108,7 @@ test("a picture covers what its hairs cover, whatever the size of a texel", (): 
   const sky: Float32Array = new Float32Array(2 * POINTS).fill(1);
   const card: IHumanHairCard = lay([0], 0.001);
   // One upright hair of 67 micrometres, which is drawn as a single thin one.
-  const radii: Float32Array = new Float32Array(2 * POINTS).fill(0.0000335);
+  const radii: Float32Array = new Float32Array(2 * POINTS).fill(HUMAN_HAIR_RADIUS);
   for (const size of [64, 256]) {
     const { tiles, shade, flow }: IHumanHairAtlas = bakeHumanHairAtlas({ ...strands, radii }, colours, sky, [card], size);
     const { x, y, width, height }: IHumanHairTile = tiles[0]!;
@@ -122,7 +123,7 @@ test("a picture covers what its hairs cover, whatever the size of a texel", (): 
         assert.equal(flow[at + 3], 255);
       }
     // Coverage is rounded to a byte in each texel.
-    assert.ok(Math.abs(cover - 0.000067 / card.width) < 0.5 / 255, `${cover} at ${size}`);
+    assert.ok(Math.abs(cover - 2 * HUMAN_HAIR_RADIUS / card.width) < 0.5 / 255, `${cover} at ${size}`);
   }
 });
 

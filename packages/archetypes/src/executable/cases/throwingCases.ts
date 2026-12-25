@@ -217,7 +217,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the women's javelin weighs the admission 0.6 kg",
         read: { type: "mass" },
-        equals: 0.6,
+        equals: JAVELIN_REFERENCE.women.mass,
         within: 1e-9,
       },
     ],

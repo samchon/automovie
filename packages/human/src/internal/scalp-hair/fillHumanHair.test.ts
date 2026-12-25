@@ -1,3 +1,4 @@
+import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -46,7 +47,7 @@ function comb({ count, positions: from, stands, keys }: IHumanPickedHairRoots): 
     for (let k: number = 0; k < POINTS; ++k) {
       const angle: number = Math.atan2(z!, y!) + (z! < 0 ? -1 : 1) * 0.06 * k / (POINTS - 1) / ring;
       positions.set([x!, 1.006 * ring * Math.cos(angle), 1.006 * ring * Math.sin(angle)], 3 * (POINTS * i + k));
-      radii[POINTS * i + k] = 0.0000335 * stands[i]!;
+      radii[POINTS * i + k] = HUMAN_HAIR_RADIUS * stands[i]!;
     }
   }
   return { count, points: POINTS, positions, radii, tones: new Float32Array(count).fill(1), keys: Uint32Array.from(keys) };

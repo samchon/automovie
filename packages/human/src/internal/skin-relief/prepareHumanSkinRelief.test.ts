@@ -1,3 +1,4 @@
+import { HUMAN_PORE } from "./HUMAN_PORE";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -169,8 +170,8 @@ test("a plane cuts pores at the measured density, area and depth", (): void => {
   // 4400 pores of unequal section vary it by under two percent, and two
   // overlapping spheres are counted once.
   const covered: number = inside / (count * count);
-  assert.ok(Math.abs(covered / (0.1099 * 0.1186) - 1) < 0.06, String(covered));
-  assert.ok(deepest >= -0.0249 && deepest < -0.02, String(deepest));
+  assert.ok(Math.abs(covered / (HUMAN_PORE.perSquareCm / 100 * HUMAN_PORE.areaMm2) - 1) < 0.06, String(covered));
+  assert.ok(deepest >= -HUMAN_PORE.depthMm && deepest < -0.02, String(deepest));
 });
 
 test("landmarks follow the wearer's own eyes, mouth and surface", (): void => {

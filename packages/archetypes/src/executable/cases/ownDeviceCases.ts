@@ -1,3 +1,4 @@
+import { REMOTE_MODELS } from "../../internal/handheld-electronics/REMOTE_MODELS";
 import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
@@ -253,8 +254,8 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
     state: travelEndState("button"),
     promises: [
-      partReaches("buttonCap", "z", "max", (0.5 - AutoMovieArchetypeRemote.BUILD.travel) * 0.00925),
-      partReaches("key0Cap", "z", "max", 0.00925 / 2),
+      partReaches("buttonCap", "z", "max", (0.5 - AutoMovieArchetypeRemote.BUILD.travel) * REMOTE_MODELS.siri.thickness),
+      partReaches("key0Cap", "z", "max", REMOTE_MODELS.siri.thickness / 2),
     ],
   },
   "device-remote-with-touching-keys": {

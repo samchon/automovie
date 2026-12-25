@@ -1,3 +1,5 @@
+import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
+import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
 import { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
 import { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
@@ -82,9 +84,9 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       squareTo("door", "door"),
       // A lever 0.16 m long points down from its axis at 0.9 m.
-      partReaches("lever", "y", "min", 0.74, 1e-6),
+      partReaches("lever", "y", "min", SAFE_REFERENCE.handleHeight - SAFE_REFERENCE.handleLength, 1e-6),
       // The walls are 50 mm thick, so the safe is hollow from there up.
-      ...placedAt("floor", { x: 0, y: 0.05 }),
+      ...placedAt("floor", { x: 0, y: SAFE_REFERENCE.wall }),
       EQUAL_BAYS,
       MASS_PROMISE,
     ],
@@ -92,8 +94,8 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   "storage-safe-handle-shut": {
     create: () => safe(),
     promises: [
-      partReaches("lever", "y", "center", 0.9, 1e-6),
-      partReaches("dial", "y", "center", 1.1, 1e-6),
+      partReaches("lever", "y", "center", SAFE_REFERENCE.handleHeight, 1e-6),
+      partReaches("dial", "y", "center", SAFE_REFERENCE.dialHeight, 1e-6),
     ],
   },
   "storage-safe-own-sizes": {
@@ -148,7 +150,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
       // The base is 100 mm high.
-      ...placedAt("deck", { x: 0, y: 0.1, z: 0 }),
+      ...placedAt("deck", { x: 0, y: SHOWCASE_REFERENCE.base, z: 0 }),
       EQUAL_BAYS,
       MASS_PROMISE,
     ],
@@ -159,7 +161,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("leftDoor"),
       // It stops where it laps the middle by half of the 50 mm overlap.
-      partReaches("door-left", "x", "max", 0.025),
+      partReaches("door-left", "x", "max", SHOWCASE_REFERENCE.overlap / 2),
     ],
   },
   "storage-showcase-right-open": {
@@ -167,7 +169,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("rightDoor"),
     promises: [
       travelPromise("rightDoor"),
-      partReaches("door-right", "x", "min", -0.025),
+      partReaches("door-right", "x", "min", -SHOWCASE_REFERENCE.overlap / 2),
     ],
   },
   "storage-showcase-own-sizes": {

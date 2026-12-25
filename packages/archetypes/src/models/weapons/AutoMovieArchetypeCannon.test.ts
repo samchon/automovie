@@ -209,7 +209,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const { publication, reader } = buildGun();
     const trunnions = affordance(publication, "elevation").frame.translation;
     near(trunnions.y, FIELD_GUN_CARRIAGE.trunnionHeight, "trunnions' height");
-    near(trunnions.z, -0.5 * INCH, "trunnions behind the axle");
+    near(trunnions.z, -FIELD_GUN_CARRIAGE.trunnionBehind, "trunnions behind the axle");
     const part = assemblyParts(publication);
     for (const wheel of ["wheel-left", "wheel-right"]) {
       const disc = archetypeExtent(reader, "y", [part(wheel, "disc")]);
@@ -242,7 +242,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const front: number = archetypeExtent(reader, "z", [disc]).high;
     const muzzle: number = affordance(publication, "muzzle").frame.translation.z;
     near(muzzle - front, 5.91 * INCH, "muzzle ahead of the wheels (p. 74)");
-    near(muzzle, TUBE - 0.5 * INCH, "muzzle by the tube's table");
+    near(muzzle, TUBE - FIELD_GUN_CARRIAGE.trunnionBehind, "muzzle by the tube's table");
     near(
       front - archetypeExtent(reader, "z", ["trail"]).low,
       116.6 * INCH,

@@ -1,3 +1,4 @@
+import { SPEED_OF_SOUND } from "./SPEED_OF_SOUND";
 import { nclose, throwsError } from "@automovie/config";
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -105,7 +106,7 @@ describe("applyInteriorAcousticResponse", (): void => {
     const [small, large] = [3, 30].map((side): number =>
       chordTail(900, 1100, { room: { volumeCubicMeters: side ** 3, surfaceSquareMeters: 6 * side ** 2 } })
         .findIndex((sample): boolean => sample !== 0) / RATE);
-    assert.ok(Math.abs(small! / (1 / 343) - 1) < 0.05 && Math.abs(large! / (10 / 343) - 1) < 0.05, `${small} s and ${large} s`);
+    assert.ok(Math.abs(small! / (1 / SPEED_OF_SOUND) - 1) < 0.05 && Math.abs(large! / (10 / SPEED_OF_SOUND) - 1) < 0.05, `${small} s and ${large} s`);
     const { response } = createInteriorAcousticTestInputs();
     const same = response("same-room", 0.8, 1, null);
     assert.ok(same.success && same.value.type === "available");

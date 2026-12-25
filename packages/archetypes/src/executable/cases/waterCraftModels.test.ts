@@ -1,3 +1,4 @@
+import { DOUBLE_SCULL_BUILD } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
 import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
@@ -150,7 +151,7 @@ describe("a wheelchair", (): void => {
       ["rightArm", -1],
     ] as const) {
       const arm = chair.affordances.find((site) => site.id === id)!.frame.translation;
-      near(arm.x, sign * 0.205, `${id} x`);
+      near(arm.x, sign * DOUBLE_SCULL_BUILD.rigger.fore, `${id} x`);
       near(arm.z, 0.435 / 2, `${id} z`);
     }
     near(chair.affordances.find((site) => site.id === "leftSpin")!.frame.translation.y, 12 * AutoMovieArchetypeUnits.INCH, "axle");

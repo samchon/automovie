@@ -1,3 +1,4 @@
+import { CUE_TABLE_REFERENCE } from "../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { TABLE_TENNIS_TABLE_REFERENCE } from "../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
 import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
@@ -275,7 +276,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a ball that falls into a bag clears its wall",
         read: { type: "extent", parts: ["leftPocketBag"], along: "x" },
-        equals: 0.16,
+        equals: CUE_TABLE_REFERENCE.bagDepth,
         within: 1e-9,
       },
     ],
@@ -309,7 +310,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "top" },
           along: "y",
         },
-        equals: 0.76,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.height,
         within: 1e-9,
       },
       {
@@ -320,7 +321,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "net" },
           along: "y",
         },
-        equals: 0.76 + 0.1525,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.height + TABLE_TENNIS_TABLE_REFERENCE.net,
         within: 1e-9,
       },
       {
@@ -336,12 +337,12 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the playing surface is the ITTF's 1.525 m wide",
         read: { type: "size", site: "top", of: "width" },
-        equals: 1.525,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.width,
         within: 1e-9,
       },
-      partReaches("post-left", "x", "max", 1.525 / 2 + 0.1525),
-      partReaches("post-right", "x", "min", -1.525 / 2 - 0.1525),
-      partReaches("post-left", "y", "max", 0.76 + 0.1525),
+      partReaches("post-left", "x", "max", TABLE_TENNIS_TABLE_REFERENCE.width / 2 + TABLE_TENNIS_TABLE_REFERENCE.overhang),
+      partReaches("post-right", "x", "min", -TABLE_TENNIS_TABLE_REFERENCE.width / 2 - TABLE_TENNIS_TABLE_REFERENCE.overhang),
+      partReaches("post-left", "y", "max", TABLE_TENNIS_TABLE_REFERENCE.height + TABLE_TENNIS_TABLE_REFERENCE.net),
       liesOn("top", "clamp-left"),
       liesOn("top", "clamp-right"),
       RESTING_PROMISE,
@@ -461,7 +462,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 10,
         within: 1e-12,
       },
-      ...placedAt("net", { x: 0, y: 0.88, z: 0 }),
+      ...placedAt("net", { x: 0, y: PADEL_COURT_REFERENCE.net, z: 0 }),
       {
         name: "the net rises to the federation's 0.92 m at its posts",
         read: {
@@ -485,7 +486,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("nearLeftLowFence", "y", "max", 3),
       partReaches("farRightFence", "z", "min", 1),
       partReaches("farRightFence", "z", "max", 6),
-      partReaches("leftLintelFence", "y", "min", 2.2),
+      partReaches("leftLintelFence", "y", "min", PADEL_COURT_REFERENCE.openingHeight),
       partReaches("leftLintelFence", "x", "min", 5),
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -572,7 +573,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["frontWall"], align: { z: "min" } },
           along: "z",
         },
-        equals: 9.75,
+        equals: SQUASH_COURT_REFERENCE.length,
         within: 1e-12,
       },
       {
@@ -608,7 +609,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: SQUASH_COURT_REFERENCE.tin,
         within: 1e-12,
       },
-      ...placedAt("t", { x: 0, y: 0, z: 9.75 / 2 - 5.44 }),
+      ...placedAt("t", { x: 0, y: 0, z: SQUASH_COURT_REFERENCE.length / 2 - SQUASH_COURT_REFERENCE.short }),
       RESTING_PROMISE,
     ],
   },

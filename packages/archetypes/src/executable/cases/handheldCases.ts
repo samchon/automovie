@@ -1,3 +1,4 @@
+import { REMOTE_MODELS } from "../../internal/handheld-electronics/REMOTE_MODELS";
 import { RADIO_MODELS } from "../../internal/handheld-electronics/RADIO_MODELS";
 import { REMOTE_BUILD } from "../../internal/handheld-electronics/REMOTE_BUILD";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
@@ -196,7 +197,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeRadio.create({ model: "nimh1400" }),
     promises: [
       RESTING,
-      spans("the NiMH radio is 42 mm deep", "z", 0.042),
+      spans("the NiMH radio is 42 mm deep", "z", RADIO_MODELS.nimh1400.thickness),
       {
         name: "the antenna and the knobs stand over the recorded height of the case",
         read: {
@@ -212,13 +213,13 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handheld-radio-light-battery": {
     create: () => AutoMovieArchetypeRadio.create({ model: "liIon1600" }),
-    promises: [spans("the 1600 mAh radio is 39 mm deep", "z", 0.039)],
+    promises: [spans("the 1600 mAh radio is 39 mm deep", "z", RADIO_MODELS.liIon1600.thickness)],
   },
   "handheld-remote": {
     create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
     promises: [
       RESTING,
-      spans("the Siri remote is 13.6 cm high", "y", 0.136),
+      spans("the Siri remote is 13.6 cm high", "y", REMOTE_MODELS.siri.height),
       {
         name: "the button is three quarters of the way up, as the facade states",
         read: {
