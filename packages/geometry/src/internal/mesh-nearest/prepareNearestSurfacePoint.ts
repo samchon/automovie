@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { INearestSurfaceLimits } from "./INearestSurfaceLimits";
@@ -48,7 +49,7 @@ export function prepareNearestSurfacePoint(
     const nx: number = uy * vz - uz * vy;
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
-    const length: number = Math.hypot(nx, ny, nz);
+    const length: number = hypotBinary64(nx, ny, nz);
     return (
       length > 0 &&
       nx * normal[0]! + ny * normal[1]! + nz * normal[2]! >= cosine * length

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMeshSelfCrossingOptions,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import type { IRegionContactAccumulator } from "./IRegionContactAccumulator";
 import type { IRegionContactFace } from "./IRegionContactFace";
@@ -163,7 +164,7 @@ export function prepareMeshRegionContact(
     const x: number = uy * vz - uz * vy;
     const y: number = uz * vx - ux * vz;
     const z: number = ux * vy - uy * vx;
-    return { x, y, z, twiceArea: Math.hypot(x, y, z) };
+    return { x, y, z, twiceArea: hypotBinary64(x, y, z) };
   }
 
   return {

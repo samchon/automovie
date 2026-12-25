@@ -1,5 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { positive } from "../geometry-admission/positive";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { weldPoints } from "../mesh-topology/weldPoints";
@@ -46,7 +48,7 @@ export function roundedRectangleProfile(
     );
   // A mesh of this size welds the ends of a shorter chord.
   const weld: number = meshWeldDistance([halfX, halfY, 0]);
-  if (radius > 0 && 2 * radius * Math.sin(Math.PI / (4 * segments)) <= weld)
+  if (radius > 0 && 2 * radius * sinBinary64(Math.PI / (4 * segments)) <= weld)
     throw new Error("rounded profile points coincide within the mesh weld distance");
 
   const x: number = halfX - radius;
@@ -56,8 +58,8 @@ export function roundedRectangleProfile(
     for (let i: number = 1; i < segments; ++i) {
       const angle: number = (i / segments) * (Math.PI / 2);
       ring.push({
-        x: x + radius * Math.cos(angle),
-        y: y + radius * Math.sin(angle),
+        x: x + radius * cosBinary64(angle),
+        y: y + radius * sinBinary64(angle),
       });
     }
     ring.push({ x, y: halfY });

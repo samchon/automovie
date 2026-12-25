@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { IMorphTargetPose } from "./IMorphTargetPose";
 import type { IMorphTargetShape } from "./IMorphTargetShape";
@@ -102,7 +103,7 @@ export function prepareMorphTargetShape(mesh: {
         const nx: number = uy * vz - uz * vy;
         const ny: number = uz * vx - ux * vz;
         const nz: number = ux * vy - uy * vx;
-        const reach: number = Math.hypot(ux, uy, uz) * Math.hypot(vx, vy, vz);
+        const reach: number = hypotBinary64(ux, uy, uz) * hypotBinary64(vx, vy, vz);
         for (let k: number = 0; k < 3; ++k) {
           const w: number = indices[3 * t + k]!;
           if (turned[w] !== call) continue;
@@ -122,9 +123,9 @@ export function prepareMorphTargetShape(mesh: {
       const o: number = 3 * v;
       const normal: number[] = [sum[o]!, sum[o + 1]!, sum[o + 2]!];
       const seen: boolean =
-        Math.hypot(...normal) > roundingBound(8, size[v]!);
+        hypotBinary64(normal[0]!, normal[1]!, normal[2]!) > roundingBound(8, size[v]!);
       if (seen && pose !== undefined) pose.back(v, [...normal], normal);
-      const length: number = Math.hypot(...normal);
+      const length: number = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
       for (let k: number = 0; k < 3; ++k) {
         shape.positions.push(shift[o + k]!);
         shape.normals.push(

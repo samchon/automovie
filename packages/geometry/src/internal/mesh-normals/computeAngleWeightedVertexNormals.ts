@@ -1,3 +1,5 @@
+import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { IAngleWeightedVertexNormalsInput } from "./IAngleWeightedVertexNormalsInput";
 import type { IAngleWeightedVertexNormalsResult } from "./IAngleWeightedVertexNormalsResult";
@@ -94,16 +96,16 @@ export function computeAngleWeightedVertexNormals(
     const fnz: number = nz * invN;
 
     // Corner 0: angle between u01 and u02.
-    const c0: number = Math.hypot(u01x - u02x, u01y - u02y, u01z - u02z);
-    const a0: number = 2 * Math.asin(Math.min(1, 0.5 * c0));
+    const c0: number = hypotBinary64(u01x - u02x, u01y - u02y, u01z - u02z);
+    const a0: number = 2 * asinBinary64(Math.min(1, 0.5 * c0));
 
     // Corner 1: angle between -u01 and u12.
-    const c1: number = Math.hypot(-u01x - u12x, -u01y - u12y, -u01z - u12z);
-    const a1: number = 2 * Math.asin(Math.min(1, 0.5 * c1));
+    const c1: number = hypotBinary64(-u01x - u12x, -u01y - u12y, -u01z - u12z);
+    const a1: number = 2 * asinBinary64(Math.min(1, 0.5 * c1));
 
     // Corner 2: angle between -u02 and -u12.
-    const c2: number = Math.hypot(-u02x + u12x, -u02y + u12y, -u02z + u12z);
-    const a2: number = 2 * Math.asin(Math.min(1, 0.5 * c2));
+    const c2: number = hypotBinary64(-u02x + u12x, -u02y + u12y, -u02z + u12z);
+    const a2: number = 2 * asinBinary64(Math.min(1, 0.5 * c2));
 
     angles[i0]! += a0;
     angles[i1]! += a1;
@@ -127,7 +129,7 @@ export function computeAngleWeightedVertexNormals(
     const x: number = normals[o]!;
     const y: number = normals[o + 1]!;
     const z: number = normals[o + 2]!;
-    const len: number = Math.hypot(x, y, z);
+    const len: number = hypotBinary64(x, y, z);
     if (len > flat * angles[v]!) {
       const inv: number = 1 / len;
       normals[o] = x * inv;

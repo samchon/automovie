@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IFlatEdge } from "./IFlatEdge";
 import type { IFlatLineInput } from "./IFlatLineInput";
 import { signedFeatureError } from "./signedFeatureError";
@@ -135,7 +136,7 @@ function describeEdge(
 ): IFlatEdge {
   const raw: number[] = pieces.flatMap((p): number[] => p.normal);
   const unit: number[] = pieces.flatMap((p): number[] => {
-    const length: number = Math.hypot(...p.normal);
+    const length: number = hypotBinary64(p.normal[0], p.normal[1], p.normal[2]);
     return p.normal.map((v): number => (length === 0 ? 0 : v / length));
   });
   return { ends, raw, unit, rim: pieces.map((p): boolean => p.rim) };

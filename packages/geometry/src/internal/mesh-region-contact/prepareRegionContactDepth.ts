@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint";
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
@@ -111,7 +112,7 @@ export function prepareRegionContactDepth(
     const vx: number = positions[c]! - positions[a]!;
     const vy: number = positions[c + 1]! - positions[a + 1]!;
     const vz: number = positions[c + 2]! - positions[a + 2]!;
-    return Math.atan2(twiceArea, ux * vx + uy * vy + uz * vz);
+    return atan2Binary64(twiceArea, ux * vx + uy * vy + uz * vz);
   }
 
   /** Add an incident unit normal weighted by its contribution to the sign. */

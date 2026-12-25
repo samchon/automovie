@@ -4,6 +4,9 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { meshOf } from "./meshOf";
 
 /**
@@ -34,7 +37,7 @@ export function revolveMeridians(
   for (let index: number = 1; index < props.profile.length; ++index)
     meridian.push(
       meridian[index - 1]! +
-        Math.hypot(
+        hypotBinary64(
           props.profile[index]!.x - props.profile[index - 1]!.x,
           props.profile[index]!.y - props.profile[index - 1]!.y,
         ),
@@ -46,8 +49,8 @@ export function revolveMeridians(
   const uvs: number[] = [];
   for (let segment: number = 0; segment <= props.segments; ++segment) {
     const angle: number = (segment / props.segments) * Math.PI * 2;
-    const cosine: number = Math.cos(angle);
-    const sine: number = Math.sin(angle);
+    const cosine: number = cosBinary64(angle);
+    const sine: number = sinBinary64(angle);
     const chartAngle: number = Math.PI * 2 - angle;
     props.profile.forEach((point: IAutoMovieVector2, index: number): void => {
       positions.push(point.x * cosine, point.y, point.x * sine);

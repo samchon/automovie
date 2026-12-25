@@ -1,4 +1,5 @@
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { MAXIMUM_ASPECT_EDGE } from "./MAXIMUM_ASPECT_EDGE";
 import { MINIMUM_ASPECT_EDGE } from "./MINIMUM_ASPECT_EDGE";
 
@@ -98,7 +99,7 @@ export function aspectOf(
   /*
    * Twice the area: the length of `ab x ac`.
    */
-  const twiceArea: number = Math.hypot(
+  const twiceArea: number = hypotBinary64(
     ab[1] * ac[2] - ab[2] * ac[1],
     ab[2] * ac[0] - ab[0] * ac[2],
     ab[0] * ac[1] - ab[1] * ac[0],

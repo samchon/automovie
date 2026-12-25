@@ -5,6 +5,8 @@ import type {
   IAutoMovieSignedMeshQueryOptions,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { segmentShare } from "../segment-geometry/segmentShare";
@@ -229,11 +231,11 @@ export function createSignedMeshQuery(
     const bb: number = acx * acx + acy * acy + acz * acz;
     const cc: number = bcx * bcx + bcy * bcy + bcz * bcz;
     const abLen: number =
-      aa > 1e-200 && aa < 1e200 ? Math.sqrt(aa) : Math.hypot(abx, aby, abz);
+      aa > 1e-200 && aa < 1e200 ? Math.sqrt(aa) : hypotBinary64(abx, aby, abz);
     const acLen: number =
-      bb > 1e-200 && bb < 1e200 ? Math.sqrt(bb) : Math.hypot(acx, acy, acz);
+      bb > 1e-200 && bb < 1e200 ? Math.sqrt(bb) : hypotBinary64(acx, acy, acz);
     const bcLen: number =
-      cc > 1e-200 && cc < 1e200 ? Math.sqrt(cc) : Math.hypot(bcx, bcy, bcz);
+      cc > 1e-200 && cc < 1e200 ? Math.sqrt(cc) : hypotBinary64(bcx, bcy, bcz);
     // Own norm can overflow binary64 on large edge cross products.
     if (!(nLen < Infinity) || abLen * acLen * abLen * acLen === Infinity)
       throw new Error(
@@ -296,7 +298,7 @@ export function createSignedMeshQuery(
     const u1y: number = bcy * invBc;
     const u1z: number = bcz * invBc;
 
-    const ang0: number = Math.atan2(
+    const ang0: number = atan2Binary64(
       fastHypot3(
         u0y * v0z - u0z * v0y,
         u0z * v0x - u0x * v0z,
@@ -304,7 +306,7 @@ export function createSignedMeshQuery(
       ),
       u0x * v0x + u0y * v0y + u0z * v0z,
     );
-    const ang1: number = Math.atan2(
+    const ang1: number = atan2Binary64(
       fastHypot3(
         u1y * -u0z - u1z * -u0y,
         u1z * -u0x - u1x * -u0z,
@@ -312,7 +314,7 @@ export function createSignedMeshQuery(
       ),
       u1x * -u0x + u1y * -u0y + u1z * -u0z,
     );
-    const ang2: number = Math.atan2(
+    const ang2: number = atan2Binary64(
       fastHypot3(
         -v0y * -u1z - -v0z * -u1y,
         -v0z * -u1x - -v0x * -u1z,
@@ -929,7 +931,7 @@ export function createSignedMeshQuery(
 
 function fastHypot3(x: number, y: number, z: number): number {
   const s: number = x * x + y * y + z * z;
-  return s > 1e-200 && s < 1e200 ? Math.sqrt(s) : Math.hypot(x, y, z);
+  return s > 1e-200 && s < 1e200 ? Math.sqrt(s) : hypotBinary64(x, y, z);
 }
 
 function nextPow2(value: number): number {

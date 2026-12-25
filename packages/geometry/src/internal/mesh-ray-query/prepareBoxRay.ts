@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { slabTravel } from "./slabTravel";
 
@@ -29,7 +30,7 @@ export function prepareBoxRay(
     throw new Error(
       "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
     );
-  const length: number = Math.hypot(vx, vy, vz);
+  const length: number = hypotBinary64(vx, vy, vz);
   const ox: number = origin[0]!;
   const oy: number = origin[1]!;
   const oz: number = origin[2]!;
@@ -45,7 +46,7 @@ export function prepareBoxRay(
     const x: number = vx / scale;
     const y: number = vy / scale;
     const z: number = vz / scale;
-    const scaledLength: number = Math.hypot(x, y, z);
+    const scaledLength: number = hypotBinary64(x, y, z);
     dx = x / scaledLength;
     dy = y / scaledLength;
     dz = z / scaledLength;

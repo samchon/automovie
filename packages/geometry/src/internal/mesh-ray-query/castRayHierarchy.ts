@@ -9,6 +9,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { assertRayTrial } from "./assertRayTrial";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -64,7 +65,7 @@ export function castRayHierarchy(
     const ox0: number = origin[0]!;
     const oy0: number = origin[1]!;
     const oz0: number = origin[2]!;
-    const rawLength: number = Math.hypot(vx, vy, vz);
+    const rawLength: number = hypotBinary64(vx, vy, vz);
     let dx: number = vx / rawLength;
     let dy: number = vy / rawLength;
     let dz: number = vz / rawLength;
@@ -81,7 +82,7 @@ export function castRayHierarchy(
       const nx: number = vx / maxComp;
       const ny: number = vy / maxComp;
       const nz: number = vz / maxComp;
-      const nLen: number = Math.hypot(nx, ny, nz);
+      const nLen: number = hypotBinary64(nx, ny, nz);
       dx = nx / nLen;
       dy = ny / nLen;
       dz = nz / nLen;

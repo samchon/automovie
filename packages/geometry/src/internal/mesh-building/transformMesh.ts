@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { representableVector } from "../geometry-admission/representableVector";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
@@ -58,7 +59,7 @@ export function transformMesh(
   const qy: number = rotation.y;
   const qz: number = rotation.z;
   const qw: number = rotation.w;
-  const rotationLength: number = Math.hypot(qx, qy, qz, qw);
+  const rotationLength: number = hypotBinary64(qx, qy, qz, qw);
   if (Math.abs(rotationLength - 1) > UNIT_TOLERANCE)
     throw new Error("mesh transform rotation must be a unit quaternion");
   const scale: IAutoMovieVector3 = transform.scale ?? { x: 1, y: 1, z: 1 };
