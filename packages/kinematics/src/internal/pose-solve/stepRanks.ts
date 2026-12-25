@@ -117,6 +117,7 @@ export function stepRanks(
         size,
         weights,
         rounds: Math.max(200, 10 * (size + totalRows)),
+        // Dimensionless scaled-row tolerance (1e-4 of row unit) for one Gauss-Newton linearization step; outer pose loop tightens to declared tolerance.
         tolerance: 1e-4,
         ranks: structuredRanks,
       }),
@@ -146,6 +147,7 @@ export function stepRanks(
         (sum: number, [unknown, factor]) => sum + factor * sense[unknown]!,
         0,
       );
+      // Dimensionless 1e-9 slack on normalized box-dent inequality guards floating-point rounding of `kept.room`.
       return value > kept.room + 1e-9;
     },
   );

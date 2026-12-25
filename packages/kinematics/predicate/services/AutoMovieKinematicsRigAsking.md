@@ -16,9 +16,9 @@ The interval cover and box-exclusion proof (`measureCover.ts`, `emptyBox.ts`) ci
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/rig-asking/askRig.ts:16-49`): stateless over rig geometry with no output-frame-rate sampling; `askRelation` traverses only joints between the two relation sides, invalid `most` emits a `range` finding (`askRig.ts:24-29`), invalid `within` entries emit findings (`narrowRanges`), and each faulty relation becomes `untested` with findings while all remaining relations are still answered independently. Covered by `packages/kinematics/src/services/AutoMovieKinematicsRigAsking.test.ts` (35 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

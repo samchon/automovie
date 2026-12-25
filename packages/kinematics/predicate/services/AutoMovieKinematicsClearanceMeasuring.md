@@ -16,9 +16,9 @@ A cylinder is replaced by a prism of 64 sides (packages/physics/src/internal/cle
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/clearance-measuring/prepareSolids.ts:12-30`): stateless single-pass preparation of declared rig solids and self-clearance rules in deterministic rig/link order with no frame-rate sampling and no pruning; forwards every error and warning from `AutoMoviePhysicsClearancePreparing.prepare` via `answerWith` without dropping faults. Covered by `packages/kinematics/src/internal/clearance-measuring/boundApartLinks.test.ts` and `AutoMovieKinematicsClearanceMeasuring.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

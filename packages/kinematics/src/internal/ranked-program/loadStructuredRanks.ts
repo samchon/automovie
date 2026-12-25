@@ -292,6 +292,7 @@ export function loadStructuredRanks(
         : RANKED_LIMITS.exact,
     progress:
       tolerance !== undefined && tolerance > 0
+        // Dimensionless 1e-4 safety margin below `tolerance^2` ensures objective progress stops only well inside caller tolerance.
         ? Math.max(RANKED_LIMITS.progress, tolerance * tolerance * 1e-4)
         : RANKED_LIMITS.progress,
   };

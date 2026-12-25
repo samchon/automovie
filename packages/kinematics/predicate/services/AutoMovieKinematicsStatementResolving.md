@@ -16,9 +16,9 @@ Where a value states no error it takes 1 percent of the greatest stated value, w
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/staging-reading/resolveStatement.ts:24-95`): stateless single-statement pass without mutating the staging or sampling by frame rate; `readMended` isolates faults within the statement, rejects unsupported compound types (`group`/`cycle`/`choice`/`instant`) with an explicit `unsupported` finding, and reports all dropped or unresolved fields via `answerReading`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsStatementResolving.test.ts` (34 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

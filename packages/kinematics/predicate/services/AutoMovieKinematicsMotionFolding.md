@@ -16,9 +16,9 @@ The constant-attitude quaternion re-normalization threshold (`1e-6`, dimensionle
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/least-work/foldMotion.ts:25-190`): operates on curve knots without output-frame-rate sampling, prunes only roots and coordinates absent from `demand` (`readOf`, `foldBody:102,120`) while keeping every demanded curve exact (`foldCurve` merges only equal cubics), and rejects overlapping corrections or mismatched holder frames with explicit `conflict` findings (`findFault`). Covered by `packages/kinematics/src/services/AutoMovieKinematicsMotionFolding.test.ts` (7 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

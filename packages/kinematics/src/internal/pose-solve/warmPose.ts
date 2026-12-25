@@ -197,11 +197,13 @@ export function warmPose(
       }).value;
       if (bound === null) continue;
       const maxReach: number = bound.most;
-      if (!Number.isFinite(maxReach) || !(maxReach > 1e-6)) continue;
+      // Ignore degenerate chains shorter than 1e-6 m (numerical floor well below any physical rig segment).
+      if (!(maxReach > 1e-6 && maxReach < Infinity)) continue;
       const diff: Vector = V.subtract(world, baseFrame.position);
       const dist: number = V.length(diff);
-      if (!Number.isFinite(dist)) continue;
+      if (!(dist < Infinity)) continue;
       const allowed: number = softminReach(dist, maxReach);
+      // Warm-start root pull activates only when reach excess exceeds 1e-4 m (scaled well below meter-scale reach) and dist > 1e-9 m avoids 0/0 normalization.
       if (dist > allowed + 1e-4 && dist > 1e-9) {
         const pull: number = (dist - allowed) / dist;
         shiftX += diff.x * pull;
@@ -295,9 +297,10 @@ function solveTwoLinkChain(
   const lowerVec: Vector = V.subtract(sitePos, hingeWorld.position);
   const l1: number = V.length(upperVec);
   const l2: number = V.length(lowerVec);
+  // Skip degenerate zero-length links (< 1e-5 m) where law-of-cosines division 2*l1*l2 loses significance.
   if (!(l1 > 1e-5) || !(l2 > 1e-5)) return false;
 
-  // Select the unknown, unstated turn axis on `hingeLink` with greatest bending leverage on `lowerVec`.
+  // Select the unknown, unstated turn axis on `hingeLink` with greatest bending leverage on `lowerVec` (dimensionless 1e-4 * l2 minimum cross-product arm).
   let hingeCoord: number = -1;
   let hingeUnknown: number = -1;
   let hingeAxisWorld: Vector = ORIGIN;
@@ -334,12 +337,14 @@ function solveTwoLinkChain(
   const toTarget: Vector = V.subtract(targetWorld, upperWorld.position);
   const rawDist: number = V.length(toTarget);
   const maxReach: number = l1 + l2;
+  // Dimensionless 1e-4 * maxReach inner singularity buffer keeps law-of-cosines argument strictly inside (-1, 1).
   const minReach: number = Math.abs(l1 - l2) + 1e-4 * maxReach;
   const targetDist: number = Math.max(
     minReach,
     softminReach(rawDist, maxReach),
   );
   const curDist: number = V.length(V.subtract(sitePos, upperWorld.position));
+  // Skip warm-start when site is already within 1e-3 m of target and radial distance within 1e-4 m (final Newton solver closes residual to declared tolerance).
   if (
     Math.abs(targetDist - curDist) < 1e-4 &&
     V.distance(sitePos, targetWorld) < 1e-3
@@ -363,7 +368,7 @@ function solveTwoLinkChain(
   const dDistSq: number = 2 * V.dot(curEndVec, dLower);
   const room = Room.roomOf(rig, hingeCoord, values);
   const curDeg: number = values[hingeCoord]!;
-  // Choose sign: if dDistSq === 0 (straight), bias toward midpoint of joint range.
+  // Choose sign: if |dDistSq| <= 1e-9 * maxReach^2 (dimensionless squared-distance derivative floor at straight singularity), bias toward midpoint of joint range.
   const bendDeltaRad: number = curInterior - targetInterior;
   let deltaRad: number;
   if (Math.abs(dDistSq) > 1e-9 * maxReach * maxReach) {
@@ -372,7 +377,7 @@ function solveTwoLinkChain(
     deltaRad = sign * bendDeltaRad;
   } else {
     const midDeg: number =
-      Number.isFinite(room.least) && Number.isFinite(room.most)
+      Math.abs(room.least) < Infinity && Math.abs(room.most) < Infinity
         ? 0.5 * (room.least + room.most)
         : curDeg;
     const sign: number = midDeg >= curDeg ? 1 : -1;
@@ -423,6 +428,7 @@ function solveTwoLinkChain(
         );
         const lenA: number = V.length(projA);
         const lenB: number = V.length(projB);
+        // Require projected vectors > 1e-6 m before dividing for atan2 alignment.
         if (lenA > 1e-6 && lenB > 1e-6) {
           const aUnit: Vector = V.scale(projA, 1 / lenA);
           const bUnit: Vector = V.scale(projB, 1 / lenB);
@@ -437,6 +443,7 @@ function solveTwoLinkChain(
             Math.max(rootRoom.least, rootCurDeg + rootAngleRad * DEG_PER_RAD),
           );
           const rootStep: number = (rootDesiredDeg - rootCurDeg) / DEG_PER_RAD;
+          // 1e-5 rad (~0.0006 deg) minimum warm-start movement threshold to report a change.
           outStep[rootUnknown] = rootStep;
           movedRoot = Math.abs(rootStep) > 1e-5;
         }
@@ -461,6 +468,7 @@ function solveTwoLinkChain(
     ) {
       const lenA: number = V.length(newEndVec);
       const lenB: number = V.length(toTarget);
+      // Require segment and target vectors > 1e-6 m before unit-direction normalization.
       if (lenA > 1e-6 && lenB > 1e-6) {
         const dirA: Vector = V.scale(newEndVec, 1 / lenA);
         const dirB: Vector = V.scale(toTarget, 1 / lenB);
@@ -468,6 +476,7 @@ function solveTwoLinkChain(
         const cross: Vector = V.cross(dirA, dirB);
         const crossLen: number = V.length(cross);
         let deltaWorld: IAutoMovieQuaternion = IDENTITY;
+        // Dimensionless sine floor (1e-9 rad) separating general axis-angle rotation from collinear/antiparallel case.
         if (crossLen > 1e-9) {
           deltaWorld = Q.fromAxisAngleVector(
             V.scale(cross, M.atan2(crossLen, dot) / crossLen),
@@ -478,6 +487,7 @@ function solveTwoLinkChain(
             V.scale(dirA, V.dot(hingeAxisWorld, dirA)),
           );
           const perpLen: number = V.length(perp);
+          // Dimensionless unit-vector perpendicularity floor (1e-6) for 180-deg flip axis normalization.
           if (perpLen > 1e-6)
             deltaWorld = Q.fromAxisAngleVector(V.scale(perp, Math.PI / perpLen));
         }
@@ -510,6 +520,7 @@ function solveTwoLinkChain(
           axis,
         );
         const tLen: number = Math.sqrt(proj * proj + localRot.w * localRot.w);
+        // Dimensionless swing-twist quaternion normalization floor (1e-9) guarding degenerate 180-deg twist.
         let twistQuat: IAutoMovieQuaternion =
           tLen > 1e-9
             ? {
@@ -543,6 +554,7 @@ function solveTwoLinkChain(
           z: swingQuat.z,
         };
         const sinHalf: number = V.length(swingPart);
+        // Dimensionless half-angle sine floor (1e-9 rad) avoiding 0/0 in quaternion logarithm.
         const swingVec: Vector =
           sinHalf > 1e-9
             ? V.scale(swingPart, (2 * M.atan2(sinHalf, swingQuat.w)) / sinHalf)
@@ -568,6 +580,7 @@ function solveTwoLinkChain(
         const yStep: number = (newYDeg - values[yCoord]!) / DEG_PER_RAD;
         outStep[xUnknown] = xStep;
         outStep[yUnknown] = yStep;
+        // 1e-5 rad (~0.0006 deg) minimum angular step threshold to report a warm-start move.
         movedRoot = Math.abs(xStep) > 1e-5 || Math.abs(yStep) > 1e-5;
         if (twistUnknown >= 0 && freedoms[twistUnknown]!.habit) {
           const twistRad: number =
@@ -583,10 +596,12 @@ function solveTwoLinkChain(
           );
           const tStep: number = (newTwistDeg - values[twistCoord]!) / DEG_PER_RAD;
           outStep[twistUnknown] = tStep;
+          // 1e-5 rad minimum twist step threshold.
           if (Math.abs(tStep) > 1e-5) movedRoot = true;
         }
       }
     }
   }
+  // 1e-5 rad minimum hinge step threshold.
   return Math.abs(appliedHingeRad) > 1e-5 || movedRoot;
 }

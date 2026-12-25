@@ -66,6 +66,7 @@ export function followBase(
     const minStep: number = 1 / parts;
     let progress: number = 0;
     let stepSize: number = Math.min(1, parts > 4 ? 2 * minStep : minStep);
+    // Stop continuation within dimensionless 1e-9 of unit progress (well below 1/parts step granularity).
     while (progress < 1 - 1e-9 && rounds < half) {
       const nextProgress: number =
         progress + stepSize >= 1 - 0.5 * minStep ? 1 : progress + stepSize;

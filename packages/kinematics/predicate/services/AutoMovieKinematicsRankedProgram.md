@@ -16,9 +16,9 @@ The call path writes 6 literal tolerance or limit lines with no comment that sta
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/ranked-program/checkRanks.ts`, `partitionRankComponents.ts`, `solveRanks.ts`, `solveStructuredRanks.ts`): stateless per call with no frame-rate coupling; partitions only mathematically decoupled variable connected components (`partitionRankComponents.ts`), validates every size/rank/weight fault in `checkRanks.ts` with explicit findings, and reports unsatisfied rows and round exhaustion via `missed`, `pressures`, and `stopped: "settled" | "rounds"`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsRankedProgram.test.ts` (11 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

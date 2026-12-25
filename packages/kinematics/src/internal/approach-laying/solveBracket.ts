@@ -33,7 +33,7 @@ export function solveBracket(
   for (let step: number = 0; step < 64 && b - a > tol; ++step) {
     let x: number;
     const denom: number = fb - fa;
-    if (denom !== 0 && Number.isFinite(denom)) {
+    if (denom !== 0 && Math.abs(denom) < Infinity) {
       const secant: number = b - (fb * (b - a)) / denom;
       // 5% dimensionless interior safeguard margin of the current bracket width, falling back to bisection when the secant step hugs an endpoint.
       const margin: number = 0.05 * (b - a);

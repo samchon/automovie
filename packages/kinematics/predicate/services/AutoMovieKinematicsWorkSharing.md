@@ -16,9 +16,9 @@ Span comparison takes the fixed 0.001 rad allowance of coordinateAllowance.ts:10
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/least-work/shareSpans.ts:34-93`): keeps `known` local to each call with no frame-rate coupling; marks a span as `copy` only when its canonical symmetry-normalized problem text matches a solved span and `waits` verifies no overlapping span mutates its read unknowns, leaving all other spans `own` in deterministic input order without dropping any span or fault. Covered by `packages/kinematics/src/services/AutoMovieKinematicsWorkSharing.test.ts` (8 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

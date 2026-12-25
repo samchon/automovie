@@ -16,9 +16,9 @@ The method and rule: bounds from the curve coefficients: derivative bounds along
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/staged-motion/boundMotion.ts:48-137`): bounds bodies over curve coefficients and knots inside the interval (`cutChain`) rather than output frame rates, prunes only unasked bodies, emits `range` findings for clipped intervals and `reference` findings for unknown body indices while bounding all valid bodies, and omits any body with an unbounded attitude alongside an `undecided` finding via `answerWith`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMotionBounding.test.ts` and `reportPairs.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

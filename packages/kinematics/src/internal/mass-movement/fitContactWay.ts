@@ -195,6 +195,7 @@ export function fitContactWay(
       }
     }
     const normSq: number = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3;
+    // Dimensionless 2e-4 squared-norm drift ceiling (~1e-4 norm error) forces subdivision when cubic quaternion leaves unit sphere.
     if (Math.abs(normSq - 1) > 2e-4) return false;
     const dot: number =
       q0 * sample.vals[3]! +
@@ -253,6 +254,7 @@ export function fitContactWay(
           s1.vals[row]!,
           s1.rates[row]!,
         );
+      // 1e-12 s floating-point guard prevents splitting a single frame-step span due to binary64 subtraction drift.
       if (span <= frameStep + 1e-12) {
         times.push(t1);
         rows.push(...piece);

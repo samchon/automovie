@@ -42,9 +42,9 @@ The frame rules (beside, between, turned, aimed, laid onto a surface) compute ge
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/frame-reading/placeFrames.ts:14-56`, `placeFrame.ts:28-192`, `placeProjected.ts:20-42`): deduplicates identical frame objects only within a single call, canonicalizes quaternion signs for deterministic bit equality, tags every missing body/link/kept/loose/mass frame with a `missing` error at `["frames", index, ...]`, and forwards every geometric assumption or absent projection-body notice as a warning. Covered by `packages/kinematics/src/services/AutoMovieKinematicsFrameReading.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

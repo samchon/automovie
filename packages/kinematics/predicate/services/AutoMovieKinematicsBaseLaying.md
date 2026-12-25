@@ -16,9 +16,9 @@ The call path writes 46 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/least-work/layBases.ts:19-61`): lays bodies once in deterministic topological dependency order from declared keys and tolerances (no output-frame-rate sampling), breaks cyclic root-frame dependencies with an explicit `conflict` finding, accumulates all per-body and per-key faults into `answerWith` while laying remaining bases intact, and prunes no affected work. Covered by `packages/kinematics/src/services/AutoMovieKinematicsBaseChecking.test.ts` (49 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

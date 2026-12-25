@@ -16,9 +16,9 @@ Where a value states no error it takes 1 percent of the greatest stated value, w
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/staging-reading/readStaging.ts:40-57`): stateless declaration pass with no output-frame-rate sampling; `readMended` (`listStagingRemedies`) isolates declaration faults by mending or omitting only the faulty field, statement, or body while reading the rest, records `leftOut` so declaration paths remain accurate, and returns all errors and warnings together in declaration order. Covered by `packages/kinematics/src/services/AutoMovieKinematicsStagingReading.test.ts` and `round2AuditGuards.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

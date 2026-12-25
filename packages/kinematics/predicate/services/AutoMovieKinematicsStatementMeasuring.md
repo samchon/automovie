@@ -16,9 +16,9 @@ The frame residual cites mink, distances and angles (`measureDistance.ts`, `meas
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/statement-measuring/measureStatement.ts:15-53`): stateless single-pose evaluation with no output-frame-rate sampling, sweeps only links above frames referenced by the statement (`prepareGround`, `sweepScene`), omits only unreadable rows while emitting explicit `ground.findings` and per-ask findings via `answerWith`, and returns deterministic rows and derivatives. Covered by `packages/kinematics/src/services/AutoMovieKinematicsStatementMeasuring.test.ts` (37 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

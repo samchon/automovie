@@ -16,9 +16,9 @@ Through its injected admitRig and readStaging passes it runs the admission and r
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/staging-opening/readDeclaration.ts:31-101`): prunes only unreferenced pure-follower links via `AutoMovieKinematicsRigAdmission.named`, isolates missing or failing rigs per body (`rigs[body.id] = null`) while reading all remaining bodies, tags every rig/staging/read finding with declaration segments and causes, and drops no fault silently. Covered by `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

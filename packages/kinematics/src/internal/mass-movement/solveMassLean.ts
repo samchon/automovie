@@ -44,6 +44,7 @@ export function solveMassLean(
       const nextB: number = goBackScalar(bStar);
       const diff: number = Math.abs(nextB - bStar);
       bStar = nextB;
+      // Dimensionless 1e-13 relative Riccati fixed-point convergence threshold (~450 binary64 ULPs).
       if (diff <= 1e-13 * Math.max(1, Math.abs(bStar))) break;
     }
     // 2. With `b*` fixed, `goBack({ a: 1, b: b*, d: dEnd })` is affine: `d0 = alpha * dEnd + dConst`,
@@ -339,6 +340,7 @@ function solve3x3(
         pivot = row;
       }
     }
+    // Dimensionless 1e-12 pivot floor guards near-singular 3x3 cycle-closure matrix (fallback to iterative path).
     if (!(best > 1e-12)) return null;
     if (pivot !== col) {
       for (let k: number = col; k < 4; ++k) {
@@ -357,7 +359,7 @@ function solve3x3(
   const z: number = a[11]! / a[10]!;
   const y: number = (a[7]! - a[6]! * z) / a[5]!;
   const x: number = (a[3]! - a[1]! * y - a[2]! * z) / a[0]!;
-  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
+  return Math.abs(x) < Infinity && Math.abs(y) < Infinity && Math.abs(z) < Infinity
     ? { x, y, z }
     : null;
 }

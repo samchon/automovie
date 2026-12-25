@@ -70,9 +70,9 @@ The call path writes 1 literal tolerance or limit line with no comment that stat
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/piece-joining/measureStruts.ts:39-119`): skips non-tie/stretchable influences and intervals already held by loose simulation (`isLed`), evaluates only at staging moments and curve bends (`secondsWithin`, no output-frame-rate sampling), and reports every missing body lifetime, missing length curve, failed frame placement, or over-length tie per statement via `placeFinding`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

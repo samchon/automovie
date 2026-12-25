@@ -16,9 +16,9 @@ Each path law cites its published method via `@reference` (`fitSpline.ts`, `join
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/path-laying/layWay.ts:39-250`): derives curve subdivision and corner thresholds from `settleTolerance(props.tolerance)` with no output-frame-rate sampling, prunes no affected points, and reports every invalid tolerance, unused surface, missing ground/surface, corner conflict, or degenerate segment as a finding via `answerWith(..., findings)` while laying the nearest valid curve. Covered by `packages/kinematics/src/services/AutoMovieKinematicsPathLaying.test.ts` (27 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

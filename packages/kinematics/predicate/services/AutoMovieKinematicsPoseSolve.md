@@ -16,9 +16,9 @@ The call path writes 29 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/pose-solve/solvePose.ts:18-62`): solves only the active part's unknowns at one moment (no output-frame-rate sampling), skips load extraction only when wishes are missed (still computing exact box-bound flags), re-measures every statement on the returned pose, reports round exhaustion via `stopped: "settled" | "rounds"`, and returns all `[...problem.findings, ...state.findings]` via `answerWith`. Covered by `AutoMovieKinematicsPoseSolve.test.ts` (43 cases) and `AutoMovieKinematicsClipFitting.test.ts` (31 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

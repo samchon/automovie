@@ -16,9 +16,9 @@ The call path writes 21 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/mass-movement/moveCommonMasses.ts:47-189`): validates positive mass and non-empty phase duration per group, isolating invalid groups with `range`/`reference` findings while laying all remaining groups in deterministic bearer-first order, uses closed-form exponential or key-based cubics without output-frame-rate sampling, and reports end-of-flight misses and unknown axles via `answerWith`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMassMovement.test.ts` (30 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

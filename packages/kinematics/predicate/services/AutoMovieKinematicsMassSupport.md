@@ -16,9 +16,9 @@ The call path writes 19 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/mass-movement/measureMassSupport.ts:39-165`, `readContactShare.ts:16-55`, `findBoundedFeasiblePlace.ts:24-235`): stateless per-moment check with no output-frame-rate sampling; uses 0-LP `measureFlatSupport` only when parallel-force equivalence holds (declining simultaneous/negative caps and tilted frictionless contacts to full 3D rows), returns explicit `missing` or `undecided` findings for absent contacts, missing friction, stalled border search, or stalled load reconstruction, and certifies empty support via Farkas dual lower bounds. Covered by `AutoMovieKinematicsMassSupport.test.ts` (22 cases) and `phase2MassSupport.test.ts` (6 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

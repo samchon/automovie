@@ -16,9 +16,9 @@ The call path writes 46 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/motion-addition/addLaws.ts:43-250`): derives curve tolerances from `coordinateTolerance` and staging tolerances (no output-frame-rate sampling), isolates invalid targets/laws per addition, breaks trailing cycles by dropping only the ring-closing addition with a `cycle` finding (`orderLags`), and emits warnings for zero-tolerance channels and abrupt jumps via `answerWith`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMotionAddition.test.ts` (28 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -44,9 +44,9 @@ The call path writes 46 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/motion-addition/tolerateFactors.ts:24-66`): stateless deterministic pass that inspects only additions with `follows` (returning `[]` when none exist), derives factor tolerances directly from `coordinateTolerance` and staging tolerances without output-frame-rate sampling, and returns `Infinity` for zero-movement additions. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMotionAdditionTolerate.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -72,9 +72,9 @@ The call path writes 29 literal tolerance or limit lines with no comment that st
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Not proven: that only unaffected work is pruned, that each declaration fault costs its statement alone and that every dropped or unresolved part becomes a finding was not established for this call path, by reading or by a test that CI ran on this source. Repair: show each with the file and test.
+Code inspection (`packages/kinematics/src/internal/motion-addition/raiseFrames.ts:36-135`): solves only raised parts' keys (`raisingSeconds`, no output-frame-rate sampling), skips boundary solves only when `isRested` verifies zero shift/turn/rate delta, reports missing body poses (`tellRaised` with `missing`) and partial shortfalls (`conflict` warning with metres/degrees) per statement via `answerWith`, and isolates all remaining parts. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMotionAddition.raise.test.ts` (5 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

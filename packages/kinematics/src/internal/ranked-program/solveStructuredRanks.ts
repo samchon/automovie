@@ -615,6 +615,7 @@ function buildFinalStep(
               for (let column: number = lo; column <= hi; ++column)
                 value += src[offset + column]! * step[column]!;
           }
+          // Dimensionless 1e-9 relative bound-contact threshold (matching RANKED_LIMITS.missed) marks rows resting on a bound for active-set warm starts.
           if (
             (stopped === "settled" && status[globalRow] !== 0) ||
             value <= least + 1e-9 * Math.max(1, Math.abs(least)) ||
