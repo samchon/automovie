@@ -539,16 +539,12 @@ describe("Effect compiled impact sprays", (): void => {
     for (const [index, change] of invalid.entries()) {
       const recipe: IAutoMovieEffectRecipe = structuredClone(source.recipe);
       change(recipe);
-      let refused: boolean = false;
-      try {
-        admitEffectTransport(recipe);
-      } catch (error: unknown) {
-        // Only the transport's own refusal counts; any other error is a crash.
-        refused =
-          error instanceof Error &&
-          error.message === "Invalid effect ballistic transport";
-      }
-      if (!refused) findings.push(`invalid transport ${index} not refused as invalid transport`);
+      const admitted = admitEffectTransport(recipe);
+      if (admitted.findings.length === 0)
+        findings.push(`invalid transport ${index} raised no finding`);
+      const mended = admitted.recipe.motion.ballistic!;
+      if (!(mended.gravity >= 0 && (mended.stainSizeMultiplier ?? 1) > 0))
+        findings.push(`invalid transport ${index} was not mended into a playable range`);
     }
     assert.deepEqual(findings, [], "all measured spray, stain and refusal outcomes");
   });

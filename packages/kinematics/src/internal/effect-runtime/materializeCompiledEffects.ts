@@ -63,11 +63,9 @@ export function materializeCompiledEffects(
       return tell(["cues", i, "zone"], cue.zone, "a zone with the id of one effect recipe", `${recipe === null ? "Several effect recipes are" : "No effect recipe is"} named "${zone.recipe}", which zone "${zone.id}" of cue "${cue.id}" asks for.`);
     if (!(cue.start > -Infinity && cue.end < Infinity && cue.end > cue.start))
       return tell(["cues", i, "end"], Number.isFinite(cue.end) ? cue.end : null, "a finite end after a finite start", `Cue "${cue.id}" runs from ${cue.start} to ${cue.end}, which holds no time.`);
-    try {
-      return streamOf(props, cue, zone, recipe);
-    } catch (error) {
-      return tell(["cues", i], cue.id, "a recipe, a zone and an intensity that can be drawn", `Cue "${cue.id}" with recipe "${recipe.id}": ${error instanceof Error ? error.message : String(error)}.`);
-    }
+    const admitted: admitEffectTransport.IResult = admitEffectTransport(recipe, "motion.effects", ["cues", i, "recipe"]);
+    errors.push(...admitted.findings);
+    return streamOf(props, cue, zone, admitted.recipe);
   }
 }
 
@@ -84,7 +82,6 @@ function streamOf(
   zone: IAutoMovieWorldEffectZone,
   recipe: IAutoMovieEffectRecipe,
 ): IAutoMovieCompiledEffect {
-  admitEffectTransport(recipe);
   const seedDigest: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize(
       props.type === "shot"

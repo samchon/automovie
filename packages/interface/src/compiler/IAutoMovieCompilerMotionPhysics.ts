@@ -36,15 +36,31 @@ export interface IAutoMovieCompilerMotionPhysics {
     input: IAutoMovieMaterializeCompiledEffects.IProps,
   ): IAutoMovieResult<readonly IAutoMovieCompiledEffect[], IAutoMovieCompilerFinding>;
 
-  /** Bind one compiled stream. Camera distance affects only the displayed particle subset. */
+  /**
+   * Bind one compiled stream. Camera distance affects only the displayed particle subset.
+   *
+   * An out-of-range clock step or recipe parameter is mended by least change and returned
+   * beside its findings so the stream still plays.
+   */
   effect(
     effect: IAutoMovieCompiledEffect,
   ): IAutoMovieResult<
     IAutoMovieCompilerReader<
       IAutoMovieCompilerMotion.IEffectTime,
-      IAutoMovieResult<IAutoMovieEffectSample, IAutoMovieCompilerFinding, null>
+      IAutoMovieResult<
+        IAutoMovieEffectSample,
+        IAutoMovieCompilerFinding,
+        IAutoMovieEffectSample | null
+      >
     >,
     IAutoMovieCompilerFinding,
-    null
+    IAutoMovieCompilerReader<
+      IAutoMovieCompilerMotion.IEffectTime,
+      IAutoMovieResult<
+        IAutoMovieEffectSample,
+        IAutoMovieCompilerFinding,
+        IAutoMovieEffectSample | null
+      >
+    > | null
   >;
 }

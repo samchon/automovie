@@ -26,6 +26,7 @@ const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
  */
 export function prepareEffectSample(
   effect: IAutoMovieCompiledEffect,
+  onUnrepresentable?: (stop: number) => void,
 ): (time: number) => IAutoMovieEffectSample {
   const recipe: IAutoMovieEffectRecipe = effect.recipe;
   const step: number = effect.fixedStepDuration;
@@ -64,6 +65,8 @@ export function prepareEffectSample(
   }
 
   function sampleAt(time: number): IAutoMovieEffectSample {
+    if (!Number.isFinite(time))
+      return { time: 0, active: false, intensity: 0, particles: [], omitted: 0 };
     const stepTime: number = snapFloor(Math.max(0, time), 1 / step) * step;
     if (time < effect.start || time >= effect.end)
       return { time: stepTime, active: false, intensity: 0, particles: [], omitted: 0 };
@@ -95,14 +98,22 @@ export function prepareEffectSample(
     const particles: IAutoMovieEffectParticle[] = [];
     let omitted: number = 0;
     const burst = recipe.emission.burst;
-    const stop = burst + regularSpawned;
-    if (!Number.isSafeInteger(stop))
-      throw new RangeError("Unrepresentable particle ordinal.");
+    const rawStop = burst + regularSpawned;
+    const safeBurst: number = Number.isSafeInteger(burst) && burst >= 0 ? burst : 0;
+    let stop: number = rawStop;
+    let first: number = safeBurst + earliestRegular;
+    if (!Number.isSafeInteger(rawStop)) {
+      onUnrepresentable?.(rawStop);
+      const boundedRegular: number = Number.isFinite(regularSpawned) && regularSpawned >= 0
+        ? Math.min(Math.floor(regularSpawned), recipe.budget.maxParticles)
+        : 0;
+      stop = Math.min(Number.MAX_SAFE_INTEGER, safeBurst + boundedRegular);
+      first = safeBurst;
+    }
     // Visit the original stream in order. Skip the expired prefix without
     // constructing arrays proportional to the entire emission history.
-    const first = burst + earliestRegular;
     for (let index = 0; index < stop; ++index) {
-      if (index >= burst && index < first) index = first;
+      if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
       const state: IEffectParticleState | null = stateAt(index, sampledTime);
       if (state === null) continue;
