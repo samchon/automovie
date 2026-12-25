@@ -18,7 +18,7 @@ test("the furrows run from the seam to the border and leave both level", (): voi
   for (let u: number = 0.15; u < 0.85; u += 0.002)
     for (let v: number = -0.85; v < 0.85; v += 0.05) {
       const [height, pigment]: readonly [number, number] = lips(u, v);
-      assert.ok(Math.abs(height) <= 0.00009);
+      assert.ok(Math.abs(height) <= 0.000061);
       if (height < -0.00003) {
         deeper += pigment;
         ++count;
@@ -35,7 +35,7 @@ test("the furrows run from the seam to the border and leave both level", (): voi
   assert.ok(deepest < -0.00005, String(deepest));
   assert.ok(across > 2 * along, `${across} ${along}`);
   // A recess keeps the deeper colour of the lip, and a ridge is a little paler.
-  assert.ok(count > 0 && deeper / count > 0.15, String(deeper / count));
+  assert.ok(count > 0 && deeper / count > 0.075, String(deeper / count));
   assert.ok(ridges > 0 && paler / ridges < 0, String(paler / ridges));
   for (const [u, v] of [[0.5, 0], [0.5, 1], [0.5, -1], [0, 0.5], [1, 0.5]] as const)
     assert.ok(lips(u, v).every((value: number): boolean => Math.abs(value) < 1e-12));

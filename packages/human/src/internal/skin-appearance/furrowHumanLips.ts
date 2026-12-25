@@ -13,7 +13,8 @@ import { streamHumanPattern } from "./streamHumanPattern";
  * that a furrow pushes aside stands as a low shoulder on both sides and catches the
  * light. Ridges are a little pale and dry, and the recesses keep the deeper colour of
  * the lip. That is pigment: the shade of a furrow is left to the light. Soft patches, a
- * fine grain and few dry flakes break the lines up.
+ * fine grain and few dry flakes break the lines up. The furrows run out toward the smooth
+ * wet seam and toward the border.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips, their surface and their colour, ported without its moist beads and the noise of single texels
  *
@@ -68,6 +69,8 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     // The seam, the border and the corners stay level.
     const fade: number = U.smoothstepBetween(0, 12, Math.min(h, HALF - h)) * U.smoothstepBetween(0, 52, Math.min(x, WIDTH - x));
     if (fade === 0) return LEVEL;
+    const away: number = Math.abs(place);
+    const core: number = U.smoothstepBetween(0.025, 0.19, away) * U.smoothstepBetween(0, 0.3, 1 - away);
     const y: number = place > 0 ? HALF - h : HALF + h;
     const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) - 1;
     const bent: number = Math.max(0, Math.min(WIDTH - 1.001, x + 3.7 * wave(18, 32, 1) + 1.1 * wave(5, 11, 2)));
@@ -84,8 +87,9 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const flake: number = U.smoothstepBetween(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
       U.smoothstepBetween(21, 60, h);
     return [
-      fade * DEPTH * Math.max(-1, Math.min(1, roll + (0.048 * fine + 0.058 * group + 0.22 * flake) / 1.34)),
-      fade * (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),
+      fade * core * DEPTH * Math.max(-1, Math.min(1, 1.34 * roll + 0.048 * fine + 0.058 * group + 0.22 * flake)),
+      fade * U.smoothstepBetween(0, 0.14, 1 - away) * PIGMENT *
+        (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),
     ];
   };
 }
@@ -96,7 +100,10 @@ const WIDTH: number = 512;
 /** Rows of the chart from the seam to either border. */
 const HALF: number = 128;
 
-/** ESTIMATE: depth of a whole furrow, metres. The common ones are half as deep. */
-const DEPTH: number = 0.00009;
+/** Derived: depth of a whole furrow at the source's own relief of the lips, 0.3 of its range, metres. */
+const DEPTH: number = 0.000061;
+
+/** Derived: share of the pigment that is laid on. The source keeps it in bytes about their middle, so half of it remains. */
+const PIGMENT: number = 0.5;
 
 const LEVEL: readonly [number, number] = [0, 0];
