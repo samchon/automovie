@@ -75,9 +75,14 @@ export function solve(
     );
     const localRefusal: boolean =
       typeof found.value !== "number" && found.value.type === "evaluation";
-    const value: Measured | null = typeof found.value === "number"
-      ? family.at(found.value).source
-      : null;
+    const shoulder: number | null = typeof found.value === "number"
+      ? found.value
+      : found.value.type === "limit"
+        ? found.value.at
+        : null;
+    const value: Measured | null = shoulder === null
+      ? null
+      : family.at(shoulder).source;
     const failure: string | null =
       value === null ? "no bracketed shoulder estimate" : fault(value);
     const residual: number | null =

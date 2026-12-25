@@ -44,9 +44,10 @@ export namespace AutoMovieGeometryIllinois {
    * @param a One end of the bracket.
    * @param b The other end.
    * @param tolerance Largest accepted `|f|` at the root, in `f`'s units.
-   * @param iterations Most steps; the last estimate is returned past them.
+   * @param iterations Most steps.
    * @returns The root; a `bracket` refusal when the ends do not bracket a sign
-   *   change; or an `evaluation` refusal naming the unread argument.
+   *   change; an `evaluation` refusal naming the unread argument; or a `limit`
+   *   refusal with the last estimate and the bracket that is left.
    */
   export function search(
     f: (x: number) => number | null,
