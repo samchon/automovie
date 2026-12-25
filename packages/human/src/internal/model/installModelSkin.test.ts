@@ -18,7 +18,7 @@ import type {
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
-import { beforeAll, describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
@@ -152,88 +152,157 @@ test.each([
   }
 });
 
-describe("one registered binding across calibration, skin, archive, wearer, and appearance queries", (): void => {
-  let queries: IFixture;
-  let shape: {
-    readonly body: IPreparation["parameters"]["body"];
-    readonly head: IPreparation["parameters"]["head"];
-    readonly extremities: NonNullable<IPreparation["parameters"]["extremities"]>;
+interface IRegisteredSuiteState {
+  queries: IFixture;
+  again: ReturnType<IFixture["generate"]>;
+  preparedIdentity: string;
+  preparedValidBeforeMutation: boolean;
+  preparedValidAfterMutation: boolean;
+  fresh: IPreparation;
+  drawnSummary?: {
+    readonly skeleton: IPreparation["skeleton"];
+    readonly bind: string;
+    readonly hasCoordinates: boolean;
   };
-  let construction: IPreparation["construction"];
-  let generated: ReturnType<IFixture["generate"]>;
-  let again: ReturnType<IFixture["generate"]>;
-  let prepared: IPreparation;
-  let preparedValidBeforeMutation: boolean;
-  let preparedValidAfterMutation: boolean;
-  let fresh: IPreparation;
-  let drawn: ReturnType<IFixture["skin"]>;
-  let encoded: ReturnType<IFixture["encode"]>;
-  let originalRootY: number;
-  let countsAfterGenerate: readonly [number, number, number, number];
-  let countsAfterSkin: readonly [number, number];
-  let countsAfterEncode: readonly [number, number];
+  encodedSummary?: {
+    readonly identity: string;
+    readonly archiveValid: boolean;
+  };
+  originalRootY: number;
+  countsAfterGenerate: readonly [number, number, number, number, number];
+  countsAfterWearer: readonly [number, number, number, number];
+  countsAfterSkin?: readonly [number, number, number];
+  countsAfterEncode?: readonly [number, number, number];
+}
 
+describe("one registered binding across calibration, skin, archive, wearer, and appearance queries", (): void => {
+  let state: IRegisteredSuiteState | undefined;
+
+  // Stage calibration + neutral surface, skin binding, and archive encoding in
+  // separate hooks so no single lifecycle step combines full lofting and full
+  // skin binding inside HANG_LIMIT_MS (120 s).
   beforeAll((): void => {
-    queries = fixture();
+    const queries: IFixture = fixture();
     const survey: IPreparation = createRegisteredHumanSurvey();
-    construction = survey.construction;
+    const construction: IPreparation["construction"] = survey.construction;
     const { body, head, extremities } = survey.parameters;
     assert.ok(extremities);
-    shape = { body, head, extremities };
-    generated = queries.generate(context, shape);
+    const shape = { body, head, extremities };
+    const generated: ReturnType<IFixture["generate"]> = queries.generate(context, shape);
     assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
     const { skeleton } = generated.value;
-    prepared = identify({ ...generated.value, parameters: shape, construction });
-    preparedValidBeforeMutation = verifyHumanPreparation(prepared, context.digest);
-    originalRootY = skeleton.bones[0]!.rest.translation.y;
+    const prepared: IPreparation = identify({ ...generated.value, parameters: shape, construction });
+    const preparedValidBeforeMutation: boolean = verifyHumanPreparation(prepared, context.digest);
+    const originalRootY: number = skeleton.bones[0]!.rest.translation.y;
     skeleton.bones[0]!.rest.translation.y += 1;
-    preparedValidAfterMutation = verifyHumanPreparation(prepared, context.digest);
-    again = queries.generate(context, structuredClone(shape));
+    const preparedValidAfterMutation: boolean = verifyHumanPreparation(prepared, context.digest);
+    const again: ReturnType<IFixture["generate"]> = queries.generate(context, structuredClone(shape));
     assert.ok(again.success);
-    countsAfterGenerate = [
+    const countsAfterGenerate: readonly [number, number, number, number, number] = [
       queries.executions("human.rigPlacement"),
       queries.executions("human.parameterRig"),
+      queries.executions("human.skinSurface"),
       queries.executions("human.boundSkin"),
       queries.executions("human.skinArchive"),
     ];
-    fresh = identify({ ...again.value, parameters: shape, construction });
-    drawn = queries.skin(context, fresh);
-    countsAfterSkin = [
+    const fresh: IPreparation = identify({ ...again.value, parameters: shape, construction });
+    const surfaceRead: ReturnType<IFixture["wearer"]> = queries.wearer(context, fresh);
+    assert.ok(surfaceRead.success, surfaceRead.success ? "" : JSON.stringify(surfaceRead.errors));
+    const countsAfterWearer: readonly [number, number, number, number] = [
+      queries.executions("human.skinSurface"),
+      queries.executions("human.skinWearer"),
       queries.executions("human.boundSkin"),
       queries.executions("human.skinArchive"),
     ];
-    encoded = queries.encode(context, structuredClone(fresh));
-    countsAfterEncode = [
-      queries.executions("human.boundSkin"),
-      queries.executions("human.skinArchive"),
+    state = {
+      queries,
+      again,
+      preparedIdentity: prepared.identity,
+      preparedValidBeforeMutation,
+      preparedValidAfterMutation,
+      fresh,
+      originalRootY,
+      countsAfterGenerate,
+      countsAfterWearer,
+    };
+  }, 120_000);
+
+  beforeAll((): void => {
+    assert.ok(state);
+    const drawn: ReturnType<IFixture["skin"]> = state.queries.skin(context, state.fresh);
+    assert.ok(drawn.success, drawn.success ? "" : JSON.stringify(drawn.errors));
+    state.drawnSummary = {
+      skeleton: drawn.value.skeleton,
+      bind: drawn.value.bind,
+      hasCoordinates: Boolean(drawn.value.coordinates),
+    };
+    state.countsAfterSkin = [
+      state.queries.executions("human.skinSurface"),
+      state.queries.executions("human.boundSkin"),
+      state.queries.executions("human.skinArchive"),
     ];
   }, 120_000);
 
+  beforeAll((): void => {
+    assert.ok(state);
+    const encoded: ReturnType<IFixture["encode"]> = state.queries.encode(context, structuredClone(state.fresh));
+    assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
+    state.encodedSummary = {
+      identity: encoded.value.identity,
+      archiveValid: verifyHumanArchive(state.fresh, encoded.value.archive),
+    };
+    state.countsAfterEncode = [
+      state.queries.executions("human.skinSurface"),
+      state.queries.executions("human.boundSkin"),
+      state.queries.executions("human.skinArchive"),
+    ];
+  }, 120_000);
+
+  afterAll((): void => {
+    state = undefined;
+  });
+
   test("equal measures find one calibration again, and an edit of its result does not reach it", (): void => {
+    assert.ok(state && state.drawnSummary && state.encodedSummary && state.countsAfterSkin && state.countsAfterEncode);
+    const {
+      preparedIdentity,
+      preparedValidBeforeMutation,
+      preparedValidAfterMutation,
+      fresh,
+      again,
+      originalRootY,
+      countsAfterGenerate,
+      countsAfterWearer,
+      drawnSummary,
+      countsAfterSkin,
+      encodedSummary,
+      countsAfterEncode,
+    } = state;
     assert.equal(preparedValidBeforeMutation, true);
     assert.equal(preparedValidAfterMutation, false);
     assert.ok(verifyHumanPreparation(fresh, context.digest));
     assert.ok(again.success);
     assert.equal(again.value.skeleton.bones[0]!.rest.translation.y, originalRootY);
     // Equal measures found the placement and its calibration again.
-    assert.deepEqual(countsAfterGenerate, [1, 1, 0, 0]);
+    assert.deepEqual(countsAfterGenerate, [1, 1, 0, 0, 0]);
+    // Reading the neutral wearer surface builds only the surface without binding or archiving.
+    assert.deepEqual(countsAfterWearer, [1, 1, 0, 0]);
 
     // The edit above reached the skeleton of the first preparation.
-    assert.equal(fresh.identity, prepared.identity);
-    assert.ok(drawn.success);
-    assert.equal(drawn.value.skeleton, again.value.skeleton);
-    assert.equal(drawn.value.bind, fresh.identity);
-    assert.ok(drawn.value.coordinates);
+    assert.equal(fresh.identity, preparedIdentity);
+    assert.equal(drawnSummary.skeleton, again.value.skeleton);
+    assert.equal(drawnSummary.bind, fresh.identity);
+    assert.equal(drawnSummary.hasCoordinates, true);
     // Same-session skin reads bind once without encoding an archive.
-    assert.deepEqual(countsAfterSkin, [1, 0]);
-    assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
-    assert.ok(verifyHumanArchive(fresh, encoded.value.archive));
-    assert.equal(drawn.value.bind, encoded.value.identity);
-    assert.deepEqual(countsAfterEncode, [1, 1]);
+    assert.deepEqual(countsAfterSkin, [1, 1, 0]);
+    assert.equal(encodedSummary.archiveValid, true);
+    assert.equal(drawnSummary.bind, encodedSummary.identity);
+    assert.deepEqual(countsAfterEncode, [1, 1, 1]);
   });
 
   test("one registered binding supplies detached archives, anatomical toes and material readers", (): void => {
-    const input: IPreparation = fresh;
+    assert.ok(state);
+    const { queries, fresh: input } = state;
     const encodedRead: ReturnType<typeof queries.encode> = queries.encode(context, structuredClone(input));
     assert.ok(encodedRead.success, encodedRead.success ? "" : JSON.stringify(encodedRead.errors));
     const { archive, identity } = encodedRead.value;
