@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
+import { readAttributeChannel } from "./readAttributeChannel";
+import { readAttributeFloats } from "./readAttributeFloats";
 
 /**
  * Write the shape that the morph targets of a mesh give it now into an owned clone of its
@@ -25,7 +27,7 @@ export function bakeMorphShape(
           const influence: number = influences[target] ?? 0;
           if (influence === 0) continue;
           for (let at: number = 0; at < values.length; ++at)
-            values[at]! += influence * readChannel(attribute, Math.floor(at / size), at % size);
+            values[at]! += influence * readAttributeChannel(attribute, Math.floor(at / size), at % size);
         }
       });
     if (layout !== undefined) {
@@ -47,10 +49,7 @@ export function bakeMorphShape(
     const base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(name);
     if (base === undefined) return;
     const size: number = base.itemSize;
-    const values: Float32Array<ArrayBuffer> = Float32Array.from(
-      { length: base.count * size },
-      (_, at): number => readChannel(base, Math.floor(at / size), at % size),
-    );
+    const values: Float32Array<ArrayBuffer> = readAttributeFloats(base);
     change(values, size);
     geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
   }
@@ -68,19 +67,4 @@ export function bakeMorphShape(
           values[3 * vertex + axis]! += influence * read(4 * entry + axis);
       }
   }
-}
-
-/** Read one channel by the getters of the attribute, which decode what it packs. */
-function readChannel(
-  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
-  vertex: number,
-  channel: number,
-): number {
-  return channel === 0
-    ? attribute.getX(vertex)
-    : channel === 1
-      ? attribute.getY(vertex)
-      : channel === 2
-        ? attribute.getZ(vertex)
-        : attribute.getW(vertex);
 }

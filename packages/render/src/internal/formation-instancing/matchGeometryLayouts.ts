@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { readAttributeFloats } from "./readAttributeFloats";
+
 /**
  * Write owned geometries into one layout, so that they merge.
  *
@@ -16,9 +18,7 @@ export function matchGeometryLayouts(
   const counts: Map<string, number> = new Map();
   const layouts: readonly string[] = geometries.map(
     ({ attributes }): string => {
-      const names: string[] = Object.keys(attributes).sort((a, b): number =>
-        a < b ? -1 : 1,
-      );
+      const names: string[] = Object.keys(attributes).sort();
       const layout: string = JSON.stringify(
         names.map((name) => [name, attributes[name]!.itemSize]),
       );
@@ -66,13 +66,8 @@ function toFloats(geometry: THREE.BufferGeometry, name: string): void {
   const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute(
     name,
   );
-  const { count, itemSize } = attribute;
-  const values: Float32Array<ArrayBuffer> = new Float32Array(count * itemSize);
-  for (let i: number = 0; i < count; ++i) {
-    values[i * itemSize] = attribute.getX(i);
-    if (itemSize > 1) values[i * itemSize + 1] = attribute.getY(i);
-    if (itemSize > 2) values[i * itemSize + 2] = attribute.getZ(i);
-    if (itemSize > 3) values[i * itemSize + 3] = attribute.getW(i);
-  }
-  geometry.setAttribute(name, new THREE.BufferAttribute(values, itemSize));
+  geometry.setAttribute(
+    name,
+    new THREE.BufferAttribute(readAttributeFloats(attribute), attribute.itemSize),
+  );
 }
