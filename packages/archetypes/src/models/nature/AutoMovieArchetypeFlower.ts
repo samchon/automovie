@@ -19,9 +19,10 @@ export namespace AutoMovieArchetypeFlower {
    *
    * One stem rises to a bloom of rays round a disc, tilted toward `+Z`, over
    * leaves at its foot. A daisy's rays are white and its disc yellow, it tilts 45
-   * degrees and has three leaves. The stem leans as one stiff rod, and the leaves
-   * stay on the ground. Yaw the plant so that the shot's mean wind runs along its
-   * `Z`, the way the stem leans.
+   * degrees and has three leaves. The stem leans on its ground hinge and bows
+   * along its height through its `stemBend` hinges, carrying the bloom while the
+   * leaves stay on the ground. Yaw the plant so that the shot's mean wind runs
+   * along its `Z`, the way the stem leans and bends.
    *
    * @param params The live shoot's mass, and any dimension to fix.
    * @param seed Draws the dimensions left out.

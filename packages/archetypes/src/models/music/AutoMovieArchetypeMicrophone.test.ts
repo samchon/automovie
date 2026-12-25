@@ -309,6 +309,39 @@ test("lays the handheld microphone on the floor and holds it by its handle up to
   }
 });
 
+test("bends the desk stand gooseneck through its neck hinges, carrying capsule, grille, band and head while base stays put", (): void => {
+  const desk = sample("deskStand", 1);
+  const neckJoints = desk.model.affordances.filter(
+    ({ id, kind }) => kind === "hinge" && id.startsWith("neck"),
+  );
+  assert.ok(neckJoints.length >= 2, "gooseneck bends through multiple hinges");
+  const rest = requireArchetypeFixture(desk.reader.read({ type: "pose", state: {} }));
+  const bent = requireArchetypeFixture(
+    desk.reader.read({
+      type: "pose",
+      state: Object.fromEntries(neckJoints.map(({ id, travel }) => [id, [travel! / 2]])),
+    }),
+  );
+  for (const part of ["capsule", "grille", "grilleBand"]) {
+    const before = rest.parts.find(({ id }) => id === part)!.transform!.translation;
+    const after = bent.parts.find(({ id }) => id === part)!.transform!.translation;
+    const moved = Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z);
+    assert.ok(moved > 1e-3, `${part} moves with the bent gooseneck (${moved})`);
+  }
+  const restHead = rest.affordances.find(({ id }) => id === "head")!.frame.translation;
+  const bentHead = bent.affordances.find(({ id }) => id === "head")!.frame.translation;
+  assert.ok(
+    Math.hypot(bentHead.x - restHead.x, bentHead.y - restHead.y, bentHead.z - restHead.z) > 1e-3,
+    "head site moves with the grille",
+  );
+  for (const part of ["base", "rubber"])
+    assert.deepEqual(
+      bent.parts.find(({ id }) => id === part)!.transform!.translation,
+      rest.parts.find(({ id }) => id === part)!.transform!.translation,
+      `${part} stays fixed`,
+    );
+});
+
 test("reports a boom stand overlap that pushes the retracted upper tube below the floor", (): void => {
   const result = compiler.model.compile(
     AutoMovieArchetypeMicrophone.create(

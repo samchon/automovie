@@ -131,7 +131,7 @@ export function declareFlower(
         part: "stem",
         about: { x: 1, y: 0, z: 0 },
         turn: STEM_TURN,
-        longest: { operator: "/", left: stem, right: 2 ** STEM_HALVINGS },
+        longest: { operator: "/", left: stem, right: 1 << STEM_HALVINGS },
         halvings: STEM_HALVINGS,
         held: "first",
         carries: ["rays", "disc"],
