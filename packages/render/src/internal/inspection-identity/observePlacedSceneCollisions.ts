@@ -8,9 +8,9 @@ import { collectCollisionParts } from "../collision-inspection/collectCollisionP
 import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
 import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
 import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersistentCollisionWorld";
+import { writeSpentCollisionWork } from "../collision-inspection/writeSpentCollisionWork";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
-import { LIMIT_KINDS } from "./LIMIT_KINDS";
 import { nameFindingSubjects } from "./nameFindingSubjects";
 import { observeLayer } from "./observeLayer";
 
@@ -103,11 +103,6 @@ export function observePlacedSceneCollisions(
     for (const id of cache.worlds.keys())
       if (!layers.has(id)) cache.worlds.delete(id);
   if (props.spent !== undefined)
-    for (const kind of LIMIT_KINDS) {
-      const limit: number | null | undefined = props.limits[kind];
-      const left: number | null | undefined = budget[kind];
-      if (typeof limit === "number" && typeof left === "number")
-        props.spent[kind] = limit - left;
-    }
+    writeSpentCollisionWork(props.limits, budget, props.spent);
   return { findings, coverage };
 }

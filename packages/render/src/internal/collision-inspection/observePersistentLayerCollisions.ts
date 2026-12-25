@@ -4,7 +4,6 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -13,8 +12,6 @@ import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { samePlainValue } from "../scene-assembly/samePlainValue";
-import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
-import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
@@ -28,8 +25,8 @@ import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
+import { collisionPairKey } from "./collisionPairKey";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
-import { createCollisionFinding } from "./createCollisionFinding";
 import { inspectPlacement } from "./inspectPlacement";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
@@ -38,6 +35,8 @@ import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "./readCollisionAllowance";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { reportCollisionCoverage } from "./reportCollisionCoverage";
+import { reportCollisionHit } from "./reportCollisionHit";
+import { reportCollisionScope } from "./reportCollisionScope";
 import { resolveCollisionHit } from "./resolveCollisionHit";
 
 /**
@@ -147,9 +146,7 @@ function readPersistentLayerCollisions(
     )
       continue;
     const ordered: boolean = entry.first < entry.second;
-    const id: string = ordered
-      ? `${entry.first}\u0000${entry.second}`
-      : `${entry.second}\u0000${entry.first}`;
+    const id: string = collisionPairKey(entry.first, entry.second);
     const scope: IContactScope = {
       first: ordered ? entry.firstJoints : entry.secondJoints,
       second: ordered ? entry.secondJoints : entry.firstJoints,
@@ -396,25 +393,14 @@ function readPersistentLayerCollisions(
     world.dirtyPairs.size === 0 ? "checked" : "deferred",
     world.dirtyPairs.size === 0 ? "" : "time-limit",
   );
-  for (const id of world.unboundedParts) {
-    const reason: string = reasons.get(id) ?? "no-displayed-geometry";
-    report(
-      key("part", id),
-      reason === COLLISION_BOUND_BUDGET_REASON ? "deferred" : "unsupported",
-      reason,
-      required,
-      { paths: [id], basis: "static" },
-    );
-  }
-  for (const id of world.proxyParts)
-    report(key("part", id, "proxy"), "deferred", "proxy-geometry-only", required, {
-      paths: [id],
-      basis: "static",
-    });
-  for (const group of world.internalGroups)
-    report(key("group", group.kind, group.id), "excluded", group.kind);
-  for (const body of world.bodies)
-    report(key("body", body), "excluded", "jointed-body");
+  reportCollisionScope({
+    scope: world,
+    reasons,
+    bodies: world.bodies,
+    required,
+    key,
+    report,
+  });
 
   const unavailablePairs: IPersistentBroadphasePair[] = [];
   const activeHits: IPersistentBroadphasePair[] = [];
@@ -457,88 +443,19 @@ function readPersistentLayerCollisions(
     );
   }
 
-  for (const pair of activeHits) {
-    const hit: IAutoMovieSceneCollision.IFinding = pair.hit!;
-    const outcome: CollisionHitResolution = pair.outcome!;
-    const paths: readonly string[] = [hit.first, hit.second];
-    const identity: string = key("frame", ...paths);
-    const location: Pick<
-      IAutoMovieInspectionDiagnostics.ICoverage,
-      "paths" | "basis"
-    > = { paths, basis: "static" };
-    if (outcome.success && outcome.type === "permitted") {
-      report(
-        identity,
-        outcome.separation < 0 ? "checked" : "excluded",
-        "named-contact-allowance",
-        required,
-        location,
-      );
-      if (outcome.separation < 0)
-        findings.push(createCollisionFinding(
-          identity, paths, "frame", true, outcome.separation, outcome.allowance, outcome.point,
-          { time: props.time }, true,
-        ));
-      continue;
-    }
-    const confirmed: boolean = outcome.success && outcome.type === "witness";
-    if (outcome.success && outcome.type === "witness")
-      settledOutcomes.set(pair.key, {
-        kind: "witness",
-        point: outcome.point,
-        separation: outcome.separation,
-      });
-    else if (!outcome.success && outcome.type === "budget")
-      settledOutcomes.set(pair.key, {
-        kind: "limit",
-        reason: "motion-surface-witness-limit",
-      });
-    else if (!outcome.success && outcome.type === "incomplete")
-      settledOutcomes.set(pair.key, {
-        kind: "limit",
-        reason: "motion-surface-witness-incomplete",
-      });
-    report(
-      identity,
-      confirmed ? "checked" : "deferred",
-      !outcome.success && outcome.type === "budget"
-        ? "surface-witness-limit"
-        : hit.basis === "displayed"
-          ? "surface-witness-incomplete"
-          : `${hit.basis}-geometry-without-solid`,
+  for (const pair of activeHits)
+    reportCollisionHit({
+      hit: pair.hit!,
+      outcome: pair.outcome!,
+      time: props.time,
+      localSeconds: layer.localSeconds,
+      ...(shotPath === undefined ? {} : { shotPath }),
       required,
-      location,
-    );
-    const separation: number | null =
-      outcome.success && outcome.type === "witness"
-        ? outcome.separation
-        : hit.separation;
-    const point: IAutoMovieVector3 | null =
-      outcome.success && outcome.type === "witness" ? outcome.point : hit.point;
-    if (confirmed || separation === null || separation < 0)
-      findings.push(
-        createCollisionFinding(
-          identity,
-          paths,
-          "frame",
-          confirmed,
-          separation,
-          hit.allowance ?? 0,
-          point,
-          {
-            time: {
-              filmTime: props.time.filmTime,
-              outputFrame: props.time.outputFrame,
-              ...(shotPath === undefined
-                ? {}
-                : { shot: { path: shotPath, time: layer.localSeconds } }),
-            },
-          },
-          false,
-          outcome.success && outcome.type === "witness" ? outcome.cut : undefined,
-        ),
-      );
-  }
+      settledOutcomes,
+      key,
+      report,
+      findings,
+    });
 
   observeSweptCollision(
     {

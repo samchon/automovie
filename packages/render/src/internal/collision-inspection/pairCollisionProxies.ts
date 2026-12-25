@@ -4,6 +4,7 @@ import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import { areProxyBoxesOverlapping } from "./areProxyBoxesOverlapping";
+import { collisionPairKey } from "./collisionPairKey";
 
 /**
  * Put two proxies in line for the narrow test when their padded bounds meet.
@@ -25,7 +26,7 @@ export function pairCollisionProxies(
   const first: IPersistentBodyProxy = ordered ? a : b;
   const second: IPersistentBodyProxy = ordered ? b : a;
   const pair: IPersistentBroadphasePair = {
-    key: `${first.id}\u0000${second.id}`,
+    key: collisionPairKey(first.id, second.id),
     first,
     second,
     dirty: true,

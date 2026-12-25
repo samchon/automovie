@@ -15,13 +15,13 @@ import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDefo
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
+import { writeSpentCollisionWork } from "../collision-inspection/writeSpentCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
 import type { IHeldMotionStart } from "./IHeldMotionStart";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
-import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
 import { admitHeldMotionStart } from "./admitHeldMotionStart";
 import { bisectCollisionMotion } from "./bisectCollisionMotion";
 import { candidates } from "./candidates";
@@ -481,12 +481,7 @@ function readPlacedSceneCollisionMotion(
   } finally {
     if (placedDirty) props.place(to);
     if (props.spent !== undefined)
-      for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
-        const limit: number | null | undefined = props.limits[kind];
-        const left: number | null | undefined = budget[kind];
-        if (typeof limit === "number" && typeof left === "number")
-          props.spent[kind] = limit - left;
-      }
+      writeSpentCollisionWork(props.limits, budget, props.spent);
   }
   for (const id of required.keys()) {
     const reason: string | undefined = limited.get(id);
