@@ -11,6 +11,7 @@ const SPANS: number = 4;
 
 /**
  * Skin of a limb: an ellipse round the bones that carries the limb's swellings.
+ * Behind the bones it can be flatter or deeper than before them.
  *
  * Natural splines carry the ellipse from station to station. A swelling adds
  * its height along the radius and fades out by Gauss's bell curve in both
@@ -30,6 +31,8 @@ export function shapeHumanLimb(
   const square: IAutoMovieNaturalCubicSpline = line(stations.map((station) => station.square));
   const side: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => station.side * radii[i]!));
   const front: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => station.front * radii[i]!));
+  // From the bone, so that it does not follow the middle of the ellipse.
+  const behind: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radii[i]!));
   const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
   for (const [name, swelling] of Object.entries(swellings)) {
     lifts.push([swelling, heights[name]!]);
@@ -39,7 +42,8 @@ export function shapeHumanLimb(
     middle: (place) => [Spline.evaluate(side, place), Spline.evaluate(front, place)],
     radius: (place, direction) => {
       const turn: number = direction * Math.PI / 180;
-      let radius: number = 1 / Math.hypot(Math.cos(turn) / Spline.evaluate(breadth, place), Math.sin(turn) / Spline.evaluate(depth, place))
+      const half: number = Math.sin(turn) < 0 ? Spline.evaluate(behind, place) + Spline.evaluate(front, place) : Spline.evaluate(depth, place);
+      let radius: number = 1 / Math.hypot(Math.cos(turn) / Spline.evaluate(breadth, place), Math.sin(turn) / half)
         * (1 + Spline.evaluate(square, place) * (1 - Math.cos(4 * turn)) / 2);
       for (const [swelling, height] of lifts) {
         const off: number = place - swelling.place;

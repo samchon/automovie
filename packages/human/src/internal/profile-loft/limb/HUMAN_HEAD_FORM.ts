@@ -5,7 +5,10 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  *
  * ESTIMATE: the places are those of the named muscles and bones. The shares
  * were fitted to the skin of one woman and stand for every adult until more
- * bodies are fitted.
+ * bodies are fitted. Beside the base of the skull the stations lie close together
+ * behind, where the sections meet, so what shapes the face there would fold the
+ * back of the head. Their depth behind the bones is the one with which the nape
+ * bends least on its way into the occiput.
  */
 export const HUMAN_HEAD_FORM: IHumanLimbForm = {
   stations: [
@@ -15,12 +18,12 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     { place: 1, girth: { neckCircumference: 0.18, headCircumference: 0.473 }, ratio: 1.083, square: -0.117, side: 0, front: 0.191 },
     { place: 1.12, girth: { neckCircumference: 0.094, headCircumference: 0.533 }, ratio: 1.4, square: -0.072, side: 0, front: 0.222 },
     { place: 1.25, girth: { headCircumference: 0.708 }, ratio: 1.739, square: -0.009, side: 0, front: 0.268 },
-    { place: 1.38, girth: { headCircumference: 0.774 }, ratio: 1.367, square: -0.137, side: 0, front: 0.202 },
-    { place: 1.52, girth: { headCircumference: 0.83 }, ratio: 1.33, square: -0.107, side: 0, front: 0.148 },
-    { place: 1.68, girth: { headCircumference: 0.928 }, ratio: 1.484, square: 0.023, side: 0, front: 0.118 },
-    { place: 1.85, girth: { headCircumference: 0.981 }, ratio: 1.547, square: 0.17, side: 0, front: 0.079 },
-    { place: 2, girth: { headCircumference: 0.966 }, ratio: 1.35, square: 0.129, side: 0, front: 0.083 },
-    { place: 2.15, girth: { headCircumference: 0.99 }, ratio: 1.193, square: 0.072, side: 0, front: 0.083 },
+    { place: 1.38, girth: { headCircumference: 0.774 }, ratio: 1.367, square: -0.137, side: 0, front: 0.202, behind: 1.015 },
+    { place: 1.52, girth: { headCircumference: 0.83 }, ratio: 1.33, square: -0.107, side: 0, front: 0.148, behind: 1.069 },
+    { place: 1.68, girth: { headCircumference: 0.928 }, ratio: 1.484, square: 0.023, side: 0, front: 0.118, behind: 1.119 },
+    { place: 1.85, girth: { headCircumference: 0.981 }, ratio: 1.547, square: 0.17, side: 0, front: 0.079, behind: 1.185 },
+    { place: 2, girth: { headCircumference: 0.966 }, ratio: 1.35, square: 0.129, side: 0, front: 0.083, behind: 1.097 },
+    { place: 2.15, girth: { headCircumference: 0.99 }, ratio: 1.193, square: 0.072, side: 0, front: 0.083, behind: 1.004 },
     { place: 2.35, girth: { headCircumference: 1.018 }, ratio: 1.124, square: 0.068, side: 0, front: 0.011 },
     { place: 2.6, girth: { headCircumference: 1.057 }, ratio: 1.296, square: 0.091, side: 0, front: -0.017 },
     { place: 2.82, girth: { headCircumference: 1.041 }, ratio: 1.141, square: 0.066, side: 0, front: -0.079 },
