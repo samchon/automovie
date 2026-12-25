@@ -1,0 +1,401 @@
+import type {
+  IAutoMovieColor,
+  IAutoMovieError,
+  IAutoMovieJacobianCofactor,
+  IAutoMovieResult,
+  IAutoMovieRootSearch,
+  IAutoMovieSubjectBox,
+  IAutoMovieTetrahedralizedMesh,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryMath } from "./AutoMovieGeometryMath";
+import type { IAutoMovieMeasureQuadraticState } from "./IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticConicProgram } from "./IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieQuadraticState } from "./IAutoMovieQuadraticState";
+import type { IAutoMovieSolveQuadraticProgram } from "./IAutoMovieSolveQuadraticProgram";
+
+describe("AutoMovieGeometryMath", (): void => {
+  test("verifies scalar arithmetic, binary64 inspection, seeds, Bessel I0 and color transfer", (): void => {
+    // clamp / clampUnitInterval / midpoint / roundToThousandths
+    assert.equal(AutoMovieGeometryMath.clamp(-5, -2, 3), -2);
+    assert.equal(AutoMovieGeometryMath.clamp(1.25, -2, 3), 1.25);
+    assert.equal(AutoMovieGeometryMath.clamp(9, -2, 3), 3);
+    assert.equal(AutoMovieGeometryMath.clampUnitInterval(-0.1), 0);
+    assert.equal(AutoMovieGeometryMath.clampUnitInterval(0.35), 0.35);
+    assert.equal(AutoMovieGeometryMath.clampUnitInterval(1.5), 1);
+    assert.equal(AutoMovieGeometryMath.midpoint(-1e308, 1e308), 0);
+    assert.equal(AutoMovieGeometryMath.midpoint(2, 6), 4);
+    assert.equal(AutoMovieGeometryMath.roundToThousandths(1.2346), 1.235);
+    assert.equal(AutoMovieGeometryMath.roundToThousandths(1e308), 1e308);
+
+    // radians / degrees / wrapDegrees / shortestDegrees / positiveModulo / addPositiveModulo / periodicWidth
+    assert.ok(Math.abs(AutoMovieGeometryMath.radians(180) - Math.PI) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.degrees(Math.PI) - 180) <= 1e-12);
+    assert.equal(AutoMovieGeometryMath.wrapDegrees(180), -180);
+    assert.equal(AutoMovieGeometryMath.wrapDegrees(330), -30);
+    assert.equal(AutoMovieGeometryMath.wrapDegrees(360), 0);
+    assert.equal(AutoMovieGeometryMath.shortestDegrees(-180), 180);
+    assert.equal(AutoMovieGeometryMath.shortestDegrees(270), -90);
+    assert.equal(AutoMovieGeometryMath.shortestDegrees(-270), 90);
+    assert.ok(Object.is(AutoMovieGeometryMath.positiveModulo(-0, 10), 0));
+    assert.equal(AutoMovieGeometryMath.positiveModulo(-3, 10), 7);
+    assert.equal(AutoMovieGeometryMath.addPositiveModulo(2.25, 0, 10), 2.25);
+    assert.equal(AutoMovieGeometryMath.addPositiveModulo(8, 5, 10), 3);
+    const knots: readonly number[] = [0.2, 0.7, 1.5];
+    assert.ok(Math.abs(AutoMovieGeometryMath.periodicWidth(knots, 3, 2, 0) - 0.5) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.periodicWidth(knots, 3, 2, 2) - 0.7) <= 1e-15);
+
+    // binary64 inspection and adjacentFloat64
+    assert.equal(AutoMovieGeometryMath.overflowsBinary64(Infinity), true);
+    assert.equal(AutoMovieGeometryMath.overflowsBinary64(-Infinity), true);
+    assert.equal(AutoMovieGeometryMath.overflowsBinary64(1e308), false);
+    assert.equal(AutoMovieGeometryMath.fitsBinary64Product(1e200, 1e200), false);
+    assert.equal(AutoMovieGeometryMath.fitsBinary64Product(1e100, 1e100), true);
+    assert.deepEqual(AutoMovieGeometryMath.decomposeFiniteBinary64(0), {
+      significand: 0n,
+      exponent: -1074,
+    });
+    const dec = AutoMovieGeometryMath.decomposeFiniteBinary64(-6);
+    assert.equal(
+      Number(dec.significand) * AutoMovieGeometryMath.pow(2, dec.exponent),
+      -6,
+    );
+    assert.equal(AutoMovieGeometryMath.adjacentFloat64(0, true), Number.MIN_VALUE);
+    assert.equal(AutoMovieGeometryMath.adjacentFloat64(0, false), -Number.MIN_VALUE);
+    assert.ok(AutoMovieGeometryMath.adjacentFloat64(1, true) > 1);
+    assert.ok(AutoMovieGeometryMath.adjacentFloat64(1, false) < 1);
+    assert.throws((): number => AutoMovieGeometryMath.adjacentFloat64(Infinity, true));
+    assert.throws((): number => AutoMovieGeometryMath.adjacentFloat64(Number.MAX_VALUE, true));
+
+    // mixSeed / seededValue / kaiserBesselI0 / createMeshEdgeKey / sRGB transfer
+    const m1: number = AutoMovieGeometryMath.mixSeed(11, 22);
+    const m2: number = AutoMovieGeometryMath.mixSeed(11, 23);
+    assert.notEqual(m1, m2);
+    const s1: number = AutoMovieGeometryMath.seededValue(1, 2, 3);
+    const s2: number = AutoMovieGeometryMath.seededValue(1, 2, 4);
+    assert.ok(s1 >= 0 && s1 < 1 && s2 >= 0 && s2 < 1 && s1 !== s2);
+    assert.equal(AutoMovieGeometryMath.kaiserBesselI0(0), 1);
+    assert.ok(Math.abs(AutoMovieGeometryMath.kaiserBesselI0(1) - 1.2660658777520084) <= 1e-13);
+    assert.equal(
+      AutoMovieGeometryMath.kaiserBesselI0(-3),
+      AutoMovieGeometryMath.kaiserBesselI0(3),
+    );
+
+    const smallKey = AutoMovieGeometryMath.createMeshEdgeKey(100);
+    assert.equal(smallKey(3, 7), 307);
+    assert.notEqual(smallKey(3, 7), smallKey(7, 3));
+    const largeKey = AutoMovieGeometryMath.createMeshEdgeKey(100_000_000);
+    assert.equal(typeof largeKey(1, 2), "string");
+    assert.throws(() => AutoMovieGeometryMath.createMeshEdgeKey(-1));
+
+    const hex: string = AutoMovieGeometryMath.linearColorToSrgbHex({
+      r: 0.25,
+      g: 0.5,
+      b: 0.75,
+    });
+    const roundTrip: IAutoMovieColor = AutoMovieGeometryMath.srgbHexToLinearColor(hex);
+    assert.ok(Math.abs(roundTrip.r - 0.25) < 0.01);
+    assert.ok(Math.abs(roundTrip.g - 0.5) < 0.01);
+    assert.ok(Math.abs(roundTrip.b - 0.75) < 0.01);
+  });
+
+  test("verifies deterministic binary64 elementary functions across quadrants and scales", (): void => {
+    const pi: number = Math.PI;
+    assert.ok(Math.abs(AutoMovieGeometryMath.sin(0)) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.cos(0) - 1) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.sin(pi / 6) - 0.5) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.cos(pi / 3) - 0.5) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.tan(pi / 4) - 1) <= 1e-14);
+    assert.ok(Math.abs(AutoMovieGeometryMath.asin(0.5) - pi / 6) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.acos(0.5) - pi / 3) <= 1e-15);
+    assert.ok(Number.isNaN(AutoMovieGeometryMath.asin(2)));
+    assert.ok(Number.isNaN(AutoMovieGeometryMath.acos(-2)));
+    assert.ok(Math.abs(AutoMovieGeometryMath.atan2(1, 1) - pi / 4) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.atan2(-1, -1) + (3 * pi) / 4) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.exp(0) - 1) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.log(AutoMovieGeometryMath.exp(2.5)) - 2.5) <= 1e-14);
+    assert.ok(Number.isNaN(AutoMovieGeometryMath.log(-1)));
+    assert.ok(Math.abs(AutoMovieGeometryMath.pow(3, 4) - 81) <= 1e-14);
+    assert.ok(Math.abs(AutoMovieGeometryMath.pow(9, 0.5) - 3) <= 1e-14);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(3, 4) - 5) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(2, 3, 6) - 7) <= 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(1e200, 1e200) - Math.SQRT2 * 1e200) <= 1e186);
+  });
+
+  test("verifies bracketed search methods and refusals across unrelated scales", (): void => {
+    for (const scale of [1e-2, 1, 1e2]) {
+      const target: number = 0.37 * scale;
+      const tol: number = 1e-9 * scale;
+      const step: number = AutoMovieGeometryMath.bracketedBisection(
+        (x: number): boolean => x < target,
+        0,
+        scale,
+        tol,
+      );
+      assert.ok(step >= target && step - target <= tol);
+
+      const minRes = AutoMovieGeometryMath.bracketedMinimum(
+        (x: number): number => (x - target) * (x - target) + 3,
+        0,
+        scale,
+        tol,
+      );
+      assert.ok(Math.abs(minRes.at - target) <= 1e-6 * scale);
+      assert.ok(Math.abs(minRes.value - 3) <= 1e-11 * scale * scale + 1e-12);
+
+      const root: number = AutoMovieGeometryMath.bracketedRoot(
+        (x: number): number => x * x * x - target * target * target,
+        0,
+        scale,
+        tol,
+      );
+      assert.ok(Math.abs(root - target) <= tol * 2);
+
+      const searchOk: IAutoMovieRootSearch.ILimitedResult =
+        AutoMovieGeometryMath.bracketedRootSearch(
+          (x: number): number | null => x - target,
+          0,
+          scale,
+          tol,
+        );
+      assert.equal(searchOk.success, true);
+
+      const crossing = AutoMovieGeometryMath.bracketedCrossing({
+        f: (x: number): number => x - target,
+        past: (v: number): boolean => v > 0,
+        low: 0,
+        high: scale,
+        tolerance: tol,
+      });
+      assert.ok(crossing.low <= target && crossing.high >= target);
+      assert.ok(crossing.high - crossing.low <= tol);
+
+      const checked = AutoMovieGeometryMath.checkedCrossing<IAutoMovieError>({
+        f: (x: number): IAutoMovieResult<number, IAutoMovieError, null> => ({
+          success: true,
+          value: x - target,
+        }),
+        past: (v: number): boolean => v > 0,
+        low: 0,
+        high: scale,
+        tolerance: tol,
+      });
+      assert.equal(checked.success, true);
+      if (checked.success) {
+        assert.ok(checked.value.low <= target && checked.value.high >= target);
+        assert.ok(checked.value.high - checked.value.low <= tol);
+      }
+    }
+
+    // Refusal and no-value paths
+    assert.throws((): number => AutoMovieGeometryMath.bracketedBisection(() => true, 0, 1, 0));
+    assert.throws((): number => AutoMovieGeometryMath.bracketedBisection(() => true, 0, 1, Number.NaN));
+    assert.throws(() => AutoMovieGeometryMath.bracketedMinimum((x: number): number => x, 0, 1, 0));
+    assert.throws(() => AutoMovieGeometryMath.bracketedMinimum((x: number): number => x, 0, 1, Number.NaN));
+    assert.throws((): number => AutoMovieGeometryMath.bracketedRoot((x: number): number => x + 2, 0, 1, 1e-6));
+    const missing = AutoMovieGeometryMath.bracketedRootSearch(
+      (x: number): number | null => (x === 0 ? -1 : x === 1 ? 1 : null),
+      0,
+      1,
+      1e-6,
+    );
+    assert.equal(missing.success, false);
+    const failedChecked = AutoMovieGeometryMath.checkedCrossing<IAutoMovieError>({
+      f: (): IAutoMovieResult<number, IAutoMovieError, null> => ({
+        success: false,
+        value: null,
+        errors: [
+          {
+            domain: "constraint",
+            kind: "coverage",
+            severity: "error",
+            path: "$input.f",
+            value: null,
+            expected: "reading",
+            reason: "missing sample",
+            fix: "provide sample",
+          },
+        ],
+      }),
+      past: (v: number): boolean => v > 0,
+      low: 0,
+      high: 1,
+      tolerance: 1e-6,
+    });
+    assert.equal(failedChecked.success, false);
+  });
+
+  test("verifies geometry, hull, Delaunay, Jacobian, Hermite and dense linear solvers", (): void => {
+    // orient2d, prepareConvexHull2D, preparePointInHull
+    assert.ok(AutoMovieGeometryMath.orient2d([0, 0], [1, 0], [0, 1]) > 0);
+    assert.ok(AutoMovieGeometryMath.orient2d([0, 0], [0, 1], [1, 0]) < 0);
+    assert.equal(AutoMovieGeometryMath.orient2d([0, 0], [2, 2], [5, 5]), 0);
+
+    const hullOf = AutoMovieGeometryMath.prepareConvexHull2D();
+    const hull: IAutoMovieVector3[] = hullOf([
+      { x: 0, y: 5, z: 0 },
+      { x: 4, y: -2, z: 0 },
+      { x: 4, y: 1, z: 3 },
+      { x: 0, y: 0, z: 3 },
+      { x: 2, y: 9, z: 1.5 },
+      { x: 0, y: 1, z: 0 },
+    ]);
+    assert.equal(hull.length, 4);
+    const inside = AutoMovieGeometryMath.preparePointInHull(hull);
+    assert.equal(inside({ x: 2, y: 0, z: 1.5 }), true);
+    assert.equal(inside({ x: 0, y: 0, z: 0 }), true);
+    assert.equal(inside({ x: 5, y: 0, z: 1.5 }), false);
+    assert.equal(AutoMovieGeometryMath.preparePointInHull(hull.slice(0, 2))({ x: 0, y: 0, z: 0 }), false);
+
+    // Delaunay volume and neighbours
+    const tetPoints: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 2, y: 0, z: 0 },
+      { x: 0, y: 3, z: 0 },
+      { x: 0, y: 0, z: 4 },
+    ];
+    assert.equal(AutoMovieGeometryMath.delaunayVolume(tetPoints, [0, 1, 2, 3]), 24);
+    const tetMesh: IAutoMovieTetrahedralizedMesh =
+      AutoMovieGeometryMath.tetrahedralizeDelaunay(tetPoints);
+    assert.deepEqual(AutoMovieGeometryMath.delaunayNeighbours(tetMesh, 4), [
+      [1, 2, 3],
+      [0, 2, 3],
+      [0, 1, 3],
+      [0, 1, 2],
+    ]);
+
+    // prepareTransformedBoxBounds
+    const boxReader = AutoMovieGeometryMath.prepareTransformedBoxBounds({
+      min: { x: -1, y: -2, z: -3 },
+      max: { x: 2, y: 4, z: 6 },
+    });
+    // Reflection on X (-2), scale Y (+3), scale Z (+1), translation (10, -5, 2)
+    const boxOut: IAutoMovieSubjectBox = boxReader([
+      -2, 0, 0, 0,
+      0, 3, 0, 0,
+      0, 0, 1, 0,
+      10, -5, 2, 1,
+    ]);
+    assert.deepEqual(boxOut, {
+      min: { x: 6, y: -11, z: -1 },
+      max: { x: 12, y: 7, z: 8 },
+    });
+
+    // prepareCubicHermiteValue
+    const hermiteEval = AutoMovieGeometryMath.prepareCubicHermiteValue(2, 1.5, 5, 1.5, 2);
+    assert.equal(hermiteEval(0), 2);
+    assert.equal(hermiteEval(1), 5);
+    assert.ok(Math.abs(hermiteEval(0.5) - 3.5) <= 1e-12);
+
+    // cofactorJacobian
+    const cof: IAutoMovieJacobianCofactor = AutoMovieGeometryMath.cofactorJacobian([
+      2, 0, 0,
+      0, 3, 0,
+      0, 0, 5,
+    ]);
+    assert.equal(cof.determinant, 30);
+    assert.deepEqual(cof.matrix, [15, 0, 0, 0, 10, 0, 0, 0, 6]);
+    assert.throws(() => AutoMovieGeometryMath.cofactorJacobian([1, 0, 0, 0]));
+    assert.throws(() => AutoMovieGeometryMath.cofactorJacobian([-1, 0, 0, 0, 1, 0, 0, 0, 1]));
+
+    // solveLinearSystem / prepareLinearSystem / prepareLinearSystemPair
+    const matrix: readonly (readonly number[])[] = [
+      [2, 1, -1],
+      [-3, -1, 2],
+      [-2, 1, 2],
+    ];
+    const rhs: readonly number[] = [8, -11, -3];
+    const direct: number[] | null = AutoMovieGeometryMath.solveLinearSystem(matrix, rhs);
+    assert.ok(direct !== null);
+    assert.ok(Math.abs(direct[0]! - 2) <= 1e-12);
+    assert.ok(Math.abs(direct[1]! - 3) <= 1e-12);
+    assert.ok(Math.abs(direct[2]! + 1) <= 1e-12);
+
+    const solver = AutoMovieGeometryMath.prepareLinearSystem(matrix);
+    assert.ok(solver !== null);
+    assert.deepEqual(solver(rhs), direct);
+
+    const pair = AutoMovieGeometryMath.prepareLinearSystemPair(matrix);
+    assert.ok(pair !== null);
+    assert.deepEqual(pair.solve(rhs), direct);
+    const transRhs: readonly number[] = [1, 2, 3];
+    const y: number[] = pair.solveTransposed(transRhs);
+    for (let c: number = 0; c < 3; ++c) {
+      const check: number =
+        matrix[0]![c]! * y[0]! + matrix[1]![c]! * y[1]! + matrix[2]![c]! * y[2]!;
+      assert.ok(Math.abs(check - transRhs[c]!) <= 1e-12);
+    }
+    const singular: readonly (readonly number[])[] = [
+      [1, 2],
+      [2, 4],
+    ];
+    assert.equal(AutoMovieGeometryMath.solveLinearSystem(singular, [1, 2]), null);
+    assert.equal(AutoMovieGeometryMath.prepareLinearSystem(singular), null);
+    assert.equal(AutoMovieGeometryMath.prepareLinearSystemPair(singular), null);
+  });
+
+  test("verifies quadratic program admission, assembly, conic expansion, equilibration, ordering, memory and state measurement", (): void => {
+    const qpInput: IAutoMovieSolveQuadraticProgram.IInput = {
+      diagonal: [2, 4],
+      linear: [-2, -4],
+      rows: [
+        { indices: [0, 1], weights: [1, 1], lower: 1, upper: 1 },
+        { indices: [0], weights: [1], lower: 0, upper: 5 },
+        { indices: [1], weights: [1], lower: null, upper: 4 },
+      ],
+    };
+    AutoMovieGeometryMath.admitQuadraticProgram(qpInput);
+    assert.throws(() =>
+      AutoMovieGeometryMath.admitQuadraticProgram({
+        ...qpInput,
+        diagonal: [Number.NaN, 1],
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryMath.admitQuadraticProgram({
+        ...qpInput,
+        rows: [{ indices: [0.5], weights: [1], lower: 0, upper: 1 }],
+      }),
+    );
+
+    const sparse = AutoMovieGeometryMath.assembleQuadraticProgram(qpInput);
+    assert.deepEqual(sparse.columns, [0, 2, 4]);
+    assert.equal(sparse.lower[2], -1e30);
+
+    const conic: IAutoMovieQuadraticConicProgram =
+      AutoMovieGeometryMath.createQuadraticConicProgram(sparse);
+    assert.equal(conic.n, 2);
+    assert.equal(conic.equalities, 1);
+    assert.equal(conic.m, 4);
+
+    const equilibrated = AutoMovieGeometryMath.equilibrateQuadraticProgram(conic);
+    assert.equal(equilibrated.n, conic.n);
+    assert.equal(equilibrated.m, conic.m);
+    assert.ok(equilibrated.d.every((v: number): boolean => v >= 1e-4 && v <= 1e4));
+
+    const order: Int32Array = AutoMovieGeometryMath.orderQuadraticMatrix(conic);
+    assert.equal(order.length, conic.n + conic.m);
+    assert.equal(new Set(order).size, conic.n + conic.m);
+
+    const memory = AutoMovieGeometryMath.createQuadraticMemory(128);
+    assert.equal(memory.address, 0);
+    assert.ok(memory.heap.floats.byteLength >= 128);
+    assert.equal(memory.heap.floats[0], 0);
+    assert.throws(() => AutoMovieGeometryMath.createQuadraticMemory(0));
+
+    const state: IAutoMovieQuadraticState = {
+      x: new Float64Array([0.5, 0.5]),
+      s: new Float64Array([0, 4.5, 0.5, 3.5]),
+      z: new Float64Array([0, 0, 0, 0]),
+      tau: 1,
+      kappa: 0,
+    };
+    const measured: IAutoMovieMeasureQuadraticState.IResult =
+      AutoMovieGeometryMath.measureQuadraticState(conic, state);
+    assert.ok(Math.abs(measured.primalResidual) <= 1e-12);
+    assert.ok(Number.isFinite(measured.objective));
+  });
+});

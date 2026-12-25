@@ -18,7 +18,7 @@ export function foldRootSearch<Carried>(
   tolerance: number,
   limit: number,
 ): IFoldedRootSearch<Carried> {
-  if (tolerance <= 0)
+  if (!(tolerance > 0))
     throw new Error("A bracketed root needs a positive tolerance");
   let a: number = low;
   let b: number = high;

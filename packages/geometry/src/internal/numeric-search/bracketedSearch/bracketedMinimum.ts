@@ -24,7 +24,7 @@ export function bracketedMinimum(
   tolerance: number,
   limit: number = Infinity,
 ): AutoMovieGeometryMath.IBracketedMinimumResult {
-  if (tolerance <= 0)
+  if (!(tolerance > 0))
     throw new Error("A bracketed minimum needs a positive tolerance");
   let a: number = low < high ? low : high;
   let b: number = low < high ? high : low;
