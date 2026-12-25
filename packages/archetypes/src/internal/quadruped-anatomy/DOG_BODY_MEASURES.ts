@@ -1,8 +1,10 @@
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 
 /**
- * Table 1 cohort means, without the standard deviations being treated as
- * independent trait bands.
+ * The mean measures of each Siberian Husky cohort, in centimetres. The table's
+ * standard deviations are not taken as independent trait bands.
+ *
+ * @reference Huson, Srikanth and Ellis 2025, Genes 16:1355, Table 1
  */
 export const DOG_BODY_MEASURES = {
   pet: {
