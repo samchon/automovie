@@ -19,8 +19,6 @@ import { thirdBetween } from "./thirdBetween";
  * @param props.mouth The way along that curve to each end of the mouth.
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the handles square to
  *   the dart's legs, their length and the mouth's place
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the tip
- *   square to the mouth's chord from its middle
  */
 export function waistDart(props: {
   readonly name: (id: string) => string;

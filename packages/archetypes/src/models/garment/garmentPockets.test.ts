@@ -86,7 +86,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
       // It is as long as a hand goes in.
       const site = sites.find((one) => one.id === id)!;
       const middle: number = (upper[0]!.y + upper.at(-1)!.y) / 2;
-      const depth: number = id.startsWith("pocketBack")
+      const depth: number = id.startsWith("back")
         ? far(...(bag.edges.find((edge) => edge.id === "edge.0")!.points as [IAutoMovieVector2, IAutoMovieVector2]))
         : middle - Math.min(...bag.edges.flatMap(({ points }) => points.map(({ y }) => y)));
       assert.ok(Math.abs(depth - site.depth!) < 1e-9, `${id}: ${depth} for ${site.depth}`);

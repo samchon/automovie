@@ -51,8 +51,8 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  *
  * @param limits What the measures behind the draft must keep besides.
  * @param figures What those limits read, stated after the hip's drop.
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): both panels
- *   of its fitted skirt, with the dart's share and the longer back
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): waist corner raise,
+ *   waist curve iteration and chino pocket layout
  */
 export function declareSkirt(
   location: IAutoMovieCompilerLocation | undefined,

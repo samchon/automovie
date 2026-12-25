@@ -15,11 +15,9 @@ import { waistDart } from "../garment-pattern/waistDart";
  * One direction does not fix a curve. So each of the two states the `guess` from which it
  * is found, and that place along the chord decides its shape.
  *
- * @param bows Those two places, the source's own unless the author states others.
+ * @param bows Those two places along the chord, the block defaults unless the author states others.
  * @param length Waist to hem.
  * @param sign The side of the chart the quarter lies on.
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the points of
- *   its fitted skirt, and both curves of the side from the same starting guesses
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): how far the side's
  *   corner stands above the centre's in its skirt
  */

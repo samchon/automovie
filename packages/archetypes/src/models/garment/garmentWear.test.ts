@@ -85,10 +85,10 @@ describe("garment declarations for the standing wearer", () => {
       "leftBack",
       "rightFront",
       "rightBack",
-      "pocketFrontLeft.bag",
-      "pocketBackLeft.bag",
-      "pocketFrontRight.bag",
-      "pocketBackRight.bag",
+      "frontLeftPocket.bag",
+      "backLeftPocket.bag",
+      "frontRightPocket.bag",
+      "backRightPocket.bag",
     ]);
     for (const face of ["front", "back"])
       for (const side of ["left", "right"]) {

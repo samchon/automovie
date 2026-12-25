@@ -11,7 +11,7 @@ import { SIMON_COLLAR } from "../../internal/garment-shirt/SIMON_COLLAR";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
 /**
- * Shirt, closed T-shirt, or sleeveless vest drafted on FreeSewing's body block.
+ * Shirt, closed T-shirt, or sleeveless vest drafted from measured body arcs and ease.
  * Set `closed: true` for a sewn-front T-shirt or pullover, and `sleeveless: true` for a
  * sleeveless vest (open buttoned or closed pullover). All lengths are in metres.
  */
@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypeShirt {
     readonly roll: number;
   }
 
-  /** The leaf of FreeSewing's shirt. */
+  /** Default proportions of the shirt collar leaf. */
   export const LEAF: Readonly<ILeaf> = SIMON_COLLAR;
 
   /** A patch pocket on the left chest. */
@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeShirt {
     readonly depth: number;
   }
 
-  /** The place and the width of the chest pocket of FreeSewing's jacket, half as deep as the armhole. */
+  /** Default placement and proportions of the chest pocket, half as deep as the armhole. */
   export const POCKET: Readonly<IPocket> = JAEGER_POCKET;
 
   /**
@@ -186,7 +186,7 @@ export namespace AutoMovieArchetypeShirt {
     readonly after: number;
   }
 
-  /** The proportions of FreeSewing's body block. */
+  /** Default proportions of the torso and sleeve block. */
   export const BLOCK: Readonly<IBlock> = BRIAN_BLOCK;
 
   /** How many cloths lie on each other, an interlining counted as one. */

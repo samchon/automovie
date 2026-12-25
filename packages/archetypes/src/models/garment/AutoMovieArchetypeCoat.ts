@@ -10,8 +10,8 @@ import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
  * Open-front coat with long set-in sleeves, a collar and two front pockets. Its torso and
- * sleeves are the cut of {@link AutoMovieArchetypeShirt}. The notched lapel follows
- * FreeSewing's jacket, and the shawl GarmentCode. All lengths are in metres.
+ * sleeves are the cut of {@link AutoMovieArchetypeShirt}, with a tailored notched lapel,
+ * a shawl collar, or a shirt collar. All lengths are in metres.
  */
 export namespace AutoMovieArchetypeCoat {
   /** Kinds whose collar meets the lapels at a notch. */

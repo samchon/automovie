@@ -14,10 +14,7 @@ import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
 export namespace AutoMovieArchetypeUnderwear {
-  /**
-   * Use section names for wearer girths or metres for an independent draft. The names are FreeSewing's, which
-   * explains how to take each one: https://freesewing.eu/docs/measurements.
-   */
+  /** Use section names for wearer girths or metres for an independent draft. */
   export interface IMeasures {
     /** Girth of the waist. */
     readonly waist: number | string;
@@ -55,7 +52,7 @@ export namespace AutoMovieArchetypeUnderwear {
     /**
      * Waist up to the line where a bra's band sits, below the breasts. `"block"` cuts
      * the bra to the pattern's own line for an unmeasured wearer, a sixth of
-     * `hpsToWaistBack` above the waist, as FreeSewing's `bibi` does.
+     * `hpsToWaistBack` above the waist.
      */
     readonly waistToUnderbust: number | "block";
 
@@ -346,7 +343,7 @@ export namespace AutoMovieArchetypeUnderwear {
   /** The source blocks' own cut and the close sports cut that `fit` names. */
   export const CUTS: Readonly<Record<"block" | "close", ICuts>> = UNDERWEAR_CUTS;
 
-  /** The proportions of FreeSewing's `bibi`, `umbra` and `bruce`. */
+  /** Default proportions of the bra, briefs and boxer briefs blocks. */
   export const BLOCKS: Readonly<IBlocks> = UNDERWEAR_BLOCKS;
 
   /** Both regions required to show an opaque sports set in a capture. */

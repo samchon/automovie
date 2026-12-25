@@ -8,10 +8,7 @@ import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS"
 import { TITAN_BLOCK } from "../../internal/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
-/**
- * Four quarters with a cut-on waistband, drafted as the trouser block of FreeSewing, with
- * the darts of GarmentCode's trousers. All lengths are metres.
- */
+/** Four quarters with a cut-on waistband and optional waist darts. All lengths are in metres. */
 export namespace AutoMovieArchetypeTrousers {
   /**
    * Arcs from centre front or centre back to the side, one per body
@@ -137,7 +134,7 @@ export namespace AutoMovieArchetypeTrousers {
     readonly plies: number;
   }
 
-  /** The places of the pockets of FreeSewing's chinos. */
+  /** Default placement and construction of the front and back pocket mouths. */
   export const MOUTHS: Readonly<IMouths> = CHARLIE_POCKETS;
 
   /**
@@ -170,7 +167,7 @@ export namespace AutoMovieArchetypeTrousers {
     readonly angle: number;
   }
 
-  /** The proportions of FreeSewing's trouser block. */
+  /** Default proportions of the trouser block. */
   export const BLOCK: Readonly<IBlock> = TITAN_BLOCK;
 
   /** How many cloths lie on each other along an edge. */

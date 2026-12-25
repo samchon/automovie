@@ -56,8 +56,6 @@ const FACE = { front: "Front", back: "Back" } as const;
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): each quarter of its
  *   trouser block, and the waist without a waistband
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the darts of
- *   its trousers
  */
 export function declareTrousers(
   location: IAutoMovieCompilerLocation | undefined,

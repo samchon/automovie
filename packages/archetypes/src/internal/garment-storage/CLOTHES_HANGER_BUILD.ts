@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/Au
  * only the range of the whole, so how the fall is spread is a guess. It changes the outline of
  * the shoulders and where a garment rests on them. `flat` changes only how round the edges look.
  *
- * @reference US 5480076 A, https://patents.google.com/patent/US5480076: arms that fall by 5
+ * @reference [US 5480076 A](https://patents.google.com/patent/US5480076): arms that fall by 5
  *   to 30 degrees, 26 by preference.
  */
 export const CLOTHES_HANGER_BUILD: AutoMovieArchetypeGarmentStorage.IHangerBuild =

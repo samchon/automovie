@@ -71,7 +71,7 @@ describe("AutoMovieArchetypeDress", (): void => {
     assert.deepEqual(rims, [["hem"], ["left.cuff"], ["neck"], ["right.cuff"]]);
     assert.deepEqual(
       sites.map(({ id }) => id).sort(),
-      ["leftHem", "rightHem", "leftCuffEdge", "rightCuffEdge", "wear"],
+      ["leftCuffEdge", "leftHem", "rightCuffEdge", "rightHem", "wear"],
     );
   });
 
@@ -89,7 +89,7 @@ describe("AutoMovieArchetypeDress", (): void => {
     assert.deepEqual(rims, [["hem"], ["left.armhole"], ["neck"], ["right.armhole"]]);
     assert.deepEqual(
       result.value.sites.map(({ id }) => id).sort(),
-      ["leftHem", "rightHem", "leftArmhole", "rightArmhole", "wear"],
+      ["leftArmhole", "leftHem", "rightArmhole", "rightHem", "wear"],
     );
   });
 

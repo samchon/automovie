@@ -1,8 +1,7 @@
 /**
- * How far flat pieces stand from the body before they are sewn, metres.
- *
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the places of
- *   its panels
+ * Initial stand-off distances of flat garment pieces from the body before sewing, in metres,
+ * chosen so front, back, sleeve, collar, lapel, pocket bag, hood and cuff pieces start clear
+ * of the wearer and of one another.
  */
 export const GARMENT_STAND = {
   /** Torso pieces before and behind the chest. */

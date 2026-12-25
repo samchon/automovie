@@ -102,7 +102,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       const result = cut(params);
       assert.ok(result.success);
       const { sites, topology, folds } = result.value;
-      assert.deepEqual(sites.flatMap(({ id, side, place }) => id.startsWith("drawstring") && place.type === "line"
+      assert.deepEqual(sites.flatMap(({ id, side, place }) => id.endsWith("Drawstring") && place.type === "line"
         ? [[side, place.panel]] : []), [["inner", "left.string"], ["inner", "right.string"]]);
       assert.deepEqual(folds.map(({ panel, degrees }) => [panel, degrees]), [["left.string", 180], ["right.string", 180]]);
       // The string and the hood share the particles of the seam at which it folds.

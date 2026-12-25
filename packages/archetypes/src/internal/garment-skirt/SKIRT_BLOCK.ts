@@ -2,11 +2,9 @@ import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/Auto
 import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 
 /**
- * The proportions of a fitted skirt.
- *
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the defaults
- *   of its fitted skirt, with the longer hip line of the back, and the guesses that start
- *   the curves of the side
+ * Default proportions of a fitted skirt: back hip-to-waist rise ratio (1.05), waist side
+ * corner raise, and chord-fraction starting guesses for the side curves above and below
+ * the hip.
  */
 export const SKIRT_BLOCK: Skirt.IBlock = {
   back: 1.05,

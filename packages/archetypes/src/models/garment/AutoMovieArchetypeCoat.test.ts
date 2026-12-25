@@ -143,7 +143,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const tied = cut({ ...params, belt: { ...BELT, buckle: null } });
     const buckled = cut({ ...params, belt: { ...BELT, buckle } });
     assert.ok(tied.success && buckled.success, JSON.stringify([tied, buckled]));
-    const beltOf = ({ solids }: typeof result.value) => solids!.filter(({ id }) => id.startsWith("belt")).map(({ id, mass }) => [id, mass]);
+    const beltOf = ({ solids }: typeof result.value) => solids!.filter(({ id }) => id.endsWith("Belt")).map(({ id, mass }) => [id, mass]);
     // Absent: default metal buckle frame; null: tied belt without buckle; stated: author's buckle.
     assert.equal(beltOf(result.value).length, 1);
     assert.equal(beltOf(result.value)[0]![0], "leftBelt");
