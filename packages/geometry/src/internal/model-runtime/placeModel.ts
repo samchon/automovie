@@ -373,14 +373,23 @@ export function placeModel(
       ? undefined
       : within?.nested?.model.affordances.find((site) => site.id === name);
     if (member) return compose(within!.frame, member.frame);
-    if (!value || stack.has("contact:" + name))
-      throw new RangeError(`Missing or cyclic contact ${name}`);
+    if (!value) throw new RangeError(`Missing contact ${name}`);
+    if (stack.has("contact:" + name))
+      throw new RangeError(`Cyclic placement through ${ring("contact:" + name)}`);
     stack.add("contact:" + name);
     try {
       return anchor(value.at);
     } finally {
       stack.delete("contact:" + name);
     }
+  }
+
+  /** The parts and contacts being placed from one of them on, closed by it again. */
+  function ring(from: string): string {
+    const open: readonly string[] = [...stack];
+    return [...open.slice(open.indexOf(from)), from]
+      .map((entry) => entry.replace(/^part:/, "").replace(/^contact:/, "contact "))
+      .join(", ");
   }
 
   function place(name: string): IModelPlacement {
@@ -406,7 +415,7 @@ export function placeModel(
         "model.assembly",
         "cycle",
         partPath(name),
-        "Cyclic placement.",
+        `Cyclic placement through ${ring("part:" + name)}.`,
         name,
       );
       throw issues.block(name, issues.errors.length - 1);

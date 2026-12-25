@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { familyFinding } from "../family/familyFinding";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply, rotateVector } from "../rotation/quaternion";
@@ -150,6 +151,13 @@ export function modelMass(
       continue;
     }
     const m: number = Math.max(value, least);
+    if (m > value)
+      issues.warnings.push({
+        ...familyFinding("model.mass", "range", [...layout.partPath(element.id), "mass"], value,
+          `${part.id} has a mass of ${value} kg and gets ${m} kg, the least that the correction of the model allows.`,
+          "State the mass of the part, or a lower bound of the correction."),
+        severity: "warning",
+      });
     byPart.set(part.id, m);
     if (!m) continue;
     const centerOfMass: IAutoMovieVector3 = centers.get(part.id)!;

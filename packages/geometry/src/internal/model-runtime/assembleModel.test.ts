@@ -1992,6 +1992,44 @@ test("a ball distinguishes the actual support from the bulk and declared ground"
   assert.throws(() => modelProduct(bound, { ...pair, against: "felt" }));
 });
 
+test("a model of another name has the same key, and one of another size has not", (): void => {
+  const record = compile(panel);
+  const named = compile({ ...panel, name: "gate" });
+  assert.equal(named.key, record.key);
+  assert.equal(named.model.name, "gate");
+  assert.notEqual(compile({ ...panel, parts: [{ id: "leaf", shape: { type: "box", width: 2, depth: 1, height: 4 } }] }).key, record.key);
+});
+
+test("a mass that the stated bound raises is told with both masses", (): void => {
+  const pins = (minimum: number): ReturnType<typeof modelResult<IModelRecord>> => modelResult("model.assembly", (issues) =>
+    assembleModel({ ...panel, joints: [], sites: [], connections: [], physics: { mass: 1.001, material: "steel" },
+      correction: { type: "bound-mass", minimum, source: "test" },
+      parts: [
+        { id: "block", mass: 1, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+        { id: "pin", mass: 0.001, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+      ],
+    }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+  const raised = pins(0.01);
+  assert.equal(raised.value!.model.masses.pin, 0.01);
+  const told = raised.warnings!.filter(({ producer }) => producer === "model.mass");
+  assert.deepEqual(told.map(({ value, segments, severity }) => ({ value, segments, severity })),
+    [{ value: 0.001, segments: ["parts", 1, "mass"], severity: "warning" }]);
+  assert.match(told[0]!.reason, /^pin has a mass of 0\.001 kg and gets 0\.01 kg/);
+  assert.equal((pins(0.0005).warnings ?? []).some(({ producer }) => producer === "model.mass"), false);
+});
+
+test("parts that are placed on each other in a ring are told with the closed path", (): void => {
+  const on = (child: string, parent: string): NonNullable<IModelInput["connections"]>[number] =>
+    ({ parent: { part: parent, align: { y: "max" } }, child: { part: child, align: { y: "min" } } });
+  const ring = modelResult("model.assembly", (issues) => assembleModel({
+    ...panel, joints: [], sites: [], physics: null, connections: [on("a", "b"), on("b", "c"), on("c", "a")],
+    parts: ["a", "b", "c"].map((id) => ({ id, drawn: true, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
+  }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+  assert.ok(!ring.success);
+  assert.deepEqual(ring.errors.filter(({ kind }) => kind === "cycle").map(({ reason }) => reason),
+    ["Cyclic placement through a, b, c, a."]);
+});
+
 test("named and numbered attachments choose the same segment for sites and lines", (): void => {
   const record = compile({ ...panel, physics: null, joints: [], connections: [],
     parts: [{ id: "path", features: { last: 1 }, shape: { type: "path", radius: 0.01,

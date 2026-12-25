@@ -649,7 +649,7 @@ export function assembleModel(
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
   // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
-  const { id: _id, entity: _entity, ...content } = model;
+  const { id: _id, name: _name, entity: _entity, ...content } = model;
   const rig = entity ? { root: entity.root } : null;
   const mechanism = {
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),

@@ -13,6 +13,7 @@ import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { assumedFriction } from "./assumedFriction";
 import { modelFills } from "./modelFills";
+import { modelFreedoms } from "./modelFreedoms";
 import { modelFriction } from "./modelFriction";
 
 /** Read each product that a record holds without a computation of its own. */
@@ -45,6 +46,7 @@ export const MODEL_PRODUCTS: {
       .map(({ id }) => id);
   },
   joints: ({ joints }) => joints,
+  freedoms: ({ joints, model }) => modelFreedoms(joints, model.affordances),
   lines: ({ model }) => model.spans,
   beams: ({ model }) => model.stems,
   friction,

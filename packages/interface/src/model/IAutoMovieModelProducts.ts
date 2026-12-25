@@ -116,6 +116,12 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Parent-first joint order shared by all prepared readers. */
   readonly joints: readonly IAutoMovieModelProducts.IJoint[];
 
+  /**
+   * How many coordinates of each joint a pose may choose, by joint. One that follows others
+   * has none. What `statedRig` couples or closes to a loop takes further ones away.
+   */
+  readonly freedoms: Readonly<Record<string, number>>;
+
   /** All parts moved by each driver, including followers and nested joints. */
   readonly drivenParts: Readonly<Record<string, readonly string[]>>;
 

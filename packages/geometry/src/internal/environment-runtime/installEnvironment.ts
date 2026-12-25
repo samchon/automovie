@@ -366,8 +366,7 @@ export function installEnvironment(
         next: new Map(),
       };
       for (const { publication } of pathValues(input.models))
-        pathNode(models, [publication.key, publication.model.id]).value =
-          publication;
+        pathNode(models, handleOf(publication)).value = publication;
       const snapshot: IAutoMovieCompiledEnvironment = {
         ...structuredClone(state.layout),
         placements: state.layout.placements.map((placement) => {
@@ -375,7 +374,7 @@ export function installEnvironment(
           return {
             ...structuredClone(placement),
             model: model
-              ? pathValue(models, [model.key, model.model.id])!
+              ? pathValue(models, handleOf(model))!
               : null,
           };
         }),
@@ -383,7 +382,7 @@ export function installEnvironment(
       const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map((
         { id, model },
       ) =>
-        ({ id, model: pathValue(models, [model.key, model.model.id])! })) }));
+        ({ id, model: pathValue(models, handleOf(model))! })) }));
       retained.set(snapshot, {
         state,
         instances,
@@ -524,4 +523,9 @@ export function installEnvironment(
       return result;
     }
   };
+}
+
+/** What tells one publication of a model from another. Its key leaves both labels out. */
+function handleOf({ key, model }: IAutoMovieModelPublication): readonly string[] {
+  return [key, model.id, model.name];
 }

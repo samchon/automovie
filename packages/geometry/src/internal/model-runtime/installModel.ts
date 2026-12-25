@@ -226,8 +226,10 @@ export function installModel(
     name: "model.bind",
     execute(context, { input }): Relative<IModelInput | Asset> {
       const { tag, id, scope, fallback, mount, seed } = input;
-      /** The declarations being bound, by family, id and scope. */
-      const active: IPathTree<string, boolean> = { next: new Map() };
+      /** The place in `route` of each declaration being bound, by family, id and scope. */
+      const active: IPathTree<string, number> = { next: new Map() };
+      /** Ids of the declarations being bound, the outermost first. */
+      const route: string[] = [];
       return bindAt(context, tag, id, scope, fallback, mount);
 
       function bindAt(
@@ -235,8 +237,9 @@ export function installModel(
         scope: readonly IAutoMovieCompilerOwner[], fallback: boolean = false, mount?: IModelMount,
       ): Relative<IModelInput | Asset> {
         const current = pathNode(active, [tag, id, ...ownerPath(scope)]);
-        if (current.value) return { success: false, value: null, errors: [
-          familyFinding("model.assembly", "cycle", [], id, "Cyclic nested assembly.", "Remove the recursive member."),
+        if (current.value !== undefined) return { success: false, value: null, errors: [
+          familyFinding("model.assembly", "cycle", [], id,
+            `Cyclic nested assembly through ${[...route.slice(current.value), id].join(", ")}.`, "Remove the recursive member."),
         ] };
         const member = tag === "model" && context.member("model", id, scope);
         if (member) {
@@ -264,7 +267,7 @@ export function installModel(
                 )
                   chain = chain.slice(0, -1);
               }
-              current.value = true;
+              current.value = route.push(id) - 1;
               const from: number = issues.errors.length;
               try {
                 children[ordinal] = issues.take(build(context, bindAt(context, target, use.id, chain)),
@@ -273,7 +276,8 @@ export function installModel(
                 issues.collect(error, "model.assembly", ["parts", ordinal, "shape", "model"]);
                 issues.block(part.id, from);
               } finally {
-                current.value = false;
+                route.pop();
+                delete current.value;
               }
             }
             const broken = finiteInputs("model.bind", {
