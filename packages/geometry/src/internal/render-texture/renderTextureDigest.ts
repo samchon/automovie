@@ -6,13 +6,12 @@ import type {
   IAutoMovieRenderTextureResident,
   IAutoMovieRenderTextureSource,
   IAutoMovieRenderTextureTarget,
+  IAutoMovieTextureReference,
 } from "@automovie/interface";
 
 import { materialTextureSlots } from "../model-validation/materialTextureSlots";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import type { IRenderTextureDigestPrevious } from "./IRenderTextureDigestPrevious";
-import type { IRenderTextureDigestSampler } from "./IRenderTextureDigestSampler";
 import type { IRenderTextureDigestScope } from "./IRenderTextureDigestScope";
 import type { IRenderTextureDigestScopedEntry } from "./IRenderTextureDigestScopedEntry";
 import { addGroup } from "./addGroup";
@@ -28,13 +27,7 @@ export function renderTextureDigest(
       environmentTexture: residency?.environmentTexture,
     },
     ...(residency?.residents ?? []).map(
-      (
-        resident: IAutoMovieRenderTextureResident,
-      ): {
-        owner: string;
-        sources: IAutoMovieRenderTextureSource[];
-        environmentTexture: IAutoMovieRenderTextureSource | undefined;
-      } => {
+      (resident: IAutoMovieRenderTextureResident): IRenderTextureDigestScope => {
         const assets: Set<string> = new Set(
           resident.materials.flatMap((material: IAutoMovieMaterial): string[] =>
             materialTextureSlots(material).map(
@@ -63,16 +56,13 @@ export function renderTextureDigest(
     Set<string>
   >();
   const owners: Set<string> = new Set<string>();
-  const scoped: Map<string, IRenderTextureDigestScopedEntry> = new Map<
-    string,
-    { record: string; identity: string | undefined }
-  >();
+  const scoped: Map<string, IRenderTextureDigestScopedEntry> = new Map();
   function record(
     owner: string,
     source: IAutoMovieRenderTextureSource,
     role: "source" | "environment" | "runtime",
   ): void {
-    const sampler: IRenderTextureDigestSampler | undefined = source.sampler;
+    const sampler: IAutoMovieTextureReference.ISampler | undefined = source.sampler;
     const facts: string = JSON.stringify([
       source.asset,
       String(source.width),
@@ -104,7 +94,7 @@ export function renderTextureDigest(
       ...(source.storageBytes === undefined ? [] : [source.storageBytes]),
     ]);
     const position: string = JSON.stringify([owner, role, source.asset]);
-    const previous: IRenderTextureDigestPrevious | undefined =
+    const previous: IRenderTextureDigestScopedEntry | undefined =
       scoped.get(position);
     if (
       previous !== undefined &&

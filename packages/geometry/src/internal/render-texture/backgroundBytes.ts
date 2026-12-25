@@ -22,7 +22,5 @@ export function backgroundBytes(
     bytesPerTexel: 4,
     mipmapped: false,
   });
-  const bytes: number | null =
-    color === null || depth === null ? null : 6 * (color + depth);
-  return bytes !== null ? bytes : null;
+  return color === null || depth === null ? null : 6 * (color + depth);
 }

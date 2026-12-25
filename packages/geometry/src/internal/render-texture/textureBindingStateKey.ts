@@ -3,8 +3,6 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
-import type { ITextureBindingStateKeySampler } from "./ITextureBindingStateKeySampler";
-
 export function textureBindingStateKey(
   binding: AutoMovieTextureBinding,
   unstatedColorSpace: "srgb" | "linear" | "linear-environment",
@@ -13,7 +11,7 @@ export function textureBindingStateKey(
 ): string {
   const reference: IAutoMovieTextureReference | undefined =
     typeof binding === "string" ? undefined : binding;
-  const sampler: ITextureBindingStateKeySampler | undefined =
+  const sampler: IAutoMovieTextureReference.ISampler | undefined =
     reference?.sampler ?? sourceSampler;
   return JSON.stringify([
     reference?.colorSpace ?? unstatedColorSpace,

@@ -12,8 +12,6 @@ import { materialTextureSlots } from "../model-validation/materialTextureSlots";
 import { requiredRenderTexturePurposes } from "../render-material/requiredRenderTexturePurposes";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderTextureClosureEntry } from "./IMeasureRenderTextureClosureEntry";
-import type { IMeasureRenderTextureClosureEntryShape } from "./IMeasureRenderTextureClosureEntryShape";
-import type { IMeasureRenderTextureClosureVariantsEntry } from "./IMeasureRenderTextureClosureVariantsEntry";
 import { backgroundBytes } from "./backgroundBytes";
 import { measureRenderTextureTarget } from "./measureRenderTextureTarget";
 import { measureTextureSource } from "./measureTextureSource";
@@ -78,19 +76,39 @@ export function measureRenderTextureClosure(
     scopes.push(scope);
   }
   const multi: boolean = scopes.length > 1;
-  const variants: Map<string, IMeasureRenderTextureClosureVariantsEntry> =
-    new Map<
-      string,
-      {
-        assets: Set<string>;
-        variant: string;
-        materials: Set<string>;
-        residents: Set<string>;
-        bytes: number | null;
-        allocations: number | null;
-        runtimeOwners: Set<string>;
-      }
-    >();
+  const variants: Map<string, IMeasureRenderTextureClosureEntry> = new Map();
+  /** Give the allocation of a key, and leave open what two readers of it state apart. */
+  function allocate(
+    key: string,
+    variant: string,
+    bytes: number | null,
+    known: boolean,
+    differ: (firstBytes: number, bytes: number) => void,
+  ): IMeasureRenderTextureClosureEntry {
+    const entry: IMeasureRenderTextureClosureEntry | undefined =
+      variants.get(key);
+    if (entry === undefined) {
+      const first: IMeasureRenderTextureClosureEntry = {
+        assets: new Set(),
+        variant,
+        materials: new Set(),
+        residents: new Set(),
+        bytes,
+        allocations: known ? 1 : null,
+        runtimeOwners: new Set(),
+      };
+      variants.set(key, first);
+      return first;
+    }
+    if (entry.bytes !== null && bytes !== null && entry.bytes !== bytes) {
+      differ(entry.bytes, bytes);
+      entry.bytes = null;
+      entry.allocations = null;
+    }
+    if (bytes === null) entry.bytes = null;
+    if (!known) entry.allocations = null;
+    return entry;
+  }
   const derivatives: Map<string, IAutoMovieRenderTextureCost[]> = new Map<
     string,
     IAutoMovieRenderTextureCost[]
@@ -166,33 +184,19 @@ export function measureRenderTextureClosure(
         source?.uploadState ?? null,
         source?.format ?? null,
       ]);
-      let entry: IMeasureRenderTextureClosureEntry | undefined =
-        variants.get(key);
-      if (entry === undefined) {
-        entry = {
-          assets: new Set(),
-          variant,
-          materials: new Set(),
-          residents: new Set(),
-          bytes,
-          allocations: allocationKnown ? 1 : null,
-          runtimeOwners: new Set(),
-        };
-        variants.set(key, entry);
-      } else {
-        if (entry.bytes !== null && bytes !== null && entry.bytes !== bytes) {
+      const entry: IMeasureRenderTextureClosureEntry = allocate(
+        key,
+        variant,
+        bytes,
+        allocationKnown,
+        (firstBytes, bytes) =>
           conflict(
             sourcePath,
-            { asset, firstBytes: entry.bytes, bytes },
+            { asset, firstBytes, bytes },
             `Texture source "${asset}" has contradictory resident storage facts.`,
             "Use the same observed storage facts for readers of one source identity.",
-          );
-          entry.bytes = null;
-          entry.allocations = null;
-        }
-        if (bytes === null) entry.bytes = null;
-        if (!allocationKnown) entry.allocations = null;
-      }
+          ),
+      );
       entry.assets.add(asset);
       entry.residents.add(scope.owner);
       if (material !== undefined) entry.materials.add(material);
@@ -444,33 +448,19 @@ export function measureRenderTextureClosure(
     const bytes: number | null = !allocationKnown
       ? null
       : measureTextureSource(source, source.mipmapped);
-    let entry: IMeasureRenderTextureClosureEntryShape | undefined =
-      variants.get(key);
-    if (entry === undefined) {
-      entry = {
-        assets: new Set(),
-        variant,
-        materials: new Set(),
-        residents: new Set(),
-        bytes,
-        allocations: allocationKnown ? 1 : null,
-        runtimeOwners: new Set(),
-      };
-      variants.set(key, entry);
-    } else {
-      if (entry.bytes !== null && bytes !== null && entry.bytes !== bytes) {
+    const entry: IMeasureRenderTextureClosureEntry = allocate(
+      key,
+      variant,
+      bytes,
+      allocationKnown,
+      (firstBytes, bytes) =>
         conflict(
           `${path}.texture`,
-          { owner: runtime.owner, firstBytes: entry.bytes, bytes },
+          { owner: runtime.owner, firstBytes, bytes },
           `Runtime texture "${runtime.owner}" has contradictory resident storage facts.`,
           "Report the same storage facts for every binding of this texture identity.",
-        );
-        entry.bytes = null;
-        entry.allocations = null;
-      }
-      if (bytes === null) entry.bytes = null;
-      if (!allocationKnown) entry.allocations = null;
-    }
+        ),
+    );
     entry.runtimeOwners.add(runtime.owner);
     for (const resident of runtime.residents ?? []) {
       entry.residents.add(resident);
@@ -479,25 +469,7 @@ export function measureRenderTextureClosure(
     }
   }
   const rows: IAutoMovieRenderTextureCost[] = [...variants.values()].map(
-    (entry: {
-      assets: Set<string>;
-      variant: string;
-      materials: Set<string>;
-      residents: Set<string>;
-      bytes: number | null;
-      allocations: number | null;
-      runtimeOwners: Set<string>;
-    }): {
-      runtimeOwners: string[];
-      allocations: number | null;
-      assets: string[];
-      materials: string[];
-      residents: string[];
-      bytes: number | null;
-      runtime?: "data-texture" | undefined;
-      asset: string;
-      variant: string;
-    } => ({
+    (entry): IAutoMovieRenderTextureCost => ({
       asset: [...entry.assets].sort(compareCodeUnits)[0] ?? null,
       variant: entry.variant,
       ...(entry.assets.size === 0 ? { runtime: "data-texture" as const } : {}),

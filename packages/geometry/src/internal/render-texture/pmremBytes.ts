@@ -1,6 +1,5 @@
 import type { IAutoMovieRenderTextureSource } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
 import { measureTextureStorage } from "./measureTextureStorage";
 
 /*
@@ -9,12 +8,14 @@ import { measureTextureStorage } from "./measureTextureStorage";
 export function pmremBytes(
   source: IAutoMovieRenderTextureSource | undefined,
 ): number | null {
-  if (source === undefined || source.width <= 0 || source.height <= 0)
+  if (
+    source === undefined ||
+    !(source.width > 0 && source.width < Infinity && source.height > 0)
+  )
     return null;
-  const cubeSize: number = Math.max(
-    1,
-    powBinary64(2, Math.floor(Math.log2(source.width / 4))),
-  );
+  // The greatest power of two in a quarter of the width, found without a rounded logarithm.
+  let cubeSize: number = 1;
+  while (2 * cubeSize <= source.width / 4) cubeSize *= 2;
   return measureTextureStorage({
     width: 3 * Math.max(cubeSize, 112),
     height: 4 * cubeSize,
