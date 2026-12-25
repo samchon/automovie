@@ -107,12 +107,12 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     const skin: ISkin = head(true);
     // Forehead midline. The recession's bell still has its tail there, above a
     // front more than 0.42 ahead of the middle.
-    assert.ok(nclose(height(skin, "round", 0), 0.66 + RIM, 1e-6));
+    assert.ok(nclose(height(skin, "round", 0), 0.7 + RIM, 1e-6));
     const tail: number = 0.08 * Math.exp(-((0.56 / 0.18) ** 2));
-    assert.ok(nclose(height(skin, "mShaped", 0), 0.66 + tail + RIM, 1e-6));
+    assert.ok(nclose(height(skin, "mShaped", 0), 0.7 + tail + RIM, 1e-6));
     for (const [shape, share] of [["round", 0.44], ["mShaped", 0.2]] as const) {
       // Over the middle of the ear.
-      const over: number = TOP + 0.055 + RIM;
+      const over: number = TOP + 0.07 + RIM;
       assert.ok(nclose(height(skin, shape, toward(0.2, over)), over, 1e-5));
       // At the bottom of the sideburn, just before the ear.
       const bottom: number = BOTTOM + share * (TOP - BOTTOM) + RIM;
@@ -175,7 +175,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("a head without ears takes the source's ear, and the field counts metres over the line", (): void => {
-    const over: number = 0.25 + 0.055 + RIM;
+    const over: number = 0.25 + 0.07 + RIM;
     assert.ok(nclose(height(head(false), "round", toward(0.2, over)), over, 1e-5));
     const skin: ISkin = head(true);
     const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");

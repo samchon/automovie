@@ -3,7 +3,7 @@ import type { AutoMovieHumanHairline } from "@automovie/interface";
 import type { IHumanHairline } from "./IHumanHairline";
 
 const round: IHumanHairline = {
-  front: 0.66,
+  front: 0.7,
   bell: 0,
   corner: 0.085,
   arch: 1.75,
@@ -13,7 +13,7 @@ const round: IHumanHairline = {
   sideburn: 0.15,
   sideburnTaper: 0.065,
   sideburnEnd: 0.44,
-  overEar: 0.055,
+  overEar: 0.07,
   behindEar: 0.015,
   mastoid: -0.54,
   nape: -0.64,
@@ -21,7 +21,7 @@ const round: IHumanHairline = {
 };
 
 const mShaped: IHumanHairline = {
-  front: 0.66,
+  front: 0.7,
   bell: 0,
   corner: 0.07,
   arch: 1.75,
@@ -31,7 +31,7 @@ const mShaped: IHumanHairline = {
   sideburn: 0.19,
   sideburnTaper: 0.02,
   sideburnEnd: 0.2,
-  overEar: 0.055,
+  overEar: 0.07,
   behindEar: 0.012,
   mastoid: -0.64,
   nape: -0.76,

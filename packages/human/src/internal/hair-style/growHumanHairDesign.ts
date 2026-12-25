@@ -10,6 +10,7 @@ import type {
 import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "../scalp-hair/HUMAN_HAIRLINE_SOFTNESS";
 import { HUMAN_HAIR_DENSITY } from "../scalp-hair/HUMAN_HAIR_DENSITY";
 import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
+import { HUMAN_HAIR_SOURCE_HEIGHT } from "../scalp-hair/HUMAN_HAIR_SOURCE_HEIGHT";
 import { HUMAN_STRAY_HAIR as STRAY } from "../scalp-hair/HUMAN_STRAY_HAIR";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
@@ -85,6 +86,11 @@ export function growHumanHairDesign(
 ): IHumanHairStrands {
   const { count }: IHumanPickedHairRoots = roots;
   const { centre }: typeof head = head;
+  const headScale: number = head.height / HUMAN_HAIR_SOURCE_HEIGHT;
+  const ribbonUntil: number = RIBBON_UNTIL * headScale;
+  const cardFull: number = CARD_FULL * headScale;
+  const massMin: number = SHORT * headScale;
+  const softEdge: number = SOFT * headScale;
   const parts: readonly (readonly AutoMovieVector3Tuple[])[] = design.parts.map(
     (part: IAutoMovieHumanHairPart) => part.points.map((point) => aimHumanScalpPoint(point, 1)),
   );
@@ -94,7 +100,7 @@ export function growHumanHairDesign(
   const aims: Float64Array = new Float64Array(3 * count);
   for (let i: number = 0; i < count; ++i) {
     for (let axis: number = 0; axis < 3; ++axis) starts[3 * i + axis] = roots.positions[3 * i + axis]! - centre[axis]!;
-    const size: number = Math.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
+    const size: number = AutoMovieGeometryMath.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
     for (let axis: number = 0; axis < 3; ++axis) aims[3 * i + axis] = starts[3 * i + axis]! / size;
   }
   const sidesOf = (at: ArrayLike<number>): readonly number[] =>
@@ -123,7 +129,7 @@ export function growHumanHairDesign(
     const sides: readonly number[] = sidesOf(at);
     const lead: IHumanHairLead = blendHumanHairGuides(guides, at, sides, chanceOf(i));
     if (lead.row) continue;
-    const apart: number = lead.width / Math.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
+    const apart: number = lead.width / AutoMovieGeometryMath.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
     // Add a 1-cell margin so follicles straddling opposite cell boundaries are never skipped.
     const span: number = Math.ceil(apart / LOCK_CELL) + 1;
     const cx: number = cellCoord(at[0]!);
@@ -137,7 +143,7 @@ export function growHumanHairDesign(
           for (let b: number = 0; b < bucket.length; ++b) {
             const lock: ILock = locks[bucket[b]!]!;
             if (!meets(lock, sides, lead)) continue;
-            if (Math.hypot(at[0]! - lock.lead.root[0]!, at[1]! - lock.lead.root[1]!, at[2]! - lock.lead.root[2]!) < apart) {
+            if (AutoMovieGeometryMath.hypot(at[0]! - lock.lead.root[0]!, at[1]! - lock.lead.root[1]!, at[2]! - lock.lead.root[2]!) < apart) {
               close = true;
               break;
             }
@@ -271,7 +277,7 @@ export function growHumanHairDesign(
                 const d0: number = at[0]! - lock.lead.root[0]!;
                 const d1: number = at[1]! - lock.lead.root[1]!;
                 const d2: number = at[2]! - lock.lead.root[2]!;
-                const distance: number = Math.hypot(d0, d1, d2);
+                const distance: number = AutoMovieGeometryMath.hypot(d0, d1, d2);
                 if (near.length === 4 && (distance > least || (distance === least && index >= leastIndex))) continue;
                 near.push({ lock, index, distance, along: 0 });
                 near.sort((a, b): number => a.distance - b.distance || a.index - b.index);
@@ -316,14 +322,17 @@ export function growHumanHairDesign(
     const strand: number = own.key() >>> 3;
     const cut: number = 1 - 0.08 * own.next() * (rope === null ? 1 : 0.4) - (loose ? 0.15 * own.next() : 0);
     const free: boolean = lead.tie === -1 && rope === null;
-    const baby: boolean = rope === null && roots.edges[i]! < 0.012 && own.next() < 0.28;
-    // Cards begin among single hairs: behind the face's line, and where long hair turns short.
-    const alone: boolean = !winds && (own.next() > U.smoothstepBetween(SHORT, LONG, lead.length) ||
-      starts[3 * i]! > -0.01 && roots.edges[i]! < SOFT && own.next() < 1 - 0.7 * U.smoothstepBetween(0.2 * SOFT, SOFT, roots.edges[i]!));
-    const inside: number = U.smoothstepBetween(0, 0.01, roots.edges[i]!);
-    const wide: number = fibre * roots.stands[i]! * (1 + 0.16 * own.signed()) * (0.67 + 0.33 * inside);
-    // A hair that lies apart from the others is seen by itself.
-    const radius: number = (loose || baby || alone && lead.length > LONG) && !winds ? Math.min(STRAY, wide)
+    const baby: boolean = rope === null && roots.edges[i]! < 0.012 * headScale && own.next() < 0.35;
+    // Keep short standing/cropped cuts on pure tapered ribbons (eliminating wide confetti cards);
+    // cards begin smoothly over medium-to-long hanging locks behind the soft hairline band.
+    const alone: boolean = !winds && (own.next() > U.smoothstepBetween(ribbonUntil, cardFull, lead.length) ||
+      starts[3 * i]! > -0.01 * headScale && roots.edges[i]! < softEdge && own.next() < 1 - 0.7 * U.smoothstepBetween(0.2 * softEdge, softEdge, roots.edges[i]!));
+    const inside: number = U.smoothstepBetween(0, RIM, roots.edges[i]!);
+    const hairlineWidth: number = free ? 0.25 + 0.75 * inside : 0.67 + 0.33 * inside;
+    const wide: number = fibre * roots.stands[i]! * (1 + 0.16 * own.signed()) * hairlineWidth;
+    // A hair that lies apart from the others is seen by itself; baby hairs stay ultra-fine.
+    const radius: number = baby && !winds ? Math.min(0.65 * STRAY, wide)
+      : (loose || alone && lead.length > cardFull) && !winds ? Math.min(STRAY, wide)
       : winds && helix!.pitch > HUMAN_HAIR_WAVE ? Math.min(CURL, wide) : wide;
     const tie: IAutoMovieHumanHairTie | null = lead.tie === -1 ? null : design.ties[lead.tie]!;
     const fate: number = own.next();
@@ -333,11 +342,11 @@ export function growHumanHairDesign(
     const bound: boolean = rope === null && tie !== null && (tie.bun !== null || tie.rope !== null);
     const ends: boolean = bound && fate < COAT;
     tied[i] = rope === null && tie !== null ? 1 : 0;
-    const sparse: boolean = under || loose || baby || lead.hold >= HUMAN_HAIR_STANDING || lead.length < SHORT || lead.weight < THIN_HAIR;
+    const sparse: boolean = under || loose || baby || lead.hold >= HUMAN_HAIR_STANDING || lead.length < massMin || lead.weight < THIN_HAIR;
     // Hair that stands lets the skin through, and coils that stand close over it.
     // Along the hairline hairs fade smoothly into the mass so the core never starts in a straight wall.
-    const edgeOut: boolean = roots.edges[i]! < SOFT && own.next() > U.smoothstepBetween(0.35 * SOFT, SOFT, roots.edges[i]!);
-    massed[i] = under || loose || baby || edgeOut || lead.hold >= HUMAN_HAIR_STANDING && !winds || lead.length < SHORT || lead.weight < THIN_HAIR ? 0 : 1;
+    const edgeOut: boolean = roots.edges[i]! < softEdge && own.next() > U.smoothstepBetween(0.35 * softEdge, softEdge, roots.edges[i]!);
+    massed[i] = under || loose || baby || edgeOut || lead.hold >= HUMAN_HAIR_STANDING && !winds || lead.length < massMin || lead.weight < THIN_HAIR ? 0 : 1;
     singles[i] = sparse || rope !== null || bound && !ends || alone || winds ? 1 : 0;
 
     // Weights of the locks beside the hair. The fourth sets their reach.
@@ -345,7 +354,8 @@ export function growHumanHairDesign(
     const beside: typeof near = near.slice(0, 3);
     const weights: number[] = beside.map(({ distance }): number => {
       const d: number = Math.max(1e-3, distance);
-      return Math.max(1e-9, far === Infinity ? 1 / d : (far - d) / d) ** 2;
+      const w: number = Math.max(1e-9, far === Infinity ? 1 / d : (far - d) / d);
+      return w * w;
     });
     const total: number = weights.reduce((sum: number, weight: number): number => sum + weight, 0);
     const layer: number = own.signed();
@@ -358,7 +368,9 @@ export function growHumanHairDesign(
     const width: number = rope === null ? 0 : Math.max(0.012, lead.width);
     // Hair as short as the way to the middle of its lock stands where it grows.
     const gather: number = (loose ? 0.2 : 1) * lead.gather * U.smoothstepBetween(0.008, 0.04, whole);
-    const skin: IHumanHairShell = free ? fitHumanHairShell(shell, starts.subarray(3 * i, 3 * i + 3), whole) : shell;
+    const skin: IHumanHairShell = free && Math.max(whole, lead.length) < 0.014 * headScale
+      ? fitHumanHairShell(shell, starts.subarray(3 * i, 3 * i + 3), whole)
+      : shell;
 
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
@@ -413,8 +425,8 @@ export function growHumanHairDesign(
           SWING * lock.swing * AutoMovieGeometryMath.sin(2 * Math.PI * 1.4 * t + lock.phase) +
           (loose ? 0.0018 : 0.0014) * AutoMovieGeometryMath.sin(5.5 * t + spin)
         );
-        const out: number = Math.hypot(place[0]!, place[2]!) || 1;
-        const distance: number = Math.hypot(place[0]!, place[1]!, place[2]!) || 1;
+        const out: number = AutoMovieGeometryMath.hypot(place[0]!, place[2]!) || 1;
+        const distance: number = AutoMovieGeometryMath.hypot(place[0]!, place[1]!, place[2]!) || 1;
         const lift: number = (tail === null ? (baby ? 0.35 : 1) * DEPTH : 0.4 * DEPTH) * U.smoothstepBetween(0, 0.08, arc) *
           (0.6 * layer + 0.4 * lock.loft) + (loose ? 0.0008 * Math.min(1, whole / 0.12) * t : 0);
         place = [
@@ -442,17 +454,17 @@ export function growHumanHairDesign(
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
       if (k > 0) {
-        const step: number = Math.hypot(path[3 * k]! - before[0]!, path[3 * k + 1]! - before[1]!, path[3 * k + 2]! - before[2]!);
+        const step: number = AutoMovieGeometryMath.hypot(path[3 * k]! - before[0]!, path[3 * k + 1]! - before[1]!, path[3 * k + 2]! - before[2]!);
         for (let axis: number = 0; axis < 3; ++axis) before[axis] = path[3 * k + axis]!;
         stepHumanHair(path, 3 * k, step);
         holdHumanHair(path, 3 * k, step, skin, body, 0.0005 + (margin - 0.0005) * U.smoothstepBetween(0, 0.17, t), lock.down);
       }
       // One hair stands for many behind its tie, and on the head those that end there lie beside it.
       const seen: number = tie !== null && t * whole < lock.held ? Math.min(FINE, radius, thick) : thick;
-      radii[points * i + k] = seen * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - (rope === null ? 0.95 : 0.6) * U.smoothstepBetween(0.69, 1, t));
+      radii[points * i + k] = seen * (k === 0 ? 0.25 + 0.75 * inside : 1) * (1 - (rope === null ? 0.95 : 0.6) * U.smoothstepBetween(0.69, 1, t));
     }
     // The turn of a coil about the skin's normal would throw a long one off the head.
-    if (free && singles[i] === 1 && (whole < LONG || lead.hold >= HUMAN_HAIR_STANDING)) split(i, whole, winds ? scatterOf(lead) : 0.1, skin, own);
+    if (free && singles[i] === 1 && (whole < ribbonUntil || lead.hold >= HUMAN_HAIR_STANDING)) split(i, whole, winds ? scatterOf(lead) : 0.1, skin, own);
     for (let at3: number = 0; at3 < path.length; ++at3) path[at3]! += centre[at3 % 3]!;
   }
 
@@ -526,7 +538,7 @@ export function growHumanHairDesign(
 
   /** Distance of a follicle from the hairline or the nearest part, metres. */
   function bareOf(i: number, at: ArrayLike<number>): number {
-    const size: number = Math.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
+    const size: number = AutoMovieGeometryMath.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
     return Math.min(roots.edges[i]!, ...parts.map((line: readonly AutoMovieVector3Tuple[]): number =>
       size * measureHumanHairPart(line, [at[0]!, at[1]!, at[2]!])));
   }
@@ -560,7 +572,7 @@ export function growHumanHairDesign(
       if (step === 0) {
         for (let axis: number = 0; axis < 3; ++axis)
           root[axis] = starts[3 * i + axis]! + (hair === 0 ? 0 : 0.0035 * own.signed());
-        const size: number = Math.hypot(root[0]!, root[1]!, root[2]!);
+        const size: number = AutoMovieGeometryMath.hypot(root[0]!, root[1]!, root[2]!);
         const aim: number[] = [root[0]! / size, root[1]! / size, root[2]! / size];
         const skin: number = shell.radius(aim[0]!, aim[1]!, aim[2]!);
         if (hair > 0) for (let axis: number = 0; axis < 3; ++axis) root[axis] = aim[axis]! * skin;
@@ -581,8 +593,11 @@ export function growHumanHairDesign(
         far = 0.004;
         let nearest: number = Infinity;
         for (let on: number = far; on <= Math.max(0.012, lead.width); on += 0.002) {
-          const gap: number = Math.hypot(...[0, 1, 2].map((axis: number): number =>
-            read(base.path, 3, (from + on) / base.span, axis) - root[axis]!));
+          const gap: number = AutoMovieGeometryMath.hypot(
+            read(base.path, 3, (from + on) / base.span, 0) - root[0]!,
+            read(base.path, 3, (from + on) / base.span, 1) - root[1]!,
+            read(base.path, 3, (from + on) / base.span, 2) - root[2]!,
+          );
           if (gap < nearest) { nearest = gap; far = on; }
         }
         far += 0.003;
@@ -721,11 +736,13 @@ const SHAVED: number = 0.0004;
 const CLIPPED: number = 0.003;
 
 /**
- * ESTIMATE: lengths between which hair goes over from single hairs to strips, metres.
- * At one length the first strips would stand as blunt blades over clipped hair.
+ * ESTIMATE: lengths (scaled by head height over `HUMAN_HAIR_SOURCE_HEIGHT`) controlling
+ * core massing (`SHORT`) and transition from pure tapered ribbons (`RIBBON_UNTIL`) to
+ * lock strips (`CARD_FULL`), keeping short cuts off wide rectangular cards.
  */
 const SHORT: number = 0.025;
-const LONG: number = 0.048;
+const RIBBON_UNTIL: number = 0.055;
+const CARD_FULL: number = 0.072;
 
 /** ESTIMATE: share of a full head's hairs under which each is seen by itself, and a card would close the scalp. */
 const THIN_HAIR: number = 0.5;

@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import { HUMAN_HAIR_SOURCE_HEIGHT as HEAD_RADIUS } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairMass } from "./IHumanHairMass";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -113,8 +114,9 @@ export function coreHumanHair(
   }
   const density: Float32Array = fields[0]!;
   // Short cuts deposit thinner density shells across curved parietal/crown transitions,
-  // so ease the isosurface threshold below 9 cm to keep continuous crown coverage.
-  const shareThreshold: number = 0.88 - 0.2 * (1 - U.smoothstepBetween(0.05, 0.09, reach));
+  // so ease the isosurface threshold proportionally to reach / headRadius for continuous crown coverage.
+  const reachRatio: number = reach / HEAD_RADIUS;
+  const shareThreshold: number = 0.88 - 0.2 * (1 - U.smoothstepBetween(0.42, 0.77, reachRatio));
   const threshold: number = Math.max(0.08, shareThreshold * Math.min(
     ...(mixed ? [fields[6]!, density.map((value: number, at: number): number => value - fields[6]![at]!)] : [density]).map(usual),
   ));
@@ -265,7 +267,7 @@ export function coreHumanHair(
         const rx: number = positions[3 * i]! - centre[0];
         const ry: number = positions[3 * i + 1]! - centre[1];
         const rz: number = positions[3 * i + 2]! - centre[2];
-        if (ry >= -0.04) {
+        if (ry / HEAD_RADIUS >= -0.35) {
           const curR: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
           const minR: number = skullFloor(rx, ry, rz);
           if (curR > 1e-6 && curR < minR) {
@@ -408,7 +410,7 @@ function hem(
   const back: number = 1 - U.smoothstepBetween(-0.07, 0, x);
   const fade: number = length * (0.14 - 0.035 * back);
   // Short cuts rest on the upper crown rather than hanging as a free curtain hem.
-  const crownHold: number = U.smoothstepBetween(0.01, 0.04, y) * (1 - U.smoothstepBetween(0.06, 0.1, reach));
+  const crownHold: number = U.smoothstepBetween(0.08, 0.34, y / HEAD_RADIUS) * (1 - U.smoothstepBetween(0.5, 0.85, reach / HEAD_RADIUS));
   return 1 - (1 - crownHold) * (0.98 - 0.02 * back) * (1 - U.smoothstepBetween(fade, 2 * fade, tip)) * (1 - U.smoothstepBetween(0, fade, y - level));
 }
 

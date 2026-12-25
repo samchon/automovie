@@ -71,7 +71,8 @@ export function prepareHumanHairShell(
           const near: number = cells[TURNS * row + (turn + across + TURNS) % TURNS]!;
           table[at] = Math.max(table[at]!, near - UNIT * Math.max(Math.abs(down), Math.abs(across)));
         }
-      table[at]! += 5 * UNIT * Math.max(0, 1 - rim * rim) ** 2;
+      const rimLift: number = Math.max(0, 1 - rim * rim);
+      table[at]! += 5 * UNIT * rimLift * rimLift + 0.00025 * scale;
     }
 
   function read(latitude: number, azimuth: number): number {
@@ -130,7 +131,7 @@ export function prepareHumanHairShell(
       const neckReach: number = Math.max(skin * COS_NECK, wrap(y, azimuth)) + margin;
       const side: number = neck === 0
         ? 0
-        : U.smoothstepBetween(base, base + 0.014, y) * Math.max(
+        : U.smoothstepBetween(base, base + 0.014 * scale, y) * Math.max(
             Math.max(0, chord / horizontal - (1 + radial)),
             neck * Math.max(0, neckReach / horizontal - 1),
           );

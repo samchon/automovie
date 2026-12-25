@@ -84,11 +84,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
     assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
     const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
-    // Hung hair keeps its single hairs, and every other hair lies on a strip.
+    // Hung hair keeps its single hairs as ribbons, plus stray hairs and thin locks (matching coverHumanHair.test.ts).
     const singles: number = hair.strands.locks === undefined
       ? count
       : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
-    assert.equal(ribbons.positions.length, 6 * points * singles);
+    assert.ok(ribbons.positions.length >= 6 * points * singles && ribbons.positions.length <= 6 * points * count);
     assert.equal(cards === null, singles === count);
     assert.equal(strokes === null, cards === null);
     const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;

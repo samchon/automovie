@@ -200,7 +200,7 @@ function softenPartCrease(
 const SPACING: number = 0.0025;
 
 /** Share by which an interior hair part blends toward the coverage flanking both sides. */
-const PART_TINT_BLEND: number = 0.75;
+const PART_TINT_BLEND: number = 0.88;
 
 /** Share by which an interior hair part blends toward the shadow flanking both sides. */
-const PART_SHADOW_BLEND: number = 0.65;
+const PART_SHADOW_BLEND: number = 0.72;

@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
   IAutoMovieHumanHairHem,
-  IAutoMovieHumanHairLock,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
 } from "@automovie/interface";
@@ -16,6 +15,7 @@ import { levelHumanHairHem } from "../hair-style/levelHumanHairHem";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_HAIR_DENSITY } from "./HUMAN_HAIR_DENSITY";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
+import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairPreparedSurface } from "./IHumanHairPreparedSurface";
@@ -62,7 +62,7 @@ export function prepareHumanHeadHair(
   const surface: IHumanHairPreparedSurface = prepared ?? prepareHumanHairSurface(skin);
   const centre: AutoMovieVector3Tuple = surface.centre;
   const length: number = hair.length / 1000;
-  const design: IAutoMovieHumanHairDesign = roundPosteriorCrown(styleHumanHair(hair), length);
+  const design: IAutoMovieHumanHairDesign = styleHumanHair(hair);
   // Authored on a square centimetre.
   const share: number = hair.density === undefined ? 1 : 1e4 * hair.density / HUMAN_HAIR_DENSITY;
   const raised: number = (hair.recession ?? 0) / 1000;
@@ -70,14 +70,13 @@ export function prepareHumanHeadHair(
     ? prepareHumanHairline(skin, hair.hairline, centre[1], raised)
     : followHumanHairline(hair.hairline, centre, raised);
   const roots: IHumanHairRoots = plantHumanHairRoots(
-    skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * HUMAN_HAIR_DENSITY, seed,
+    skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre, surface.height), share * HUMAN_HAIR_DENSITY, seed,
   );
   const strands: IHumanHairStrands = dressHumanHair(
     design, skin, surface, surface.shell, roots, VERTICES, length, helix, share,
     hair.fibreUm === undefined ? HUMAN_HAIR_RADIUS : hair.fibreUm / 2e6,
     surface.body,
   );
-  settlePosteriorCrown(strands, design, surface, length);
   const hem: IAutoMovieHumanHairHem | null = design.hem;
   if (hem !== null) {
     const { positions }: IHumanHairRoots = roots;
@@ -107,89 +106,25 @@ export function prepareHumanHeadHair(
 }
 
 /**
- * Ease excessive posterior-superior crown loft on free hanging cuts so hair drapes
- * smoothly around the occiput instead of projecting into a squared back-top corner.
- */
-function roundPosteriorCrown(design: IAutoMovieHumanHairDesign, length: number): IAutoMovieHumanHairDesign {
-  if (length < 0.1) return design;
-  let changed: boolean = false;
-  const locks: IAutoMovieHumanHairLock[] = design.locks.map((lock: IAutoMovieHumanHairLock): IAutoMovieHumanHairLock => {
-    if (lock.tie !== null || lock.rope !== null || lock.hold >= 0.5 || lock.length * length < 0.1) return lock;
-    const rootBack: number = U.smoothstepBetween(115, 145, Math.abs(lock.root.bearing));
-    const rootHigh: number = U.smoothstepBetween(20, 45, lock.root.elevation);
-    const rootWeight: number = rootBack * rootHigh;
-    const path: IAutoMovieHumanHairLock["path"] = lock.path.map((point) => {
-      const back: number = U.smoothstepBetween(115, 145, Math.abs(point.bearing));
-      const dome: number = U.smoothstepBetween(5, 25, point.elevation) * (1 - U.smoothstepBetween(65, 85, point.elevation));
-      const weight: number = back * dome;
-      if (weight <= 0) return point;
-      changed = true;
-      return { ...point, off: point.off * (1 - 0.55 * weight) };
-    });
-    if (rootWeight <= 0 && path === lock.path) return lock;
-    changed = true;
-    return { ...lock, rise: lock.rise * (1 - 0.45 * rootWeight), path };
-  });
-  return changed ? { ...design, locks } : design;
-}
-
-/**
- * Gently settle excess radial standoff across the parieto-occipital back-top corner on
- * free hanging cuts so gravity rounds the posterior crown smoothly over the skull.
- */
-function settlePosteriorCrown(
-  strands: IHumanHairStrands,
-  design: IAutoMovieHumanHairDesign,
-  surface: IHumanHairPreparedSurface,
-  length: number,
-): void {
-  if (length < 0.12) return;
-  if (!design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
-    lock.tie === null && lock.rope === null && lock.hold < 0.5)) return;
-  const { count, points, positions }: IHumanHairStrands = strands;
-  const [cx, cy, cz]: AutoMovieVector3Tuple = surface.centre;
-  const target: number = 0.011 * surface.height / 0.117;
-  for (let i: number = 0; i < count; ++i) {
-    const base: number = 3 * points * i;
-    for (let k: number = 1; k < points; ++k) {
-      const at: number = base + 3 * k;
-      const rx: number = positions[at]! - cx;
-      const ry: number = positions[at + 1]! - cy;
-      if (rx >= 0 || ry <= 0) continue;
-      const rz: number = positions[at + 2]! - cz;
-      const horiz: number = AutoMovieGeometryMath.hypot(rx, rz);
-      if (horiz < 1e-6) continue;
-      const back: number = U.smoothstepBetween(0.25, 0.78, -rx / horiz);
-      if (back <= 0) continue;
-      const polar: number = AutoMovieGeometryMath.atan2(horiz, ry);
-      const corner: number = U.smoothstepBetween(0.32, 0.68, polar) * (1 - U.smoothstepBetween(1.02, 1.38, polar));
-      const weight: number = back * corner;
-      if (weight <= 0) continue;
-      const radius: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
-      const skin: number = surface.shell.radius(rx, ry, rz);
-      const excess: number = radius - skin - target;
-      if (excess <= 0) continue;
-      const scale: number = (skin + target + excess * (1 - 0.68 * weight)) / radius;
-      positions[at] = cx + rx * scale;
-      positions[at + 1] = cy + ry * scale;
-      positions[at + 2] = cz + rz * scale;
-    }
-  }
-}
-
-/**
- * Waver of the hairline, metres: two crossed sines of 1.15 and 0.62 mm over the
- * forehead's width.
+ * Organic multi-frequency waver of the hairline, metres, scaled proportionally to head height:
+ * macro (~2.4 mm) and mid (~1.2 mm) undulations plus fine (~0.9 mm) follicle-cluster irregularity
+ * so the frontal edge never reads as a ruler-straight line.
  *
  * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the waver of its
- *   hairline
+ *   hairline, extended with head-scaled multi-frequency micro-irregularity
  */
-function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): number {
-  const x: number = 1000 * (point[2] - centre[2]);
-  const y: number = 1000 * (point[1] - centre[1]);
-  const z: number = 1000 * (point[0] - centre[0]);
-  return 0.00115 * AutoMovieGeometryMath.sin(0.14 * x + 0.09 * z) +
-    0.00062 * AutoMovieGeometryMath.sin(0.52 * y - 0.46 * z);
+function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple, height: number): number {
+  const scale: number = height / HUMAN_HAIR_SOURCE_HEIGHT;
+  const invScale: number = 1000 / scale;
+  const x: number = (point[2] - centre[2]) * invScale;
+  const y: number = (point[1] - centre[1]) * invScale;
+  const z: number = (point[0] - centre[0]) * invScale;
+  const anterior: number = 0.35 + 0.65 * U.smoothstepBetween(-0.02 * scale, 0.03 * scale, point[0] - centre[0]);
+  return scale * anterior * (
+    0.0024 * AutoMovieGeometryMath.sin(0.11 * x + 0.08 * z) +
+    0.0012 * AutoMovieGeometryMath.sin(0.31 * x - 0.27 * y + 0.19 * z) +
+    0.0009 * AutoMovieGeometryMath.sin(0.73 * x + 0.59 * y - 0.52 * z)
+  );
 }
 
 /**
