@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeBow, AutoMovieArchetypeStageQuiver, AutoMovieArchetypeStageShaftToken } from "@automovie/archetypes";
+import { AutoMovieArchetypeBow, AutoMovieArchetypeHolster, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -54,7 +54,7 @@ function takesArrow(): IStagedCase {
   const point = onPart("arrow", "tip");
   return companyCase("archery-quiver-draw", {
     seconds: 3.2, persons: ARCHER,
-    things: () => [...equipment(), inHand.loose(AutoMovieArchetypeStageQuiver.create({ location: here(), id: "quiver", length: TUBE, diameter: 0.09, wall: 0.003, slots: 12, mass: 0.65 }, 1))],
+    things: () => [...equipment(), inHand.loose(AutoMovieArchetypeHolster.create({ kind: "quiver", location: here(), id: "quiver", length: TUBE, diameter: 0.09, wall: 0.003, slots: 12, mass: 0.65 }, 1))],
     does: () => [
       ...keepsBow(null), jointKept("bow", "string", 0), inHand.holds("quiver", { a: onPart("quiver"), b: shifted(onPart("a"), limbs.metres({ x: -0.23, y: 0.45 - limbs.HIPS, z: -0.12 })) }),
       inHand.holds("arrow", { a: point, b: facing(slot) }, at("takes/end")),
@@ -173,7 +173,7 @@ function fullDraw(anchor: string, metres: number): readonly IAutoMovieStagingSta
 function equipment(): readonly IPlacedModel[] {
   return [
     inHand.loose(AutoMovieArchetypeBow.create({ location: here(), id: "bow", kind: "horseBow", model: "warrior", depth: 0.032, nockHeight: 0.01, riserLength: 0.25 }, 1), [{ of: "string", value: 0 }]),
-    inHand.loose(AutoMovieArchetypeStageShaftToken.create({ location: here(), id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1)),
+    inHand.loose(AutoMovieArchetypeProjectile.create({ location: here(), id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1)),
   ];
 }
 

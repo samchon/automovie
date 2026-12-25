@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
     mass: number;
     /**
      * Length of the padded two-handed sword it holds, metres: the `length` given
-     * to `AutoMovieArchetypeStageTwoHandedSwordProp`.
+     * to `AutoMovieArchetypeStageBladeProp` for its `longsword`.
      */
     display: number;
 

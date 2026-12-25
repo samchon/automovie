@@ -17,13 +17,13 @@ import { BOW_DRAW_LENGTH } from "../../internal/stage-prop-geometry/BOW_DRAW_LEN
 import { BOW_MODELS } from "../../internal/stage-prop-geometry/BOW_MODELS";
 import { BOW_UNITS } from "../../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
-import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
-import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
 import { HAND_BOW_BUILD } from "../../internal/archery-geometry/HAND_BOW_BUILD";
 
 /**
- * A bow that is braced, drawn and loosed: a longbow, a recurve, a horse bow or a
- * crossbow. Its limbs bend and its string follows the hand or the crank.
+ * Declares a bow that is braced, drawn and loosed, also as a stage prop: a bow
+ * drawn by hand, which is a longbow, a recurve or a horse bow, or a crossbow on
+ * its stock, spanned by a crank or by hand with a foot in its stirrup. Its limbs
+ * bend and its string follows the hand or the crank.
  */
 export namespace AutoMovieArchetypeBow {
   /**
@@ -76,57 +76,14 @@ export namespace AutoMovieArchetypeBow {
     return createBowArchetype(params, seed);
   }
 
-  /* The bow's companion types, constants, bands and rules. */
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get longbow(): (
-      params: AutoMovieArchetypeStageHandBowProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHandBowProp.Affordance,
-      AutoMovieArchetypeStageHandBowProp.Dimension
-    > {
-      return AutoMovieArchetypeStageHandBowProp.create;
-    },
-    get recurve(): (
-      params: AutoMovieArchetypeStageHandBowProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHandBowProp.Affordance,
-      AutoMovieArchetypeStageHandBowProp.Dimension
-    > {
-      return AutoMovieArchetypeStageHandBowProp.create;
-    },
-    get horseBow(): (
-      params: AutoMovieArchetypeStageHandBowProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHandBowProp.Affordance,
-      AutoMovieArchetypeStageHandBowProp.Dimension
-    > {
-      return AutoMovieArchetypeStageHandBowProp.create;
-    },
-    get crossbow(): (
-      params: AutoMovieArchetypeStageStockBowProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageStockBowProp.Affordance,
-      AutoMovieArchetypeStageStockBowProp.Dimension
-    > {
-      return AutoMovieArchetypeStageStockBowProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /**
    * The kinds:
    *
    * - `longbow`: a longbow, after the Mary Rose bow X1-3's approximations.
    * - `recurve`: an Olympic recurve, after Hoyt's Grand Prix bows.
    * - `horseBow`: a Korean traditional horse bow.
-   * - `crossbow`: a crossbow with a stock, a stirrup and a cranequin
-   *   (`AutoMovieArchetypeStageStockBowProp`).
-   *
-   * The hand bows are built by `AutoMovieArchetypeStageHandBowProp`.
+   * - `crossbow`: a crossbow with a stock, a stirrup and, by its `spanning`, a
+   *   cranequin.
    */
   export type Kind = "longbow" | "recurve" | "horseBow" | "crossbow";
 

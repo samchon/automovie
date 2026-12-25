@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHandgun, AutoMovieArchetypeLongGun, AutoMovieArchetypeMagazine, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
+import { AutoMovieArchetypeHandgun, AutoMovieArchetypeHolster, AutoMovieArchetypeLongGun, AutoMovieArchetypeMagazine, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingCouplingMember, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -303,16 +303,17 @@ function pistol(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeHandgun.create({ location: here(), id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: TRIGGER }, 1), [{ of: "slide", value: 0 }]);
 }
 function holster(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageHolster.create({
+  return inHand.loose(AutoMovieArchetypeHolster.create({
+    kind: "holster",
     location: here(), id: "holster", depth: 0.14, width: 0.07, thickness: 0.04, wall: 0.003, exposed: 0.05, loopThickness: 0.01, loopHeight: 0.06, loopWidth: 0.06, mass: 0.22,
   }, 1));
 }
 function round(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageBallProp.create({ location: here(), id: "round", diameter: BULLET.diameter, mass: BULLET.mass }, 1));
+  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "ball", location: here(), id: "round", diameter: BULLET.diameter, mass: BULLET.mass }, 1));
 }
 
 function cartridge(id: string, sizes: typeof CASE | IRound = CASE): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id, sizes: "specimen", ...sizes }, 1));
+  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id, sizes: "specimen", ...sizes }, 1));
 }
 
 /** Metres and kilograms of a cartridge. */

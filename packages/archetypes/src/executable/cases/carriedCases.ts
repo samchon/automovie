@@ -12,12 +12,6 @@ import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
-import { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
-import { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
-import { AutoMovieArchetypeStageHolster } from "../../models/weapons/AutoMovieArchetypeStageHolster";
-import { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
-import { AutoMovieArchetypeStageShaftToken } from "../../models/weapons/AutoMovieArchetypeStageShaftToken";
-import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMovieArchetypeStageStockBowProp";
 import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -57,9 +51,9 @@ function magazineOf(
 
 /** An arrow of its author's own sizes, with a head and feathers. */
 const fletchedShaft = (
-  changes: Partial<Extract<AutoMovieArchetypeStageShaftToken.IParams, { kind: "arrow" }>>,
+  changes: Partial<Extract<AutoMovieArchetypeProjectile.IParams, { kind: "arrow" }>>,
 ) =>
-  AutoMovieArchetypeStageShaftToken.create({
+  AutoMovieArchetypeProjectile.create({
     ...PROJECTILE_INPUTS.arrowSpecimen,
     ...changes,
     kind: "arrow",
@@ -455,7 +449,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-arrow-of-its-own-sizes": {
     create: () =>
-      AutoMovieArchetypeStageShaftToken.create(
+      AutoMovieArchetypeProjectile.create(
         {
           kind: "arrow",
           sizes: "specimen",
@@ -483,7 +477,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-arrow-headed": {
     create: () =>
-      AutoMovieArchetypeStageShaftToken.create(
+      AutoMovieArchetypeProjectile.create(
         {
           kind: "arrow",
           model: "az472",
@@ -919,7 +913,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-blade-carrier": {
     create: () =>
-      AutoMovieArchetypeStageBladeCarrier.create(
+      AutoMovieArchetypeHolster.create(
         {
           kind: "scabbard",
           ...COSTUME_INPUTS.scabbard,
@@ -980,8 +974,9 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-holster": {
     create: () =>
-      AutoMovieArchetypeStageHolster.create(
+      AutoMovieArchetypeHolster.create(
         {
+          kind: "holster",
           model: "lowRide",
           ...COSTUME_INPUTS.holster,
         },
@@ -1029,8 +1024,9 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-holster-closed-faulty": {
     create: () =>
-      AutoMovieArchetypeStageHolster.create(
+      AutoMovieArchetypeHolster.create(
         {
+          kind: "holster",
           model: "midRide",
           ...COSTUME_INPUTS.holster,
           wall: 0.021,
@@ -1041,8 +1037,9 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-holster-strapped": {
     create: () =>
-      AutoMovieArchetypeStageHolster.create(
+      AutoMovieArchetypeHolster.create(
         {
+          kind: "holster",
           model: "lowRide",
           ...COSTUME_INPUTS.holster,
           strap: { open: 90 },
@@ -1092,7 +1089,8 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-quiver-own-sizes": {
     create: () =>
-      AutoMovieArchetypeStageQuiver.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "quiver",
         length: 0.62,
         diameter: 0.12,
         wall: 0.005,
@@ -1108,7 +1106,8 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-quiver-solid-faulty": {
     create: () =>
-      AutoMovieArchetypeStageQuiver.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "quiver",
         ...COSTUME_INPUTS.quiver,
         wall: 0.045,
       }),
@@ -1116,7 +1115,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-scabbard-solid-faulty": {
     create: () =>
-      AutoMovieArchetypeStageBladeCarrier.create({
+      AutoMovieArchetypeHolster.create({
         kind: "scabbard",
         blade: "knight",
         ...COSTUME_INPUTS.scabbard,
@@ -1126,8 +1125,9 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-quiver": {
     create: () =>
-      AutoMovieArchetypeStageQuiver.create(
+      AutoMovieArchetypeHolster.create(
         {
+          kind: "quiver",
           ...COSTUME_INPUTS.quiver,
         },
         3,
@@ -1182,7 +1182,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-hand-bow": {
     create: () =>
-      AutoMovieArchetypeStageHandBowProp.create({ kind: "longbow", nockHeight: 0.012 }, 1),
+      AutoMovieArchetypeBow.create({ kind: "longbow", nockHeight: 0.012 }, 1),
     promises: [
       {
         name: "the display bow stands on its lower tip",
@@ -1204,7 +1204,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-stock-bow": {
-    create: () => AutoMovieArchetypeStageStockBowProp.create({ triggerTravel: 0.004, spanning: "cranequin" }, 1),
+    create: () => AutoMovieArchetypeBow.create({ kind: "crossbow", triggerTravel: 0.004, spanning: "cranequin" }, 1),
     promises: [
       {
         name: "the crossbow's stock butt stands at the origin along the stock",
@@ -1243,7 +1243,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-hand-bow-specimen": {
     create: () =>
-      AutoMovieArchetypeStageHandBowProp.create({
+      AutoMovieArchetypeBow.create({
         kind: "horseBow",
         sizes: "specimen",
         length: 1.05,
@@ -1282,7 +1282,8 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-stock-bow-specimen": {
     create: () =>
-      AutoMovieArchetypeStageStockBowProp.create({
+      AutoMovieArchetypeBow.create({
+        kind: "crossbow",
         sizes: "specimen",
         length: 0.65,
         depth: 0.05,
@@ -1337,7 +1338,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-shaft-token": {
     create: () =>
-      AutoMovieArchetypeStageShaftToken.create(
+      AutoMovieArchetypeProjectile.create(
         {
           kind: "arrow",
           ...PROJECTILE_INPUTS.arrow,

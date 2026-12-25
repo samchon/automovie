@@ -1,4 +1,4 @@
-import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
+import { PROJECTILE_MODELS } from "../stage-prop-geometry/PROJECTILE_MODELS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,19 +6,19 @@ import { test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 
 type ArrowParams = Extract<
-  AutoMovieArchetypeStageShaftToken.IParams,
+  AutoMovieArchetypeProjectile.IParams,
   { kind: "arrow" }
 >;
 
 function build(
   declaration: IAutoMovieModelDeclaration<
-    AutoMovieArchetypeStageShaftToken.Affordance,
-    AutoMovieArchetypeStageShaftToken.Dimension
+    AutoMovieArchetypeProjectile.Affordance,
+    AutoMovieArchetypeProjectile.Dimension
   >,
 ) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -33,7 +33,7 @@ function build(
 }
 
 const arrow = (params: Omit<ArrowParams, "kind">, seed: number) =>
-  AutoMovieArchetypeStageShaftToken.create({ ...params, kind: "arrow" }, seed);
+  AutoMovieArchetypeProjectile.create({ ...params, kind: "arrow" }, seed);
 
 test("seats an arrow's nock at the origin, centres the shaft grip and puts the tip at the length", (): void => {
   const specs: readonly Omit<ArrowParams, "kind">[] = [
@@ -45,10 +45,10 @@ test("seats an arrow's nock at the origin, centres the shaft grip and puts the t
       const built = build(arrow(params, seed));
       const { model } = built;
       const length: number = model.dimensions.length!;
-      const site = (id: AutoMovieArchetypeStageShaftToken.Affordance) =>
+      const site = (id: AutoMovieArchetypeProjectile.Affordance) =>
         model.affordances.find((contact) => contact.id === id)!;
       const height = (
-        id: AutoMovieArchetypeStageShaftToken.Affordance,
+        id: AutoMovieArchetypeProjectile.Affordance,
       ): number => site(id).frame.translation.y;
       const label: string = `${params.model}@${seed}`;
       assert.ok(Math.abs(height("nock")) <= 1e-9, label);

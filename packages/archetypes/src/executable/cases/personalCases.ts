@@ -4,12 +4,6 @@ import { WRIST_INPUTS } from "./internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
-import { AutoMovieArchetypeCostumeCuirass } from "../../models/weapons/AutoMovieArchetypeCostumeCuirass";
-import { AutoMovieArchetypeCostumeGauntlet } from "../../models/weapons/AutoMovieArchetypeCostumeGauntlet";
-import { AutoMovieArchetypeCostumeGreave } from "../../models/weapons/AutoMovieArchetypeCostumeGreave";
-import { AutoMovieArchetypeCostumeHelmet } from "../../models/weapons/AutoMovieArchetypeCostumeHelmet";
-import { AutoMovieArchetypeCostumeMail } from "../../models/weapons/AutoMovieArchetypeCostumeMail";
-import { AutoMovieArchetypeCostumeVambrace } from "../../models/weapons/AutoMovieArchetypeCostumeVambrace";
 import { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
@@ -765,7 +759,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-cuirass": {
-    create: () => AutoMovieArchetypeCostumeCuirass.create({ model: "met23084" }, 1),
+    create: () => AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -777,7 +771,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-gauntlet": {
-    create: () => AutoMovieArchetypeCostumeGauntlet.create({ thickness: 0.0015 }, 1),
+    create: () => AutoMovieArchetypeArmour.create({ kind: "gauntlet", thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -789,7 +783,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-greave": {
-    create: () => AutoMovieArchetypeCostumeGreave.create({ thickness: 0.0015 }, 1),
+    create: () => AutoMovieArchetypeArmour.create({ kind: "greave", thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -802,7 +796,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-costume-helmet": {
     create: () =>
-      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "openHelmet", thickness: 0.002 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -814,7 +808,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-mail": {
-    create: () => AutoMovieArchetypeCostumeMail.create({ depth: 0.28 }, 1),
+    create: () => AutoMovieArchetypeArmour.create({ kind: "mail", depth: 0.28 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -826,7 +820,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-vambrace": {
-    create: () => AutoMovieArchetypeCostumeVambrace.create({ thickness: 0.0015 }, 1),
+    create: () => AutoMovieArchetypeArmour.create({ kind: "vambrace", thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       {

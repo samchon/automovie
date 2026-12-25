@@ -13,12 +13,6 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
-import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
-import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
-import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
-import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
-import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 function build(declaration: IAutoMovieModelDeclaration) {
@@ -41,7 +35,7 @@ describe("stage stone and projectile declarations", (): void => {
       [1, 2.72],
     ] as const) {
       const built = build(
-        AutoMovieArchetypeStageStoneProp.create({ mass, gravity }),
+        AutoMovieArchetypeProjectile.create({ kind: "stone", mass, gravity }),
       );
       const diameter: number = built.model.dimensions.diameter!;
       const expected: number = Math.cbrt((6 * mass) / (Math.PI * 1000 * gravity));
@@ -73,7 +67,7 @@ describe("stage stone and projectile declarations", (): void => {
   test("NMM 11461 bolt requires explicit headWidth and mass and Met 33754 requires explicit diameter", (): void => {
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageShaftToken.create({
+        AutoMovieArchetypeProjectile.create({
           kind: "bolt",
           model: "nmm11461",
           pinch: 0.03,
@@ -83,7 +77,7 @@ describe("stage stone and projectile declarations", (): void => {
     );
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageShaftToken.create({
+        AutoMovieArchetypeProjectile.create({
           kind: "bolt",
           model: "met33754",
           pinch: 0.03,
@@ -93,7 +87,7 @@ describe("stage stone and projectile declarations", (): void => {
     );
 
     const nmm = build(
-      AutoMovieArchetypeStageShaftToken.create({
+      AutoMovieArchetypeProjectile.create({
         kind: "bolt",
         model: "nmm11461",
         headWidth: 0.014,
@@ -108,7 +102,7 @@ describe("stage stone and projectile declarations", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, nmm.publication), []);
 
     const met = build(
-      AutoMovieArchetypeStageShaftToken.create({
+      AutoMovieArchetypeProjectile.create({
         kind: "bolt",
         model: "met33754",
         diameter: 0.0136,
@@ -127,7 +121,7 @@ describe("stage stone and projectile declarations", (): void => {
       [{ kind: "bolt", ...boltSpecimen }, 2],
       [{ kind: "bolt", ...boltSpecimen, fletching: { ...boltSpecimen.fletching, count: 4 } }, 4],
     ] as const) {
-      const built = build(AutoMovieArchetypeStageShaftToken.create(params));
+      const built = build(AutoMovieArchetypeProjectile.create(params));
       const { length, diameter, mass, head, fletching } = params;
       assert.ok(Math.abs(archetypeExtent(built.reader, "y").high - length) <= 1e-9);
       assert.ok(Math.abs(archetypeExtent(built.reader, "y", ["head"]).size - head) <= 1e-9);
@@ -141,34 +135,38 @@ describe("stage stone and projectile declarations", (): void => {
       assert.ok(built.model.properties!.centerOfMass.y > length / 2);
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
-    const arrow = build(AutoMovieArchetypeStageShaftToken.create({ kind: "arrow", ...arrowSpecimen }));
+    const arrow = build(AutoMovieArchetypeProjectile.create({ kind: "arrow", ...arrowSpecimen }));
     assert.ok(Math.abs(arrow.model.masses.head! - arrowSpecimen.headMass) <= 1e-12);
     // A read arrow stays the bare shaft its record measures.
-    const bare = build(AutoMovieArchetypeStageShaftToken.create({ kind: "arrow", ...PROJECTILE_INPUTS.arrow }, 1));
+    const bare = build(AutoMovieArchetypeProjectile.create({ kind: "arrow", ...PROJECTILE_INPUTS.arrow }, 1));
     assert.deepEqual(bare.model.parts.map(({ id }) => id), ["shaft"]);
   });
 
   test("shot, grenades, cartridges and stones take the author's own sizes and material", (): void => {
-    const shot = build(AutoMovieArchetypeStageRoundProp.create({
+    const shot = build(AutoMovieArchetypeProjectile.create({
+      kind: "roundShot",
       sizes: "specimen", diameter: 0.05, mass: 0.17, material: "stone",
     }));
     assert.ok(Math.abs(archetypeExtent(shot.reader, "x").size - 0.05) <= 1e-9);
-    const grenade = build(AutoMovieArchetypeStageGrenadeProp.create({
+    const grenade = build(AutoMovieArchetypeProjectile.create({
+      kind: "grenade",
       sizes: "specimen", diameter: 0.057, length: 0.1, mass: 0.35, fuzeRadius: 0.012,
     }));
     assert.ok(Math.abs(archetypeExtent(grenade.reader, "y").size - 0.1) <= 1e-9);
-    const cartridge = build(AutoMovieArchetypeStageCartridgeProp.create({
+    const cartridge = build(AutoMovieArchetypeProjectile.create({
+      kind: "cartridge",
       sizes: "specimen", diameter: 0.019, length: 0.08, mass: 0.05,
     }));
     assert.ok(Math.abs(archetypeExtent(cartridge.reader, "y").size - 0.08) <= 1e-9);
-    const stone = build(AutoMovieArchetypeStageStoneProp.create({ sizes: "specimen", mass: 4, gravity: 2.4 }));
+    const stone = build(AutoMovieArchetypeProjectile.create({ kind: "stone", sizes: "specimen", mass: 4, gravity: 2.4 }));
     assert.ok(Math.abs(stone.model.dimensions.diameter! - Math.cbrt((6 * 4) / (Math.PI * 1000 * 2.4))) <= 1e-12);
     assertArchetypeFault(
-      AutoMovieArchetypeStageRoundProp.create({ sizes: "specimen", diameter: 0.05 }),
+      AutoMovieArchetypeProjectile.create({ kind: "roundShot", sizes: "specimen", diameter: 0.05 }),
       /The specimen has a mass/,
     );
     assertArchetypeFault(
-      AutoMovieArchetypeStageGrenadeProp.create({
+      AutoMovieArchetypeProjectile.create({
+        kind: "grenade",
         sizes: "specimen", diameter: 0.057, length: 0.05, mass: 0.35, fuzeRadius: 0.012,
       }),
       /holds its body and the fuze on it/,
@@ -177,7 +175,7 @@ describe("stage stone and projectile declarations", (): void => {
 
   test("round shot applies cited sphere drag while ball, grenade and cartridge require explicit unmeasured inputs", (): void => {
     const shot = build(
-      AutoMovieArchetypeStageRoundProp.create({ model: "sixPounder" }),
+      AutoMovieArchetypeProjectile.create({ kind: "roundShot", model: "sixPounder" }),
     );
     const shotDiameter = shot.model.dimensions.diameter!;
     assert.equal(shot.model.drag?.coefficient, PROJECTILE_FLIGHT.sphere);
@@ -191,11 +189,12 @@ describe("stage stone and projectile declarations", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, shot.publication), []);
 
     assert.ok(
-      !compiler.model.compile(AutoMovieArchetypeStageBallProp.create({}))
+      !compiler.model.compile(AutoMovieArchetypeProjectile.create({ kind: "ball" }))
         .success,
     );
     const ball = build(
-      AutoMovieArchetypeStageBallProp.create({
+      AutoMovieArchetypeProjectile.create({
+        kind: "ball",
         diameter: 0.0176,
         mass: 0.0324,
       }),
@@ -206,19 +205,21 @@ describe("stage stone and projectile declarations", (): void => {
 
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageGrenadeProp.create({}),
+        AutoMovieArchetypeProjectile.create({ kind: "grenade" }),
       ).success,
     );
     assert.ok(
       compiler.model.compile(
-        AutoMovieArchetypeStageGrenadeProp.create({
+        AutoMovieArchetypeProjectile.create({
+          kind: "grenade",
           fuzeRadius: 0.04,
         }),
       ).success,
       "a fuze wider than its ball is drawn as measured",
     );
     const grenade = build(
-      AutoMovieArchetypeStageGrenadeProp.create({
+      AutoMovieArchetypeProjectile.create({
+        kind: "grenade",
         fuzeRadius: 0.015,
       }),
     );
@@ -231,11 +232,12 @@ describe("stage stone and projectile declarations", (): void => {
 
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageCartridgeProp.create({}),
+        AutoMovieArchetypeProjectile.create({ kind: "cartridge" }),
       ).success,
     );
     const cartridge = build(
-      AutoMovieArchetypeStageCartridgeProp.create({
+      AutoMovieArchetypeProjectile.create({
+        kind: "cartridge",
         diameter: 0.0165,
       }),
     );

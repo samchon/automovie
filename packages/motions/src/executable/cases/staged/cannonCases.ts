@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
+import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -347,13 +347,13 @@ function wire(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStagePrimingWire.create({ location: here(), id: "wire", mass: 0.025 }, 1));
 }
 function primer(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "primer", sizes: "specimen", ...TUBE }, 1));
+  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id: "primer", sizes: "specimen", ...TUBE }, 1));
 }
 function friction(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "friction", sizes: "specimen", length: PULL, diameter: 0.0012, mass: 0.0005 }, 1));
+  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id: "friction", sizes: "specimen", length: PULL, diameter: 0.0012, mass: 0.0005 }, 1));
 }
 function charge(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "charge", sizes: "specimen", ...CHARGE }, 1));
+  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id: "charge", sizes: "specimen", ...CHARGE }, 1));
 }
 function roundShot(): ReturnType<typeof AutoMovieArchetypeProjectile.create> {
   return AutoMovieArchetypeProjectile.create({ location: here(), id: "shot", kind: "roundShot", model: "sixPounder" }, 1);

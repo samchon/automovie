@@ -19,12 +19,12 @@ import { createHolsterArchetype } from "../../internal/seeded-parameters/createH
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../../internal/wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_BLADE_BANDS } from "../../internal/wearable-geometry/HOLSTER_BLADE_BANDS";
-import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
-import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
-import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
-import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
 
-/** Constructs the holster archetype declaration from its authored parameters. */
+/**
+ * Declares what carries a weapon or its ammunition on the body, also as a stage
+ * prop: a holster on a belt, a scabbard or a sheath for a blade, a quiver with a
+ * place for each arrow, or a pouch that is a cartridge box with its lid.
+ */
 export namespace AutoMovieArchetypeHolster {
   /**
    * A container worn on the body that a weapon or its ammunition is drawn from
@@ -80,64 +80,14 @@ export namespace AutoMovieArchetypeHolster {
     return createHolsterArchetype(params, seed);
   }
 
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get holster(): (
-      params: AutoMovieArchetypeStageHolster.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHolster.Affordance,
-      AutoMovieArchetypeStageHolster.Dimension
-    > {
-      return AutoMovieArchetypeStageHolster.create;
-    },
-    get scabbard(): (
-      params: AutoMovieArchetypeStageBladeCarrier.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageBladeCarrier.Affordance,
-      AutoMovieArchetypeStageBladeCarrier.Dimension
-    > {
-      return AutoMovieArchetypeStageBladeCarrier.create;
-    },
-    get sheath(): (
-      params: AutoMovieArchetypeStageBladeCarrier.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageBladeCarrier.Affordance,
-      AutoMovieArchetypeStageBladeCarrier.Dimension
-    > {
-      return AutoMovieArchetypeStageBladeCarrier.create;
-    },
-    get quiver(): (
-      params: AutoMovieArchetypeStageQuiver.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageQuiver.Affordance,
-      AutoMovieArchetypeStageQuiver.Dimension
-    > {
-      return AutoMovieArchetypeStageQuiver.create;
-    },
-    get pouch(): (
-      params: AutoMovieArchetypeStagePouch.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePouch.Affordance,
-      AutoMovieArchetypeStagePouch.Dimension
-    > {
-      return AutoMovieArchetypeStagePouch.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /**
-   * The kinds, each built by its own producer:
+   * The kinds:
    *
-   * - `holster`: a handgun's belt holster, `AutoMovieArchetypeStageHolster`.
-   * - `scabbard`: a sword's scabbard, `AutoMovieArchetypeStageBladeCarrier`.
-   * - `sheath`: a knife's or a dagger's sheath,
-   *   `AutoMovieArchetypeStageBladeCarrier`.
-   * - `quiver`: an archer's quiver, `AutoMovieArchetypeStageQuiver`.
-   * - `pouch`: a worn pouch with a lid and slots, `AutoMovieArchetypeStagePouch`.
+   * - `holster`: a handgun's belt holster.
+   * - `scabbard`: a sword's scabbard.
+   * - `sheath`: a knife's or a dagger's sheath.
+   * - `quiver`: an archer's quiver.
+   * - `pouch`: a soldier's cartridge box, with a lid and slots.
    */
   export type Kind = "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
 

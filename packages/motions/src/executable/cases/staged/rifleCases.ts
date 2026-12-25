@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
+import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -232,7 +232,7 @@ function rifle({ rifle: id }: ISoldier, cock: number): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStagePercussionRifle.create({ location: here(), id, cap: true }), [{ of: "cock", value: cock }]);
 }
 function ball(id: string): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageBallProp.create({ location: here(), id, diameter: BALL.diameter, mass: BALL.mass }, 1));
+  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "ball", location: here(), id, diameter: BALL.diameter, mass: BALL.mass }, 1));
 }
 
 /** Metres from the middle of the body to the butt and from the ground to the shoulder, and degrees by which the body is turned from the mark. */

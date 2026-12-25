@@ -8,14 +8,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { STAGE_BLADE_LENGTHS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_LENGTHS";
 import { AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStageFittedCarrier } from "./AutoMovieArchetypeStageFittedCarrier";
-import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
-import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
-import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
-import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
-import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
-import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
 import { AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -65,7 +58,7 @@ describe("stage prop blades", (): void => {
 
   test("fencing props keep their point and only the sabre adds its blade edge", (): void => {
     for (const kind of ["foil", "epee", "sabre"] as const) {
-      const model = build(AutoMovieArchetypeStageFencingProp.create(
+      const model = build(AutoMovieArchetypeStageBladeProp.create(
           { ...inputs, kind, length: 1.1 },
           1,
         ),
@@ -81,9 +74,9 @@ describe("stage prop blades", (): void => {
   });
 
   test("the practice sword and the two-handed sword carry their edges toward +Z", (): void => {
-    const practice = build(AutoMovieArchetypeStagePracticeSwordProp.create({ ...inputs, length: 1.16 }, 1),
+    const practice = build(AutoMovieArchetypeStageBladeProp.create({ kind: "shinai", ...inputs, length: 1.16 }, 1),
     );
-    const twoHanded = build(AutoMovieArchetypeStageTwoHandedSwordProp.create({ ...inputs, length: 1.16 }, 1),
+    const twoHanded = build(AutoMovieArchetypeStageBladeProp.create({ kind: "longsword", ...inputs, length: 1.16 }, 1),
     );
     near(direction(practice, "edge", "y").z, 1, "practice edge");
     near(direction(twoHanded, "edge", "y").z, 1, "two-handed edge");
@@ -94,14 +87,14 @@ describe("stage prop blades", (): void => {
       near(archetypeExtent(model.reader, "y").high, model.model.dimensions.length!, name);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
-    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageTwoHandedSwordProp.create({ ...inputs, length: 0 })));
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageBladeProp.create({ kind: "longsword", ...inputs, length: 0 })));
   });
 });
 
 describe("stage prop shafts and ornaments", (): void => {
   test("a shaft profile stands to its height with a mid-shaft grip", (): void => {
     for (const kind of ["pike", "shuo", "halberd"] as const) {
-      const model = build(AutoMovieArchetypeStageShaftProp.create({ ...inputs, kind, height: 1.5 }, 1),
+      const model = build(AutoMovieArchetypeStageWeaponProp.create({ ...inputs, kind, height: 1.5 }, 1),
       );
       const vertical = archetypeExtent(model.reader, "y");
       near(vertical.low, 0, `${kind} foot`);
@@ -120,11 +113,11 @@ describe("stage prop shafts and ornaments", (): void => {
       near(facing.z, -1, `${kind} grip +Y`);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
-    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageShaftProp.create({ ...inputs, kind: "pike", height: 0 })));
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageWeaponProp.create({ ...inputs, kind: "pike", height: 0 })));
   });
 
   test("a mace carries the grip, point and strike contacts", (): void => {
-    const model = build(AutoMovieArchetypeStageMaceProp.create({ ...inputs, height: 1.5 }, 1),
+    const model = build(AutoMovieArchetypeStageWeaponProp.create({ kind: "mace", ...inputs, height: 1.5 }, 1),
     );
     const height = 1.5;
     const vertical = archetypeExtent(model.reader, "y");
@@ -142,12 +135,12 @@ describe("stage prop shafts and ornaments", (): void => {
     );
     assert.ok(strike.frame.translation.y > grip.frame.translation.y);
     assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
-    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageMaceProp.create({ ...inputs, height: 0 })));
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageWeaponProp.create({ kind: "mace", ...inputs, height: 0 })));
   });
 
   test("a pole blade exposes its shaft marks and adds the side edge only on the side-blade profile", (): void => {
     for (const kind of ["longBlade", "crescentBlade", "sideBlade", "serpentBlade"] as const) {
-      const model = build(AutoMovieArchetypeStagePoleBladeProp.create({ ...inputs, kind, height: 1.6 }, 1),
+      const model = build(AutoMovieArchetypeStageWeaponProp.create({ ...inputs, kind, height: 1.6 }, 1),
       );
       near(archetypeExtent(model.reader, "y").high, 1.6, kind);
       for (const id of ["grip", "grip-lower", "grip-upper", "shaft", "tip", "edge", "rear"])
@@ -162,7 +155,7 @@ describe("stage prop shafts and ornaments", (): void => {
   });
 
   test("a linked prop hinges its ornament end and reports a turn beyond its hinge", (): void => {
-    const model = build(AutoMovieArchetypeStageLinkedProp.create({ ...inputs, height: 1.4 }, 1),
+    const model = build(AutoMovieArchetypeStageWeaponProp.create({ kind: "linked", ...inputs, height: 1.4 }, 1),
     );
     assert.equal(model.model.affordances.find(({ id }) => id === "link")!.kind, "hinge");
     const end = model.model.affordances.find(({ id }) => id === "end")!.frame.translation;

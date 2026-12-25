@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
@@ -49,8 +49,8 @@ function facingWearer(site: string): IArchetypePromise {
 export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-pouch-full": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create(
-        { ...COSTUME_INPUTS.pouch },
+      AutoMovieArchetypeHolster.create(
+        { kind: "pouch", ...COSTUME_INPUTS.pouch },
         3,
       ),
     promises: [
@@ -73,15 +73,16 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-seven-places": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create(
-        { ...COSTUME_INPUTS.pouch, slots: 7 },
+      AutoMovieArchetypeHolster.create(
+        { kind: "pouch", ...COSTUME_INPUTS.pouch, slots: 7 },
         3,
       ),
     promises: [inTin("slot7")],
   },
   "stage-pouch-own-sizes": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         sizes: "specimen",
         length: 0.22,
@@ -103,7 +104,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-no-places": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         slots: 0,
       }),
@@ -111,7 +113,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-too-many-places": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         slots: 21,
       }),
@@ -119,7 +122,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-longer-tins": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         build: { tins: LONGER_TINS },
         slots: 24,
@@ -135,7 +139,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-walls-over-its-tins": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         wall: 0.004,
       }),
@@ -143,7 +148,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-part-of-a-place": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         slots: 2.5,
       }),

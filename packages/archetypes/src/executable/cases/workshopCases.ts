@@ -8,6 +8,7 @@ import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
+import { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
@@ -20,7 +21,6 @@ import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchety
 import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
-import { AutoMovieArchetypeStageHammerProp } from "../../models/props/tool/AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -998,7 +998,8 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "workshop-stage-hammer-prop": {
-    create: () => AutoMovieArchetypeStageHammerProp.create({
+    create: () => AutoMovieArchetypeStageWeaponProp.create({
+      kind: "offsetHammer",
       height: 1.2, mass: 0.2,
     }, 1),
     promises: [

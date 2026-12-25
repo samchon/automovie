@@ -1,4 +1,4 @@
-import { HOLSTER_BLADE_FIT } from "../../internal/wearable-geometry/HOLSTER_BLADE_FIT";
+import { HOLSTER_BLADE_FIT } from "../wearable-geometry/HOLSTER_BLADE_FIT";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
@@ -10,10 +10,10 @@ import { describe, test } from "vitest";
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 function build(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -46,7 +46,7 @@ function out(
   });
 }
 
-describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
+describe("a blade carrier", (): void => {
   for (const [kind, inputs] of [
     ["scabbard", COSTUME_INPUTS.scabbard],
     ["sheath", COSTUME_INPUTS.sheath],
@@ -54,7 +54,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     test(`closes a ${kind}'s body under a lipped throat at its drawn length, the mouth on top and the hook to the wearer`, (): void => {
       for (const seed of [0, 7]) {
         const built = build(
-          AutoMovieArchetypeStageBladeCarrier.create(
+          AutoMovieArchetypeHolster.create(
             { kind, ...inputs },
             seed,
           ),
@@ -113,7 +113,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     });
 
   test("the mouth and belt are independent of mass while a supplied mass must be positive", () => {
-    const create = (mass?: number) => AutoMovieArchetypeStageBladeCarrier.create({
+    const create = (mass?: number) => AutoMovieArchetypeHolster.create({
       kind: "scabbard", blade: "knight", ...COSTUME_INPUTS.scabbard, mass,
     }, 7);
     const outline = build(create()).model;
@@ -124,9 +124,9 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
 
   test("takes the length its blade's source gives, or its author's", (): void => {
     const dimensions = (
-      params: Omit<AutoMovieArchetypeStageBladeCarrier.IParams, "location">,
+      params: Omit<AutoMovieArchetypeHolster.IParams, "location">,
     ) =>
-      build(AutoMovieArchetypeStageBladeCarrier.create({ ...params }, 1))
+      build(AutoMovieArchetypeHolster.create({ ...params }, 1))
         .model.dimensions;
     const { width, length: own, ...sheath } = COSTUME_INPUTS.sheath;
     const dagger = dimensions({ kind: "sheath", blade: "dagger", width, ...sheath });
@@ -149,7 +149,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
   test("reports throat not shorter than carrier length and a missing width that the blade's source does not give", (): void => {
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageBladeCarrier.create({
+        AutoMovieArchetypeHolster.create({
           kind: "scabbard",
           blade: "crecy",
           ...COSTUME_INPUTS.scabbard,
@@ -160,7 +160,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     );
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageBladeCarrier.create({
+        AutoMovieArchetypeHolster.create({
           kind: "scabbard",
           blade: "sabre",
           ...COSTUME_INPUTS.scabbard,
@@ -170,7 +170,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     );
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageBladeCarrier.create({
+        AutoMovieArchetypeHolster.create({
           kind: "sheath",
           blade: "dagger",
           thickness: 0.016,

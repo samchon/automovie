@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
-import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { limitWithin } from "../authored-measures/limitWithin";
@@ -27,9 +26,7 @@ import { declareHandBow } from "./declareHandBow";
  * maker's draw weights. The author's own sizes stand for any other bow.
  */
 export function createBowArchetype(
-  params:
-    | AutoMovieArchetypeBow.IParams
-    | AutoMovieArchetypeStageHandBowProp.IParams,
+  params: AutoMovieArchetypeBow.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,

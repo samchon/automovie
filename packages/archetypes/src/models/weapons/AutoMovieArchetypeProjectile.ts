@@ -16,15 +16,13 @@ import { createProjectileArchetype } from "../../internal/projectile-geometry/cr
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
-import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
-import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
-import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
-import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
-import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
-import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
 import { PROJECTILE_COLORS } from "../../internal/projectile-geometry/PROJECTILE_COLORS";
 
-/** Constructs the projectile archetype declaration from its authored parameters. */
+/**
+ * Declares something that is shot, thrown or loaded, also as a stage prop: a
+ * musket's lead ball, an arrow, a crossbow bolt, a field gun's iron round shot,
+ * a hand grenade, a stone to throw or a paper cartridge.
+ */
 export namespace AutoMovieArchetypeProjectile {
   /**
    * Something a weapon launches or a hand throws, or a soldier loads: a musket
@@ -57,73 +55,6 @@ export namespace AutoMovieArchetypeProjectile {
   > {
     return createProjectileArchetype(params, seed);
   }
-
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get ball(): (
-      params: AutoMovieArchetypeStageBallProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageBallProp.Affordance,
-      AutoMovieArchetypeStageBallProp.Dimension
-    > {
-      return AutoMovieArchetypeStageBallProp.create;
-    },
-    get arrow(): (
-      params: AutoMovieArchetypeStageShaftToken.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftToken.Affordance,
-      AutoMovieArchetypeStageShaftToken.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftToken.create;
-    },
-    get bolt(): (
-      params: AutoMovieArchetypeStageShaftToken.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftToken.Affordance,
-      AutoMovieArchetypeStageShaftToken.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftToken.create;
-    },
-    get roundShot(): (
-      params: AutoMovieArchetypeStageRoundProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageRoundProp.Affordance,
-      AutoMovieArchetypeStageRoundProp.Dimension
-    > {
-      return AutoMovieArchetypeStageRoundProp.create;
-    },
-    get grenade(): (
-      params: AutoMovieArchetypeStageGrenadeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageGrenadeProp.Affordance,
-      AutoMovieArchetypeStageGrenadeProp.Dimension
-    > {
-      return AutoMovieArchetypeStageGrenadeProp.create;
-    },
-    get cartridge(): (
-      params: AutoMovieArchetypeStageCartridgeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageCartridgeProp.Affordance,
-      AutoMovieArchetypeStageCartridgeProp.Dimension
-    > {
-      return AutoMovieArchetypeStageCartridgeProp.create;
-    },
-    get stone(): (
-      params: AutoMovieArchetypeStageStoneProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageStoneProp.Affordance,
-      AutoMovieArchetypeStageStoneProp.Dimension
-    > {
-      return AutoMovieArchetypeStageStoneProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
 
   /**
    * The kinds: a musket `ball`, an `arrow`, a crossbow `bolt`, a field gun's

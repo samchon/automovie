@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 
 /**
@@ -9,7 +8,10 @@ import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
  * at the tip, and left and right are shares of the width from its axis.
  */
 export const STAGE_POLE_BLADE_PROP_BLADES: Readonly<
-  Record<AutoMovieArchetypeStagePoleBladeProp.Kind, IStagePoleBladePropBlade>
+  Record<
+    "longBlade" | "crescentBlade" | "sideBlade" | "serpentBlade",
+    IStagePoleBladePropBlade
+  >
 > = {
   longBlade: {
     sections: [

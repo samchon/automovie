@@ -10,12 +10,8 @@ import { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoM
 import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeStageBallProp } from "../../models/weapons/AutoMovieArchetypeStageBallProp";
-import { AutoMovieArchetypeStageCartridgeProp } from "../../models/weapons/AutoMovieArchetypeStageCartridgeProp";
+import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
-import { AutoMovieArchetypeStageGrenadeProp } from "../../models/weapons/AutoMovieArchetypeStageGrenadeProp";
-import { AutoMovieArchetypeStageRoundProp } from "../../models/weapons/AutoMovieArchetypeStageRoundProp";
-import { AutoMovieArchetypeStageStoneProp } from "../../models/weapons/AutoMovieArchetypeStageStoneProp";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
@@ -442,8 +438,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-ball": {
     create: () =>
-      AutoMovieArchetypeStageBallProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
+          kind: "ball",
           ...PROJECTILE_INPUTS.ball,
         },
         1,
@@ -466,8 +463,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-cartridge": {
     create: () =>
-      AutoMovieArchetypeStageCartridgeProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
+          kind: "cartridge",
           ...PROJECTILE_INPUTS.cartridge,
         },
         1,
@@ -584,8 +582,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-stage-grenade": {
     create: () =>
-      AutoMovieArchetypeStageGrenadeProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
+          kind: "grenade",
           ...PROJECTILE_INPUTS.grenade,
         },
         1,
@@ -609,8 +608,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-round": {
     create: () =>
-      AutoMovieArchetypeStageRoundProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
+          kind: "roundShot",
           ...PROJECTILE_INPUTS.roundShot,
         },
         1,
@@ -633,8 +633,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-stone": {
     create: () =>
-      AutoMovieArchetypeStageStoneProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
+          kind: "stone",
           ...PROJECTILE_INPUTS.stone,
         },
         1,

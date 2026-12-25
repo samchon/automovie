@@ -8,14 +8,12 @@ import { STAGE_AXE } from "../../../internal/stage-prop-geometry/STAGE_AXE";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
-import { AutoMovieArchetypeStageHammerProp } from "../tool/AutoMovieArchetypeStageHammerProp";
-import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
-import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
-import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
-import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
 import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_COLORS";
 
-/** Declares a padded weapon on a shaft for the stage, with a head of any form. */
+/**
+ * Declares a padded weapon on a shaft for the stage: a mace, a pike, a shuo, a
+ * halberd, a blade on a pole, a war hammer or a flail.
+ */
 export namespace AutoMovieArchetypeStageWeaponProp {
   /**
    * A padded weapon on a shaft for the stage. The mace has a round
@@ -41,101 +39,6 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     return createStageWeaponPropArchetype(params, seed);
   }
 
-  /* Authoring controls and affordance ids for the stage silhouettes. */
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get mace(): (
-      params: AutoMovieArchetypeStageMaceProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageMaceProp.Affordance,
-      AutoMovieArchetypeStageMaceProp.Dimension
-    > {
-      return AutoMovieArchetypeStageMaceProp.create;
-    },
-    get pike(): (
-      params: AutoMovieArchetypeStageShaftProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftProp.Affordance,
-      AutoMovieArchetypeStageShaftProp.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftProp.create;
-    },
-    get shuo(): (
-      params: AutoMovieArchetypeStageShaftProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftProp.Affordance,
-      AutoMovieArchetypeStageShaftProp.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftProp.create;
-    },
-    get halberd(): (
-      params: AutoMovieArchetypeStageShaftProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftProp.Affordance,
-      AutoMovieArchetypeStageShaftProp.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftProp.create;
-    },
-    get longBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get crescentBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get sideBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get serpentBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get offsetHammer(): (
-      params: AutoMovieArchetypeStageHammerProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHammerProp.Affordance,
-      AutoMovieArchetypeStageHammerProp.Dimension
-    > {
-      return AutoMovieArchetypeStageHammerProp.create;
-    },
-    get linked(): (
-      params: AutoMovieArchetypeStageLinkedProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageLinkedProp.Affordance,
-      AutoMovieArchetypeStageLinkedProp.Dimension
-    > {
-      return AutoMovieArchetypeStageLinkedProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /**
    * The padded silhouette variants admitted by the factory and listed in the
    * catalogue.
@@ -153,7 +56,17 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     linked: true,
   });
 
-  /** The authored display silhouettes. */
+  /**
+   * The outlines:
+   *
+   * - `mace`: a ball.
+   * - `pike`, `shuo`, `halberd`: a round-ended head, wider on a shuo, and on a
+   *   halberd an axe and a hook beside it.
+   * - `longBlade`, `crescentBlade`, `sideBlade`, `serpentBlade`: a flat blade on
+   *   a pole that both hands hold.
+   * - `offsetHammer`: a war hammer, a block to one side of the shaft's top.
+   * - `linked`: a flail, a ball on two hinged links.
+   */
   export type Kind =
     | "mace"
     | "pike"
@@ -168,8 +81,8 @@ export namespace AutoMovieArchetypeStageWeaponProp {
 
   /**
    * The affordance ids. Every form stands along `+Y` on its shaft's foot at the
-   * origin, its silhouette in the `XY` plane; each kind builds the subset its
-   * own producer lists:
+   * origin, its silhouette in the `XY` plane; each kind builds those that
+   * name it below:
    *
    * - `grip`: every form's hand grip at `gripHeight`, a handle one hand holds in
    *   a power grip round the shaft, `gripLength` long, with `+X` up the shaft and

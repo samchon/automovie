@@ -4,15 +4,15 @@ import { describe, test } from "vitest";
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
-describe("AutoMovieArchetypeStageQuiver", (): void => {
+describe("a quiver", (): void => {
   test("opens the socket at the mouth, stands the arrows on the bottom and hangs belt and strap from the back", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStageQuiver.create(
-          { ...COSTUME_INPUTS.quiver },
+        AutoMovieArchetypeHolster.create(
+          { kind: "quiver", ...COSTUME_INPUTS.quiver },
           3,
         ),
       ),
@@ -53,13 +53,14 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
   test("reports omitted dimensions and invalid or fractional slot counts", (): void => {
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageQuiver.create({}),
+        AutoMovieArchetypeHolster.create({ kind: "quiver" }),
       ).success,
     );
     for (const slots of [0, 2.5, -1]) {
       assert.ok(
         !compiler.model.compile(
-          AutoMovieArchetypeStageQuiver.create({
+          AutoMovieArchetypeHolster.create({
+            kind: "quiver",
             ...COSTUME_INPUTS.quiver,
             slots,
           }),

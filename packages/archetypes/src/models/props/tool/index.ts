@@ -13,7 +13,6 @@ export * from "./AutoMovieArchetypeScrewdriver";
 export * from "./AutoMovieArchetypeShavingRazor";
 export * from "./AutoMovieArchetypeShovel";
 export * from "./AutoMovieArchetypeSpinningRod";
-export * from "./AutoMovieArchetypeStageHammerProp";
 export * from "./AutoMovieArchetypeTableKnife";
 export * from "./AutoMovieArchetypeTool";
 export * from "./hobby";

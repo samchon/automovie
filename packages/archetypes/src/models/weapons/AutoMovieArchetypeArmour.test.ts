@@ -5,12 +5,6 @@ import { archetypeFamilyCompiler as compiler } from "../../executable/cases/inte
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
-import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
-import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
-import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
-import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
-import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
@@ -63,17 +57,17 @@ describe("a trunk piece's wall", (): void => {
   });
 });
 
-describe("costume armour producers", (): void => {
-  test("compile each costume producer with a wear socket at the origin and valid physical shells", (): void => {
+describe("a named piece of armour", (): void => {
+  test("compiles each kind with a wear socket at the origin and valid physical shells", (): void => {
     const declarations = [
-      AutoMovieArchetypeCostumeCuirass.create({ model: "met23084" }, 1),
-      AutoMovieArchetypeCostumeGauntlet.create({ thickness: 0.0015 }, 1),
-      AutoMovieArchetypeCostumeGreave.create({ thickness: 0.0015 }, 1),
-      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeCostumeHelmet.create({ kind: "closedHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeCostumeHelmet.create({ kind: "brimmedHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeCostumeMail.create({ depth: 0.28 }, 1),
-      AutoMovieArchetypeCostumeVambrace.create({ thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "gauntlet", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "greave", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "openHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "brimmedHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "mail", depth: 0.28 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "vambrace", thickness: 0.0015 }, 1),
     ];
     for (const declaration of declarations) {
       const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -84,14 +78,14 @@ describe("costume armour producers", (): void => {
     }
   });
 
-  test("report omitted required thickness on helmets and limb armour and omitted depth on mail or Met 22359 cuirass", (): void => {
+  test("reports omitted required thickness on helmets and limb armour and omitted depth on mail or Met 22359 cuirass", (): void => {
     const missing = [
-      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet" }, 1),
-      AutoMovieArchetypeCostumeGauntlet.create({}, 1),
-      AutoMovieArchetypeCostumeGreave.create({}, 1),
-      AutoMovieArchetypeCostumeVambrace.create({}, 1),
-      AutoMovieArchetypeCostumeMail.create({}, 1),
-      AutoMovieArchetypeCostumeCuirass.create({ model: "met22359" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "openHelmet" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "gauntlet" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "greave" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "vambrace" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "mail" }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met22359" }, 1),
     ];
     for (const declaration of missing) {
       requireDrawnFaults(compiler.model.compile(declaration), declaration.name);

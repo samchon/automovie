@@ -1,13 +1,13 @@
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 test("holds the pistol's butt at the chosen ride above the belt, the mouth below it by what stands out", (): void => {
@@ -18,8 +18,8 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
   ] satisfies ["midRide" | "lowRide" | "highRide", number][]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStageHolster.create(
-          { model, ...COSTUME_INPUTS.holster },
+        AutoMovieArchetypeHolster.create(
+          { kind: "holster", model, ...COSTUME_INPUTS.holster },
           1,
         ),
       ),
@@ -54,12 +54,13 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
 test("reports missing authored holster pouch, loop or mass dimensions", (): void => {
   assert.ok(
     !compiler.model.compile(
-      AutoMovieArchetypeStageHolster.create({ model: "midRide" }),
+      AutoMovieArchetypeHolster.create({ kind: "holster", model: "midRide" }),
     ).success,
   );
   assert.ok(
     !compiler.model.compile(
-      AutoMovieArchetypeStageHolster.create({
+      AutoMovieArchetypeHolster.create({
+        kind: "holster",
         model: "midRide",
         ...COSTUME_INPUTS.holster,
         depth: 0,

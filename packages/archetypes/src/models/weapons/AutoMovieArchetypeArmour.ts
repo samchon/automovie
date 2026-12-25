@@ -20,14 +20,12 @@ import { GAUNTLET_FINGER_BONES } from "../../internal/costume-fittings/GAUNTLET_
 import { boneArmourArchetype } from "../../internal/costume-fittings/boneArmourArchetype";
 import { createWornArmour } from "../../internal/costume-fittings/createWornArmour";
 import { declareWornArmour } from "../../internal/costume-fittings/declareWornArmour";
-import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
-import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
-import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
-import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
-import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
-import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 
-/** Creates catalogue armour pieces, or pieces fitted to a wearer's measures. */
+/**
+ * Declares a piece of armour, worn as costume or lying by itself: a helmet, a
+ * cuirass, a mail shirt, a gauntlet, a vambrace or a greave from a museum's
+ * record, one fitted to a wearer's measures, or one of the author's own form.
+ */
 export namespace AutoMovieArchetypeArmour {
   /**
    * The piece of armour, which selects its shell, its catalogue models and the
@@ -437,82 +435,6 @@ export namespace AutoMovieArchetypeArmour {
       ? createWornArmour(params.kind, params, seed)
       : declareWornArmour(params.form, params, {}, seed);
   }
-
-  /** Resolves the kind-specific public factory when its key is read. */
-  export const PRODUCERS = {
-    get openHelmet(): (
-      params: AutoMovieArchetypeCostumeHelmet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeHelmet.Affordance,
-      AutoMovieArchetypeCostumeHelmet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeHelmet.create;
-    },
-    get closedHelmet(): (
-      params: AutoMovieArchetypeCostumeHelmet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeHelmet.Affordance,
-      AutoMovieArchetypeCostumeHelmet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeHelmet.create;
-    },
-    get brimmedHelmet(): (
-      params: AutoMovieArchetypeCostumeHelmet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeHelmet.Affordance,
-      AutoMovieArchetypeCostumeHelmet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeHelmet.create;
-    },
-    get cuirass(): (
-      params: AutoMovieArchetypeCostumeCuirass.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeCuirass.Affordance,
-      AutoMovieArchetypeCostumeCuirass.Dimension
-    > {
-      return AutoMovieArchetypeCostumeCuirass.create;
-    },
-    get mail(): (
-      params: AutoMovieArchetypeCostumeMail.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeMail.Affordance,
-      AutoMovieArchetypeCostumeMail.Dimension
-    > {
-      return AutoMovieArchetypeCostumeMail.create;
-    },
-    get gauntlet(): (
-      params: AutoMovieArchetypeCostumeGauntlet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeGauntlet.Affordance,
-      AutoMovieArchetypeCostumeGauntlet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeGauntlet.create;
-    },
-    get vambrace(): (
-      params: AutoMovieArchetypeCostumeVambrace.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeVambrace.Affordance,
-      AutoMovieArchetypeCostumeVambrace.Dimension
-    > {
-      return AutoMovieArchetypeCostumeVambrace.create;
-    },
-    get greave(): (
-      params: AutoMovieArchetypeCostumeGreave.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeGreave.Affordance,
-      AutoMovieArchetypeCostumeGreave.Dimension
-    > {
-      return AutoMovieArchetypeCostumeGreave.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
 
   /** What `build` changes. All of it is an estimate but the palm's share. */
   export const BUILD: Readonly<IBuild> = ARMOUR_BUILD;

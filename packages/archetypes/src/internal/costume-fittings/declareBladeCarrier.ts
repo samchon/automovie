@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
 import { touching } from "../contact-surfaces/touching";
 import { FACING_WEARER } from "./FACING_WEARER";
 import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
@@ -18,7 +17,7 @@ import { declareSleeve } from "./declareSleeve";
  * for the blade running down through both.
  */
 export function declareBladeCarrier(
-  kind: AutoMovieArchetypeStageBladeCarrier.Kind,
+  kind: "scabbard" | "sheath",
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
   params: {
     location?: IAutoMovieCompilerLocation;

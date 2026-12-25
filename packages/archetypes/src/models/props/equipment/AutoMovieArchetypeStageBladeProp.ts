@@ -7,13 +7,16 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { IStageBladeProfile } from "../../../internal/stage-prop-geometry/IStageBladeProfile";
 import { STAGE_BLADE_LENGTHS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_LENGTHS";
 import { STAGE_BLADE_PROFILES } from "../../../internal/stage-prop-geometry/STAGE_BLADE_PROFILES";
+import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
+import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
-import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
-import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
-import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
 import { STAGE_BLADE_COLORS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_COLORS";
 
-/** Declares a padded sword, for sport or the stage. */
+/**
+ * Declares a padded sword, for sport or the stage: a fencing foil, épée or
+ * sabre, a shinai, which is the practice sword of kendo, or a longsword for two
+ * hands.
+ */
 export namespace AutoMovieArchetypeStageBladeProp {
   /**
    * A padded sword for sport or the stage: a foil, an épée, a sabre, a shinai or a
@@ -42,56 +45,6 @@ export namespace AutoMovieArchetypeStageBladeProp {
     return createStageBladePropArchetype(params, seed);
   }
 
-  /* Authoring controls for the padded blade silhouette. */
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get foil(): (
-      params: AutoMovieArchetypeStageFencingProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageFencingProp.Affordance,
-      AutoMovieArchetypeStageFencingProp.Dimension
-    > {
-      return AutoMovieArchetypeStageFencingProp.create;
-    },
-    get epee(): (
-      params: AutoMovieArchetypeStageFencingProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageFencingProp.Affordance,
-      AutoMovieArchetypeStageFencingProp.Dimension
-    > {
-      return AutoMovieArchetypeStageFencingProp.create;
-    },
-    get sabre(): (
-      params: AutoMovieArchetypeStageFencingProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageFencingProp.Affordance,
-      AutoMovieArchetypeStageFencingProp.Dimension
-    > {
-      return AutoMovieArchetypeStageFencingProp.create;
-    },
-    get shinai(): (
-      params: AutoMovieArchetypeStagePracticeSwordProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePracticeSwordProp.Affordance,
-      AutoMovieArchetypeStagePracticeSwordProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePracticeSwordProp.create;
-    },
-    get longsword(): (
-      params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
-      AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
-    > {
-      return AutoMovieArchetypeStageTwoHandedSwordProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /** Ordered silhouette names in the digital prop catalogue. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     foil: true,
@@ -107,7 +60,8 @@ export namespace AutoMovieArchetypeStageBladeProp {
   /**
    * The affordance ids:
    *
-   * - `grip`: the shaft handle for posing the performer, approached from `-Z`.
+   * - `grip`: the handle, approached from `-Z`, for one hand on a foil, an épée
+   *   and a sabre and for two on a shinai and a longsword.
    * - `tip`: the tip of the end cap, facing along `+Y`, the contact a thrust or
    *   a touch is read from.
    * - `edge`: on a sabre, a shinai and a longsword, the striking part's edge on
@@ -161,6 +115,23 @@ export namespace AutoMovieArchetypeStageBladeProp {
 
   /** What tells one silhouette from another beside its sizes. */
   export type IForm = IStageBladeProfile;
+
+  /**
+   * The striking part of a sabre and of a shinai, as shares of the length from
+   * the handle's end, where the author states no `edgeStart`.
+   *
+   * - A sabre touches with its whole blade above the guard (FIE Technical Rules,
+   *   the sabre's valid hit).
+   * - A shinai strikes with its monouchi, from the nakayui binding to the tip
+   *   (FIK, The Regulations of Kendo Shiai and Shinpan, 2023 revision, Article
+   *   13).
+   */
+  export const EDGES: Readonly<
+    Record<"sabre" | "shinai", readonly [from: number, to: number]>
+  > = {
+    sabre: STAGE_FENCING_PROP_SABRE_EDGE,
+    shinai: STAGE_PRACTICE_SWORD_PROP_EDGE,
+  };
 
   /** The display length of each silhouette for an author who has none, metres. */
   export const LENGTHS: Readonly<Record<Kind, number>> = STAGE_BLADE_LENGTHS;

@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypePlyoBox, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
+import { AutoMovieArchetypeBow, AutoMovieArchetypePlyoBox, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -185,7 +185,7 @@ function liesReady(): IAutoMovieStagingStatement {
 }
 
 function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageStockBowProp.create({ location: here(), id: "crossbow", spanning, triggerTravel: TRIGGER }, 1), values);
+  return inHand.loose(AutoMovieArchetypeBow.create({ kind: "crossbow", location: here(), id: "crossbow", spanning, triggerTravel: TRIGGER }, 1), values);
 }
 function bolt(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeProjectile.create({ location: here(), id: "bolt", kind: "bolt", model: "nmm11461", headWidth: 0.018, mass: 0.065, pinch: 0.03 }, 1));

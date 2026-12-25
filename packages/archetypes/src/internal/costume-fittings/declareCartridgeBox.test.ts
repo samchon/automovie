@@ -4,17 +4,17 @@ import { describe, test } from "vitest";
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
-describe("AutoMovieArchetypeStagePouch", (): void => {
+describe("a cartridge box", (): void => {
   test("builds the 1841 Ordnance Manual cartridge box with twenty default places and a hinged flap", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStagePouch.create(
-          { ...COSTUME_INPUTS.pouch },
+        AutoMovieArchetypeHolster.create(
+          { kind: "pouch", ...COSTUME_INPUTS.pouch },
           3,
         ),
       ),
@@ -45,7 +45,8 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
   });
 
   test("takes its author's color for the leather and for the tins", (): void => {
-    const { parts } = AutoMovieArchetypeStagePouch.create({
+    const { parts } = AutoMovieArchetypeHolster.create({
+      kind: "pouch",
       ...COSTUME_INPUTS.pouch,
       colors: { leather: "#010203", tins: "#040506" },
     });
@@ -56,8 +57,8 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
   test("honours custom slot count and reports invalid counts or missing flap and mass inputs", (): void => {
     const seven = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStagePouch.create(
-          { ...COSTUME_INPUTS.pouch, slots: 7 },
+        AutoMovieArchetypeHolster.create(
+          { kind: "pouch", ...COSTUME_INPUTS.pouch, slots: 7 },
           3,
         ),
       ),
@@ -72,7 +73,8 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     for (const slots of [0, 21, 2.5]) {
       assert.ok(
         !compiler.model.compile(
-          AutoMovieArchetypeStagePouch.create({
+          AutoMovieArchetypeHolster.create({
+            kind: "pouch",
             ...COSTUME_INPUTS.pouch,
             slots,
           }),
@@ -82,12 +84,13 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     }
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStagePouch.create({ slots: 20 }),
+        AutoMovieArchetypeHolster.create({ kind: "pouch", slots: 20 }),
       ).success,
     );
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStagePouch.create({
+        AutoMovieArchetypeHolster.create({
+          kind: "pouch",
           ...COSTUME_INPUTS.pouch,
           flapOpen: 0,
         }),

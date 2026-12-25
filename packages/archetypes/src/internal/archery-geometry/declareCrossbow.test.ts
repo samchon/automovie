@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -12,11 +12,11 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-describe("AutoMovieArchetypeStageStockBowProp", (): void => {
+describe("a crossbow", (): void => {
   test("couples string to crank for the cranequin and frees string for stirrup spanning", (): void => {
     const cranequin = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStageStockBowProp.create({ triggerTravel: 0.01, spanning: "cranequin" }, 1),
+        AutoMovieArchetypeBow.create({ kind: "crossbow", triggerTravel: 0.01, spanning: "cranequin" }, 1),
       ),
     );
     const cranequinReader = requireArchetypeFixture(
@@ -34,8 +34,8 @@ describe("AutoMovieArchetypeStageStockBowProp", (): void => {
 
     const stirrup = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStageStockBowProp.create(
-          { triggerTravel: 0.01, spanning: "stirrup" },
+        AutoMovieArchetypeBow.create(
+          { kind: "crossbow", triggerTravel: 0.01, spanning: "stirrup" },
           1,
         ),
       ),
