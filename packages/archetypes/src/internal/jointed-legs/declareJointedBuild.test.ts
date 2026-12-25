@@ -1,3 +1,4 @@
+import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -57,6 +58,17 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
     rig.ends!.map(({ id, site }) => [id, site]),
     [["leftLeg", "leftLeg"], ["rightLeg", "rightLeg"]],
   );
+});
+
+test("bends a limb that stands straight under its root as one that reaches ahead", (): void => {
+  const lateralOf = (points: IJointedBuild.ILimb["points"]) => {
+    const joint = declare({ bodies: [], limbs: [{ ...LIMB, paired: false, points }] }).joints[0];
+    assert.ok(joint?.kind === "ball");
+    return joint.lateral as { x: number; y: number; z: number };
+  };
+  const upright = lateralOf([[0, 1, 0], [0, 0.5, 0.1], [0, 0, 0]]);
+  const ahead = lateralOf([[0, 1, 0], [0, 0.5, 0.1], [0, 0, 1]]);
+  assert.ok(vclose(upright, ahead, 0));
 });
 
 test("carries a body and a limb by the joint of their own side or of the middle", (): void => {

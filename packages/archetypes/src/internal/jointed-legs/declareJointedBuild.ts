@@ -159,7 +159,12 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const id = `${prefix}${limb.id}`;
       const root = limb.points[0]!;
       const tip = limb.points.at(-1)!;
-      const lateral = axisOf([root[2] - tip[2], 0, tip[0] - root[0]], sign);
+      // A limb straight under its root goes no way, and bends as one that goes ahead.
+      const upright = root[0] === tip[0] && root[2] === tip[2];
+      const lateral = axisOf(
+        upright ? [-1, 0, 0] : [root[2] - tip[2], 0, tip[0] - root[0]],
+        sign,
+      );
       const bones = limb.points.slice(1).map((to, index) => ({
         part: `${id}${limb.bones?.[index] ?? `Bone${index + 1}`}`,
         joint: `${id}Joint${index + 1}`,

@@ -149,7 +149,8 @@ export namespace IJointedBuild {
      * How far the joint at the head of each bone turns, from the body on; a bone
      * beyond the list turns freely. A joint flexes about the level direction
      * square to the way from the limb's root to its tip, so flexion bends the
-     * limb in its own upright plane.
+     * limb in its own upright plane. A limb whose tip stands straight under its
+     * root bends in the plane of `Y` and `Z`.
      */
     joints: readonly ILimits[];
 
