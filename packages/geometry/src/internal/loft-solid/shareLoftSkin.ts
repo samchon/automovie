@@ -348,88 +348,146 @@ function settleSkin(
       folds: new Float64Array(count),
     };
   }
-  const closing: boolean[] = Array.from({ length: count }, (_, v) =>
-    (start && charts[2 * v]! <= 0) || (end && charts[2 * v]! >= last));
-  const links: ReturnType<typeof linkVertices> = linkVertices(solid);
-  const from = (source: (v: number) => boolean): IWays => measureWays(links, (v) => (source(v) ? 0 : Infinity));
-  const clear: IWays = from((v) => !closing[v] && others[v]!.far > SAME_SKIN * others[v]!.cell);
-  const buried: IWays = from((v) => others[v]!.far < -SAME_SKIN * others[v]!.cell);
-  const ends: IWays = from((v) => closing[v]!);
+  const anyClosing: boolean = start || end;
+  const closing: Uint8Array = new Uint8Array(count);
+  if (anyClosing) {
+    for (let v: number = 0; v < count; ++v) {
+      if ((start && charts[2 * v]! <= 0) || (end && charts[2 * v]! >= last))
+        closing[v] = 1;
+    }
+  }
+  let anyClear: boolean = false;
+  for (let v: number = 0; v < count; ++v) {
+    if (closing[v] === 0 && others[v]!.far > SAME_SKIN * others[v]!.cell) {
+      anyClear = true;
+      break;
+    }
+  }
+
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
   const foldHint: Int32Array = new Int32Array(1).fill(-1);
   const foldRadii: Float64Array = new Float64Array(count).fill(Infinity);
-  const FOLD_PACKET: number = 8;
-  const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
-  const fX: Float64Array = new Float64Array(FOLD_PACKET);
-  const fY: Float64Array = new Float64Array(FOLD_PACKET);
-  const fZ: Float64Array = new Float64Array(FOLD_PACKET);
-  const fLimit: Float64Array = new Float64Array(FOLD_PACKET);
-  const fNearest: Int32Array = new Int32Array(FOLD_PACKET);
-  const fBest: Float64Array = new Float64Array(FOLD_PACKET);
-  const fS1: Float64Array = new Float64Array(FOLD_PACKET);
-  const fS2: Float64Array = new Float64Array(FOLD_PACKET);
-  const foldPart: { readonly solid: ILoftSolid; readonly root: number; hint?: number } = {
-    solid,
-    root: 0,
-  };
-  let fCount: number = 0;
-  const flushFoldPacket = (): void => {
-    if (fCount === 0) return;
-    if (foldHint[0]! >= 0) foldPart.hint = foldHint[0]!;
-    nearestLoftTrianglePacket(
-      foldPart,
-      fX,
-      fY,
-      fZ,
-      fLimit,
-      fCount,
-      fNearest,
-      fBest,
-      fS1,
-      fS2,
-    );
-    for (let i: number = 0; i < fCount; ++i) {
-      const v: number = fVerts[i]!;
-      const lim: number = fLimit[i]!;
-      const r: number = measureLoftFold(solid, v, lim, foldHint, {
-        nearest: fNearest[i]!,
-        best: fBest[i]!,
-        s1: fS1[i]!,
-        s2: fS2[i]!,
-      });
-      if (r < lim) foldRadii[v] = r;
+  let anyFoldRadius: boolean = false;
+  if (anyFold) {
+    const FOLD_PACKET: number = 8;
+    const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
+    const fX: Float64Array = new Float64Array(FOLD_PACKET);
+    const fY: Float64Array = new Float64Array(FOLD_PACKET);
+    const fZ: Float64Array = new Float64Array(FOLD_PACKET);
+    const fLimit: Float64Array = new Float64Array(FOLD_PACKET);
+    const fNearest: Int32Array = new Int32Array(FOLD_PACKET);
+    const fBest: Float64Array = new Float64Array(FOLD_PACKET);
+    const fS1: Float64Array = new Float64Array(FOLD_PACKET);
+    const fS2: Float64Array = new Float64Array(FOLD_PACKET);
+    const foldPart: { readonly solid: ILoftSolid; readonly root: number; hint?: number } = {
+      solid,
+      root: 0,
+    };
+    let fCount: number = 0;
+    const flushFoldPacket = (): void => {
+      if (fCount === 0) return;
+      if (foldHint[0]! >= 0) foldPart.hint = foldHint[0]!;
+      nearestLoftTrianglePacket(
+        foldPart,
+        fX,
+        fY,
+        fZ,
+        fLimit,
+        fCount,
+        fNearest,
+        fBest,
+        fS1,
+        fS2,
+      );
+      for (let i: number = 0; i < fCount; ++i) {
+        const v: number = fVerts[i]!;
+        const lim: number = fLimit[i]!;
+        const r: number = measureLoftFold(solid, v, lim, foldHint, {
+          nearest: fNearest[i]!,
+          best: fBest[i]!,
+          s1: fS1[i]!,
+          s2: fS2[i]!,
+        });
+        if (r < lim) {
+          foldRadii[v] = r;
+          anyFoldRadius = true;
+        }
+      }
+      fCount = 0;
+    };
+    for (let v: number = 0; v < count; ++v) {
+      const { fold } = others[v]!;
+      if (closing[v] !== 0 || !(fold > 0)) continue;
+      const lim: number = 2 * fold;
+      const o: number = 3 * v;
+      fVerts[fCount] = v;
+      fX[fCount] = positions[o]! + lim * normals[o]!;
+      fY[fCount] = positions[o + 1]! + lim * normals[o + 1]!;
+      fZ[fCount] = positions[o + 2]! + lim * normals[o + 2]!;
+      fLimit[fCount] = lim;
+      ++fCount;
+      if (fCount === FOLD_PACKET) flushFoldPacket();
     }
-    fCount = 0;
-  };
-  for (let v: number = 0; v < count; ++v) {
-    const { fold } = others[v]!;
-    if (closing[v] || !(fold > 0)) continue;
-    const lim: number = 2 * fold;
-    const o: number = 3 * v;
-    fVerts[fCount] = v;
-    fX[fCount] = positions[o]! + lim * normals[o]!;
-    fY[fCount] = positions[o + 1]! + lim * normals[o + 1]!;
-    fZ[fCount] = positions[o + 2]! + lim * normals[o + 2]!;
-    fLimit[fCount] = lim;
-    ++fCount;
-    if (fCount === FOLD_PACKET) flushFoldPacket();
+    flushFoldPacket();
   }
-  flushFoldPacket();
-  const rooms: Float64Array = measureWays(links, (v) => foldRadii[v]!).ways;
+
+  // Only run the Dijkstra waves whose results can influence `holds` or `folds`.
+  const needBuried: boolean = anyBuried;
+  const needClear: boolean = anyClear && (anyBuried || (anyClosing && radius > 0));
+  const needEndsDijkstra: boolean = anyClosing && radius > 0;
+  const needRooms: boolean = anyFoldRadius;
+  const needGraph: boolean = needBuried || needClear || needEndsDijkstra || needRooms;
+
+  const links: IVertexLinks | null = needGraph ? linkVertices(solid) : null;
+  const clear: IWays | null = needClear
+    ? measureWays(links!, (v) =>
+        closing[v] === 0 && others[v]!.far > SAME_SKIN * others[v]!.cell ? 0 : Infinity,
+      )
+    : null;
+  const buried: IWays | null = needBuried
+    ? measureWays(links!, (v) =>
+        others[v]!.far < -SAME_SKIN * others[v]!.cell ? 0 : Infinity,
+      )
+    : null;
+  const ends: IWays | null = needEndsDijkstra
+    ? measureWays(links!, (v) => (closing[v] !== 0 ? 0 : Infinity), 2 * radius)
+    : null;
+  // Preserve welded closing membership at `radius === 0` without running Dijkstra.
+  let closedZero: Uint8Array | null = null;
+  if (anyClosing && !(radius > 0)) {
+    const same: Int32Array = links !== null ? links.same : weldVertices(positions);
+    const closedGroup: Uint8Array = new Uint8Array(count);
+    for (let v: number = 0; v < count; ++v) {
+      if (closing[v] !== 0) closedGroup[same[v]!] = 1;
+    }
+    closedZero = new Uint8Array(count);
+    for (let v: number = 0; v < count; ++v) closedZero[v] = closedGroup[same[v]!]!;
+  }
+  // Keep `rooms` unbounded: fold radius interpolation precedes radius limiting.
+  const rooms: Float64Array | null = needRooms
+    ? measureWays(links!, (v) => foldRadii[v]!).ways
+    : null;
+
   // A round narrower than one cell is an edge to the mesh.
-  const folds: Float64Array = rooms.map((room, v) => 1 / Math.max(others[v]!.cell, room / 2));
+  const folds: Float64Array = new Float64Array(count);
+  if (rooms !== null) {
+    for (let v: number = 0; v < count; ++v)
+      folds[v] = 1 / Math.max(others[v]!.cell, rooms[v]! / 2);
+  }
   const ease = (t: number): number => (t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t));
   const holds: Float64Array = Float64Array.from({ length: count }, (_, v) => {
-    const [out, inside]: [number, number] = [clear.ways[v]!, buried.ways[v]!];
+    const out: number = clear !== null ? clear.ways[v]! : Infinity;
+    const inside: number = buried !== null ? buried.ways[v]! : Infinity;
     // The round of a join is over at two radii from the end. A skin that comes clear before that is needed there.
-    const way: number = ends.ways[v]!;
+    const way: number =
+      ends !== null ? ends.ways[v]! : closedZero !== null && closedZero[v] !== 0 ? 0 : Infinity;
     const whole: number = radius > 0 ? ease(way / (Math.min(2 * radius, way + out) || 1)) : way > 0 ? 1 : 0;
     if (inside === Infinity) return whole;
     if (out === Infinity) return 0;
     // Skins that cross at an angle join by their round, and near it both keep
     // their shares. A skin that sinks slowly passes over into the other one.
     const band: number = out + inside;
-    const sine: number = (others[clear.from[v]!]!.far - others[buried.from[v]!]!.far) / (band || 1);
+    const sine: number = (others[clear!.from[v]!]!.far - others[buried!.from[v]!]!.far) / (band || 1);
     const width: number = Math.min(others[v]!.width, 1 / folds[v]!);
     const scale: number = Math.max(width, others[v]!.cell);
     const crossing: number = width && ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from)) * (1 - ease(band / scale - 1));
@@ -452,22 +510,59 @@ interface IVertexLinks {
   readonly weights: Float64Array;
 }
 
+/**
+ * Map every vertex to the first vertex at the exact same `(x, y, z)` using
+ * numeric IEEE-754 hashing (`-0` normalized to `+0`) with exact equality
+ * collision resolution and zero string allocations.
+ */
+function weldVertices(positions: Float64Array): Int32Array {
+  const vertexCount: number = positions.length / 3;
+  const same: Int32Array = new Int32Array(vertexCount);
+  if (vertexCount === 0) return same;
+  let buckets: number = 16;
+  while (buckets < vertexCount * 2) buckets <<= 1;
+  const mask: number = buckets - 1;
+  const head: Int32Array = new Int32Array(buckets).fill(-1);
+  const next: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const view: DataView = new DataView(new ArrayBuffer(8));
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    const x: number = positions[o]!;
+    const y: number = positions[o + 1]!;
+    const z: number = positions[o + 2]!;
+    view.setFloat64(0, x + 0, false);
+    let h: number = view.getUint32(0, false) ^ Math.imul(view.getUint32(4, false), 0x9e3779b1);
+    view.setFloat64(0, y + 0, false);
+    h = Math.imul(h ^ view.getUint32(0, false), 0x85ebca6b) ^ view.getUint32(4, false);
+    view.setFloat64(0, z + 0, false);
+    h = Math.imul(h ^ view.getUint32(0, false), 0xc2b2ae35) ^ view.getUint32(4, false);
+    h ^= h >>> 16;
+    const bucket: number = h & mask;
+    let rep: number = head[bucket]!;
+    let found: number = -1;
+    while (rep !== -1) {
+      const ro: number = 3 * rep;
+      if (positions[ro] === x && positions[ro + 1] === y && positions[ro + 2] === z) {
+        found = rep;
+        break;
+      }
+      rep = next[rep]!;
+    }
+    if (found === -1) {
+      next[v] = head[bucket]!;
+      head[bucket] = v;
+      same[v] = v;
+    } else {
+      same[v] = found;
+    }
+  }
+  return same;
+}
+
 /** Neighbours of every vertex and the ways to them. Vertices on one place are one. */
 function linkVertices({ positions, triangles }: ILoftSolid): IVertexLinks {
   const vertexCount: number = positions.length / 3;
-  const places: Map<string, number> = new Map();
-  const same: Int32Array = new Int32Array(vertexCount);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const o: number = 3 * v;
-    const key: string = `${positions[o]!},${positions[o + 1]!},${positions[o + 2]!}`;
-    const first: number | undefined = places.get(key);
-    if (first === undefined) {
-      places.set(key, v);
-      same[v] = v;
-    } else {
-      same[v] = first;
-    }
-  }
+  const same: Int32Array = weldVertices(positions);
   // Pass 1: count raw undirected edge entries per welded vertex.
   const counts: Int32Array = new Int32Array(vertexCount);
   for (let i: number = 0; i < triangles.length; ++i) {
@@ -482,26 +577,18 @@ function linkVertices({ positions, triangles }: ILoftSolid): IVertexLinks {
     rawOffsets[v + 1] = rawOffsets[v]! + counts[v]!;
   const totalRaw: number = rawOffsets[vertexCount]!;
   const rawTo: Int32Array = new Int32Array(totalRaw);
-  const rawWay: Float64Array = new Float64Array(totalRaw);
   const cursor: Int32Array = rawOffsets.slice(0, vertexCount);
-  // Pass 2: fill raw adjacency in exact triangle traversal order.
+  // Pass 2: fill raw adjacency in exact triangle traversal order without evaluating norms yet.
   for (let i: number = 0; i < triangles.length; ++i) {
     const a: number = same[triangles[i]!]!;
     const b: number = same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!;
     if (a === b) continue;
-    const way: number = hypotBinary64(
-      positions[3 * a]! - positions[3 * b]!,
-      positions[3 * a + 1]! - positions[3 * b + 1]!,
-      positions[3 * a + 2]! - positions[3 * b + 2]!,
-    );
     const pa: number = cursor[a]!;
     cursor[a] = pa + 1;
     rawTo[pa] = b;
-    rawWay[pa] = way;
     const pb: number = cursor[b]!;
     cursor[b] = pb + 1;
     rawTo[pb] = a;
-    rawWay[pb] = way;
   }
   // Pass 3: compact in-place into duplicate-free rows preserving exact first-insertion order.
   const seen: Int32Array = new Int32Array(vertexCount).fill(-1);
@@ -515,27 +602,51 @@ function linkVertices({ positions, triangles }: ILoftSolid): IVertexLinks {
       const nb: number = rawTo[k]!;
       if (seen[nb] === u) continue;
       seen[nb] = u;
-      rawTo[write] = nb;
-      rawWay[write] = rawWay[k]!;
-      ++write;
+      rawTo[write++] = nb;
     }
   }
   offsets[vertexCount] = write;
+  const neighbors: Int32Array = rawTo.subarray(0, write);
+  // Pass 4: evaluate each unique undirected welded edge norm once (`u < nb`) and mirror to `(nb, u)`.
+  const weights: Float64Array = new Float64Array(write);
+  for (let u: number = 0; u < vertexCount; ++u) {
+    const rowEnd: number = offsets[u + 1]!;
+    for (let k: number = offsets[u]!; k < rowEnd; ++k) {
+      const nb: number = neighbors[k]!;
+      if (u < nb) {
+        weights[k] = hypotBinary64(
+          positions[3 * u]! - positions[3 * nb]!,
+          positions[3 * u + 1]! - positions[3 * nb + 1]!,
+          positions[3 * u + 2]! - positions[3 * nb + 2]!,
+        );
+      } else {
+        const nbEnd: number = offsets[nb + 1]!;
+        for (let m: number = offsets[nb]!; m < nbEnd; ++m) {
+          if (neighbors[m] === u) {
+            weights[k] = weights[m]!;
+            break;
+          }
+        }
+      }
+    }
+  }
   return {
     same,
     offsets,
-    neighbors: rawTo.subarray(0, write),
-    weights: rawWay.subarray(0, write),
+    neighbors,
+    weights,
   };
 }
 
 /**
  * Shortest way over the edges from every vertex to the nearest source (Dijkstra).
  * A source may start with a way of its own. A vertex that starts at infinity is none.
+ * When `maxWay` is finite, propagation stops once shortest distances reach `maxWay`.
  */
 function measureWays(
   { same, offsets, neighbors, weights }: IVertexLinks,
   start: (v: number) => number,
+  maxWay: number = Infinity,
 ): IWays {
   const vertexCount: number = same.length;
   const ways: Float64Array = new Float64Array(vertexCount).fill(Infinity);
@@ -572,7 +683,7 @@ function measureWays(
   for (let v: number = 0; v < vertexCount; ++v) {
     const first: number = same[v]!;
     const own: number = start(v);
-    if (own >= ways[first]!) continue;
+    if (own >= maxWay || own >= ways[first]!) continue;
     ways[first] = own;
     from[first] = v;
     push(own, first);
@@ -605,6 +716,7 @@ function measureWays(
       heapWay[i] = tailWay;
       heapNode[i] = tailNode;
     }
+    if (way >= maxWay) break;
     if (way > ways[v]!) continue;
     const rowStart: number = offsets[v]!;
     const rowEnd: number = offsets[v + 1]!;
@@ -612,7 +724,7 @@ function measureWays(
     for (let k: number = rowStart; k < rowEnd; ++k) {
       const next: number = neighbors[k]!;
       const total: number = way + weights[k]!;
-      if (total >= ways[next]!) continue;
+      if (total >= maxWay || total >= ways[next]!) continue;
       ways[next] = total;
       from[next] = source;
       push(total, next);

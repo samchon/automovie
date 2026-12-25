@@ -42,6 +42,11 @@ export function crossLoftSolid(
   const ixFinite: boolean = Number.isFinite(ix);
   const iyFinite: boolean = Number.isFinite(iy);
   const izFinite: boolean = Number.isFinite(iz);
+  const fastSlab: boolean =
+    dx !== 0 && dy !== 0 && dz !== 0 && ixFinite && iyFinite && izFinite;
+  const xPos: boolean = ix > 0;
+  const yPos: boolean = iy > 0;
+  const zPos: boolean = iz > 0;
   const epsX: number = 1e-11 * wx + 1e-12;
   const epsY: number = 1e-11 * wy + 1e-12;
   const epsZ: number = 1e-11 * wz + 1e-12;
@@ -69,43 +74,58 @@ export function crossLoftSolid(
       if (bz1 < segMinZ || bz0 > segMaxZ) continue;
       let enter: number = 0;
       let leave: number = 1;
-      if (dx === 0) {
-        if (fx < bx0 || fx > bx1) continue;
-      } else if (ixFinite) {
-        const a: number = (bx0 - fx) * ix;
-        const b: number = (bx1 - fx) * ix;
-        if (a < b) {
-          if (a > enter) enter = a;
-          if (b < leave) leave = b;
-        } else {
-          if (b > enter) enter = b;
-          if (a < leave) leave = a;
+      if (fastSlab) {
+        const tx0: number = ((xPos ? bx0 : bx1) - fx) * ix;
+        const tx1: number = ((xPos ? bx1 : bx0) - fx) * ix;
+        if (tx0 > enter) enter = tx0;
+        if (tx1 < leave) leave = tx1;
+        const ty0: number = ((yPos ? by0 : by1) - fy) * iy;
+        const ty1: number = ((yPos ? by1 : by0) - fy) * iy;
+        if (ty0 > enter) enter = ty0;
+        if (ty1 < leave) leave = ty1;
+        const tz0: number = ((zPos ? bz0 : bz1) - fz) * iz;
+        const tz1: number = ((zPos ? bz1 : bz0) - fz) * iz;
+        if (tz0 > enter) enter = tz0;
+        if (tz1 < leave) leave = tz1;
+      } else {
+        if (dx === 0) {
+          if (fx < bx0 || fx > bx1) continue;
+        } else if (ixFinite) {
+          const a: number = (bx0 - fx) * ix;
+          const b: number = (bx1 - fx) * ix;
+          if (a < b) {
+            if (a > enter) enter = a;
+            if (b < leave) leave = b;
+          } else {
+            if (b > enter) enter = b;
+            if (a < leave) leave = a;
+          }
         }
-      }
-      if (dy === 0) {
-        if (fy < by0 || fy > by1) continue;
-      } else if (iyFinite) {
-        const a: number = (by0 - fy) * iy;
-        const b: number = (by1 - fy) * iy;
-        if (a < b) {
-          if (a > enter) enter = a;
-          if (b < leave) leave = b;
-        } else {
-          if (b > enter) enter = b;
-          if (a < leave) leave = a;
+        if (dy === 0) {
+          if (fy < by0 || fy > by1) continue;
+        } else if (iyFinite) {
+          const a: number = (by0 - fy) * iy;
+          const b: number = (by1 - fy) * iy;
+          if (a < b) {
+            if (a > enter) enter = a;
+            if (b < leave) leave = b;
+          } else {
+            if (b > enter) enter = b;
+            if (a < leave) leave = a;
+          }
         }
-      }
-      if (dz === 0) {
-        if (fz < bz0 || fz > bz1) continue;
-      } else if (izFinite) {
-        const a: number = (bz0 - fz) * iz;
-        const b: number = (bz1 - fz) * iz;
-        if (a < b) {
-          if (a > enter) enter = a;
-          if (b < leave) leave = b;
-        } else {
-          if (b > enter) enter = b;
-          if (a < leave) leave = a;
+        if (dz === 0) {
+          if (fz < bz0 || fz > bz1) continue;
+        } else if (izFinite) {
+          const a: number = (bz0 - fz) * iz;
+          const b: number = (bz1 - fz) * iz;
+          if (a < b) {
+            if (a > enter) enter = a;
+            if (b < leave) leave = b;
+          } else {
+            if (b > enter) enter = b;
+            if (a < leave) leave = a;
+          }
         }
       }
       if (enter > leave + 1e-12) continue;
@@ -160,43 +180,58 @@ export function crossLoftSolid(
     if (bz1 < segMinZ || bz0 > segMaxZ) continue;
     let enter: number = 0;
     let leave: number = 1;
-    if (dx === 0) {
-      if (fx < bx0 || fx > bx1) continue;
-    } else if (ixFinite) {
-      const a: number = (bx0 - fx) * ix;
-      const b: number = (bx1 - fx) * ix;
-      if (a < b) {
-        if (a > enter) enter = a;
-        if (b < leave) leave = b;
-      } else {
-        if (b > enter) enter = b;
-        if (a < leave) leave = a;
+    if (fastSlab) {
+      const tx0: number = ((xPos ? bx0 : bx1) - fx) * ix;
+      const tx1: number = ((xPos ? bx1 : bx0) - fx) * ix;
+      if (tx0 > enter) enter = tx0;
+      if (tx1 < leave) leave = tx1;
+      const ty0: number = ((yPos ? by0 : by1) - fy) * iy;
+      const ty1: number = ((yPos ? by1 : by0) - fy) * iy;
+      if (ty0 > enter) enter = ty0;
+      if (ty1 < leave) leave = ty1;
+      const tz0: number = ((zPos ? bz0 : bz1) - fz) * iz;
+      const tz1: number = ((zPos ? bz1 : bz0) - fz) * iz;
+      if (tz0 > enter) enter = tz0;
+      if (tz1 < leave) leave = tz1;
+    } else {
+      if (dx === 0) {
+        if (fx < bx0 || fx > bx1) continue;
+      } else if (ixFinite) {
+        const a: number = (bx0 - fx) * ix;
+        const b: number = (bx1 - fx) * ix;
+        if (a < b) {
+          if (a > enter) enter = a;
+          if (b < leave) leave = b;
+        } else {
+          if (b > enter) enter = b;
+          if (a < leave) leave = a;
+        }
       }
-    }
-    if (dy === 0) {
-      if (fy < by0 || fy > by1) continue;
-    } else if (iyFinite) {
-      const a: number = (by0 - fy) * iy;
-      const b: number = (by1 - fy) * iy;
-      if (a < b) {
-        if (a > enter) enter = a;
-        if (b < leave) leave = b;
-      } else {
-        if (b > enter) enter = b;
-        if (a < leave) leave = a;
+      if (dy === 0) {
+        if (fy < by0 || fy > by1) continue;
+      } else if (iyFinite) {
+        const a: number = (by0 - fy) * iy;
+        const b: number = (by1 - fy) * iy;
+        if (a < b) {
+          if (a > enter) enter = a;
+          if (b < leave) leave = b;
+        } else {
+          if (b > enter) enter = b;
+          if (a < leave) leave = a;
+        }
       }
-    }
-    if (dz === 0) {
-      if (fz < bz0 || fz > bz1) continue;
-    } else if (izFinite) {
-      const a: number = (bz0 - fz) * iz;
-      const b: number = (bz1 - fz) * iz;
-      if (a < b) {
-        if (a > enter) enter = a;
-        if (b < leave) leave = b;
-      } else {
-        if (b > enter) enter = b;
-        if (a < leave) leave = a;
+      if (dz === 0) {
+        if (fz < bz0 || fz > bz1) continue;
+      } else if (izFinite) {
+        const a: number = (bz0 - fz) * iz;
+        const b: number = (bz1 - fz) * iz;
+        if (a < b) {
+          if (a > enter) enter = a;
+          if (b < leave) leave = b;
+        } else {
+          if (b > enter) enter = b;
+          if (a < leave) leave = a;
+        }
       }
     }
     if (enter > leave + 1e-12) continue;

@@ -102,6 +102,15 @@ export function encodePng(props: IAutoMovieEncodePng.IProps): string {
     let p: number = blockStart;
     while (p < at) {
       const end: number = p + ADLER_NMAX < at ? p + ADLER_NMAX : at;
+      const end4: number = end - 3;
+      for (; p < end4; p += 4) {
+        const b0: number = out[p]!;
+        const b1: number = out[p + 1]!;
+        const b2: number = out[p + 2]!;
+        const b3: number = out[p + 3]!;
+        s += 4 * a + 4 * b0 + 3 * b1 + 2 * b2 + b3;
+        a += b0 + b1 + b2 + b3;
+      }
       for (; p < end; ++p) {
         a += out[p]!;
         s += a;
@@ -128,7 +137,21 @@ export function encodePng(props: IAutoMovieEncodePng.IProps): string {
 
 function crc32Range(bytes: Uint8Array, from: number, to: number): number {
   let crc: number = 0xffffffff;
-  for (let i: number = from; i < to; ++i)
+  let i: number = from;
+  const end8: number = to - 7;
+  for (; i < end8; i += 8) {
+    crc =
+      (CRC32_TABLE[1792 + ((crc ^ bytes[i]!) & 0xff)]! ^
+        CRC32_TABLE[1536 + (((crc >>> 8) ^ bytes[i + 1]!) & 0xff)]! ^
+        CRC32_TABLE[1280 + (((crc >>> 16) ^ bytes[i + 2]!) & 0xff)]! ^
+        CRC32_TABLE[1024 + (((crc >>> 24) ^ bytes[i + 3]!) & 0xff)]! ^
+        CRC32_TABLE[768 + bytes[i + 4]!]! ^
+        CRC32_TABLE[512 + bytes[i + 5]!]! ^
+        CRC32_TABLE[256 + bytes[i + 6]!]! ^
+        CRC32_TABLE[bytes[i + 7]!]!) >>>
+      0;
+  }
+  for (; i < to; ++i)
     crc = CRC32_TABLE[(crc ^ bytes[i]!) & 0xff]! ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }

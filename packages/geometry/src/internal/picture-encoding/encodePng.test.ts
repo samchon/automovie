@@ -161,3 +161,38 @@ void test("encodes multi-block and Adler-NMAX boundary streams with exact CRC, i
     }
   }
 });
+
+/** Independent single-byte RFC 1950 Adler-32 oracle. */
+function oracleAdler32(bytes: Uint8Array): number {
+  let a: number = 1;
+  let b: number = 0;
+  for (let i: number = 0; i < bytes.length; ++i) {
+    a = (a + bytes[i]!) % 65521;
+    b = (b + a) % 65521;
+  }
+  return ((b << 16) | a) >>> 0;
+}
+
+void test("slice-by-8 CRC-32 and 4-byte Adler-32 match bitwise/byte oracles across all tail residues 0..7", () => {
+  // Cover every CRC-32 mod-8 tail residue and Adler-32 mod-4 tail residue across widths 1..16.
+  for (let width: number = 1; width <= 16; ++width) {
+    for (const channels of [1, 3, 4] as const) {
+      const pixels: Uint8Array = new Uint8Array(width * 2 * channels);
+      for (let i: number = 0; i < pixels.length; ++i) pixels[i] = (i * 97 + width * 13 + 5) & 0xff;
+      const file: Uint8Array = decode(encodePng({ width, height: 2, channels, pixels }));
+      const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+      let pos: number = 8;
+      while (pos < file.length) {
+        const len: number = view.getUint32(pos);
+        const type: string = String.fromCharCode(...file.subarray(pos + 4, pos + 8));
+        assert.equal(view.getUint32(pos + 8 + len), oracleCrc32(file.subarray(pos + 4, pos + 8 + len)));
+        if (type === "IDAT") {
+          const idat: Uint8Array = file.subarray(pos + 8, pos + 8 + len);
+          const inflated: Uint8Array = inflateSync(idat);
+          assert.equal(view.getUint32(pos + 8 + len - 4), oracleAdler32(inflated));
+        }
+        pos += 12 + len;
+      }
+    }
+  }
+});

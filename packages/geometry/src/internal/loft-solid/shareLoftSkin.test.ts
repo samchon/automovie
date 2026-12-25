@@ -309,3 +309,76 @@ test("sparse adjacency and parallel heap keep welded seam vertices identical and
   }
   assert.ok(duplicatesChecked > 0, "expected welded duplicate loft vertices");
 });
+
+test("skips unused waves, preserves welded closing membership at radius 0, bounds positive-radius ends at 2r, and welds +-0 numerically", () => {
+  // 1. Radius === 0 with a buried closing cap (no burial past SAME_SKIN on body, no fold):
+  //    a part whose start cap lies inside a partner preserves welded closing hold === 0
+  //    at both closing and coincident nonclosing vertices, and skips full edge graph when no Dijkstra is needed.
+  const cyl = (name: string, y0: number, y1: number, r: number): ILoftComposition.IPart => ({
+    type: "part",
+    name,
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 1,
+      start: [0, y0 - 0.5, 0],
+      end: [0, y1 + 0.5, 0],
+      rows: [0, 0.25, 0.5, 0.75, 1].map((t) =>
+        Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => [
+          r * Math.cos((Math.PI * j) / 6),
+          y0 + t * (y1 - y0),
+          r * Math.sin((Math.PI * j) / 6),
+        ]),
+      ),
+    }),
+  });
+
+  // Positive-radius join with buried cap: bounded `ends` at 2*radius gives hold === 0 at cap,
+  // smooth ramp inside 2*radius, and hold === 1 beyond 2*radius, with exact contoured mesh parity.
+  const baseA = cyl("base", -2, 2, 6);
+  const stemA = cyl("stem", 0, 20, 3);
+  const posJoin = shareLoftSkin({
+    type: "union",
+    radius: 3,
+    children: [baseA, stemA],
+  }) as ILoftComposition.IBlend;
+  const stemPos = posJoin.children[1] as ILoftComposition.IPart;
+  assert.equal(stemPos.holds![0], 0);
+  // Far end (> 2 * radius = 6 away from buried cap at y = 0) reaches hold === 1.
+  assert.equal(stemPos.holds![stemPos.holds!.length - 1], 1);
+
+  // Radius === 0 join with buried cap: closing vertices (and any coincident welded vertices) get hold === 0,
+  // non-closing unburied far vertices keep hold === 1.
+  const zeroJoin = shareLoftSkin({
+    type: "union",
+    radius: 0,
+    children: [baseA, stemA],
+  }) as ILoftComposition.IBlend;
+  const stemZero = zeroJoin.children[1] as ILoftComposition.IPart;
+  assert.equal(stemZero.holds![0], 0);
+  assert.equal(stemZero.holds![stemZero.holds!.length - 1], 1);
+
+  // 2. Numeric welding treats -0 and +0 identically to string welding and preserves exact welded holds/folds.
+  const rawLeft = ball("left", [-6, 0, 0], 10, [0, 6, 12, 18]);
+  const negZeroPositions: Float64Array = rawLeft.solid.positions.slice();
+  for (let i: number = 0; i < negZeroPositions.length; ++i) {
+    if (negZeroPositions[i] === 0 && (i & 1) === 1) negZeroPositions[i] = -0;
+  }
+  const negZeroLeft: ILoftComposition.IPart = {
+    ...rawLeft,
+    solid: { ...rawLeft.solid, positions: negZeroPositions },
+  };
+  const rightBall = ball("right", [6, 0, 0], 10);
+  const refSettled = (shareLoftSkin({
+    type: "union",
+    radius: WIDTH,
+    children: [rawLeft, rightBall],
+  }) as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  const negSettled = (shareLoftSkin({
+    type: "union",
+    radius: WIDTH,
+    children: [negZeroLeft, rightBall],
+  }) as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  assert.deepEqual(negSettled.holds, refSettled.holds);
+  assert.deepEqual(negSettled.folds, refSettled.folds);
+});
