@@ -507,9 +507,16 @@ describe("pruneLoftComposition", () => {
     expect(dipoleReads).toBeLessThanOrEqual(1);
 
     // 3. Bit-identical mirrored/creased `contourLoftComposition` output with vs without `triangleCoeffs`.
+    // Preserve shared solid object identity across mirrored partner parts (required by `twins` lookup).
+    const strippedSolids: Map<ILoftSolid, ILoftSolid> = new Map();
     const stripCoeffs = (node: ILoftComposition): ILoftComposition => {
       if (node.type !== "part") return { ...node, children: node.children.map(stripCoeffs) };
-      const { triangleCoeffs: _c, ...plain } = node.solid;
+      let plain: ILoftSolid | undefined = strippedSolids.get(node.solid);
+      if (plain === undefined) {
+        const { triangleCoeffs: _c, ...rest } = node.solid;
+        plain = rest;
+        strippedSolids.set(node.solid, plain);
+      }
       return { ...node, solid: plain };
     };
     const creased: ILoftComposition = {

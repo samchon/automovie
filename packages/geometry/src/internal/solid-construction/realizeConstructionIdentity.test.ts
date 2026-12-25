@@ -168,7 +168,7 @@ describe("realizeConstruction identity", (): void => {
     assert.deepEqual(identity(real), {
       positions: [
         3363,
-        "1a7031625519c36f1384418354dcb538340cde7a122725ba539b208674d2ef6d",
+        "295029dd110555920ed266ff9f182adea7efb0ce37fa0821e300708e113f897d",
       ],
       indices: [
         6156,
@@ -176,7 +176,7 @@ describe("realizeConstruction identity", (): void => {
       ],
       coordinates: [
         3363,
-        "aaaec6878cad597e748e78bf7ba6254ca92c4fa6c1bb7e095b76b5c750d0106d",
+        "05204d8f8c837b5dbbde29378e7130da3e35af4750dd63db78ae0b5a0c923db4",
       ],
       owners: ["beam", "post", "blend.post"],
       diagnostics:
@@ -198,7 +198,7 @@ describe("realizeConstruction identity", (): void => {
     assert.deepEqual(identity(real), {
       positions: [
         6843,
-        "bb123e882bc74f182486f7a1b6e591ffccb96a64dd22b0a31a58ed4bf56f6bd6",
+        "caf6eec2fe326d35c8468eff92831a6b748e10253067e1a6ca428bc77d242889",
       ],
       indices: [
         12744,
@@ -206,7 +206,7 @@ describe("realizeConstruction identity", (): void => {
       ],
       coordinates: [
         6843,
-        "89b6ef006bf44837ca6f1175c8e716e6ef3054cef4e13562d6dd16fb64ad05ca",
+        "9916c28850099fa4bb0a28bc917f60bf3ba9a272335d3430ddca1bc02ce553c6",
       ],
       owners: [
         "beam",
@@ -253,11 +253,11 @@ describe("realizeConstruction identity", (): void => {
     assert.deepEqual(identity(real), {
       positions: [
         3264,
-        "94e4b85bf9632c46af34296e40960fd9fceb6fc2e3bc314718b7449f3e1ffd77",
+        "1766aca068d54d33748b8f53e7284311241749556e0a99d5ccffe5e3b44af284",
       ],
       indices: [
         6144,
-        "5e8c9676d325fa2a41e0c9943e0154137ebd7d3dab507662275da4f29c5c0126",
+        "0775276376bf4edaaf782a938295f6f8e9eae68510b0181ef60369c13914eb4d",
       ],
       coordinates: [
         3264,
@@ -295,15 +295,15 @@ describe("realizeConstruction identity", (): void => {
     assert.deepEqual(identity(real), {
       positions: [
         6444,
-        "9b5ae999befe4547bb69c2f6b9257e320b23e85e38866d2187e311f87c9a4304",
+        "56ac552637fa7e71daff3ca4a5365dc0c1411fce453cee9c22999000d3a32a4d",
       ],
       indices: [
         12036,
-        "cdac778b58b7c1b040dc5e1e01b220d11b0d7930700cf108a2342d589b8be415",
+        "236a4eb8595fa7d862c8a301acb3c9dc1bc02dfabeb23f2fd8bdb2efb6f3e52d",
       ],
       coordinates: [
         6444,
-        "780065e100f40cae283477f97178e835564a22ac071c16373b854f9899efc8f6",
+        "89399ab0118ff7b5bca242bf97ca896e700c469e56675a70abc2e0960c6e40de",
       ],
       owners: ["trunk", "band.f.0", "band.f.1", "f.0", "f.1", "f.2"],
       diagnostics:
