@@ -109,7 +109,8 @@ export function solveUnknowns(
         return [nearest];
       }
     }
-    let at: readonly number[] = leastRows(rowsAt, start);
+    const rowTolerance: number = PLACEMENT_ACCURACY * 1e-6;
+    let at: readonly number[] = leastRows(rowsAt, start, rowTolerance);
     let rows = rowsAt(at);
     if (!rows) return at;
     let space: ReturnType<typeof rowSpace> = rowSpace(slopesOf(rowsAt, at, rows));
@@ -118,7 +119,7 @@ export function solveUnknowns(
       const first = leastRows((trial) => {
         const all = rowsAt(trial);
         return all && kept.map((i) => all[i]!);
-      }, at);
+      }, at, rowTolerance);
       const found = rowsAt(first);
       if (found && !kept.some((i) => missing(found[i]!))) {
         at = first;

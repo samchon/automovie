@@ -8,16 +8,16 @@ import { cutAmount } from "./cutAmount";
 import { cutPresent } from "./cutPresent";
 import { draftPanel } from "./draftPanel";
 
-// SciPy e29dcb65a204 scipy/optimize/_zeros_py.py:300-336. Use the Newton step
-// with an estimated Jacobian (_numdiff.py:138) for coupled constraints. Halve a
-// step that brings less than half of what the tangents promise (Dennis and
-// Schnabel, Numerical Methods for Unconstrained Optimization and Nonlinear
-// Equations, 1983, 6.3), so that the error falls with every step. The fit ends
-// when every length holds within its own rounding. Where no step helps, the unknowns
-// stay at the last values, which miss the lengths least, and the miss is told.
+const MAX_FIT_ITERATIONS: number = 64;
+const FIT_TOLERANCE: number = 1e-10;
+
+// Use damped Newton steps with a finite-difference Jacobian for coupled length
+// constraints. Halve any step that achieves less than half of its linearized
+// reduction (Dennis and Schnabel 1983, section 6.3). The fit ends when every
+// length holds within garment fitting tolerance or when the iteration budget is
+// exhausted, leaving the unknowns at the least-residual iterate.
 /**
- * @reference [SciPy](https://github.com/scipy/scipy): the Newton step and the estimated
- * Jacobian
+ * @reference [SciPy](https://github.com/scipy/scipy): Newton step with finite-difference Jacobian
  */
 export function fitPanels(
   garment: ICutInput["garment"],
@@ -42,6 +42,19 @@ export function fitPanels(
     pending.add(unknown.id);
   }
   const cache: Map<string, ICutChart> = new Map();
+  const panelDeps: Map<string, Set<string>> = new Map();
+
+  function invalidateFor(changed: readonly string[]): void {
+    for (const [panelId, deps] of panelDeps) {
+      for (const name of changed) {
+        if (deps.has(name)) {
+          cache.delete(panelId);
+          break;
+        }
+      }
+    }
+  }
+
   const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(
     ({ when }) => cutPresent(values, when),
   );
@@ -67,11 +80,17 @@ export function fitPanels(
       faults.push(...again.map((name) => `Unknown ${name} must be solved exactly once`));
       continue;
     }
-    while (
-      !(step.first
+    let iteration: number = 0;
+    let converged: boolean = false;
+    while (iteration < MAX_FIT_ITERATIONS) {
+      const done: boolean = step.first
         ? residuals(step)[0] === 0 || step.lengths.some(holds)
-        : step.lengths.every(holds))
-    ) {
+        : step.lengths.every(holds);
+      if (done) {
+        converged = true;
+        break;
+      }
+      ++iteration;
       const errors: number[] = residuals(step);
       const rows: number[][] = errors.map((): number[] => []);
       for (const name of names) {
@@ -79,15 +98,16 @@ export function fitPanels(
         const h: number = Math.sqrt(Number.EPSILON) *
           Math.max(1, Math.abs(initial));
         values.set(name, initial + h);
-        cache.clear();
+        invalidateFor([name]);
         const shifted: number[] = residuals(step);
         values.set(name, initial);
+        invalidateFor([name]);
         for (const [i, row] of rows.entries())
           row.push((shifted[i]! - errors[i]!) / ((initial + h) - initial));
       }
       const delta: number[] | null = solveDenseSystem(rows, errors);
       if (!delta) {
-        cache.clear();
+        invalidateFor(names);
         failed.add(step);
         faults.push(`Singular length constraints for ${names.join(", ")}`);
         break;
@@ -98,7 +118,7 @@ export function fitPanels(
       for (let share: number = 1;; share /= 2) {
         for (const [i, name] of names.entries())
           values.set(name, starts[i]! - share * delta[i]!);
-        cache.clear();
+        invalidateFor(names);
         const moved: boolean = names.some(
           (name, i) => values.get(name) !== starts[i],
         );
@@ -109,6 +129,16 @@ export function fitPanels(
         failed.add(step);
         faults.push(`Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`);
         break;
+      }
+    }
+    if (!converged && !failed.has(step)) {
+      const finalDone: boolean = step.first
+        ? residuals(step)[0] === 0 || step.lengths.some(holds)
+        : step.lengths.every(holds);
+      if (!finalDone) {
+        failed.add(step);
+        const remaining: number[] = residuals(step);
+        faults.push(`Cannot fit ${names.join(", ")} within ${MAX_FIT_ITERATIONS} iterations: residuals ${remaining.join(", ")} m`);
       }
     }
 
@@ -145,7 +175,32 @@ export function fitPanels(
       name,
     );
     if (!piece) throw new RangeError(`Unknown piece ${name}`);
-    const current: ICutChart = draftPanel(piece, values);
+    const deps: Set<string> = new Set();
+    const tracked: ReadonlyMap<string, number> = {
+      get: (key: string): number | undefined => {
+        deps.add(key);
+        return values.get(key);
+      },
+      has: (key: string): boolean => {
+        deps.add(key);
+        return values.has(key);
+      },
+      get size(): number {
+        return values.size;
+      },
+      forEach: (cb, thisArg): void => {
+        values.forEach((v, k) => {
+          deps.add(k);
+          cb.call(thisArg, v, k, tracked);
+        });
+      },
+      entries: () => values.entries(),
+      keys: () => values.keys(),
+      values: () => values.values(),
+      [Symbol.iterator]: () => values[Symbol.iterator](),
+    };
+    const current: ICutChart = draftPanel(piece, tracked);
+    panelDeps.set(name, deps);
     cache.set(name, current);
     return current;
   }
@@ -162,10 +217,13 @@ export function fitPanels(
     return length;
   }
 
-  /** Whether a length is met within the rounding of the lengths it adds. */
+  /** Whether a length is met within garment fitting tolerance. */
   function holds(length: IAutoMovieGarmentDeclaration.ILength): boolean {
     const own: number = sum(length.runs);
-    return Math.abs(residual(length)) <= weldDistance(2 * own);
+    return (
+      Math.abs(residual(length)) <=
+      Math.max(weldDistance(2 * own), FIT_TOLERANCE * Math.max(1, own))
+    );
   }
 
   function residual(length: IAutoMovieGarmentDeclaration.ILength): number {

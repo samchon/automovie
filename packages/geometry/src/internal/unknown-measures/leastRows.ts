@@ -14,6 +14,7 @@ import { slopesOf } from "./slopesOf";
 export function leastRows(
   read: ReadRows,
   start: readonly number[],
+  tolerance: number = 0,
 ): readonly number[] {
   let at: readonly number[] = start;
   const first = read(at);
@@ -23,6 +24,7 @@ export function leastRows(
   for (let round: number = 0; round < 100; ++round) {
     const cost: number = rowDot(rows, rows);
     if (!cost) break;
+    if (tolerance > 0 && rows.every((row) => Math.abs(row) <= tolerance)) break;
     const slopes: number[][] = slopesOf(read, at, rows);
     const fall: number[] = at.map((_, k) => -rows.reduce((sum, row, i) => sum + row * slopes[i]![k]!, 0));
     const open: number[] = [...at.keys()].filter(
