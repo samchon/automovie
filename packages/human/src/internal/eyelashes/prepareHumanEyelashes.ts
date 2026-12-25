@@ -12,6 +12,8 @@ import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import type { IHumanJointRecord } from "../model/IHumanJointRecord";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
@@ -171,7 +173,10 @@ export function prepareHumanEyelashes(
     const lids: readonly [readonly number[], readonly number[]] | undefined =
       margins.get(side === "right" ? 1 : -1);
     const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
-      (entry: IAutoMovieResolvedBone): boolean => entry.bone === `${side}Eye`,
+      (entry: IAutoMovieResolvedBone): boolean => {
+        const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(entry.bone);
+        return record !== undefined && record.part === "Eye" && record.side === side;
+      },
     );
     if (lids === undefined || bone === undefined)
       return {

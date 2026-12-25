@@ -75,7 +75,7 @@ export function layHumanLashCards(
     ): { card: IHumanHairCard; crossed: Float64Array } => {
       const line: readonly AutoMovieVector3Tuple[] = lines[index]!;
       const bend: AutoMovieVector3Tuple = square(line);
-      const half: number = radius + PAD;
+      const half: number = radius * (1 + PAD_SHARE);
       const rails: Float64Array = new Float64Array(6 * stations);
       const crossed: Float64Array = new Float64Array(6 * stations);
       line.forEach((at: AutoMovieVector3Tuple, k: number): void => {
@@ -184,5 +184,5 @@ function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return V.unit(a) ?? a;
 }
 
-/** Free space beside a lash, about one radius over it, metres. */
-const PAD: number = 0.0001;
+/** Proportional free space beside a lash in multiples of its radius. */
+const PAD_SHARE: number = 0.3;

@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import type { IHumanJointRecord } from "../model/IHumanJointRecord";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
@@ -32,9 +34,7 @@ export function fitHumanBrowLine(
   side: "left" | "right",
 ): IHumanBrowLine | null {
   const sign: number = side === "right" ? 1 : -1;
-  const eye: IAutoMovieResolvedBone | undefined = skin.restBones.find(
-    (frame: IAutoMovieResolvedBone): boolean => frame.bone === `${side}Eye`,
-  );
+  const eye: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "Eye", side);
   const paths: [number[], number[]] | undefined = boundaries.margins.get(sign);
   if (eye === undefined || paths === undefined) return null;
   const centre: IAutoMovieVector3 = eye.worldPosition;
@@ -74,10 +74,11 @@ export function fitHumanBrowLine(
 /**
  * Continuous craniofacial robustness in `[0, 1]` (0 gracile/female, 1 robust/male).
  *
- * Uses mandibular-to-palpebral-fissure ratio directly from the rest head mesh
- * (Farkas 1994: female/child <= 5.50, male >= 5.62) combined with adult
- * shoulder-to-hip ratio when body bones are present. Synthetic forehead-only
- * meshes without lower-face geometry return 0.
+ * Measures mandibular-to-palpebral-fissure width inside an `eyeWidth`-proportional
+ * lower-face box (Farkas 1994), combined with shoulder-to-hip ratio weighted smoothly
+ * by dimensionless trunk-to-fissure somatic maturity so children stay gracile at any
+ * stature. When an explicit `sex` is supplied, it blends gently with the person's
+ * structural proportions (or sets the baseline on synthetic forehead-only meshes).
  */
 function measureBrowRobustness(
   skin: Pick<IHumanBrowSkin, "restBones" | "sex">,
@@ -85,14 +86,14 @@ function measureBrowRobustness(
   eye: IAutoMovieVector3,
   eyeWidth: number,
 ): number {
-  if (skin.sex === "male") return 1;
-  if (skin.sex === "female") return 0;
-  if (eyeWidth <= 0) return 0;
+  const sexPrior: number | undefined =
+    skin.sex === "male" ? 1 : skin.sex === "female" ? 0 : undefined;
+  if (eyeWidth <= 0) return sexPrior ?? 0;
   let jawHalf: number = 0;
-  const lowY: number = eye.y - 0.095;
-  const highY: number = eye.y - 0.065;
-  const backX: number = eye.x - 0.075;
-  const frontX: number = eye.x - 0.015;
+  const lowY: number = eye.y - 3.1 * eyeWidth;
+  const highY: number = eye.y - 2.1 * eyeWidth;
+  const backX: number = eye.x - 2.5 * eyeWidth;
+  const frontX: number = eye.x - 0.5 * eyeWidth;
   for (let i: number = 0; i < positions.length; i += 3) {
     const y: number = positions[i + 1]!;
     if (y < lowY || y > highY) continue;
@@ -101,19 +102,35 @@ function measureBrowRobustness(
     const z: number = Math.abs(positions[i + 2]!);
     if (z > jawHalf) jawHalf = z;
   }
-  if (jawHalf <= 0) return 0;
-  const jawScore: number = U.smoothstepBetween(5.48, 5.66, (2 * jawHalf) / eyeWidth);
-  if (eye.y < 1.25) return jawScore;
-  const findZ = (name: string): number | undefined =>
-    skin.restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === name)?.worldPosition.z;
-  const lArm: number | undefined = findZ("leftUpperArm");
-  const rArm: number | undefined = findZ("rightUpperArm");
-  const lLeg: number | undefined = findZ("leftUpperLeg");
-  const rLeg: number | undefined = findZ("rightUpperLeg");
-  if (lArm === undefined || rArm === undefined || lLeg === undefined || rLeg === undefined)
-    return jawScore;
-  const hipWidth: number = Math.abs(lLeg - rLeg);
-  if (hipWidth <= 1e-6) return jawScore;
-  const bodyScore: number = U.smoothstepBetween(1.99, 2.035, Math.abs(lArm - rArm) / hipWidth);
-  return 0.65 * jawScore + 0.35 * bodyScore;
+  if (jawHalf <= 0) return sexPrior ?? 0;
+  const jawScore: number = U.smoothstepBetween(5.45, 6.1, (2 * jawHalf) / eyeWidth);
+  const lArm: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperArm", "left");
+  const rArm: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperArm", "right");
+  const lLeg: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperLeg", "left");
+  const rLeg: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperLeg", "right");
+  let structural: number = jawScore;
+  if (lArm !== undefined && rArm !== undefined && lLeg !== undefined && rLeg !== undefined) {
+    const hipWidth: number = Math.abs(lLeg.worldPosition.z - rLeg.worldPosition.z);
+    if (hipWidth > 1e-6) {
+      const shoulderWidth: number = Math.abs(lArm.worldPosition.z - rArm.worldPosition.z);
+      const hipY: number = (lLeg.worldPosition.y + rLeg.worldPosition.y) / 2;
+      const maturity: number = U.smoothstepBetween(20, 27, (eye.y - hipY) / eyeWidth);
+      const bodyScore: number = U.smoothstepBetween(1.88, 2.12, shoulderWidth / hipWidth);
+      const bodyWeight: number = 0.45 * maturity;
+      structural = (1 - bodyWeight) * jawScore + bodyWeight * bodyScore;
+    }
+  }
+  return sexPrior === undefined ? structural : 0.75 * sexPrior + 0.25 * structural;
+}
+
+/** Find a sided joint through `HUMAN_JOINT_TABLE` without parsing bone names. */
+function findJoint(
+  restBones: readonly IAutoMovieResolvedBone[],
+  part: string,
+  side: "left" | "right",
+): IAutoMovieResolvedBone | undefined {
+  return restBones.find((frame: IAutoMovieResolvedBone): boolean => {
+    const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(frame.bone);
+    return record !== undefined && record.part === part && record.side === side;
+  });
 }
