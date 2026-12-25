@@ -18,7 +18,7 @@ export function buildRaisedLettering(
   IAutoMovieMesh | null
 > {
   const { depth }: IAutoMovieBuildTextGeometry.IRaisedProps = props;
-  if (depth <= 0)
+  if (!Number.isFinite(depth) || depth <= 0)
     return {
       success: false,
       value: null,

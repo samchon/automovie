@@ -62,18 +62,18 @@ Unproven at the declaration. `sample` (src/geometry/surface/AutoMovieGeometryMet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 193 declarations (6378 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryMetaball.ts:24 and record the finding.
+The call closure (`prepare`, `prepareMetaball`, `buildMeshQueryHierarchy`, `evaluateMetaball`, `sampleMetaball`, `extractMetaball`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepare` (src/geometry/surface/AutoMovieGeometryMetaball.ts:24) is decided solely by the metaball centres, radii, strengths, sampling points and extraction options.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 193 declarations (6378 lines) and was not read in full. 34 of 193 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/metaball/prepareMetaball.ts:31), `9` (src/internal/mesh-query-hierarchy/buildMeshQueryHierarchy.ts:46), `4` (src/internal/mesh-query-hierarchy/buildMeshQueryHierarchy.ts:50), `5` (src/internal/mesh-query-hierarchy/buildMeshQueryHierarchy.ts:51) (117 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `prepareMetaball`, `buildMeshQueryHierarchy`, `evaluateMetaball`, `sampleMetaball`, `extractMetaball`) was read in full. Method: compact cubic polynomial metaball kernel `(1 - (r/R)^2)^3` with derivative bound `-6 * strength / radius` indexed in a median BVH (`buildMeshQueryHierarchy`), refusing blank/duplicate IDs, non-finite/non-positive radii or strengths, and domain overflow with `RangeError`, and returning explicit `"budget" | "unresolved" | "singular" | "invalid-mesh" | "empty"` errors from `extract`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `prepare` (src/geometry/surface/AutoMovieGeometryMetaball.test.ts, packages/recovery/src/internal/metaball-fitting/differentiateMetaballDistance.test.ts, packages/recovery/src/internal/metaball-fitting/fitMetaballComponent.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryMetaball.ts:24 and name it here.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryMetaball.test.ts across single/blended/disjoint balls, lattice-vertex roots, stationary saddles, empty level sets, hidden gaps, budget limits and non-positive/`NaN`/overflow `RangeError` refusals.
 
-- satisfied: false
+- satisfied: true

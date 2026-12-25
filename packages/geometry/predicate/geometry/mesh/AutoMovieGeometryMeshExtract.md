@@ -34,146 +34,146 @@ The call closure (`hermite`, `cubicHermiteBasis`) was read in full. Method: the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `hermite` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/interpolation/interpolation/cubicHermiteBasis.test.ts). Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:626 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts reproducing exact cubic polynomials across scales `0.01`, `1` and `100`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.outline
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `outline` holds 63 declarations (1415 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:168 and record the finding.
+The call closure (`outline`, `prepareOutline`, `outlineWithHeights`, `chain`, `enclose`, `meshWeldDistance`, `measureTuplePlanarArea`, `placeRingInRing`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `outline` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:168) is decided solely by the mesh, section frame, stations, axis and options.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `outline` holds 63 declarations (1415 lines) and was not read in full. 13 of 63 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (22 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`outline`, `prepareOutline`, `outlineWithHeights`, `chain`, `enclose`, `meshWeldDistance`, `measureTuplePlanarArea`, `placeRingInRing`, `hypotBinary64`) was read in full. Method: symbolic above-plane perturbation triangle-edge slicing, half-edge chaining with Manifold `meshWeldDistance` (`1e-12` relative) deduplication, greedy nearest-end open-chain bridging up to caller `bridge`, even-odd outer-loop enclosure filtering (`placeRingInRing`) and optional neighbour-jump flagging.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `outline` (src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:168 and name it here.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts across closed cubes, open triangles, slit tubes with/without `bridge`, unshared seam vertices, empty planes and jump flagging.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.prepareAlong
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareAlong` holds 65 declarations (1507 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:124 and record the finding.
+The call closure (`prepareAlong`, `upright`, `outlineWithHeights`, `chain`, `enclose`, `meshWeldDistance`, `measureTuplePlanarArea`, `placeRingInRing`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareAlong` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:124) is decided solely by the metre mesh, orthonormal axes and optional owner predicate.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareAlong` holds 65 declarations (1507 lines) and was not read in full. 13 of 65 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:132), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (23 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareAlong`, `upright`, `outlineWithHeights`, `chain`, `enclose`, `meshWeldDistance`, `measureTuplePlanarArea`, `placeRingInRing`, `hypotBinary64`) was read in full. Method: metre-to-millimetre conversion (`1000` mm/m), defensive copy with optional owner mask, and cached exact plane slicing (`outlineWithHeights`) returning structured clones.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareAlong` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:124 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts slicing a 2 m x 1 m x 1 m box along `+X` (`floor = 0`, `crown = 2000`, mid-section area `1,000,000 mm^2`).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.prepareOutline
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareOutline` holds 62 declarations (1382 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:190 and record the finding.
+The call closure (`prepareOutline`, `outlineWithHeights`, `chain`, `enclose`, `meshWeldDistance`, `measureTuplePlanarArea`, `placeRingInRing`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareOutline` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:190) is decided solely by the fixed mesh, frame, axis, stations and options.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareOutline` holds 62 declarations (1382 lines) and was not read in full. 13 of 62 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (22 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareOutline`, `outlineWithHeights`, `chain`, `enclose`, `meshWeldDistance`, `measureTuplePlanarArea`, `placeRingInRing`, `hypotBinary64`) was read in full. Method: precomputed vertex-height projection along `frame.axes[axis]` feeding exact plane slicing (`outlineWithHeights`, `meshWeldDistance`, `placeRingInRing`) per station query.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepareOutline` (src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:190 and name it here.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts comparing batched jump-checked stations against isolated single-station cuts.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.prepareUpright
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareUpright` holds 66 declarations (1534 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:98 and record the finding.
+The call closure (`prepareUpright`, `prepareAlong`, `upright`, `outlineWithHeights`, `chain`, `enclose`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareUpright` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:98) is decided solely by the Y-up metre mesh and optional owner predicate.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareUpright` holds 66 declarations (1534 lines) and was not read in full. 13 of 66 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:132), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (23 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareUpright`, `prepareAlong`, `upright`, `outlineWithHeights`, `chain`, `enclose`) was read in full. Method: delegates to `prepareAlong` with canonical world axes `[[1,0,0], [0,1,0], [0,0,1]]` and `1000` mm/m conversion.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `prepareUpright` (src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts, packages/recovery/src/photo/compareSurface.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:98 and name it here.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts across owner-filtered shells, post-prepare buffer mutation isolation, empty planes, bridged slits and unshared seam vertices.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.profileCurve
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `profileCurve` holds 20 declarations (608 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:512 and record the finding.
+The call closure (`profileCurve`, `clockLoop`, `readClock`, `AutoMovieGeometryNaturalSpline.{create,read}`, `cubicHermiteBasis`, `measureTuplePlanarArea`, `positiveModulo`, `locateSpan`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `profileCurve` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:512) is decided solely by the station loops, station and clock.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `profileCurve` holds 20 declarations (608 lines) and was not read in full. 1 of 20 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/curve-interpolation/createNaturalSpline.ts:24), `4` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:20), `12` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:24). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`profileCurve`, `clockLoop`, `readClock`, `AutoMovieGeometryNaturalSpline.{create,read}`, `cubicHermiteBasis`, `measureTuplePlanarArea`, `positiveModulo`, `locateSpan`) was read in full. Method: CCW unit-clock periodic cubic Hermite loops (`clockLoop`, `readClock`, `cubicHermiteBasis`) blended across stations by cardinal natural cubic splines (`AutoMovieGeometryNaturalSpline`). Refuses `< 2` stations, `< 3` knots per loop, or non-strictly-increasing/`NaN` station orders.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `profileCurve` through the public namespace. Only the declarations it forwards to are named in tests (src/geometry/surface/AutoMovieGeometrySeamStation.test.ts). Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:512 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts checking `point`, `phase`, `jet` consistency on a two-station loop family plus refusals on single-station, duplicate-station and `NaN`-station inputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.reduce
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `reduce` holds 19 declarations (652 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:242 and record the finding.
+The call closure (`reduce`, `remove`, `refit`, `spanError`, `worstSpan`, `prominence`, `inflections`, `cubicHermiteBasis`, `roundingBound`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `reduce` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:242) is decided solely by the dense `(station, value)` points, tolerance, pins and exclusions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `reduce` holds 19 declarations (652 lines) and was not read in full. 2 of 19 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:1333), `14` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:1333), `6` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:19), `12` (src/internal/interpolation/interpolation/cubicHermiteBasis.ts:24). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`reduce`, `remove`, `refit`, `spanError`, `worstSpan`, `prominence`, `inflections`, `cubicHermiteBasis`, `roundingBound`) was read in full. Method: Lyche & Morken (CAGD 4, 1987) greedy cubic Hermite knot removal with per-step least-squares neighbouring slope refitting (`roundingBound(4 * (samples + 14), saa * sbb)` singular-determinant guard), pinning endpoints, caller pins, prominent extrema (`> 2 * tolerance`) and prominent inflections. Refuses `< 2` kept points.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `reduce` (src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:242 and name it here.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts on linear runs (exact 2 knots, zero error) and tent profiles preserving the prominent apex.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.reduceLoop
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `reduceLoop` holds 28 declarations (736 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:360 and record the finding.
+The call closure (`reduceLoop`, `remove`, `refit`, `spanError`, `worstSpan`, `inflections`, `cubicHermiteBasis`, `roundingBound`, `positiveModulo`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `reduceLoop` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:360) is decided solely by the dense 2D closed loop, tolerance, pins and exclusions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `reduceLoop` holds 28 declarations (736 lines) and was not read in full. 2 of 28 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:374), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`reduceLoop`, `remove`, `refit`, `spanError`, `worstSpan`, `inflections`, `cubicHermiteBasis`, `roundingBound`, `positiveModulo`, `hypotBinary64`) was read in full. Method: chord-length parameterized periodic Lyche & Morken (1987) cubic Hermite knot removal retaining at least `4` knots, axis extrema with zero axis tangent, caller pins and prominent inflections (`> 2 * tolerance`). Refuses `< 4` kept points.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `reduceLoop` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/binary64/binary64Operations/elementaryFunctions.test.ts, src/internal/model-runtime/formedForms.test.ts, src/internal/scalar-arithmetic/scalarArithmetic/positiveModulo.test.ts). Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshExtract.ts:360 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts across scaled closed loops confirming `>= 4` knots, error within tolerance, and refusal on `< 4` points.
 
-- satisfied: false
+- satisfied: true

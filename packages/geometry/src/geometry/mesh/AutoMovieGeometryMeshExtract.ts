@@ -515,7 +515,7 @@ export namespace AutoMovieGeometryMeshExtract {
     if (stations.length < 2)
       throw new Error("A profile curve needs loops at two stations at least");
     for (let i: number = 1; i < stations.length; ++i)
-      if (stations[i]!.station <= stations[i - 1]!.station)
+      if (!(stations[i]!.station > stations[i - 1]!.station))
         throw new Error(
           "Profile loops must be in strictly increasing station order",
         );

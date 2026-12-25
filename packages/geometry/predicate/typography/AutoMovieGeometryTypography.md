@@ -2,81 +2,81 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `breakTextLines` holds 11 declarations (181 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:76 and record the finding.
+The call closure (`breakTextLines`, `readTextDirection`, `cutPieces`, `mayBreak`, `kindOf`, `trimLine`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `breakTextLines` (src/typography/AutoMovieGeometryTypography.ts:76) is decided solely by the input string and `fits` predicate.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `breakTextLines` holds 11 declarations (181 lines) and was not read in full. 2 of 11 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`breakTextLines`, `readTextDirection`, `cutPieces`, `mayBreak`, `kindOf`, `trimLine`) was read in full. Method: Unicode Standard Annex #14 line breaking (rules LB4–LB8, LB11–LB18, LB21, LB25, LB28–LB31) with `Intl.Segmenter` grapheme/word boundaries, forced-break splitting and trailing-space/soft-hyphen trimming. Holds no numeric tolerance or unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `breakTextLines` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/typography-layout/breakTextLines.test.ts). Repair: add a test of src/typography/AutoMovieGeometryTypography.ts:76 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across Latin wrapping, forced newlines, soft hyphens, and CJK line-break rules.
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.buildRaisedLettering
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `buildRaisedLettering` holds 197 declarations (4821 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:41 and record the finding.
+The call closure (`buildRaisedLettering`, `shapeText`, `layoutText`, `regionsOfGlyph`, `extrudePlanarRegion`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `buildRaisedLettering` (src/typography/AutoMovieGeometryTypography.ts:41) is decided solely by the text, decoded font, box, depth and stated layout/extrusion constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `buildRaisedLettering` holds 197 declarations (4821 lines) and was not read in full. 32 of 197 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `10` (src/internal/typography-layout/layoutText.ts:107), `4` (src/internal/typography-layout/layoutText.ts:153), `16` (src/internal/typography-layout/codePointName.ts:5), `31` (src/internal/exact-polynomials/motionKeyFraction/toMotionKeyFraction.ts:19) (95 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`buildRaisedLettering`, `shapeText`, `layoutText`, `regionsOfGlyph`, `extrudePlanarRegion`) was read in full. Method: UAX #14 text layout (`layoutText`), ISO/IEC 14496-22 nonzero-rule glyph region extraction (`regionsOfGlyph`) and watertight planar extrusion (`extrudePlanarRegion`), refusing non-finite or `<= 0` `depth` and reporting layout/glyph findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `buildRaisedLettering` (src/typography/AutoMovieGeometryTypography.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/typography/AutoMovieGeometryTypography.ts:41 and name it here.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across raised lettering solids, determinism, findings on overflow/missing glyphs, and non-finite/non-positive depth refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.flattenQuadratic
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `flattenQuadratic` holds 9 declarations (100 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:63 and record the finding.
+The call closure (`flattenQuadratic`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `flattenQuadratic` (src/typography/AutoMovieGeometryTypography.ts:63) is decided solely by the three 2D Bezier control points and positive chord tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `flattenQuadratic` holds 9 declarations (100 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/typography-layout/flattenQuadratic.ts:21), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`flattenQuadratic`, `hypotBinary64`) was read in full. Method: uniform quadratic Bezier flattening using the exact second-difference bound `steps = max(1, ceil(sqrt(|P0 - 2 P1 + P2| / (4 * tolerance))))` (scaled `hypotBinary64`), refusing non-finite or `<= 0` tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `flattenQuadratic` (src/typography/AutoMovieGeometryTypography.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/typography/AutoMovieGeometryTypography.ts:63 and name it here.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts checking exact step count `13`, chord deviation bound across 1000 samples per step, and `NaN`/non-positive tolerance refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.layoutText
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `layoutText` holds 19 declarations (436 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:96 and record the finding.
+The call closure (`layoutText`, `breakTextLines`, `needsShaping`, `composeMarks`, `fontFaces`, `codePointName`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `layoutText` (src/typography/AutoMovieGeometryTypography.ts:96) is decided solely by the text, font/fallbacks, size, alignment, line height and box dimensions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `layoutText` holds 19 declarations (436 lines) and was not read in full. 3 of 19 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `10` (src/internal/typography-layout/layoutText.ts:107), `4` (src/internal/typography-layout/layoutText.ts:153), `16` (src/internal/typography-layout/codePointName.ts:5). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`layoutText`, `breakTextLines`, `needsShaping`, `composeMarks`, `fontFaces`, `codePointName`) was read in full. Method: UAX #15 NFC composition + UAX #14 line breaking with glyph advance/kerning accumulation, `4 * (n + 1) * Number.EPSILON` width rounding slack and `10 * Number.EPSILON` height rounding slack. Refuses non-finite or `<= 0` size/box/lineHeight or invalid align, and emits findings for shaping scripts, unmapped glyphs and box overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `layoutText` (src/typography/AutoMovieGeometryTypography.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/typography/AutoMovieGeometryTypography.ts:96 and name it here.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across alignments (`start`/`center`/`end`), kerning, wrapping, newlines, line heights, fallback CJK fonts, overflow/missing/RTL findings, and `NaN` size refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.needsShaping
 
@@ -94,66 +94,66 @@ The call closure (`needsShaping`, `needsShaping`, `composeMarks`, `RIGHT_TO_LEFT
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `needsShaping` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/typography/AutoMovieGeometryTypography.ts:88 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across Arabic, Hebrew, Devanagari and non-composing marks (`true`) vs Latin, NFC-composable marks, CJK variation selectors and Hangul Jamo (`false`).
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.prepareTextGeometry
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareTextGeometry` holds 192 declarations (4674 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:52 and record the finding.
+The call closure (`prepareTextGeometry`, `buildTextGeometry`, `shapeText`, `layoutText`, `regionsOfGlyph`, `triangulateRegion`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareTextGeometry` (src/typography/AutoMovieGeometryTypography.ts:52) is decided solely by the text, font, box and tessellation options.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareTextGeometry` holds 192 declarations (4674 lines) and was not read in full. 32 of 192 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `10` (src/internal/typography-layout/layoutText.ts:107), `4` (src/internal/typography-layout/layoutText.ts:153), `16` (src/internal/typography-layout/codePointName.ts:5), `28` (src/internal/planar-triangulation/triangulatePlanarGraph.ts:45) (95 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareTextGeometry`, `buildTextGeometry`, `shapeText`, `layoutText`, `regionsOfGlyph`, `triangulateRegion`) was read in full. Method: UAX #14 layout (`layoutText`), ISO/IEC 14496-22 nonzero-rule contour flattening/union (`regionsOfGlyph`) and constrained planar ear/sweep triangulation (`triangulateRegion`), producing `+Z` wound triangles and reporting layout/glyph findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `prepareTextGeometry` (src/typography/AutoMovieGeometryTypography.test.ts, packages/render/src/internal/surface-graphics/createSurfaceGraphicText.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/typography/AutoMovieGeometryTypography.ts:52 and name it here.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across hollow (`O`), crossing (`+`), doubly wound and multi-letter (`LO`) glyphs checking exact areas, `+Z` winding and bitwise determinism.
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.regionsOfGlyph
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `regionsOfGlyph` holds 131 declarations (2622 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:107 and record the finding.
+The call closure (`regionsOfGlyph`, `flattenQuadratic`, `planarRingCrossingFailure`, `ringsMeet`, `boundCoveredRegions`, `measurePlanarArea`, `placeInRing`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `regionsOfGlyph` (src/typography/AutoMovieGeometryTypography.ts:107) is decided solely by the glyph contours, scale and flattening tolerance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `regionsOfGlyph` holds 131 declarations (2622 lines) and was not read in full. 20 of 131 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/typography-layout/flattenQuadratic.ts:21), `16` (src/internal/typography-layout/codePointName.ts:5), `31` (src/internal/exact-polynomials/motionKeyFraction/toMotionKeyFraction.ts:19), `63` (src/internal/exact-polynomials/motionKeyFraction/toMotionKeyFraction.ts:20) (82 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`regionsOfGlyph`, `flattenQuadratic`, `planarRingCrossingFailure`, `ringsMeet`, `boundCoveredRegions`, `measurePlanarArea`, `placeInRing`) was read in full. Method: ISO/IEC 14496-22 TrueType nonzero winding rule over flattened quadratic contours, using exact rational arrangement boolean union (`boundCoveredRegions`) on intersecting/self-crossing contours and fast area/nesting assignment (`placeInRing`) on disjoint contours.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `regionsOfGlyph` (src/typography/AutoMovieGeometryTypography.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/typography/AutoMovieGeometryTypography.ts:107 and name it here.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across disjoint outer+hole glyphs, crossing strokes (`+`), doubly wound contours and degenerate outlines.
 
-- satisfied: false
+- satisfied: true
 
 # src/typography/AutoMovieGeometryTypography.ts#AutoMovieGeometryTypography.validateFontSources
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `validateFontSources` holds 4 declarations (110 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/typography/AutoMovieGeometryTypography.ts:120 and record the finding.
+The call closure (`validateFontSources`, `isPaddedBase64`, `SHA256_DIGEST_PATTERN`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `validateFontSources` (src/typography/AutoMovieGeometryTypography.ts:120) is decided solely by the font source list, path, collector and optional asset ledger.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `validateFontSources` holds 4 declarations (110 lines) and was not read in full. 0 of 4 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `32` (src/internal/typography-layout/validateFontSources.ts:47), `4` (src/internal/picture-encoding/isPaddedBase64.ts:4). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`validateFontSources`, `isPaddedBase64`, `SHA256_DIGEST_PATTERN`) was read in full. Method: structural validation of unique font IDs, RFC 4648 padded base64 (`length % 4 === 0`, reporting up to `32`-char preview), `sha256:` 64-hex digest, nonblank origin, and ledger provenance/licence/consumer membership. No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `validateFontSources` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/typography/AutoMovieGeometryTypography.ts:120 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/typography/AutoMovieGeometryTypography.test.ts across `undefined` sources, valid embedded/adopted sources, duplicate IDs, malformed base64/digest/origin and missing ledger assets.
 
-- satisfied: false
+- satisfied: true

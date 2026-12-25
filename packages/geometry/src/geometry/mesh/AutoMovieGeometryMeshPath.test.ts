@@ -95,6 +95,30 @@ test("AutoMovieGeometryMeshPath locates oriented section paths and computes inde
   assert(nclose(section.reach!, 5 * Math.SQRT2, 1e-12), "reach");
   assert.deepStrictEqual(section.flags, [], "flags");
   assert.deepStrictEqual(section.checks, [], "checks");
+
+  const missed: IAutoMovieMeshPath.ISection = AutoMovieGeometryMeshPath.cut(
+    { positions, indices },
+    [{ station: 20, origin: [0, 0, 20], u: [1, 0, 0], v: [0, 1, 0] }],
+    { directions: axes, persistence: 0.5 },
+  )[0]!;
+  assert.equal(missed.loop, null);
+  assert.equal(missed.reading, null);
+  assert.equal(missed.normal, null);
+  assert.equal(missed.centroid, null);
+  assert.equal(missed.area, null);
+  assert.equal(missed.reach, null);
+
+  const tilted: IAutoMovieMeshPath.ISection[] = AutoMovieGeometryMeshPath.cut(
+    { positions, indices },
+    [
+      { station: -2, origin: [-2, 0, 0], u: [0, 1, 0], v: [0, 0, 1] },
+      { station: 0, origin: [0, 0, 0], u: [0, 1, 0], v: [0, 0, 1] },
+      { station: 2, origin: [2, 0, 0], u: [0, 1, 0], v: [0, 0, 1] },
+    ],
+    { directions: axes, persistence: 0.5, jump: 0.1 },
+  );
+  assert.equal(tilted.length, 3);
+  assert.ok(tilted.every((s): boolean => s.area === 100 && s.checks.length === 0));
 });
 
 test("AutoMovieGeometryMeshPath reads a loop along any number of support directions", (): void => {

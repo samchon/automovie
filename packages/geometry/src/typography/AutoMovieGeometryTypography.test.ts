@@ -388,4 +388,89 @@ describe("AutoMovieGeometryTypography", (): void => {
       assert.equal(needsShaping(text), false, text);
     assert.match(told(set("\u05e9", 1, 1))[0], /right to left/u);
   });
+
+  test("breakTextLines, validateFontSources and non-finite input guards cover wrapping, ledgers and refusals", (): void => {
+    const lines = AutoMovieGeometryTypography.breakTextLines(
+      "alpha beta\ngamma\u00ADdelta",
+      (line): boolean => line.text.length <= 6,
+    );
+    assert.deepEqual(
+      lines.map((l): string => l.text),
+      ["alpha", "beta", "gamma\u2010", "delta"],
+    );
+
+    const issues: string[] = [];
+    const collector = {
+      push: (_kind: string, path: string, reason: string): void => {
+        issues.push(`${path}: ${reason}`);
+      },
+    };
+    AutoMovieGeometryTypography.validateFontSources(undefined, "$input.fonts", collector);
+    assert.equal(issues.length, 0);
+
+    const goodDigest: string = `sha256:${"a".repeat(64)}`;
+    AutoMovieGeometryTypography.validateFontSources(
+      [
+        {
+          id: "embed",
+          kind: "embedded",
+          data: "QUJD",
+          digest: goodDigest,
+          origin: "src/font.ts#build",
+        },
+        {
+          id: "adopted",
+          kind: "asset",
+          asset: "fonts/main.ttf",
+        },
+      ],
+      "$input.fonts",
+      collector,
+      {
+        production: "p1",
+        assets: [
+          {
+            path: "fonts/main.ttf",
+            digest: goodDigest,
+            license: { identifier: "MIT", url: "https://example.invalid/font" },
+            uses: [{ production: "p1", consumer: { kind: "font", id: "adopted" }, reason: "Primary font" }],
+          },
+        ],
+      },
+    );
+    assert.equal(issues.length, 0);
+
+    AutoMovieGeometryTypography.validateFontSources(
+      [
+        { id: "dup", kind: "embedded", data: "not-base64!", digest: "bad", origin: "   " },
+        { id: "dup", kind: "asset", asset: "fonts/missing.ttf" },
+      ],
+      "$input.fonts",
+      collector,
+      { production: "p1", assets: [] },
+    );
+    assert.ok(issues.length >= 5);
+
+    assert.throws(
+      () => AutoMovieGeometryTypography.flattenQuadratic([0, 0], [1, 1], [2, 0], NaN),
+      /positive/,
+    );
+    const font: IAutoMovieFont = syntheticFont();
+    const badSize = AutoMovieGeometryTypography.layoutText({
+      text: "L",
+      font,
+      size: NaN,
+      box: { width: 1, height: 1 },
+    });
+    assert.equal(badSize.success, false);
+    const badDepth = AutoMovieGeometryTypography.buildRaisedLettering({
+      text: "L",
+      font,
+      size: 0.1,
+      box: { width: 1, height: 1 },
+      tolerance: 0.001,
+      depth: NaN,
+    });
+    assert.equal(badDepth.success, false);
+  });
 });

@@ -150,5 +150,47 @@ describe("AutoMovieGeometryLoftRelief", (): void => {
         }),
         0.5 - 6 + 2 * Math.PI,
       ), "wrap");
+
+    // 7. along and bearing across fixed, turned, valid bearing fields and refusals.
+    const fixedAlong = AutoMovieGeometryLoftRelief.along(relief, 20, 0.5);
+    assert.ok(fixedAlong.success);
+    assert.deepEqual(fixedAlong.value, [1, 0, 0]);
+
+    const turnedAlong = AutoMovieGeometryLoftRelief.along(
+      { ...relief, turn: [0, 0, 1] },
+      20,
+      0.5,
+    );
+    assert.ok(turnedAlong.success);
+    assert.deepEqual(turnedAlong.value, [1, 0, 0]);
+
+    const withBearing: IAutoMovieLoftRelief = {
+      ...relief,
+      turn: [0, 0, 1],
+      bearing: {
+        turn: net(0.4),
+        tilt: net(0.2),
+      },
+    };
+    const bearingRes = AutoMovieGeometryLoftRelief.bearing(withBearing, 20, 0.5);
+    assert.ok(bearingRes.success);
+    const d = bearingRes.value.direction;
+    assert.ok(near(d[0] * d[0] + d[1] * d[1] + d[2] * d[2], 1, 1e-12));
+    const bearingAlong = AutoMovieGeometryLoftRelief.along(withBearing, 20, 0.5);
+    assert.ok(bearingAlong.success);
+    assert.deepEqual(bearingAlong.value, d);
+
+    const noTurn = AutoMovieGeometryLoftRelief.bearing(
+      { ...relief, bearing: { turn: net(0) } },
+      20,
+      0.5,
+    );
+    assert.equal(noTurn.success, false);
+    const badSize = AutoMovieGeometryLoftRelief.bearing(
+      { ...relief, turn: [0, 0, 1], bearing: { turn: [0, 0] } },
+      20,
+      0.5,
+    );
+    assert.equal(badSize.success, false);
   });
 });

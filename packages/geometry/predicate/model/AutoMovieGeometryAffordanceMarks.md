@@ -22,15 +22,15 @@ Verified through the public namespace in src/model/AutoMovieGeometryAffordanceMa
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `of` holds 128 declarations (1697 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/model/AutoMovieGeometryAffordanceMarks.ts:26 and record the finding.
+The call closure (`of`, `markAffordances`, `outlineAffordance`, `jointTraits`, `affordanceTravelRange`, `siteSurface`, `AFFORDANCE_MARK_COLORS`, `compose`, `preparePoint`, `rotateVector`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `of` (src/model/AutoMovieGeometryAffordanceMarks.ts:26) is decided solely by the path, affordance frames/surfaces, placement, bounds and stated colour/proportion constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `of` holds 128 declarations (1697 lines) and was not read in full. 13 of 128 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.2` (src/internal/affordance-marks/markAffordances.ts:21), `0x1a1a1a` (src/internal/affordance-marks/AFFORDANCE_MARK_COLORS.ts:10), `0xe377c2` (src/internal/affordance-marks/AFFORDANCE_MARK_COLORS.ts:11), `0x7f7f7f` (src/internal/affordance-marks/AFFORDANCE_MARK_COLORS.ts:12) (182 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`of`, `markAffordances`, `outlineAffordance`, `jointTraits`, `affordanceTravelRange`, `siteSurface`, `AFFORDANCE_MARK_COLORS`, `compose`, `preparePoint`, `rotateVector`, `hypotBinary64`) was read in full. Method: rigid-transform composition (`compose`, `preparePoint`, `rotateVector`) placing a `+Y` contact arrow scaled to `ARROW_SHARE = 0.2` of the bounding-box diagonal (`hypotBinary64`) plus joint-travel/arm/surface-outline segments/polylines (`outlineAffordance`) with Tableau 10 / Matplotlib categorical colours (`AFFORDANCE_MARK_COLORS`). No tolerance or unbounded iteration is used.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

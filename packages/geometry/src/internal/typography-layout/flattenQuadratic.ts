@@ -8,7 +8,7 @@ export function flattenQuadratic(
   end: Readonly<AutoMovieVector2Tuple>,
   tolerance: number,
 ): AutoMovieVector2Tuple[] {
-  if (tolerance <= 0)
+  if (!Number.isFinite(tolerance) || tolerance <= 0)
     throw new Error(
       `Curve flattening tolerance must be positive, not ${tolerance}`,
     );

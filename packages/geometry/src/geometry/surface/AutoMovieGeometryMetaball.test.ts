@@ -284,5 +284,9 @@ describe("AutoMovieGeometryMetaball", () => {
       assert.ok(!result.success && result.errors.some((e) => e.type === "budget"));
       assert.equal(result.value, null);
     }
+
+    assert.throws(() => field(ball("a", [0, 0, 0], NaN, 1)), RangeError);
+    assert.throws(() => field(ball("a", [0, 0, 0], 1, NaN)), RangeError);
+    assert.throws(() => field(ball("a", [NaN, 0, 0], 1, 1)), RangeError);
   });
 });
