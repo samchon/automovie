@@ -19,6 +19,8 @@ import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import type { IHumanJointRecord } from "../model/IHumanJointRecord";
 import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
@@ -106,10 +108,10 @@ function turnOf(
   leftFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
 ): IAutoMovieQuaternion {
   if (FACE.has(bone)) return AutoMovieGeometryQuaternion.identity();
-  const left: boolean = bone.startsWith("left");
-  const segment: string | undefined = SEGMENTS.get(bone.replace(/^(left|right)/u, ""));
+  const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(bone);
+  const segment: string | null = record?.segment ?? null;
   const frame: IAutoMovieHumanSegmentFrame | undefined =
-    segment === undefined ? undefined : (left ? leftFrames : frames).get(segment);
+    segment === null ? undefined : (record?.side === "left" ? leftFrames : frames).get(segment);
   if (frame === undefined)
     throw new Error(`The registered skin has no segment frame for ${bone}.`);
   const [x, y, z]: IAutoMovieHumanSegmentFrame["axes"] = frame.axes;
@@ -134,30 +136,3 @@ const AXES: Readonly<Partial<Record<string, IHumanJointAxes>>> = {
   },
   ...HUMAN_SKIN_FACE_AXES,
 };
-
-/** The segment whose frame turns each bone, without its side. The toes lie as the foot. */
-const SEGMENTS: ReadonlyMap<string, string> = new Map([
-  ["hips", "pelvis"],
-  ["spine", "spine"],
-  ["chest", "chest"],
-  ["neck", "thorax"],
-  ["head", "head"],
-  ["Shoulder", "clavicle"],
-  ["UpperArm", "humerus"],
-  ["LowerArm", "forearm"],
-  ["Hand", "hand"],
-  ["UpperLeg", "femur"],
-  ["LowerLeg", "tibia"],
-  ["Foot", "foot"],
-  ["Toes", "foot"],
-  ["ThumbMetacarpal", "thumb.metacarpal"],
-  ["ThumbProximal", "thumb.proximal"],
-  ["ThumbDistal", "thumb.distal"],
-  ...([["Index", "index"], ["Middle", "middle"], ["Ring", "ring"], ["Little", "pinky"]] as const).flatMap(
-    ([digit, role]): [string, string][] => [
-      [`${digit}Proximal`, `${role}.proximal`],
-      [`${digit}Intermediate`, `${role}.middle`],
-      [`${digit}Distal`, `${role}.distal`],
-    ],
-  ),
-]);
