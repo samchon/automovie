@@ -8,6 +8,7 @@
 | Write a law or measure, join parts, place joints, bind, color or store the skin, or grow hair | [Construction](.agents/skills/construction/SKILL.md) |
 | Draw the figure and find what is wrong with it. Start a repair here | [Inspection](.agents/skills/inspection/SKILL.md) |
 | Test, profile or accept a change | [Verification](.agents/skills/verification/SKILL.md) |
+| Check public contracts and evidence clauses | [Contracts](.agents/skills/contracts/clauses.md) |
 
 ## One law for every person
 

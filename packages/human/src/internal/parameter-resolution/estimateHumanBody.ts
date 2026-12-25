@@ -48,13 +48,18 @@ export function estimateHumanBody(
     humanParameterExtraFields(envelope, {
       schema: true, policy: true, observed: true, prior: true, inferred: true, missing: true,
     }, "$", errors);
+  const inferenceWarnings: IAutoMovieHumanError[] = [];
   const value: AutoMovieHumanParameters.IBodyEstimate = inferHumanBody(
     observed,
     covariates,
     path,
     selected,
+    inferenceWarnings,
   );
   if (errors.length !== 0) return { success: false, value, errors };
-  const warnings: IAutoMovieHumanError[] = noteUnusualHumanMeasures(observed, covariates, path);
+  const warnings: IAutoMovieHumanError[] = [
+    ...noteUnusualHumanMeasures(observed, covariates, path),
+    ...inferenceWarnings,
+  ];
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }

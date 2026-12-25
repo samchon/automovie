@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+} from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy, IAutoMovieResolvedBone, IAutoMovieRigPose } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -37,15 +40,11 @@ export function prepareHumanCaptureFraming(
   const bones: ReadonlyMap<string, IHumanCaptureBone> = measureHumanCaptureBones(prepared, rest);
   const back: ReadonlyMap<string, THREE.Matrix4> = new Map(rest.map((bone) => [bone.bone, placeOf(bone).invert()]));
 
-  const known: WeakMap<IAutoMovieRigPose, ReadonlyMap<string, THREE.Matrix4>> = new WeakMap();
-  /** How far each link has come from its rest. */
+  /** How far each link has come from its rest (evaluated freshly so a mutated pose never reads stale frames). */
   function motionsOf(pose: IAutoMovieRigPose): ReadonlyMap<string, THREE.Matrix4> {
-    let motions: ReadonlyMap<string, THREE.Matrix4> | undefined = known.get(pose);
-    if (motions === undefined) {
-      motions = new Map(linksOf(poser.pose(pose)).map((bone) => [bone.bone, placeOf(bone).multiply(back.get(bone.bone)!)]));
-      known.set(pose, motions);
-    }
-    return motions;
+    return new Map(
+      linksOf(poser.pose(pose)).map((bone) => [bone.bone, placeOf(bone).multiply(back.get(bone.bone)!)]),
+    );
   }
   function find<Value>(values: ReadonlyMap<string, Value>, bone: string): Value {
     const value: Value | undefined = values.get(bone);
@@ -63,7 +62,7 @@ export function prepareHumanCaptureFraming(
 
   const { mouth }: { mouth: IAutoMovieHumanOralAnatomy } = prepared;
   // The mouth is as wide as half of its picture, whose middle lies halfway down the widest opening.
-  const near: number = 2 * mouth.width / (1000 * Math.tan(camera.fov * Math.PI / 360));
+  const near: number = 2 * mouth.width / (1000 * AutoMovieGeometryMath.tan(camera.fov * Math.PI / 360));
   const lips: THREE.Vector3 = new THREE.Vector3(
     mouth.front / 1000, (mouth.stomion - AutoMovieHumanJawPose.opening(prepared, prepared.jaw.flexionLimit) / 2) / 1000, 0,
   );

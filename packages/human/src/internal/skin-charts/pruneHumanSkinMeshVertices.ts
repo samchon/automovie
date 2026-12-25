@@ -139,7 +139,13 @@ export function pruneHumanSkinMeshVertices(
           const keptMapped: number[] = [];
           const keptRows: number[] = [];
           for (let row: number = 0; row < morphIndices.length; ++row) {
-            const mapped: number = vertexMap[morphIndices[row]!]!;
+            const v: number = morphIndices[row]!;
+            if (!(Number.isInteger(v) && 0 <= v && v < vertexCount)) {
+              throw new RangeError(
+                `pruneHumanSkinMeshVertices: morph target "${morph.name}" references out-of-range vertex index ${String(v)} for vertex count ${vertexCount}.`,
+              );
+            }
+            const mapped: number = vertexMap[v]!;
             if (mapped < 0) continue;
             keptMapped.push(mapped);
             keptRows.push(row);
@@ -184,9 +190,21 @@ export function pruneHumanSkinMeshVertices(
     const keptFaces: number[] = [];
     const mappedCorners: number[] = [];
     for (let f: number = 0; f < faceCount; ++f) {
-      const a: number = vertexMap[indices[3 * f]!]!;
-      const b: number = vertexMap[indices[3 * f + 1]!]!;
-      const c: number = vertexMap[indices[3 * f + 2]!]!;
+      const i0: number = indices[3 * f]!;
+      const i1: number = indices[3 * f + 1]!;
+      const i2: number = indices[3 * f + 2]!;
+      if (
+        !(Number.isInteger(i0) && 0 <= i0 && i0 < vertexCount)
+        || !(Number.isInteger(i1) && 0 <= i1 && i1 < vertexCount)
+        || !(Number.isInteger(i2) && 0 <= i2 && i2 < vertexCount)
+      ) {
+        throw new RangeError(
+          `pruneHumanSkinMeshVertices: triangle ${f} references out-of-range vertex index (${String(i0)}, ${String(i1)}, ${String(i2)}) for vertex count ${vertexCount}.`,
+        );
+      }
+      const a: number = vertexMap[i0]!;
+      const b: number = vertexMap[i1]!;
+      const c: number = vertexMap[i2]!;
       if (a < 0 || b < 0 || c < 0) {
         ++droppedTriangles;
         continue;

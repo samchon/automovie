@@ -14,7 +14,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. It returns measures only, so it has no place for a finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:57` puts the estimate in place of a stated measure that is not a positive finite number, `:47` drops the note of a shoulder width that cannot be met, and `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the body fat. It also calls host `Math.log10` and `Math.hypot`. Repair: return the findings beside the measures and use `AutoMovieGeometryMath`.
+Broken. Invalid stated measures are refused with `RangeError` in `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts`, and `humanBodyFatNavy.ts` and `humanBodyBoxRange.ts` now use `AutoMovieGeometryMath` and record clamp findings when a `notes` sink is passed, but `resolve` returns measures only and has no channel for diagnostic notes (unreachable shoulder width, non-positive fat-derived mass, or clamped US Navy body fat). Repair: return diagnostic findings beside the measures.
 
 - satisfied: false
 

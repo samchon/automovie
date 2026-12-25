@@ -1,8 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieHumanSex, IAutoMovieHumanBodyAnatomy, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { expect, test } from "vitest";
 
+import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "./HUMAN_BODY_ANATOMY_MEAN_AGE";
@@ -63,6 +69,39 @@ test("closes acrossBackShoulderWidth against final fat-derived mass when waist a
     AutoMovieGeometryMath.hypot(cervicaleHeight - acromialHeight, dz),
   );
   assert.ok(Math.abs(chord - asked) <= 1e-4, `asked ${asked}, got chord ${chord}`);
+});
+
+test("refuses invalid stated body measures rather than silently replacing them with estimates", (): void => {
+  const person: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE.averageWoman.params;
+  for (const invalid of [
+    { sex: "female" as const, stature: 0 },
+    { sex: "female" as const, stature: -100 },
+    { sex: "female" as const, chestCircumference: Number.NaN },
+    { sex: "male" as const, waistCircumference: Infinity },
+    { sex: "female" as const, bodyFatPercentage: -5 },
+    { sex: "female" as const, hipForward: Number.NaN },
+  ]) {
+    const params: IAutoMovieHumanParameters = { ...person, body: { anatomy: invalid } };
+    assert.throws(() => humanBodyAnatomyPrepare(params), RangeError);
+    assert.throws(() => AutoMovieHumanBodyAnatomy.resolve(params), RangeError);
+  }
+  // Signed anterior-posterior posture offsets remain valid when negative and finite.
+  const signed: IHumanBodyDefinition = prepare({ sex: "female", stature: 1650, hipForward: -20, cervicaleForward: -55 });
+  assert.equal(signed.measures.hipForward, -20);
+  assert.equal(signed.measures.cervicaleForward, -55);
+  // Non-positive fat-derived mass records a measured finding while preserving other measures.
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  humanBodyAnatomyPrepare({ ...person, body: { anatomy: { sex: "female", stature: STATURE, bodyFatPercentage: 8 }, ageYears: 60 } }, notes);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0]!.contract, "bodyFatPercentage");
+  // Extreme tape ratios that clamp the US Navy body-fat estimate record a finding instead of clamping silently.
+  const clampNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const clamped: IHumanBodyDefinition = humanBodyAnatomyPrepare(
+    { ...person, body: { anatomy: { sex: "male", stature: 1850, neckCircumference: 460, waistCircumference: 620, hipCircumference: 950 } } },
+    clampNotes,
+  );
+  assert.equal(clamped.measures.bodyFatPercentage, 3);
+  assert.ok(clampNotes.some((n) => n.contract === "bodyFatPercentage" && n.detail.includes("clamped")));
 });
 
 /** The person of a few measures and an age. */

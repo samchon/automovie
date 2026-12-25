@@ -14,7 +14,7 @@ Broken. `src/executable/capture/HUMAN_CAPTURE_RASTER.ts:2` sets 960 px and state
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. `src/executable/capture/listHumanCaptureShots.ts:18` discards a different action that has the same name, without saying so. 12 further places of this kind are in the closure. Repair: refuse or report a share outside (0, 1); pass the notes and return them; report or refuse the second action.
+Broken. `src/internal/measure-estimate/createHumanPerson.ts` now refuses percentile shares outside `(0, 1)` and `src/internal/parameter-resolution/inferHumanBody.ts` propagates unreachable shoulder-width notes as warnings, while `src/executable/capture/listHumanCaptureShots.ts:18` discards a different action that has the same name without saying so and further places of this kind remain in the closure. Repair: report or refuse the second action.
 
 - satisfied: false
 

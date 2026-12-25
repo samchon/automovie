@@ -41,9 +41,17 @@ export function humanBodyAnatomyPrepare(
   const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
   const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(params);
   const k: 0 | 1 = sex === "female" ? 0 : 1;
+  validateStatedBodyAnatomy(given);
   // A stated share of fat tells the mass of a person whose trunk was not taped;
   // include it in the conditioning set before inverting acrossBackShoulderWidth.
   const fat: ReturnType<typeof readHumanMassOfFat> = readHumanMassOfFat(params);
+  if (fat !== null && !(fat.mass > 0)) {
+    notes?.push({
+      node: "body",
+      contract: "bodyFatPercentage",
+      detail: `Stated body fat ${given.bodyFatPercentage}% at age ${fat.age} implies non-positive mass (${fat.mass.toFixed(1)} kg); preserving body estimate from other measures.`,
+    });
+  }
   const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params, {
     ...(fat !== null && fat.mass > 0 ? { extra: { mass: fat.mass } } : {}),
     ...(notes ? { notes } : {}),
@@ -73,7 +81,7 @@ export function humanBodyAnatomyPrepare(
     measures[girth] = placed.girth;
   }
   measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
-    sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference,
+    sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference, notes,
   );
   return { params, measures, mass: likely("mass"), foot, hand, arm, leg };
 
@@ -126,3 +134,41 @@ const BODY: readonly Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[numb
   (Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[]).filter(
     (name): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
       !(HUMAN_PART_MEASURES as readonly string[]).includes(name));
+
+/** Positive-only stated body fields that must be finite positive numbers when present. */
+const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
+  ...BODY,
+  ...HUMAN_STATED_MEASURES,
+  "wristSkinBreadth",
+  "wristDepth",
+  "bodyFatPercentage",
+];
+
+/** Signed posture angles and anterior-posterior offsets that must be finite when present. */
+const FINITE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
+  "kyphoticAngle",
+  "lordoticAngle",
+  "craniovertebralAngle",
+  "hipForward",
+  "cervicaleForward",
+];
+
+/** Refuse invalid stated numeric body measures instead of silently replacing them with estimates. */
+function validateStatedBodyAnatomy(given: IAutoMovieHumanBodyAnatomy): void {
+  for (const name of POSITIVE_BODY_FIELDS) {
+    const value: unknown = given[name];
+    if (value !== undefined && !(typeof value === "number" && 0 < value && value < Infinity)) {
+      throw new RangeError(
+        `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
+      );
+    }
+  }
+  for (const name of FINITE_BODY_FIELDS) {
+    const value: unknown = given[name];
+    if (value !== undefined && !(typeof value === "number" && -Infinity < value && value < Infinity)) {
+      throw new RangeError(
+        `humanBodyAnatomyPrepare: stated ${name} must be a finite number; got ${String(value)}.`,
+      );
+    }
+  }
+}

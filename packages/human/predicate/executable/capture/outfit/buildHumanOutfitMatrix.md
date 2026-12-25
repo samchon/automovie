@@ -14,7 +14,7 @@ Broken. `src/executable/capture/outfit/declareHumanOutfit.ts:202` `HALF_NECK = 0
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/outfit/declareHumanOutfit.ts:42-43` throws without the authored arm, hand and knee girths, and `src/executable/buildPreparedPoseMatrix.ts:117` passes only the authored anatomy, so a person who does not state them is drawn without the outfit although the resolved body could be measured. `src/executable/capture/prepareHumanCaptureFraming.ts:40` keeps a `WeakMap` keyed by the caller's pose object, so a mutated pose reads a stale frame. The code it imports calls host math that is not exactly rounded at `src/executable/capture/outfit/declareHumanOutfit.ts:48` (`Math.tan`), `src/executable/capture/outfit/declareHumanOutfit.ts:70` (`Math.atan2`), `src/executable/capture/outfit/declareHumanOutfit.ts:71` (`Math.asin`) and 18 further places. Repair: pass the resolved body's girths; drop the `WeakMap`; take these from `AutoMovieGeometryMath`.
+Broken. `src/executable/buildPreparedPoseMatrix.ts` now passes resolved body girths to `buildHumanOutfitMatrix` and `prepareHumanCaptureFraming.ts` no longer caches poses in a `WeakMap`. The code it imports still calls host math that is not exactly rounded at `src/executable/capture/outfit/declareHumanOutfit.ts:48` (`Math.tan`), `src/executable/capture/outfit/declareHumanOutfit.ts:70` (`Math.atan2`), `src/executable/capture/outfit/declareHumanOutfit.ts:71` (`Math.asin`) and further places. Repair: take these from `AutoMovieGeometryMath`.
 
 - satisfied: false
 

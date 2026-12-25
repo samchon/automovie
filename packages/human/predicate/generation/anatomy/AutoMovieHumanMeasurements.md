@@ -14,7 +14,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. 2 further places of this kind are in the closure. Repair: pass the notes and return them; report it; refuse or report a share outside (0, 1).
+Broken. `src/internal/parameter-resolution/inferHumanBody.ts` now propagates unreachable shoulder-width notes as warnings, `src/internal/measure-estimate/createHumanPerson.ts` refuses percentile shares outside `(0, 1)`, and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 

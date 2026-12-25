@@ -14,7 +14,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding. 1 further places of this kind are in the closure. Repair: refuse or report a share outside (0, 1); report it; report the clamp.
+Broken. `src/internal/measure-estimate/createHumanPerson.ts` now refuses percentile shares outside `(0, 1)` with `RangeError` and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 
@@ -40,7 +40,7 @@ Broken. `src/internal/skin-marks/HUMAN_SKIN_MARK_KINDS.ts:9-11` states its numbe
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding. 1 further places of this kind are in the closure. Repair: refuse or report a share outside (0, 1); report it; report the clamp.
+Broken. `src/internal/measure-estimate/createHumanPerson.ts` now refuses percentile shares outside `(0, 1)` with `RangeError` and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 
@@ -66,7 +66,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. The code it imports calls host math that is not exactly rounded at `src/internal/body-anatomy/body-box/humanBodyBoxRange.ts:15` (`Math.hypot`), `src/internal/humanoid-rom/measureShoulderBorder.ts:56` (`Math.sin`), `src/internal/humanoid-rom/measureShoulderBorder.ts:57` (`Math.sin`) and 12 further places. Repair: pass the notes and return them; take these from `AutoMovieGeometryMath`.
+Broken. `src/internal/parameter-resolution/inferHumanBody.ts` now propagates unreachable shoulder-width notes as warnings, and `humanBodyBoxRange.ts` and `measureShoulderBorder.ts` now use `AutoMovieGeometryMath`. Further files in the closure still call host math that is not exactly rounded. Repair: take remaining non-exact math calls from `AutoMovieGeometryMath`.
 
 - satisfied: false
 
@@ -92,7 +92,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding. 1 further places of this kind are in the closure. Repair: refuse or report a share outside (0, 1); report it; report the clamp.
+Broken. `src/internal/measure-estimate/createHumanPerson.ts` now refuses percentile shares outside `(0, 1)` with `RangeError` and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 
@@ -144,7 +144,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding. 2 further places of this kind are in the closure. Repair: report it; pass the notes and return them; report the clamp.
+Broken. `src/internal/parameter-resolution/inferHumanBody.ts` now propagates unreachable shoulder-width notes as warnings and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 
@@ -170,7 +170,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. 2 further places of this kind are in the closure. Repair: pass the notes and return them; report it; refuse or report a share outside (0, 1).
+Broken. `src/internal/parameter-resolution/inferHumanBody.ts` now propagates unreachable shoulder-width notes as warnings, `src/internal/measure-estimate/createHumanPerson.ts` refuses percentile shares outside `(0, 1)`, and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 
@@ -196,7 +196,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/measure-estimate/createHumanPerson.ts:23` passes a percentile share to `normalQuantile` unchecked: its iteration gives NaN for a share outside [0, 1] and about 7.9 standard deviations for 0 or 1, with no finding. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding. 1 further places of this kind are in the closure. Repair: refuse or report a share outside (0, 1); report it; report the clamp.
+Broken. `src/internal/measure-estimate/createHumanPerson.ts` now refuses percentile shares outside `(0, 1)` with `RangeError` and `humanBodyFatNavy.ts` records clamp findings when passed a `notes` sink, but `humanBodyAnatomyResolve` returns measures without a diagnostic channel. Repair: return diagnostic findings from body anatomy resolution.
 
 - satisfied: false
 
@@ -222,7 +222,7 @@ Broken. `src/internal/arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD.ts:3` is a
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. The code it imports calls host math that is not exactly rounded at `src/internal/body-anatomy/body-box/humanBodyBoxRange.ts:15` (`Math.hypot`), `src/internal/humanoid-rom/measureShoulderBorder.ts:56` (`Math.sin`), `src/internal/humanoid-rom/measureShoulderBorder.ts:57` (`Math.sin`) and 12 further places. Repair: pass the notes and return them; take these from `AutoMovieGeometryMath`.
+Broken. `src/internal/parameter-resolution/inferHumanBody.ts` now propagates unreachable shoulder-width notes as warnings, and `humanBodyBoxRange.ts` and `measureShoulderBorder.ts` now use `AutoMovieGeometryMath`. Further files in the closure still call host math that is not exactly rounded. Repair: take remaining non-exact math calls from `AutoMovieGeometryMath`.
 
 - satisfied: false
 

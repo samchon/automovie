@@ -14,7 +14,7 @@ Broken. This member of `IHumanCaptureFigure` is a declaration without computatio
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. This member of `IHumanCaptureFigure` is a declaration without computation; it is judged by `buildPreparedPoseMatrix` (`src/executable/buildPreparedPoseMatrix.ts`), which implements it. `src/executable/capture/listHumanCaptureShots.ts:18` discards a different action that has the same name, without saying so. `src/executable/capture/outfit/declareHumanOutfit.ts:42-43` throws without the authored arm, hand and knee girths, and `src/executable/buildPreparedPoseMatrix.ts:117` passes only the authored anatomy, so a person who does not state them is drawn without the outfit although the resolved body could be measured. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. 8 further places of this kind are in the closure. Repair: report or refuse the second action; pass the resolved body's girths; replace it with a plain map owned by the call.
+Broken. This member of `IHumanCaptureFigure` is a declaration without computation; it is judged by `buildPreparedPoseMatrix` (`src/executable/buildPreparedPoseMatrix.ts`), which implements it. `src/executable/capture/listHumanCaptureShots.ts:18` discards a different action that has the same name, without saying so. `src/executable/buildPreparedPoseMatrix.ts` now passes resolved body girths to `buildHumanOutfitMatrix` and `prepareHumanDrawSource.ts` uses a call-owned `Map`, while further places of this kind remain in the closure. Repair: report or refuse the second action.
 
 - satisfied: false
 

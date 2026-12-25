@@ -196,7 +196,7 @@ Broken. `src/skeleton/rig/AutoMovieHumanSounds.ts:15-17` fits its shares to "pub
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare.ts:48` ignores a stated share of fat that implies a mass of zero or less, without a finding. `src/internal/parameter-resolution/inferHumanBody.ts:29` and `:35` call `readHumanMeasures` without `notes`, so an across-back shoulder width that cannot be met is dropped without a finding. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding. 2 further places of this kind are in the closure. Repair: report it; pass the notes and return them; report the clamp.
+Broken. `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:52` clamps the computed body fat to 3 to 70 percent without a finding, and callers of `humanBodyAnatomyPrepare` without a `notes` channel drop non-positive fat-derived mass and unreachable shoulder-width notes. The code it imports calls host math that is not exactly rounded at `src/internal/body-anatomy/body-box/humanBodyBoxRange.ts:15` (`Math.hypot`), `src/internal/body-anatomy/body-fat/humanBodyFatNavy.ts:33` (`Math.log10`) and further places. Repair: propagate the findings and report the clamp; take these from `AutoMovieGeometryMath`.
 
 - satisfied: false
 
@@ -222,9 +222,9 @@ Holds. It drops the vertices of the caller's covered triangles and has no consta
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/internal/model/pruneCoveredHumanSkin.ts:33-38` ignores a covered triangle index outside the mesh without saying so. `src/internal/skin-charts/pruneHumanSkinMeshVertices.ts:187-196` lets a triangle corner outside the mesh through as `undefined` (`undefined < 0` is false). Repair: report or refuse the index; refuse an index outside the mesh.
+Holds. Both `src/internal/model/pruneCoveredHumanSkin.ts` and `src/internal/skin-charts/pruneHumanSkinMeshVertices.ts` refuse out-of-range triangle and vertex indices with `RangeError`, keep no mutable state and call no host transcendentals.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 

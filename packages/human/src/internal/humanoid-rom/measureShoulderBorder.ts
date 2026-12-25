@@ -52,19 +52,23 @@ export function measureShoulderBorder(
   ];
   const phi: number = 59.29 * Math.PI / 180;
   const theta: number = 79.08 * Math.PI / 180;
+  const sinTheta: number = AutoMovieGeometryMath.sin(theta);
+  const cosTheta: number = AutoMovieGeometryMath.cos(theta);
+  const sinPhi: number = AutoMovieGeometryMath.sin(phi);
+  const cosPhi: number = AutoMovieGeometryMath.cos(phi);
   const pole: IAutoMovieVector3 = {
-    x: Math.sin(theta) * Math.cos(phi),
-    y: Math.sin(theta) * Math.sin(phi),
-    z: Math.cos(theta),
+    x: sinTheta * cosPhi,
+    y: sinTheta * sinPhi,
+    z: cosTheta,
   };
   const inclination: IAutoMovieVector3 = {
-    x: Math.cos(theta) * Math.cos(phi),
-    y: Math.cos(theta) * Math.sin(phi),
-    z: -Math.sin(theta),
+    x: cosTheta * cosPhi,
+    y: cosTheta * sinPhi,
+    z: -sinTheta,
   };
   const azimuth: IAutoMovieVector3 = {
-    x: -Math.sin(phi),
-    y: Math.cos(phi),
+    x: -sinPhi,
+    y: cosPhi,
     z: 0,
   };
   const { along, from, across } = limbFrame(axes);
@@ -75,18 +79,26 @@ export function measureShoulderBorder(
   const forward: number = side === "left" ? 1 : -1;
   for (let ray: number = 0; ray < RAYS; ++ray) {
     const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
-    const outward: IAutoMovieVector3 = addScaled(scale(from, Math.cos(turn)), across, Math.sin(turn));
+    const outward: IAutoMovieVector3 = addScaled(
+      scale(from, AutoMovieGeometryMath.cos(turn)),
+      across,
+      AutoMovieGeometryMath.sin(turn),
+    );
     table[ray] = AutoMovieGeometryMath.bracketedBisection((degrees: number): boolean => {
       const swing: number = AutoMovieGeometryMath.radians(degrees);
-      const humerus: IAutoMovieVector3 = addScaled(scale(along, Math.cos(swing)), outward, Math.sin(swing));
+      const humerus: IAutoMovieVector3 = addScaled(
+        scale(along, AutoMovieGeometryMath.cos(swing)),
+        outward,
+        AutoMovieGeometryMath.sin(swing),
+      );
       const measured: IAutoMovieVector3 = {
         x: forward * dot(humerus, aside),
         y: dot(humerus, along),
         z: -forward * dot(humerus, from),
       };
-      const angle: number = Math.atan2(dot(measured, azimuth), dot(measured, inclination));
-      const cosine: number = Math.cos(angle);
-      const sine: number = Math.sin(angle);
+      const angle: number = AutoMovieGeometryMath.atan2(dot(measured, azimuth), dot(measured, inclination));
+      const cosine: number = AutoMovieGeometryMath.cos(angle);
+      const sine: number = AutoMovieGeometryMath.sin(angle);
       const cosine2: number = cosine * cosine;
       const sine2: number = sine * sine;
       let mean: number = 0;
@@ -97,7 +109,7 @@ export function measureShoulderBorder(
         mean = means[n]! + sine * means[n + 1]! + cosine * mean;
         variance = variances[n]! + sine2 * variances[n + 1]! + cosine2 * variance;
       }
-      return dot(measured, pole) >= Math.cos(mean + Math.sqrt(variance));
+      return dot(measured, pole) >= AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
     }, 0, 180, RESOLUTION, "lower");
   }
   return table;

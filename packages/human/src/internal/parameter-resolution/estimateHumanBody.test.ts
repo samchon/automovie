@@ -7,6 +7,7 @@ import { test } from "vitest";
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "../measure-estimate/HumanMeasureName";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import type { IHumanParameterRule } from "./IHumanParameterRule";
 import { humanParameterDomain } from "./humanParameterDomain";
@@ -181,4 +182,34 @@ test("three deviations around every mean lie inside the domain of the measure", 
       const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
       assert.ok(admits(mean! - 3 * spread!) && admits(mean! + 3 * spread!), key);
     }
+});
+
+test("propagates a warning finding when acrossBackShoulderWidth cannot be met", (): void => {
+  const anatomy: IAutoMovieHumanBodyAnatomy = {
+    sex: "female",
+    cervicaleHeight: 1500,
+    acromialHeight: 1350,
+    acrossBackShoulderWidth: 250,
+  };
+  const prior = { type: "mass", massKg: 62, ageYears: 30 } as const;
+  const est = AutoMovieHumanParameters.estimateBody(anatomy, prior);
+  assert.ok(est.success);
+  assert.ok(
+    (est.warnings ?? []).some((w: IAutoMovieHumanError): boolean =>
+      w.path === "$.body.anatomy.acrossBackShoulderWidth" && w.reason.includes("250.0")),
+    JSON.stringify(est.warnings),
+  );
+  const biacromial: number | undefined = prediction(est.value, "biacromialBreadth");
+  assert.ok(biacromial !== undefined && biacromial > 250);
+
+  const resolved = AutoMovieHumanParameters.resolve(
+    { body: { anatomy }, head: HUMAN_TEST_PEOPLE.averageWoman.params.head },
+    prior,
+  );
+  assert.ok(resolved.success);
+  assert.ok(
+    (resolved.warnings ?? []).some((w: IAutoMovieHumanError): boolean =>
+      w.path === "$.body.anatomy.acrossBackShoulderWidth" && w.reason.includes("250.0")),
+    JSON.stringify(resolved.warnings),
+  );
 });

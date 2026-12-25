@@ -19,6 +19,11 @@ export function createHumanPerson(
 ): AutoMovieHumanParameters.IPerson {
   const known: Partial<Record<HumanMeasureName, number>> = { ...measures };
   for (const [name, share] of Object.entries(percentiles ?? {}) as [HumanMeasureName, number][]) {
+    if (!(0 < share && share < 1)) {
+      throw new RangeError(
+        `createHumanPerson: percentile share for ${name} must lie in (0, 1); got ${String(share)}.`,
+      );
+    }
     const { value, deviation } = estimateHumanMeasures(known, sex)[name];
     known[name] = value + normalQuantile(share) * deviation;
   }
