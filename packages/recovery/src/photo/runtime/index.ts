@@ -52,6 +52,7 @@ export type { IPhotoSegmenterSpec } from "./structures/IPhotoSegmenterSpec";
 export type { IPhotoSilhouette } from "./structures/IPhotoSilhouette";
 export type { IPhotoSilhouetteExtent } from "./structures/IPhotoSilhouetteExtent";
 export type { IPhotoSilhouetteRun } from "./structures/IPhotoSilhouetteRun";
+export { PHOTO_DETECTOR_FAILURE_REASONS } from "./structures/PHOTO_DETECTOR_FAILURE_REASONS";
 export type { PhotoDetectorBackend } from "./structures/PhotoDetectorBackend";
 export type { PhotoDetectorFailureReason } from "./structures/PhotoDetectorFailureReason";
 export type { PhotoModelLoader } from "./structures/PhotoModelLoader";

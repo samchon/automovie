@@ -48,4 +48,27 @@ describe("downloadPhotoModel", (): void => {
       response.writeHead(404).end("missing");
     }, (url) => assert.rejects(downloadPhotoModel(url, {}), /request failed \(404\)/u));
   });
+
+  test("retries transient server errors until a response succeeds", async (): Promise<void> => {
+    let calls: number = 0;
+    const bytes: ArrayBuffer = await serve((response): void => {
+      ++calls;
+      if (calls < 3) {
+        response.writeHead(503).end("busy");
+        return;
+      }
+      response.writeHead(200).end(Uint8Array.of(9, 8, 7));
+    }, (url) => downloadPhotoModel(url, {}, 500, 4, 10));
+    assert.equal(calls, 3);
+    assert.deepEqual([...new Uint8Array(bytes)], [9, 8, 7]);
+  });
+
+  test("reports the last transient status after retries are exhausted", async (): Promise<void> => {
+    let calls: number = 0;
+    await serve((response): void => {
+      ++calls;
+      response.writeHead(503).end("busy");
+    }, (url) => assert.rejects(downloadPhotoModel(url, {}, 500, 2, 10), /request failed \(503\)/u));
+    assert.equal(calls, 3);
+  });
 });
