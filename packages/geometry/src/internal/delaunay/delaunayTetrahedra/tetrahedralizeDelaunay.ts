@@ -3,13 +3,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { insphere } from "../../binary64/insphere";
+import { orient2d } from "../../binary64/orient2d";
 import { orient3d } from "../../binary64/orient3d";
 
 /**
  * The Delaunay tetrahedralization of points by Bowyer-Watson insertion in their
- * given order using exact adaptive-precision Shewchuk `orient3d` and `insphere`
+ * given order after seeding a simplex, using adaptive Shewchuk `orient3d` and `insphere`
  * predicates with zero coordinate joggle.
  *
  * When a cospherical or coplanar point lies on the plane of a cavity boundary
@@ -32,46 +32,35 @@ export function tetrahedralizeDelaunay(
   }
   if (n < 4) return { tetrahedra: [], points: exact };
 
-  const px: Float64Array = new Float64Array(n + 4);
-  const py: Float64Array = new Float64Array(n + 4);
-  const pz: Float64Array = new Float64Array(n + 4);
-  let cx: number = 0;
-  let cy: number = 0;
-  let cz: number = 0;
-  for (let i: number = 0; i < n; ++i) {
-    const p: IAutoMovieVector3 = exact[i]!;
-    px[i] = p.x;
-    py[i] = p.y;
-    pz[i] = p.z;
-    cx += p.x;
-    cy += p.y;
-    cz += p.z;
-  }
-  cx /= n;
-  cy /= n;
-  cz /= n;
-  let radius: number = Number.MIN_VALUE;
-  for (let i: number = 0; i < n; ++i) {
-    const dist: number = hypotBinary64(px[i]! - cx, py[i]! - cy, pz[i]! - cz);
-    if (dist > radius) radius = dist;
-  }
+  const px: Float64Array = Float64Array.from(exact, (p) => p.x);
+  const py: Float64Array = Float64Array.from(exact, (p) => p.y);
+  const pz: Float64Array = Float64Array.from(exact, (p) => p.z);
 
-  // A regular tetrahedron whose inscribed sphere, a third of its
-  // circumradius, holds every point with room: circumradius 9 r gives an
-  // insphere of 3 r.
-  const step: number = (9 * radius) / Math.sqrt(3);
-  px[n] = cx + step;
-  py[n] = cy + step;
-  pz[n] = cz + step;
-  px[n + 1] = cx + step;
-  py[n + 1] = cy - step;
-  pz[n + 1] = cz - step;
-  px[n + 2] = cx - step;
-  py[n + 2] = cy + step;
-  pz[n + 2] = cz - step;
-  px[n + 3] = cx - step;
-  py[n + 3] = cy - step;
-  pz[n + 3] = cz + step;
+  function sideOf(a: number, b: number, c: number, d: number): number {
+    return orient3d(
+      px[a]!, py[a]!, pz[a]!,
+      px[b]!, py[b]!, pz[b]!,
+      px[c]!, py[c]!, pz[c]!,
+      px[d]!, py[d]!, pz[d]!,
+    );
+  }
+  // Even a distant artificial vertex can fall inside the circumsphere of a
+  // thin tetrahedron and leave the hull incomplete when removed. Start with
+  // the first affinely independent points and use n for the vertex at infinity.
+  const origin: IAutoMovieVector3 = exact[0]!;
+  const line: number = exact.findIndex((p) =>
+    p.x !== origin.x || p.y !== origin.y || p.z !== origin.z,
+  );
+  if (line < 0) return { tetrahedra: [], points: exact };
+  const through: IAutoMovieVector3 = exact[line]!;
+  const plane: number = exact.findIndex((p) =>
+    orient2d(origin.x, origin.y, through.x, through.y, p.x, p.y) !== 0 ||
+    orient2d(origin.x, origin.z, through.x, through.z, p.x, p.z) !== 0 ||
+    orient2d(origin.y, origin.z, through.y, through.z, p.y, p.z) !== 0,
+  );
+  if (plane < 0) return { tetrahedra: [], points: exact };
+  const apex: number = exact.findIndex((_, i) => sideOf(0, line, plane, i) !== 0);
+  if (apex < 0) return { tetrahedra: [], points: exact };
 
   // Flat storage of active tetrahedra (4 oriented vertex indices per cell,
   // guaranteed `orient3d(c0, c1, c2, c3) <= 0`). `cellNonFlat[c]` records
@@ -123,6 +112,15 @@ export function tetrahedralizeDelaunay(
     c: number,
     d: number,
   ): void {
+    // A hull cell has its outward face first and the infinite vertex last.
+    if (d === n) {
+      target[4 * slot] = a;
+      target[4 * slot + 1] = b;
+      target[4 * slot + 2] = c;
+      target[4 * slot + 3] = n;
+      targetNonFlat[slot] = 1;
+      return;
+    }
     const ax: number = px[a]!;
     const ay: number = py[a]!;
     const az: number = pz[a]!;
@@ -227,10 +225,17 @@ export function tetrahedralizeDelaunay(
     targetSphere[base + 3] = Infinity;
   }
 
-  appendOriented(cells, cellNonFlat, cellSphere, 0, n, n + 1, n + 2, n + 3);
-  cellCount = 1;
+  appendOriented(cells, cellNonFlat, cellSphere, 0, 0, line, plane, apex);
+  const a: number = cells[0]!;
+  const b: number = cells[1]!;
+  appendOriented(cells, cellNonFlat, cellSphere, 1, b, a, plane, n);
+  appendOriented(cells, cellNonFlat, cellSphere, 2, a, b, apex, n);
+  appendOriented(cells, cellNonFlat, cellSphere, 3, plane, a, apex, n);
+  appendOriented(cells, cellNonFlat, cellSphere, 4, b, plane, apex, n);
+  cellCount = 5;
 
-  for (let i: number = 0; i < n; ++i) {
+  for (let i: number = 1; i < n; ++i) {
+    if (i === line || i === plane || i === apex) continue;
     const qx: number = px[i]!;
     const qy: number = py[i]!;
     const qz: number = pz[i]!;
@@ -251,7 +256,9 @@ export function tetrahedralizeDelaunay(
       const c2: number = cells[base + 2]!;
       const c3: number = cells[base + 3]!;
       let inside: boolean = false;
-      if (cellNonFlat[c] === 1) {
+      // The outside half-space of a hull face is its limiting open ball.
+      if (c3 === n) inside = sideOf(c0, c1, c2, i) < 0;
+      else if (cellNonFlat[c] === 1) {
         const dxq: number = qx - cellSphere[base]!;
         const dyq: number = qy - cellSphere[base + 1]!;
         const dzq: number = qz - cellSphere[base + 2]!;
@@ -435,20 +442,9 @@ export function tetrahedralizeDelaunay(
         const c1: number = faceC1[e]!;
         const c2: number = faceC2[e]!;
         const oppSign: number = faceOppSign[e]!;
-        const pSign: number = orient3d(
-          px[c0]!,
-          py[c0]!,
-          pz[c0]!,
-          px[c1]!,
-          py[c1]!,
-          pz[c1]!,
-          px[c2]!,
-          py[c2]!,
-          pz[c2]!,
-          qx,
-          qy,
-          qz,
-        );
+        // Edges on the horizon have infinity as the third corner. Their
+        // winding comes from the visible face, with no numerical predicate.
+        const pSign: number = c2 === n ? oppSign : sideOf(c0, c1, c2, i);
         // `i` must lie strictly on the same side of the face as the removed
         // tetrahedron's opposite vertex (`pSign` same strict sign as `oppSign`).
         if ((oppSign < 0 && pSign < 0) || (oppSign > 0 && pSign > 0)) {
@@ -459,8 +455,9 @@ export function tetrahedralizeDelaunay(
             boundary = grown;
           }
           const out: number = boundaryCount * 3;
-          boundary[out] = c0;
-          boundary[out + 1] = c1;
+          const reverse: boolean = c2 === n && oppSign < 0;
+          boundary[out] = reverse ? c1 : c0;
+          boundary[out + 1] = reverse ? c0 : c1;
           boundary[out + 2] = c2;
           ++boundaryCount;
         } else {
@@ -530,6 +527,7 @@ export function tetrahedralizeDelaunay(
     }
     for (let f: number = 0; f < boundaryCount; ++f) {
       const fBase: number = f * 3;
+      const last: number = boundary[fBase + 2]!;
       appendOriented(
         kept,
         keptNonFlat,
@@ -537,8 +535,8 @@ export function tetrahedralizeDelaunay(
         keptCount + f,
         boundary[fBase]!,
         boundary[fBase + 1]!,
-        boundary[fBase + 2]!,
-        i,
+        last === n ? i : last,
+        last === n ? n : i,
       );
     }
 

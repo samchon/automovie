@@ -27,8 +27,9 @@ interface IPart {
  * more than a permitted deviation.
  *
  * Each part is measured on eight nodes and again on eight nodes in each half.
- * Where the two differ by more than the part's share of the deviation, both
- * halves go on alone. A part also ends where its difference is no more than the
+ * A part may use the unused deviation of earlier parts of the same piece.
+ * Where the difference exceeds that budget both halves go on alone.
+ * A part also ends where its difference is no more than the
  * rounding of its own sum, or where its halves have no room for their nodes.
  *
  * @param deviationMm Permitted difference over all pieces, millimetres.
@@ -86,6 +87,8 @@ export function measure<ErrorT extends IAutoMovieError>(
     const whole = integral(piece, 0, 1);
     if (typeof whole !== "number") return whole;
     collapsedNode ||= !hasRoom(piece, 0, 1);
+    const allowance: number = deviationMm / pieces.length;
+    let unused: number = 0;
     const parts: IPart[] = [{ low: 0, high: 1, coarse: whole }];
     for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
       const { low, high, coarse }: IPart = part;
@@ -94,6 +97,7 @@ export function measure<ErrorT extends IAutoMovieError>(
         lengthMm += coarse;
         // Nothing measured this part again, so all of it may be missed.
         differenceMm += coarse;
+        unused = Math.max(0, unused + allowance * (high - low) - coarse);
         continue;
       }
       const first = integral(piece, low, middle);
@@ -102,8 +106,11 @@ export function measure<ErrorT extends IAutoMovieError>(
       if (typeof second !== "number") return second;
       const fine: number = first + second;
       const difference: number = Math.abs(fine - coarse);
+      // Depth-first traversal visits accepted parts from left to right.
+      // Only they release unused deviation, so no part borrows from a later one.
+      const available: number = unused + allowance * (high - low);
       const permitted: number = Math.max(
-        (deviationMm * (high - low)) / pieces.length,
+        available,
         // Eight products and sums on each side, each of a rounded speed.
         roundingBound(32, fine, coarse),
       );
@@ -119,6 +126,7 @@ export function measure<ErrorT extends IAutoMovieError>(
       else {
         lengthMm += fine;
         differenceMm += difference;
+        unused = Math.max(0, available - difference);
       }
     }
   }

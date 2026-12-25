@@ -74,7 +74,16 @@ describe("prepareLocateChartPoint", (): void => {
     const open = prepareLocateChartPoint({ coordinates, indices: indices.slice(0, -3) }, 1);
     expect(weightOf(whole(0, ROWS, 0.25)!, pole)).toBe(1);
     expect(weightOf(open(0, ROWS, 0)!, pole)).toBe(1);
-    expect(weightOf(open(0, ROWS, 0.25)!, pole)).toBeCloseTo(16 / 17, 12);
+    // In the open chart the nearest edge need not end at the requested v.
+    // The triangle starting at half a turn unwraps the pole to zero and
+    // reaches 5/8. Project (0, 1/4) along (-1, 5/8) from the pole.
+    const projected: IChartPoint = open(0, ROWS, 0.25)!;
+    expect(weightOf(projected, pole)).toBeCloseTo(79 / 89, 12);
+    expect(weightOf(projected, pole - COLUMNS + 5)).toBeCloseTo(10 / 89, 12);
+    // Keep only the first quarter of the cap. The nearest edge now ends
+    // at v = 1/4, with projection (1/4)^2 / (1 + (1/4)^2) = 1/17.
+    const quarter = prepareLocateChartPoint({ coordinates, indices: indices.slice(0, -18) }, 1);
+    expect(weightOf(quarter(0, ROWS, 0.25)!, pole)).toBeCloseTo(16 / 17, 12);
   });
 
   it("weighs a place by the vertices of its own region alone", (): void => {

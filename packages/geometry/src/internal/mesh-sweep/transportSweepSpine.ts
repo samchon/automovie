@@ -178,8 +178,14 @@ export function transportSweepSpine(
     let x: number = table[e + 3]!;
     let y: number = table[e + 4]!;
     let z: number = table[e + 5]!;
-    // Two places that are one give no plane to reflect in, and keep the axis.
-    if (c1 > near * near) {
+    // At a reversal the first axis is shared by both tangent planes. A
+    // second reflection in their rounded difference would choose an arbitrary
+    // direction. Coincident places likewise supply no reflection plane.
+    const cosine: number =
+      table[e + 6]! * unit[t]! +
+      table[e + 7]! * unit[t + 1]! +
+      table[e + 8]! * unit[t + 2]!;
+    if (c1 > near * near && cosine > -(1 - REVERSAL_ROUNDING)) {
       const kx: number = (2 / c1) * (v1x * x + v1y * y + v1z * z);
       x -= v1x * kx;
       y -= v1y * kx;
