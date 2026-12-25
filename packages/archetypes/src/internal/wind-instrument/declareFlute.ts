@@ -251,6 +251,28 @@ export function declareFlute(
         ],
       },
     ],
+    fits: [
+      {
+        parts: [
+          "tube",
+          ...rows.filter(({ covers }) => covers).map(({ id }) => `${id}Hole`),
+          "leftThumbKeyHole",
+        ],
+        depth: scaled(0.5 * (1 - bore), diameter),
+      },
+      ...rods.flatMap(({ id }) => [
+        { parts: ["tube", `${id}Post0`, `${id}Post1`], depth: rodRadius },
+        { parts: [id, `${id}Post0`, `${id}Post1`], depth: rodRadius },
+      ]),
+      {
+        parts: ["tube", "leftThumbKeyRodPost0", "leftThumbKeyRodPost1"],
+        depth: thumbRodRadius,
+      },
+      {
+        parts: ["leftThumbKeyRod", "leftThumbKeyRodPost0", "leftThumbKeyRodPost1"],
+        depth: thumbRodRadius,
+      },
+    ],
     joints: keys.map(({ joint }) => joint),
     sites: touching([
       {

@@ -90,6 +90,9 @@ export function createCymbal(
     ],
     // The rocking plate presses its felt and never meets the mast.
     relations: [{ type: "apart", things: ["plate"], from: ["mast"] }],
+    fits: [
+      { parts: ["leg", "mast"], depth: Math.max(leg, params.mastRadius) },
+    ],
     joints: [
       {
         // A blow on the edge at `-Z` drives that edge down.

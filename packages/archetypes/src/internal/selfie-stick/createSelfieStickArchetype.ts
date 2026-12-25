@@ -349,6 +349,11 @@ export function createSelfieStickArchetype(
         from: ["section0", "gripBody"],
       },
     ],
+    fits: [
+      { parts: ["head", "lowerJaw"], depth: quantity<Dimension>("headSeat") },
+      { parts: ["gripBody", "shutterCap"], depth: buttonSeat },
+      { parts: ["wristStrap", "gripEnd", "gripBody"], depth: halfStrap },
+    ],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

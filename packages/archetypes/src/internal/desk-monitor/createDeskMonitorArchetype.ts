@@ -201,6 +201,15 @@ export function createDeskMonitorArchetype(
         from: ["base", "sleeve"],
       },
     ],
+    fits: [
+      {
+        parts: ["column", "tiltHead"],
+        depth: scaled(Math.min(build.column, build.head.height) / 2, columnWidth),
+      },
+      ...(barred
+        ? [{ parts: ["tiltHead", "crossbar"], depth: scaled(build.bar.depth, columnWidth) }]
+        : []),
+    ],
     parts: [
       bevelledBlock(
         "base",

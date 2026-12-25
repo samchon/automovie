@@ -394,6 +394,39 @@ export function declareSaxophone(
         from: [...things, `${id}Post0`, `${id}Post1`, "bell"],
       })),
     ],
+    fits: [
+      {
+        parts: ["bellBrace", "body", "bell"],
+        depth: scaled(0.5 * brace.width, neckDiameter),
+      },
+      {
+        parts: ["body", "keyPost0", "keyPost1", "keyPost2"],
+        depth: scaled(0.5 * posts.width, keyDiameter),
+      },
+      {
+        parts: ["keyRod", "keyPost0", "keyPost1", "keyPost2"],
+        depth: scaled(0.5 * Math.max(posts.width, key.rod), keyDiameter),
+      },
+      ...SIDE_ROWS.flatMap(({ id }) => [
+        {
+          parts: ["body", `${id}Post0`, `${id}Post1`],
+          depth: scaled(0.5 * posts.width, keyDiameter),
+        },
+        {
+          parts: [`${id}Rod`, `${id}Post0`, `${id}Post1`],
+          depth: scaled(0.5 * Math.max(posts.width, key.rod), keyDiameter),
+        },
+      ]),
+      {
+        parts: ["body", ...rows.map(({ id }) => `${id}Hole`)],
+        depth: scaled(0.5 * (1 - bore), bodyDiameter),
+      },
+      {
+        parts: ["neckCollar", "neckBend"],
+        depth: scaled(0.5 * (collar.width - 1), neckDiameter),
+      },
+      { parts: ["body", "strapRing"], depth: scaled(strap.wire, neckDiameter) },
+    ],
     joints: keys.map(({ joint }) => joint),
     sites: touching([
       {

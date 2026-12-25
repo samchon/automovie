@@ -99,6 +99,11 @@ export function declareViolin(
       ...body.relations,
       { type: "above", things: ["scroll", "pegbox"] },
     ],
+    fits: [
+      ...body.fits,
+      { parts: ["body", "endButton"], depth: scaled(build.endButton[0], bridgeSpacing) },
+      { parts: ["tailGutEnd", "endButton"], depth: scaled(build.tailGut, body.stringRadius) },
+    ],
     joints: body.joints,
     sites: touching([
       ...declareStrings<Dimension>(

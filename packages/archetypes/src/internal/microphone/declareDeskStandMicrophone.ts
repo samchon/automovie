@@ -211,6 +211,9 @@ export function declareDeskStandMicrophone(
         child: { part: "muteButton", align: { y: "min" } },
       },
     ],
+    fits: [
+      { parts: ["grille", "grilleBand"], depth: scaled(build.band, grilleRadius) },
+    ],
     joints: [
       {
         id: "muteButton",

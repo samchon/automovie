@@ -183,6 +183,30 @@ export function declareMicrophoneStand(
       placeAt<Dimension>("heightClutch", { y: difference(sleeve, collar) }),
       ...(legged ? [] : [placeAt<Dimension>("base", {})]),
     ],
+    fits: [
+      ...(legged
+        ? [
+            {
+              parts: ["leg", "lower-tube"],
+              depth: { operator: "max" as const, left: foot, right: scaled(0.5, lower) },
+            },
+          ]
+        : []),
+      { parts: ["lower-tube", "upper-tube"], depth: slender },
+      ...(boomed
+        ? [
+            {
+              parts: ["upper-tube", "boom", "tiltKnob"],
+              depth: {
+                operator: "max" as const,
+                left: slender,
+                right: scaled(0.5 * knob.thick, upper),
+              },
+            },
+            { parts: ["boom", "clip"], depth: scaled(build.boom, slender) },
+          ]
+        : []),
+    ],
     joints: [
       {
         id: "height",

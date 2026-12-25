@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
@@ -320,6 +321,34 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     relations: [
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
     ],
+    fits: [
+      { parts: ["neckHeel", "body", "back", "belly"], depth: share(1 - input.heelFoot[0]) },
+      { parts: ["neckHeel", "neck"], depth: neckHalf },
+      {
+        parts: ["scroll", "scrollEyes"],
+        depth: scaled(Math.min(input.scrollSize[0], input.scrollEyes[0]), neckWidth),
+      },
+      ...(input.scrollSize[0] > input.scrollBeyond
+        ? [
+            {
+              parts: ["scroll", "pegbox"],
+              depth: scaled(input.scrollSize[0] - input.scrollBeyond, neckWidth),
+            },
+          ]
+        : []),
+      { parts: ["tailpiece", "tailGut"], depth: scaled(input.tailGut, stringRadius) },
+      { parts: ["tailGut", "tailGutEnd"], depth: scaled(input.tailGut, stringRadius) },
+      ...strings.flatMap(({ id }) => [
+        { parts: [id, `${id}Tail`, "bridge"], depth: stringRadius },
+        { parts: [`${id}Tail`, "tailpiece"], depth: stringRadius },
+        { parts: [id, `${id}End`, "nut"], depth: stringRadius },
+        { parts: [`${id}End`, "pegbox", `${id}Peg`], depth: stringRadius },
+        {
+          parts: [`${id}Peg`, "pegbox", `${id}PegHead`],
+          depth: scaled(input.pegRadius, neckWidth),
+        },
+      ]),
+    ],
     places: strings.flatMap(({ id, across: place }) => {
       const { bridgeAt, nutAt } = endsOf(place);
       const to = { part: null, offset: nutAt };
@@ -435,6 +464,7 @@ interface IBowedBody<D extends string> {
   connections: readonly Node<IAutoMovieModelConnection, D>[];
   joints: readonly Node<IAutoMovieModelJoint<`string${1 | 2 | 3 | 4}Peg`>, D>[];
   relations: readonly Node<IAutoMovieModelRelation<never>, D>[];
+  fits: readonly Node<IAutoMovieModelFit, D>[];
 
   /**
    * Where a finger stops each string for each semitone above the open one, and

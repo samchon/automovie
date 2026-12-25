@@ -127,6 +127,12 @@ export function declareCelloBody(
       ...body.relations,
       { type: "inside", things: [{ part: "endpin", end: "y-max" }], of: "body" },
     ],
+    fits: [
+      ...body.fits,
+      { parts: ["body", "endpin"], depth: scaled(build.endpin.thick / 2, stringSpacing) },
+      { parts: ["body", "endButton"], depth: share(build.endButton[0] / 2) },
+      { parts: ["endpinScrew", "endpinWing"], depth: screwRadius },
+    ],
     joints: [
       ...body.joints,
       {

@@ -112,6 +112,7 @@ export function createStylusArchetype(
     relations: [
       { type: "apart", things: ["button"], from: ["nose", "eraser"] },
     ],
+    fits: [{ parts: ["barrel", "button"], depth: radius }],
     parts: [
       {
         id: "eraser",

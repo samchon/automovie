@@ -354,6 +354,46 @@ export function createDrumKitArchetype(
         from: pieces.slice(0, index + 1).flat(),
       })),
     ],
+    fits: [
+      ...[
+        "throneStand",
+        "snareStand",
+        "hiHatStand",
+        "rideCymbalStand",
+        "crashCymbalStand",
+      ].map((column) => ({
+        parts: standing(column),
+        depth: legRadius,
+      })),
+      {
+        parts: ["hiHatRod", "hiHatStandLeg0", "hiHatStandLeg1", "hiHatStandLeg2"],
+        depth: spike,
+      },
+      { parts: ["bassDrum", "spurLeft", "spurRight"], depth: legRadius },
+      { parts: ["bassDrum", "tomHighStand"], depth: pole },
+      { parts: ["tomHighStand", "tomHighArm"], depth: legRadius },
+      { parts: ["tomHigh", "tomHighArm"], depth: legRadius },
+      ...(["kickPedal", "hiHatPedal"] as const).map((id) => ({
+        parts: [`${id}RailLeft`, `${id}RailRight`, `${id}ToeBar`],
+        depth: kickRadius,
+      })),
+      {
+        parts: ["kickPostLeft", "kickPedalRailLeft", "kickPedalToeBar"],
+        depth: kickRadius,
+      },
+      {
+        parts: ["kickPostRight", "kickPedalRailRight", "kickPedalToeBar"],
+        depth: kickRadius,
+      },
+      {
+        parts: ["kickAxle", "kickPostLeft", "kickPostRight"],
+        depth: scaled(strike.bar, kickRadius),
+      },
+      {
+        parts: ["kickAxle", "beaterRod", "beaterHead"],
+        depth: scaled(strike.wire, kickRadius),
+      },
+    ],
     parts: [
       {
         id: "throneSeat",

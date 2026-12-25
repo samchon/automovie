@@ -142,6 +142,9 @@ export function declareCamera(
       placeAt("lensGlass", lensAt, undefined, FORWARD),
       ...marks.map(({ connection }) => connection),
     ],
+    fits: [
+      { parts: ["grip", "shoulder"], depth: scaled(build.shoulderWidth, thickness) },
+    ],
     joints: [
       {
         id: "button",

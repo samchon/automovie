@@ -268,6 +268,17 @@ export function declareTrumpet(
       // The slide keeps clear of the bell however far it is drawn.
       { type: "apart", things: ["tuningSlide"], from: ["bell"] },
     ],
+    fits: [
+      { parts: ["leadReturn", "tuningLegLower"], depth: scaled(0.5 * bore, tubeDiameter) },
+      ...(0.5 + hook.radius + hook.wire > hook.above
+        ? [
+            {
+              parts: ["leadPipe", "fingerHook"],
+              depth: scaled(0.5 + hook.radius + hook.wire - hook.above, tubeDiameter),
+            },
+          ]
+        : []),
+    ],
     joints: [
       ...valves.map(({ id }) => ({
         id,

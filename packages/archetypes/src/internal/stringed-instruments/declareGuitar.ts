@@ -355,6 +355,27 @@ export function declareGuitar(
       { type: "on", things: ["bridge"], of: "belly" },
       { type: "above", things: ["headstock", ...STRINGS.map(({ id }) => `${id}PegHead`)] },
     ],
+    fits: [
+      { parts: ["neckHeel", "body", "back", "belly"], depth: scaled(build.heelFoot, bodyLength) },
+      { parts: ["neckHeel", "neck"], depth: neckHalf },
+      {
+        parts: ["bridge", "saddle"],
+        depth: scaled(0.5 * build.saddleSize[0] * build.bridge.broad, bodyLength),
+      },
+      { parts: ["fingerboard", "fretWire"], depth: fret },
+      ...strings.flatMap(({ id, radius }) => [
+        { parts: [`${id}Post`, "headstock", `${id}Gear`], depth: scaled(build.postRadius, nut) },
+        { parts: [`${id}Peg`, `${id}Gear`, `${id}PegHead`], depth: scaled(build.pegRadius, nut) },
+        {
+          parts: [`${id}Peg`, `${id}Post`],
+          depth: scaled(Math.min(build.pegRadius, build.postRadius), nut),
+        },
+        { parts: [`${id}Tail`, "bridge"], depth: radius },
+        { parts: [id, `${id}Tail`, "saddle"], depth: radius },
+        { parts: [id, `${id}End`, "nut"], depth: radius },
+        { parts: [`${id}End`, `${id}Post`], depth: radius },
+      ]),
+    ],
     joints: STRINGS.map(({ id }) => ({
       // A peg turns alone. Its post stands still and its string stays drawn tight.
       id: `${id}Peg` as const,
