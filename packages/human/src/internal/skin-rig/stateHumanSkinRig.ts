@@ -203,8 +203,20 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     ];
   }
 
-  /** Let a range that several coordinates share hold the posture in which the skin is bound. */
+  /** Let a coupling cover the posture in which the skin is bound. */
   function admitRest(coupling: IAutoMovieRigCoupling): IAutoMovieRigCoupling {
+    if (coupling.type === "table") {
+      const range = freedomOf(coupling.leader.of, coupling.leader.axis)?.range;
+      const first = coupling.rows[0];
+      const last = coupling.rows.at(-1);
+      if (!range || !first || !last) return coupling;
+      const rows = [
+        ...(range.least < first.leader ? [{ leader: range.least, follower: first.follower }] : []),
+        ...coupling.rows,
+        ...(range.most > last.leader ? [{ leader: range.most, follower: last.follower }] : []),
+      ];
+      return rows.length === coupling.rows.length ? coupling : { ...coupling, rows };
+    }
     if (coupling.type !== "sum" || coupling.range.least === coupling.range.most) return coupling;
     const rest: number = coupling.terms.reduce(
       (sum, { coordinate, factor }) => sum + factor * (freedomOf(coordinate.of, coordinate.axis)?.rest ?? 0),

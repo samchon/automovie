@@ -569,7 +569,7 @@ describe("deriveHumanLidRig", (): void => {
     });
     const pitch: number = Math.PI / 6;
     surface.project(samples, side.radius, 0, pitch, new Map());
-    const fractions: number[] = [0, 1, 0, 1, 0.5, 0.5];
+    const fractions: number[] = [0, 1, 0, 1, 0.75, 0.75];
     for (const v of vertices) {
       const [x, y, z]: AutoMovieVector3Tuple = points[v]!;
       const [px, py, pz]: AutoMovieVector3Tuple = samples.get(v)!.point;

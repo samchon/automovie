@@ -34,7 +34,15 @@ export function humanMouthArchLine(
     const middle: number = (from.origin + to.origin) / 2;
     if (middle > from.origin && middle < to.origin) {
       const half: IHumanMouthArchPoint = at(middle);
-      if (distance(half, from, to) > accuracy) {
+      const quarter: IHumanMouthArchPoint = at((from.origin + middle) / 2);
+      const threeQuarter: IHumanMouthArchPoint = at((middle + to.origin) / 2);
+      if (
+        Math.max(
+          distance(quarter, from, to),
+          distance(half, from, to),
+          distance(threeQuarter, from, to),
+        ) > accuracy
+      ) {
         ends.push(half);
         continue;
       }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryPlanarHull,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -30,7 +31,7 @@ export function findHumanSkinTape(
       const delta: IAutoMovieVector3 = V.subtract(one, point);
       return { x: V.dot(delta, plane.left), y: V.dot(delta, plane.front) };
     });
-    const hull: IAutoMovieVector2[] = hullOf(flat);
+    const hull: IAutoMovieVector2[] = dropCollinear(hullOf(flat));
     const mean = (axis: "x" | "y"): number =>
       hull.reduce((sum, one) => sum + one[axis], 0) / hull.length;
     const turns: number[] = hull.map((a, i): number => {
@@ -47,4 +48,26 @@ export function findHumanSkinTape(
     best = { contour, flat, hull, girth };
   }
   return best;
+}
+
+/** Drop hull vertices that lie on the straight segment between their neighbours up to planar rounding. */
+function dropCollinear(hull: IAutoMovieVector2[]): IAutoMovieVector2[] {
+  if (hull.length <= 3) return hull;
+  const rounding: number = Planar.planarRounding(hull);
+  let kept: IAutoMovieVector2[] = hull;
+  for (;;) {
+    const next: IAutoMovieVector2[] = [];
+    const n: number = kept.length;
+    for (let i: number = 0; i < n; ++i) {
+      const a: IAutoMovieVector2 = kept[(i - 1 + n) % n]!;
+      const b: IAutoMovieVector2 = kept[i]!;
+      const c: IAutoMovieVector2 = kept[(i + 1) % n]!;
+      const dx: number = c.x - a.x;
+      const dy: number = c.y - a.y;
+      const cross: number = dx * (b.y - a.y) - dy * (b.x - a.x);
+      if (Math.abs(cross) > rounding * Math.hypot(dx, dy)) next.push(b);
+    }
+    if (next.length === kept.length || next.length < 3) return next.length >= 3 ? next : kept;
+    kept = next;
+  }
 }

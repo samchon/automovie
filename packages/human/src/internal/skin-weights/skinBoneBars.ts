@@ -58,6 +58,8 @@ export function skinBoneBars({ rest, parents, given, ends, branches, depth }: {
       ridden.add(parent);
       lay(parent, places.get(parent)!, place, 1 - JOINT_GAP);
     }
+  }
+  for (const { bone, worldPosition: place } of rest) {
     (ends.get(bone) ?? []).forEach((to, i, way): void => lay(bone, i === 0 ? place : way[i - 1]!, to, 1));
     for (const [from, to] of branches?.get(bone) ?? []) lay(bone, from, to, 1);
   }

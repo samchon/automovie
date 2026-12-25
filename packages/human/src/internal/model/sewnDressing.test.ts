@@ -160,7 +160,7 @@ test("one faulty garment of three leaves the two others on the person in their o
     assert.deepEqual(layers.value?.map(({ id, support }) => [id, support.fabric.id]), [["bib", "sheet"], ["apron", "felt"]]);
     const fit = compiler.model.product(dressing, { type: "fit" });
     assert.deepEqual(fit.value?.layers.map(({ name, color }) => [name, color]),
-      [["bib", { r: 1, g: 0, b: 0 }], ["apron", { r: 0, g: 1, b: 0 }]]);
+      [["bib", { r: 1, g: 0, b: 0, a: 1, hex: "#ff0000" }], ["apron", { r: 0, g: 1, b: 0, a: 1, hex: "#00ff00" }]]);
     const scene = compiler.model.product(dressing, { type: "scene" });
     assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0", "layer.bib", "layer.apron"]);
   } finally {

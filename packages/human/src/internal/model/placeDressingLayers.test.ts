@@ -143,11 +143,15 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
 });
 
 test("a dressing states how far the skin that bears its cloth leaves the drawn one", (): void => {
-  // A shallow trough: its middle lies 2.5 mm under the straight way between its edges.
+  // A shallow bowl of positive Gaussian curvature: its middle lies 5 mm under its corners
+  // and 2.5 mm under its edges, so reducing to the boundary alone errs by more than 0.01 mm
+  // and stays within 5 mm.
   const side: number = 16;
   const [positions, indices]: [number[], number[]] = [[], []];
   for (let i: number = 0; i <= side; ++i) for (let k: number = 0; k <= side; ++k) {
-    positions.push(i / side, k / side, 0.01 * AutoMovieGeometryMath.pow(i / side, 2));
+    const u: number = i / side - 0.5;
+    const v: number = k / side - 0.5;
+    positions.push(i / side, k / side, 0.01 * (u * u + v * v));
     if (i === side || k === side) continue;
     const a: number = i * (side + 1) + k;
     indices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
@@ -216,7 +220,7 @@ test("a layer without a place leaves the ones outside it on the person", (): voi
   const fit = bindDressingFit(surface, layers, placed.value!, undefined);
   assert.ok(fit.success);
   assert.deepEqual(fit.value.layers.map(({ name, color }) => [name, color]),
-    [["patch", { r: 1, g: 0, b: 0 }], ["outer", { r: 0, g: 1, b: 0 }]]);
+    [["patch", { r: 1, g: 0, b: 0, a: 1, hex: "#ff0000" }], ["outer", { r: 0, g: 1, b: 0, a: 1, hex: "#00ff00" }]]);
   // A layer that was left out before is still counted by the findings on the others.
   const later = placeDressingLayers(surface, [layers[0]!, { ...outer, index: 2 }], [cut, loose], {});
   assert.ok(!later.success);
@@ -346,12 +350,18 @@ test("only distinct rounded poses need separate narrow phase checks", () => {
   assert.ok(fit.value.update(shifted, [buffer]).success);
   assert.equal(checks, 3);
   assert.notDeepEqual(buffer, expected);
+  // A closed tetrahedron whose top face lies at z = 1 so the garment at z = 1 touches its surface.
   const touching = bindDressingFit(
-    { ...surface, positions: [0, 0, 1, 1, 0, 1, 0, 1, 1] }, [{ ...layer, color: "#ff0000" }],
+    {
+      ...surface,
+      positions: [0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0],
+      indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
+    },
+    [{ ...layer, color: "#ff0000" }],
     placed.value, undefined, undefined, undefined, AutoMoviePhysicsGarment,
   );
   assert.ok(touching.success);
-  assert.equal(touching.value.update(buffer.map((x, i) => i % 3 === 2 ? 1 : x), [buffer]).success, false);
+  assert.equal(touching.value.update([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0], [buffer]).success, false);
 });
 
 test("a measured patch follows a turned skin and rejects excessive directional stretch", (): void => {

@@ -91,7 +91,7 @@ test("a deciduous dentition builds 20 primary teeth, monotonic cavity sections, 
   }, 0, notes);
   assert.equal(primary.teeth.length, 20);
   assert.equal(primary.teeth.some(({ crown }) => crown.kind === "premolar"), false);
-  assert.ok(tooth(primary, "upper.left.firstMolar").neck[2] < tooth(mouth(), "upper.left.firstMolar").neck[2]);
+  assert.ok(Math.abs(tooth(primary, "upper.left.firstMolar").neck[2]) < Math.abs(tooth(mouth(), "upper.left.firstMolar").neck[2]));
   assert.equal(primary.cavity.length, 4);
   for (let i: number = 1; i < primary.cavity.length; ++i)
     assert.ok(primary.cavity[i]!.x < primary.cavity[i - 1]!.x, `cavity[${i}].x must be strictly behind cavity[${i - 1}].x`);

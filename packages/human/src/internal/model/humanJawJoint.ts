@@ -21,7 +21,6 @@ import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { measureHumanHead } from "../profile-loft/face/measureHumanHead";
 import { HUMAN_HEAD_FORM } from "../profile-loft/limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../profile-loft/limb/HUMAN_HEAD_SITES";
-import { placeHumanNeckMiddle } from "../profile-loft/limb/placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "../profile-loft/limb/prepareHumanLimbTube";
 import { noteHumanGirths } from "../profile-loft/noteHumanGirths";
 import { readHumanJoint } from "../profile-loft/readHumanJoint";
@@ -165,9 +164,6 @@ function turn({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: 0 - z, y, z: x };
 }
 
-/** Neck stations and directions held fixed by the head thin-plate spline. */
-const HEAD_HELD: readonly number[] = [-0.1, 0.35, 0.8];
-const HEAD_ROUND: readonly number[] = [-90, -30, 30, 90];
 const METRES: number = 0.001;
 
 /** Locate stomion height and carried labraleSuperius without building face lookup nets. */
@@ -177,13 +173,12 @@ function locateJawLips(
   head: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[],
 ): { readonly stomion: number; readonly labraleSuperius: AutoMovieVector3Tuple } {
-  const neck: AutoMovieVector3Tuple = readHumanJoint(joints, "neck");
   const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const inside = ({ up, ahead }: { readonly up: number; readonly ahead: number }): AutoMovieVector3Tuple =>
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
   const tube = prepareHumanLimbTube(
     HUMAN_HEAD_FORM,
-    [neck, placeHumanNeckMiddle(neck, readHumanJoint(joints, "atlas")), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)],
+    [inside(HUMAN_HEAD_SITES.neck), inside(HUMAN_HEAD_SITES.neckMiddle), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)],
     [0, 0, 1],
     { ...measures, headCircumference: head.circumference },
     noteHumanGirths(notes, "head"),
@@ -195,11 +190,6 @@ function locateJawLips(
   const pairs: [AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof typeof own], goal!]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
-  for (const place of HEAD_HELD) for (const angle of HEAD_ROUND) {
-    const [px, py, pz]: AutoMovieVector3Tuple = tube.at(place, angle);
-    const held: AutoMovieVector3Tuple = [Math.abs(angle) === 90 ? 0 : px, py, pz];
-    pairs.push([held, held]);
-  }
   const source: AutoMovieVector3Tuple[] = [];
   const target: AutoMovieVector3Tuple[] = [];
   for (const [from, to] of pairs)

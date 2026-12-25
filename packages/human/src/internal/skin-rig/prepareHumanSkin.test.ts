@@ -224,8 +224,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // Each part keeps its rest place, skinned wholly to its bone, but the
     // tongue, which its helpers under the jaw share; the lower teeth and gum
     // slide by each jaw channel's target beyond the joint's turn, the tongue by
-    // its base.
-    assert.equal(tongueHelpers.size, 9);
+    // its base. The tube face's ~76 mm tongue subdivides tongueRoot once.
+    assert.equal(tongueHelpers.size, 10);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
       // Preparation quantizes base attributes to single precision for the

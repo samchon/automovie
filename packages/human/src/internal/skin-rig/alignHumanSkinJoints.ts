@@ -109,7 +109,8 @@ export function alignHumanSkinJoints(
     const other: IHumanJointAxes | undefined = jointAxes[paired];
     [first, middle, last].forEach((name, i): void => {
       let axis: IAutoMovieVector3 = own3[i]!;
-      let angle: number = (angles[i]! * 180) / Math.PI + (frame[name]?.neutral ?? 0);
+      const raw: number = Math.abs(angles[i]!) < ZERO_ANGLE ? 0 : angles[i]!;
+      let angle: number = (raw * 180) / Math.PI + (frame[name]?.neutral ?? 0);
       if (other !== undefined && done.has(paired)) {
         const mirrored: IAutoMovieVector3 = { x: -other[name].x, y: -other[name].y, z: other[name].z };
         const level: number = restFrames[paired]![name]!.neutral;
@@ -141,6 +142,9 @@ const FACE: ReadonlySet<string> = new Set(Object.keys(HUMAN_SKIN_FACE_AXES));
 
 /** Rounding apart, in axis length and degrees, below which a pair is a reflection. */
 const MIRROR: number = 1e-9;
+
+/** Quaternion roundtrip noise, in radians, below which a bound angle is zero. */
+const ZERO_ANGLE: number = 1e-12;
 
 function turnOf(axis: IAutoMovieVector3, angle: number): IAutoMovieQuaternion {
   const s: number = Math.sin(angle / 2);

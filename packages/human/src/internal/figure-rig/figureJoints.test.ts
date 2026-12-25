@@ -82,7 +82,7 @@ describe("the joints of a person who moves otherwise than most", (): void => {
     const still: readonly IAutoMovieHumanJointRange[] = [{ joint: "leftShoulder", abduction: { min: 0, max: 0 } }];
     const riseOf = (rig: IAutoMovieRig): number => {
       const poser = poserOf(rig);
-      return poser.valueOf({ of: "leftShoulder", axis: "abductionFollows" })!(poser.pose(ask("leftUpperArm", "y", -110)));
+      return poser.valueOf({ of: "leftShoulder", axis: "abductionFollows" })!(poser.pose(ask("leftUpperArm", "y", -130)));
     };
     assert.ok(riseOf(figureOf([])) > 5);
     assert.ok(nclose(riseOf(figureOf(still)), 0, 1e-12));

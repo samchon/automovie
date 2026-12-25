@@ -21,13 +21,13 @@ function tube(radius: number = 0.1): { positions: number[]; indices: number[] } 
       positions.push((2 * r) / (RINGS - 1), radius * Math.cos(angle), radius * Math.sin(angle));
       if (r === 0) continue;
       const [a, b] = [AROUND * r + k, AROUND * r + ((k + 1) % AROUND)];
-      indices.push(a - AROUND, a, b - AROUND, a, b, b - AROUND);
+      indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);
     }
   positions.push(0, 0, 0, 2, 0, 0);
   const [near, far] = [AROUND * RINGS, AROUND * RINGS + 1];
   for (let k: number = 0; k < AROUND; ++k) {
     const next: number = (k + 1) % AROUND;
-    indices.push(near, k, next, far, AROUND * (RINGS - 1) + next, AROUND * (RINGS - 1) + k);
+    indices.push(near, next, k, far, AROUND * (RINGS - 1) + k, AROUND * (RINGS - 1) + next);
   }
   return { positions, indices };
 }
