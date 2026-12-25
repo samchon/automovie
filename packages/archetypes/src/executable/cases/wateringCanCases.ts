@@ -82,6 +82,7 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
     "watering-can-top-handle-too-low": [{ topHandleRise: 0.04 }, "The fingers pass under the top handle."],
     "watering-can-top-handle-too-short": [{ topHandleSpan: 0.1 }, "A whole hand holds the top handle's bar."],
     "watering-can-top-handle-in-fill-opening": [{ fillDiameter: 0.15 }, "The top handle stands on the cover beside the fill opening."],
+    "watering-can-rose-in-top-handle": [{ spoutReach: 0.03, roseDiameter: 0.16 }, " into topGrip "],
     "watering-can-top-handle-past-body": [{ topHandleSpan: 0.19 }, "The top handle stays over the body."],
   }),
 };

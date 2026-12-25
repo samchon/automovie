@@ -528,6 +528,8 @@ export function createWateringCanArchetype(
         },
       ],
     },
+    // A wide rose on a short spout leans back over the cover.
+    relations: [{ type: "apart", things: ["rose"], from: ["topGrip"] }],
     parts: [...parts, ...(water?.parts ?? [])],
     connections: [...connections, ...(water?.connections ?? [])],
     ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
