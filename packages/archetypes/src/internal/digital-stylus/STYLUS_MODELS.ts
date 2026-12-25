@@ -5,11 +5,12 @@ import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/Aut
 /**
  * The published size and mass of each pen, metres and kilograms.
  *
- * @reference Microsoft Surface Pen, 145 x 9.5 mm and 20 g,
- *   https://www.windowscentral.com/everything-you-need-know-about-new-surface-pen
- * @reference Wacom Pro Pen 2 KP-504E, 155 x 15 mm,
- *   https://www.toppc.ee/en/c/125-graphics-tablets/146202-wacom-pro-pen-2, and
- *   15 g, https://estore.wacom.com/en-us/kp504e.html
+ * @reference [Windows Central, Microsoft Surface Pen](https://www.windowscentral.com/everything-you-need-know-about-new-surface-pen):
+ *   145 x 9.5 mm and 20 g.
+ * @reference [Wacom Pro Pen 2 KP-504E (dimensions)](https://www.toppc.ee/en/c/125-graphics-tablets/146202-wacom-pro-pen-2):
+ *   155 x 15 mm.
+ * @reference [Wacom Pro Pen 2 KP-504E (weight)](https://estore.wacom.com/en-us/kp504e.html):
+ *   15 g.
  */
 export const STYLUS_MODELS = {
   surfacePen: { figures: { length: 0.145, diameter: 0.0095, mass: 0.02 } },

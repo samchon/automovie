@@ -3,8 +3,7 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
 /**
  * The door's clear heights, metres, the least first.
  *
- * @reference KONE, MonoSpace 4 DX Core and Pro planning guide, p. 9,
- *   https://www.kone.co.uk/Images/KONE-MonoSpace-4-DX-Core-and-Pro-Planning-Guide-GBIR_tcm45-139450.pdf:
+ * @reference [KONE, MonoSpace 4 DX Core and Pro planning guide, p. 9](https://www.kone.co.uk/Images/KONE-MonoSpace-4-DX-Core-and-Pro-Planning-Guide-GBIR_tcm45-139450.pdf):
  *   door heights 2 000, 2 100, 2 200 and 2 300 mm.
  */
 export const ELEVATOR_DOORS = {

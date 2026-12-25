@@ -28,9 +28,9 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * The hip was measured against the ilium, for which the rig has no bar, so it
  * keeps the dog's range.
  *
- * @reference Walters 2015, "Flexion and Standing Extension in the Articulations
- *   of Alpacas (Lama pacos) and Llamas (Lama glama)", Oregon State University,
- *   Tables 4 and 6, https://ir.library.oregonstate.edu/downloads/3b591b896
+ * @reference [Walters 2015, Oregon State University](https://ir.library.oregonstate.edu/downloads/3b591b896):
+ *   Tables 4 and 6, flexion and standing extension in the articulations of
+ *   alpacas (Lama pacos) and llamas (Lama glama).
  */
 export const CAMELID_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
   shoulder: {

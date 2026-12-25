@@ -12,15 +12,13 @@ const { FOOT, INCH } = AutoMovieArchetypeUnits;
  * at it. The two widths are those whose clear opening leaves an accessible 32
  * in.
  *
- * @reference ANSI/SDI A250.8-2017,
- *   https://steeldoor.org/wp-content/uploads/2020/02/A250_8-1.pdf: from Table 1
- *   the nominal widths 2 ft 10 in and 3 ft 0 in and heights 6 ft 8 in and 7 ft
- *   0 in, and from section 1.4 the thicknesses 1-3/8 and 1-3/4 in. The table's
- *   other sizes are left out.
- * @reference Schlage, ND Series cut sheet,
- *   https://cdn.shopify.com/s/files/1/0610/8813/7372/files/Schlage_ND_Series_Cut_Sheet.pdf?v=1717757895:
- *   each lever style's width as its grip's length, and its projection; the
- *   standard 2-3/4 in and the optional 2-3/8 in backset.
+ * @reference [ANSI/SDI A250.8-2017](https://steeldoor.org/wp-content/uploads/2020/02/A250_8-1.pdf):
+ *   from Table 1 the nominal widths 2 ft 10 in and 3 ft 0 in and heights 6 ft 8 in
+ *   and 7 ft 0 in, and from section 1.4 the thicknesses 1-3/8 and 1-3/4 in. The
+ *   table's other sizes are left out.
+ * @reference [Schlage, ND Series cut sheet](https://cdn.shopify.com/s/files/1/0610/8813/7372/files/Schlage_ND_Series_Cut_Sheet.pdf?v=1717757895):
+ *   each lever style's width as its grip's length, and its projection; the standard
+ *   2-3/4 in and the optional 2-3/8 in backset.
  */
 export const DOOR_SIZES = {
   width: {

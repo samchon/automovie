@@ -6,10 +6,10 @@ import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/Aut
  * How far the blades turn is the Robinson R44 II's. Everything else is an
  * estimate that an author can state over, the gearing too.
  *
- * @reference EASA, type-certificate data sheet EASA.IM.R.121, issue 07, model
- *   R44 II, https://www.easa.europa.eu/en/downloads/7929/en: section III.20,
- *   collective pitch of the main rotor 12.5 degrees total, pitch of the tail
- *   rotor 15.5 to 16.5 degrees with the right pedal and 18.5 to 19 with the left.
+ * @reference [EASA, type-certificate data sheet EASA.IM.R.121, issue 07, model R44 II](https://www.easa.europa.eu/en/downloads/7929/en):
+ *   section III.20, collective pitch of the main rotor 12.5 degrees total, pitch of
+ *   the tail rotor 15.5 to 16.5 degrees with the right pedal and 18.5 to 19 with
+ *   the left.
  */
 export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
   mainRotor: { blades: 2, pitch: 12.5 },

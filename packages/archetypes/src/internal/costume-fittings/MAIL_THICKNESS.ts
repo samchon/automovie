@@ -7,9 +7,9 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
  * Thickness of the solid steel sheet that weighs as much as a mail shirt of the same
  * outline.
  *
- * @reference Bauforumstahl EPD 2018, p. 3: the density of steel, 7850 kg in each cubic
- *   metre. It says nothing of the shirt's weave or alloy.
- *   https://steelconstruction.info/upload/Wiki-Files/6/64/Bauforumstahl_EPD_2018.pdf#page=3
+ * @reference [Bauforumstahl EPD 2018](https://steelconstruction.info/upload/Wiki-Files/6/64/Bauforumstahl_EPD_2018.pdf#page=3):
+ *   p. 3, density of steel 7850 kg in each cubic metre; says nothing of the
+ *   shirt's weave or alloy.
  */
 export const MAIL_THICKNESS: IAutoMovieModelLaw<AutoMovieArchetypeArmour.Dimension> = {
   source: "Bauforumstahl2018 steel density",

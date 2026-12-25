@@ -20,10 +20,9 @@ import { TRACK_COLORS } from "./TRACK_COLORS";
  * slide. Each holds a covered plate at its side, which leans back by its angle
  * with its face forward and up.
  *
- * @reference World Athletics Competition and Technical Rules, 2020 edition,
- * https://athletics.lv/file/download/61151, Technical Rule 15.2: two sloped foot
- * plates on a rigid frame, adjustable forward and backward and held by clamps,
- * with a cover for the shoes' spikes and pins in the track.
+ * @reference [World Athletics Competition and Technical Rules (2020)](https://athletics.lv/file/download/61151):
+ *   Technical Rule 15.2, two sloped foot plates on a rigid frame adjustable
+ *   forward and backward and held by clamps, with a cover for spikes and pins.
  */
 export function declareStartingBlock(
   draw: IAutoMovieModelDraw<Dimension>,

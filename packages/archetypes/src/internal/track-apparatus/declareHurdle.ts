@@ -20,10 +20,9 @@ import { TRACK_COLORS } from "./TRACK_COLORS";
  * top bar and a cross bar between them, and a counterweight that slides on each
  * foot.
  *
- * @reference World Athletics Competition and Technical Rules, 2020 edition,
- * https://athletics.lv/file/download/61151, Technical Rules 22.1 and 22.2: the
- * feet stand on the side of the athlete's approach, the uprights at the extreme
- * end of each base, and the counterweights can be set for each height.
+ * @reference [World Athletics Competition and Technical Rules (2020)](https://athletics.lv/file/download/61151):
+ *   Technical Rules 22.1 and 22.2, feet on the approach side, uprights at the
+ *   extreme end of each base and adjustable counterweights.
  */
 export function declareHurdle(
   draw: IAutoMovieModelDraw<Dimension>,

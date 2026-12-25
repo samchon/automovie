@@ -8,17 +8,13 @@ import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/
  * divides into tube and cap, and every other figure are estimates that an
  * author can state over.
  *
- * @reference APG Packaging, ABS, Round Single Pan Compact with Mirror,
- *   APG-400090,
- *   https://apackaginggroup.com/collections/compacts/products/abs-round-single-pan-compact-with-mirror:
+ * @reference [APG Packaging, ABS, Round Single Pan Compact with Mirror, APG-400090](https://apackaginggroup.com/collections/compacts/products/abs-round-single-pan-compact-with-mirror):
  *   height by diameter 22.8 x 82 mm, taken unchanged.
- * @reference Sigma Beauty, F30 Large Powder Brush,
- *   https://sigmabeauty.com/products/f30-large-powder-chrome: 205 mm long and
- *   49.5 g; `handleLength`, `ferruleLength` and `bristleLength` add up to it.
- * @reference Choebe, Slim PETG Mascara Tube PH120A2,
- *   https://www.choebe.com/slim-petg-mascara-tube-ofc-nfc-cosmetic-container-with-abs-cap-product/:
- *   18 mm in diameter and 107.5 mm high; `tubeLength` and `capLength` add up to
- *   it.
+ * @reference [Sigma Beauty, F30 Large Powder Brush](https://sigmabeauty.com/products/f30-large-powder-chrome):
+ *   205 mm long and 49.5 g; `handleLength`, `ferruleLength` and `bristleLength` add
+ *   up to it.
+ * @reference [Choebe, Slim PETG Mascara Tube PH120A2](https://www.choebe.com/slim-petg-mascara-tube-ofc-nfc-cosmetic-container-with-abs-cap-product/):
+ *   18 mm in diameter and 107.5 mm high; `tubeLength` and `capLength` add up to it.
  */
 export const MAKEUP_ITEM_REFERENCE: AutoMovieArchetypeMakeupItem.IReference = {
   compactMirror: { diameter: 0.082, thickness: 0.0228, mass: 0.09 },

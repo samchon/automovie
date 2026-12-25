@@ -4,9 +4,8 @@ import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture
  * The build of a washing machine, an estimate but for the door's opening. A
  * real drum's sheet is thinner.
  *
- * @reference Bosch, WAN28255GB specification sheet,
- *   https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN28255GB.pdf: the
- *   door's 160 degrees.
+ * @reference [Bosch, WAN28255GB specification sheet](https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN28255GB.pdf):
+ *   the door's 160 degrees.
  */
 export const WASHER_BUILD: AutoMovieArchetypeWashingMachine.IBuild = {
   panel: 0.15,

@@ -3,7 +3,8 @@ import type { IAutoMovieModelSource } from "@automovie/interface";
 /**
  * UNHCR's family tent, read on the drawings of its specification.
  *
- * @reference https://cms.emergency.unhcr.org/sites/default/files/Family%20Tent.pdf UNHCR, Family Tent, item 05353, June 2014
+ * @reference [UNHCR Family Tent item 05353](https://cms.emergency.unhcr.org/sites/default/files/Family%20Tent.pdf):
+ *   June 2014 specification drawing dimensions.
  */
 export const TENT_DRAWING: IAutoMovieModelSource = {
   type: "web",

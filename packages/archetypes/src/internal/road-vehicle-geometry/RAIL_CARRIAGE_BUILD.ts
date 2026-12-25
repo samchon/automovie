@@ -13,10 +13,8 @@ const LEAF: number = 27 * INCH;
  * named below, and the pole lies in the range of rail diameters that Access
  * Board §1192.57(c) gives. Every other figure is estimated.
  *
- * @reference Southern California Rapid Transit District, 1968 metro rail
- *   preliminary design criteria and outline specifications, §II.C.3 to 5 and
- *   II.C.10,
- *   https://libraryarchives.metro.net/DPGTL/scrtd/1968-metro-rail-preliminary-design-criteria-and-outline-specifications.pdf
+ * @reference [SCRTD 1968 metro rail preliminary design criteria](https://libraryarchives.metro.net/DPGTL/scrtd/1968-metro-rail-preliminary-design-criteria-and-outline-specifications.pdf):
+ *   §II.C.3 to 5 and II.C.10 carriage dimensions and door clearances.
  */
 export const RAIL_CARRIAGE_BUILD: Readonly<AutoMovieArchetypeRailCarriage.IBuild> = {
   length: 75 * FOOT,

@@ -13,8 +13,8 @@ import { TREE_JENKINS } from "./TREE_JENKINS";
  * The whole is `exp(a + b ln d)` kilograms. The trunk is its wood and its bark, each a
  * share `exp(c + e / d)` of the whole.
  *
- * @reference Jenkins et al. (2003), Forest Science 49(1), Tables 4 and 6, and pp. 18-20
- *   on the hardwood pseudodata. https://research.fs.usda.gov/download/treesearch/6996.pdf
+ * @reference [Jenkins et al. (2003), Forest Science 49(1)](https://research.fs.usda.gov/download/treesearch/6996.pdf):
+ *   Tables 4 and 6 and pp. 18-20 on the hardwood pseudodata.
  */
 export function treeBiomass(
   kind: AutoMovieArchetypeTree.Kind,

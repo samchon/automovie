@@ -29,10 +29,10 @@ import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
  * The tail's length, the directions and the bars' radii are estimates, and so are
  * the colours. None of the directions is a measured joint angle.
  *
- * @reference Diop et al. 2020, REMVT 73:247-254,
- *   https://doi.org/10.19182/remvt.31948
- * @reference Mostafa and Khalil 2018, Tables 2-3,
- *   https://doi.org/10.5958/2277-8934.2018.00022.X
+ * @reference [Diop et al. 2020, REMVT 73:247-254](https://doi.org/10.19182/remvt.31948):
+ *   dromedary camel morphotype body measurements.
+ * @reference [Mostafa and Khalil 2018](https://doi.org/10.5958/2277-8934.2018.00022.X):
+ *   Tables 2-3 dromedary body measurements.
  */
 export const CAMEL_SPECIES: IQuadrupedSpecies<CamelCohortsName> = {
   family: "camel",

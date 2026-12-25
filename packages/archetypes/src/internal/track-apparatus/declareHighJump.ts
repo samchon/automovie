@@ -32,9 +32,8 @@ const HANDS = [
  * The bar is a piece of its own: it lies on its supports and leaves when it is
  * knocked off.
  *
- * @reference World Athletics Competition and Technical Rules, 2020 edition,
- * https://athletics.lv/file/download/61151, Technical Rules 26.7, 27.6, 27.8 and
- * 28.10 with their figures.
+ * @reference [World Athletics Competition and Technical Rules (2020)](https://athletics.lv/file/download/61151):
+ *   Technical Rules 26.7, 27.6, 27.8 and 28.10 with their figures.
  *
  * @param draw The sizes.
  * @param params The materials and what knocks the bar off.

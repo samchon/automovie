@@ -9,11 +9,10 @@ type Sizes = Readonly<Partial<Record<AutoMovieArchetypeWheelchair.Dimension, num
  * rim of the maker. The maker's sheet prints none of the others, which are
  * estimated.
  *
- * @reference Karma Medical 2025 manual wheelchair specification, p. 66: 6 degrees on
- *   every model.
- * @reference J Rehabil Med, "Seat height", Methods,
- *   https://www.medicaljournals.se/jrm/content/html/10.2340/16501977-0296: a handrim
- *   of 0.52 m.
+ * @reference [Karma Medical 2025 manual wheelchair specification](https://www.karmamedical.com/wp-content/uploads/2021/05/2025-Karma-Medical-Global-Manual-Wheelchair-Specification.pdf):
+ *   p. 66, 6-degree seat tilt on every model.
+ * @reference [J Rehabil Med, "Seat height"](https://www.medicaljournals.se/jrm/content/html/10.2340/16501977-0296):
+ *   Methods, a handrim of 0.52 m.
  */
 export const WHEELCHAIR_REFERENCE: Readonly<
   Record<"chair" | "rims" | "locks" | "mounts", Sizes>

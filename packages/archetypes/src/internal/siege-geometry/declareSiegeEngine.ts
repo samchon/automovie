@@ -36,8 +36,7 @@ const dim = quantity<Dimension>;
  * arm by its ropes. Drawn by half its thickness, the pin frees the arm, whose
  * ropes are then off the windlass.
  *
- * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
- *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
+ * @reference [Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet](https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html):
  *   the axles in bearings, the separate firing catch and the loading tackle. Its
  *   net pouch is an open cradle here.
  */

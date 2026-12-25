@@ -1,10 +1,10 @@
 /**
  * Laptops by their closed height.
  *
- * @reference Apple, 13-inch MacBook Air specifications,
- *   https://support.apple.com/en-us/122209: `air13`.
- * @reference Apple, 15-inch MacBook Air specifications,
- *   https://support.apple.com/en-us/122210: `air15`.
+ * @reference [Apple, 13-inch MacBook Air specifications](https://support.apple.com/en-us/122209):
+ *   `air13`.
+ * @reference [Apple, 15-inch MacBook Air specifications](https://support.apple.com/en-us/122210):
+ *   `air15`.
  */
 export const LAPTOP_MODELS = {
   air13: {

@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/bui
  * The build of a pair of saloon doors; the room round the leaves is an
  * estimate.
  *
- * @reference Swinging Cafe Doors, Hardware Info,
- *   https://swingingcafedoors.com/hardware-info: the 125 degrees at which the
- *   standard gravity hinge locks open in either direction.
+ * @reference [Swinging Cafe Doors, Hardware Info](https://swingingcafedoors.com/hardware-info):
+ *   the 125 degrees at which the standard gravity hinge locks open in either
+ *   direction.
  */
 export const SALOON_DOOR_BUILD: AutoMovieArchetypeSaloonDoor.IBuild = {
   swing: 125,

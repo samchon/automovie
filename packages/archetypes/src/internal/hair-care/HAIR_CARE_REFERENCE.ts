@@ -8,13 +8,11 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
  * maker's page that divides one into housing, nozzle and handle was found. An
  * author can state all of them.
  *
- * @reference Mason Pearson, Popular Bristle & Nylon Hairbrush BN1,
- *   https://masonpearson.com/product/popular-bristle-nylon-hairbrush-bn1/:
- *   length 22.86 cm, width 7.62 cm and head 13 cm; `handleLength` is what the
- *   head leaves of the length.
- * @reference Lange, VolumePro Extra-Long Round Brush,
- *   https://langehair.com/products/volumepro-extra-long-round-brush: the 43 mm
- *   barrel, one of its four sizes.
+ * @reference [Mason Pearson, Popular Bristle & Nylon Hairbrush BN1](https://masonpearson.com/product/popular-bristle-nylon-hairbrush-bn1/):
+ *   length 22.86 cm, width 7.62 cm and head 13 cm; `handleLength` is what the head
+ *   leaves of the length.
+ * @reference [Lange, VolumePro Extra-Long Round Brush](https://langehair.com/products/volumepro-extra-long-round-brush):
+ *   the 43 mm barrel, one of its four sizes.
  */
 export const HAIR_CARE_REFERENCE: AutoMovieArchetypeHairCare.IReference = {
   hairbrush: {

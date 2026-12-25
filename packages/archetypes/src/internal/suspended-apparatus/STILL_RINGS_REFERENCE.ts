@@ -6,8 +6,8 @@
  * The norm gives the floor anchors and the greatest floor cable. The other
  * sizes are estimated within what it allows.
  *
- * @reference https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=32,
- *   MAG 3 §1.5, §2.3 and §2.4: cables of at most 1 cm, supports at least 260 cm
+ * @reference [FIG Apparatus Norms](https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=32):
+ *   MAG 3 §1.5, §2.3 and §2.4, cables of at most 1 cm, supports at least 260 cm
  *   apart on the floor, anchors 550 by 400 cm apart.
  */
 export const STILL_RINGS_REFERENCE = {

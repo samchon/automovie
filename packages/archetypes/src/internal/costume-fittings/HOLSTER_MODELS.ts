@@ -4,10 +4,9 @@ import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieAr
 /**
  * A holster's rides: how far above the belt the pistol's butt stands, metres.
  *
- * @reference Safariland, Holster Ride Options,
- *   https://inside.safariland.com/education/holster-ride-options/: mid-ride puts
- *   the butt even with the belt, and low and high ride about 1.5 in lower and
- *   higher.
+ * @reference [Safariland, Holster Ride Options](https://inside.safariland.com/education/holster-ride-options/):
+ *   mid-ride puts the butt even with the belt, and low and high ride about 1.5 in
+ *   lower and higher.
  */
 export const HOLSTER_MODELS: Readonly<
   Partial<

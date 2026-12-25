@@ -4,9 +4,8 @@ import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/Aut
  * What an inhaler measures where its author says nothing, metres. No source
  * gives how far the canister goes down, so `travel` is estimated.
  *
- * @reference Royal College of Physicians and Surgeons of Glasgow, Salbutamol
- *   inhaler, 2017/1.19, https://heritage.rcpsg.ac.uk/items/show/1008: 7.5 x 4 x 2.5
- *   cm
+ * @reference [Royal College of Physicians and Surgeons of Glasgow, Salbutamol inhaler, 2017/1.19](https://heritage.rcpsg.ac.uk/items/show/1008):
+ *   7.5 x 4 x 2.5 cm
  */
 export const INHALER_REFERENCE = {
   height: 0.075,

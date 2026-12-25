@@ -8,10 +8,9 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
  * palm length, from the wrist crease to the middle finger's base crease, over
  * its length.
  *
- * @reference Made Good Designs, Hand size chart,
- *   https://madegooddesigns.com/tools/hand-size-chart/: the ANSUR II medians it
- *   computes, a man's 116 mm palm of a 193 mm hand. A woman's 108 of 180 agrees
- *   within 0.001. The survey's own report was not read.
+ * @reference [Made Good Designs, Hand size chart](https://madegooddesigns.com/tools/hand-size-chart/):
+ *   the ANSUR II medians it computes, a man's 116 mm palm of a 193 mm hand. A
+ *   woman's 108 of 180 agrees within 0.001. The survey's own report was not read.
  */
 export const ARMOUR_BUILD: AutoMovieArchetypeArmour.IBuild = {
   facet: 22.5,

@@ -22,26 +22,21 @@ const BENCH = {
  * source states, the figure is near its middle. A figure no source below
  * states, such as every thickness, is estimated.
  *
- * @reference Blackler et al. 2018, Seating in aged care, SAGE Open Medicine,
- *   https://pmc.ncbi.nlm.nih.gov/articles/PMC5758957: chair seats 430 mm and
- *   lounge seats 380 to 457 mm high, 380 to 480 mm deep and 409 mm wide, and
- *   arms 250 mm over the seat.
- * @reference EN 1335-1:2020 Table 2,
- *   https://www.bureaustoel.nl/wp-content/uploads/2022/01/NEN-EN-1335-1-april-2020.pdf:
- *   office seats 425 to 485 mm deep, arms 200 to 250 mm high, at least 50 mm
- *   wide and 460 to 510 mm apart, a back at least 360 mm high and an underframe
- *   reaching 415 mm at most.
- * @reference ANSI/HFES 100-2007, as summarised by WELL v2,
- *   https://standard.wellcertified.com/v8/node/24535: office seats adjustable
- *   within 38 to 56 cm.
- * @reference 2010 ADA Standards 903, https://www.access-board.gov/ada/: bench
+ * @reference [Blackler et al. 2018, Seating in aged care, SAGE Open Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC5758957):
+ *   chair seats 430 mm and lounge seats 380 to 457 mm high, 380 to 480 mm deep and
+ *   409 mm wide, and arms 250 mm over the seat.
+ * @reference [EN 1335-1:2020 Table 2](https://www.bureaustoel.nl/wp-content/uploads/2022/01/NEN-EN-1335-1-april-2020.pdf):
+ *   office seats 425 to 485 mm deep, arms 200 to 250 mm high, at least 50 mm wide
+ *   and 460 to 510 mm apart, a back at least 360 mm high and an underframe reaching
+ *   415 mm at most.
+ * @reference [ANSI/HFES 100-2007, as summarised by WELL v2](https://standard.wellcertified.com/v8/node/24535):
+ *   office seats adjustable within 38 to 56 cm.
+ * @reference [2010 ADA Standards 903](https://www.access-board.gov/ada/): bench
  *   seats 430 to 485 mm high and 510 to 610 mm deep, with a back to 455 mm.
- * @reference NKBA Kitchen Planning Guidelines with Access Standards, Guideline
- *   9, https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf: 610
- *   mm of width for each seated diner, and the 42 in counter that a bar stool
+ * @reference [NKBA Kitchen Planning Guidelines with Access Standards, Guideline 9](https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf):
+ *   610 mm of width for each seated diner, and the 42 in counter that a bar stool
  *   stands 10 to 12 in below.
- * @reference Approved Document M Volume 1, Appendix D furniture schedule,
- *   https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf:
+ * @reference [Approved Document M Volume 1, Appendix D furniture schedule](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf):
  *   settees 850 mm deep that grow 550 mm with each place.
  */
 export const SEAT_REFERENCE: Readonly<

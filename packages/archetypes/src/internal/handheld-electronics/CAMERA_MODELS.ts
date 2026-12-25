@@ -4,11 +4,10 @@ import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/Aut
  * Compact cameras. The thickness is the body without the lens and the depth has the
  * lens. The mass includes the battery and the card.
  *
- * @reference Ricoh, GR III specifications,
- *   https://www.ricoh-imaging.co.jp/english/products/gr-3/spec/: `grIII`.
- * @reference Fujifilm, X100VI specifications,
- *   https://fujifilm-dsc.com/en/manual/x100vi/technical_notes/spec/: `x100vi`,
- *   its thickness the thinnest part, 33.2 mm.
+ * @reference [Ricoh, GR III specifications](https://www.ricoh-imaging.co.jp/english/products/gr-3/spec/):
+ *   `grIII`.
+ * @reference [Fujifilm, X100VI specifications](https://fujifilm-dsc.com/en/manual/x100vi/technical_notes/spec/):
+ *   `x100vi`, its thickness the thinnest part, 33.2 mm.
  */
 export const CAMERA_MODELS = {
   grIII: {

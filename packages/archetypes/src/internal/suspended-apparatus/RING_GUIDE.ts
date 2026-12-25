@@ -4,9 +4,7 @@
  * the posts stand inside the edge, the ropes' thickness without the cover and
  * their heights above the canvas.
  *
- * @reference AIBA, Manufacturer Guidelines: AIBA Official Ring, 12 February 2014,
- *   pp. 4 to 9,
- *   https://www.iba.sport/wp-content/uploads/2019/02/AIBA_RING_MANUFACTURER_GUIDE_12.02.2014.pdf:
+ * @reference [AIBA, Manufacturer Guidelines: AIBA Official Ring, 12 February 2014, pp. 4 to 9](https://www.iba.sport/wp-content/uploads/2019/02/AIBA_RING_MANUFACTURER_GUIDE_12.02.2014.pdf):
  *   canvas, apron, skirts, poles and ropes.
  */
 export const RING_GUIDE: Readonly<

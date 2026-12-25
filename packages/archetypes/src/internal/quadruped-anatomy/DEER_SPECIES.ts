@@ -30,10 +30,10 @@ const AUTHORED = { digit: 0.11, neck: 0.34, neckRadius: 0.06, tail: 0.1 } as con
  * directions and the colours are estimates. The head's dimensions describe the
  * cleaned skull; using them for a coarse capsule does not recover soft tissue.
  *
- * @reference Ochiai and Asada 1995, Chiba 3(2):223-232, Tables 1 and 3,
- *   http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_03-2_11ochiai.pdf
- * @reference Ochiai and Asada 1997, Chiba 4(2):159-172, Tables 3 and 7,
- *   http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_04-2_12ochiai.pdf
+ * @reference [Ochiai and Asada 1995, Chiba 3(2):223-232](http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_03-2_11ochiai.pdf):
+ *   Tables 1 and 3, sika deer body measurements.
+ * @reference [Ochiai and Asada 1997, Chiba 4(2):159-172](http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_04-2_12ochiai.pdf):
+ *   Tables 3 and 7, sika deer body measurements.
  */
 export const DEER_SPECIES: IQuadrupedSpecies<DeerCohortsName> = {
   family: "deer",

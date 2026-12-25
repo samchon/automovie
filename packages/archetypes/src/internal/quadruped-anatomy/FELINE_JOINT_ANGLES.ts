@@ -22,9 +22,8 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * cats (doi 10.1186/1746-6148-8-10) leaves the joints of the paw out. Both keep
  * the dog's range.
  *
- * @reference Royal Canin Academy, "Diagnostic methods of feline osteoarthritis",
- *   Table 1,
- *   https://academy.royalcanin.com/en/veterinary/early-diagnosis-of-feline-osteoarthritis
+ * @reference [Royal Canin Academy, Diagnostic methods of feline osteoarthritis](https://academy.royalcanin.com/en/veterinary/early-diagnosis-of-feline-osteoarthritis):
+ *   Table 1 feline joint range of motion.
  */
 export const FELINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
   shoulder: { side: "caudal", flexion: 31, extension: 168 },

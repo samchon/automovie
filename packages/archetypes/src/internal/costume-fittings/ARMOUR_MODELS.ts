@@ -11,10 +11,8 @@ import { armourRecordDimensions } from "./armourRecordDimensions";
  * 22970 and the right greave of 22276. Cuirass 22359 takes its taller backplate
  * for its height, and 23084 its breastplate's size and both plates' weight.
  *
- * @reference The Metropolitan Museum of Art Collection API, the `dimensions`
- *   field of the record named by each model's number,
- *   https://collectionapi.metmuseum.org/public/collection/v1/objects/26453
- *   being the first.
+ * @reference [The Metropolitan Museum of Art Collection API](https://collectionapi.metmuseum.org/public/collection/v1/objects/26453):
+ *   the `dimensions` field of each numbered armour record, starting at 26453.
  */
 export const ARMOUR_MODELS = {
   openHelmet: {

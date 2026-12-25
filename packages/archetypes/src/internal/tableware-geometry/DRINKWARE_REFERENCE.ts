@@ -11,15 +11,14 @@ import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/A
  * its crown finish gives. Everything else is estimated for a common vessel of
  * its kind.
  *
- * @reference ITI 82245-02 diner mug 10 oz, 3.88 in high and 3.5 in across,
- *   https://www.katom.com/129-8224502.html
- * @reference BHS tabletop SMART cup 0.18 l, 90 mm across, 55 mm high, 180 g,
- *   https://www.bhs-tabletop.com/en-en/product/smart-cup-000675528511000000-sku-000675526811000000/
- * @reference ISO 3591:1977 tasting glass, as the Culina conformity sheet
- *   reproduces it,
- *   https://pim.culina.no/Documents/Memo%20filsti%20dokumenter/Samsvarserkl%C3%A6ring/Vinsmakerglass%20ISO%203591%201977.pdf
- * @reference O-I Beer and Cider Bottle Selection 2017, 26 mm crown finish,
- *   https://brewersguild.org.nz/wp-content/uploads/2024/04/2017-O-I-Glass-Guide-Beer-Cider-Bottle-Selection.pdf
+ * @reference [ITI 82245-02 diner mug 10 oz](https://www.katom.com/129-8224502.html):
+ *   3.88 in high and 3.5 in across.
+ * @reference [BHS tabletop SMART cup 0.18 l](https://www.bhs-tabletop.com/en-en/product/smart-cup-000675528511000000-sku-000675526811000000/):
+ *   90 mm across, 55 mm high, 180 g.
+ * @reference [ISO 3591:1977 tasting glass (Culina conformity sheet)](https://pim.culina.no/Documents/Memo%20filsti%20dokumenter/Samsvarserkl%C3%A6ring/Vinsmakerglass%20ISO%203591%201977.pdf):
+ *   standard tasting glass profile and dimensions.
+ * @reference [O-I Beer and Cider Bottle Selection 2017](https://brewersguild.org.nz/wp-content/uploads/2024/04/2017-O-I-Glass-Guide-Beer-Cider-Bottle-Selection.pdf):
+ *   26 mm crown finish bottle dimensions.
  */
 export const DRINKWARE_REFERENCE = {
   mug: {

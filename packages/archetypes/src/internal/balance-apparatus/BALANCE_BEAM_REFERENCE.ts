@@ -6,9 +6,10 @@
  * width and the supports' width, and these sizes are estimates within its
  * bounds.
  *
- * @reference https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=64,
- *   WAG 3 §1.4, §2.2, §2.3 and §2.4: legs at most 125 cm wide that stay under the
- *   beam's length, supports at most 13 cm wide, padding of 15 to 30 mm at the ends.
+ * @reference [FIG Apparatus Norms](https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=64):
+ *   WAG 3 §1.4, §2.2, §2.3 and §2.4, legs at most 125 cm wide that stay under
+ *   the beam's length, supports at most 13 cm wide, padding of 15 to 30 mm at
+ *   the ends.
  */
 export const BALANCE_BEAM_REFERENCE = {
   padding: 0.02,

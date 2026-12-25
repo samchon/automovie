@@ -9,14 +9,11 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
  *
  * The slides are the three that fit a chest 450 mm deep.
  *
- * @reference Blum, catalogue 2022, CLIP top hinges, p. 128,
- *   https://publications.blum.com/2022/catalogue/en/128/: the opening angles of
- *   95 and 110 degrees.
- * @reference Accuride, 3832E technical sheet,
- *   https://res.cloudinary.com/amerhart/image/upload/Documents/Product/3832E%20Technical%20Sheet.pdf:
+ * @reference [Blum, catalogue 2022, CLIP top hinges, p. 128](https://publications.blum.com/2022/catalogue/en/128/):
+ *   the opening angles of 95 and 110 degrees.
+ * @reference [Accuride, 3832E technical sheet](https://res.cloudinary.com/amerhart/image/upload/Documents/Product/3832E%20Technical%20Sheet.pdf):
  *   the travel of the 300, 350 and 400 mm slides.
- * @reference Lyon, standard steel lockers specification sheet,
- *   https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf:
+ * @reference [Lyon, standard steel lockers specification sheet](https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf):
  *   the widths and depths of the 72 in single tier.
  */
 export const STORAGE_MODELS = {

@@ -7,13 +7,11 @@ import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equi
  * stick has to keep. The head is 46 mm broad and the handle 30 mm thick. No
  * source states the head's thickness or the taped length, which are estimated.
  *
- * @reference FIH, Rules of Hockey 2026, 2.2, 2.8, 2.17 and 2.18,
- *   https://www.fih.hockey/static-assets/pdf/fih-Rules-of-hockey-2026-final.pdf: at
- *   most 105 cm long and 737 g, through a ring of 51 mm, the head's open end at
+ * @reference [FIH, Rules of Hockey 2026, 2.2, 2.8, 2.17 and 2.18](https://www.fih.hockey/static-assets/pdf/fih-Rules-of-hockey-2026-final.pdf):
+ *   at most 105 cm long and 737 g, through a ring of 51 mm, the head's open end at
  *   most 100 mm up
- * @reference Wikipedia, Field hockey stick,
- *   https://en.wikipedia.org/wiki/Field_hockey_stick: the head's breadth and the
- *   handle's thickness
+ * @reference [Wikipedia, Field hockey stick](https://en.wikipedia.org/wiki/Field_hockey_stick):
+ *   the head's breadth and the handle's thickness
  */
 export const FIELD_HOCKEY_STICK_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeFieldHockeyStick.Dimension, number>>

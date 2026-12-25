@@ -10,9 +10,8 @@ const { FOOT } = AutoMovieArchetypeUnits;
  * its edge strip are those of the design named below, and its gap lies inside
  * the three inches that Access Board §1192.53(d) allows for level boarding.
  *
- * @reference Southern California Rapid Transit District, 1968 metro rail
- *   preliminary design criteria and outline specifications, §III.C,
- *   https://libraryarchives.metro.net/DPGTL/scrtd/1968-metro-rail-preliminary-design-criteria-and-outline-specifications.pdf
+ * @reference [SCRTD 1968 metro rail preliminary design criteria](https://libraryarchives.metro.net/DPGTL/scrtd/1968-metro-rail-preliminary-design-criteria-and-outline-specifications.pdf):
+ *   §III.C station platform height and clearance specifications.
  */
 export const RAIL_PLATFORM_BUILD: Readonly<AutoMovieArchetypeRailPlatform.IBuild> =
   {

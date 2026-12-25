@@ -6,8 +6,7 @@ import type { AutoMovieArchetypeHandhold } from "../../models/architecture/struc
  * Published transit straps, each with its length in metres and its mass in
  * kilograms with one of its clamping pieces.
  *
- * @reference HAPPICH, Halteschlaufen / Straps catalogue (02/2018), pp. 76 and
- *   78, https://www.hug-technik.com/media/e0/f3/9f/1688027593/2.8.4._Halteschlaufen.pdf:
+ * @reference [HAPPICH, Halteschlaufen / Straps catalogue (02/2018), pp. 76 and 78](https://www.hug-technik.com/media/e0/f3/9f/1688027593/2.8.4._Halteschlaufen.pdf):
  *   625 mm straps mounted without a rotary catch lock, 100, 125 or 150 g by
  *   clamping piece, and 673 mm straps mounted with one, 110, 135 or 160 g. The
  *   catalogue's +/-4 mm length tolerance is not modelled.

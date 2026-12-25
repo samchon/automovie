@@ -13,7 +13,8 @@ import { DINGHY_UNITS } from "./DINGHY_UNITS";
  * The dinghy's sizes: the published boat's or its author's, and the estimated
  * rest.
  *
- * @reference [RS Sailing Feva Mk2 rigging guide, 3.14 to 3.18](https://www.rssailing.com/wp-content/uploads/guides/RSFevaRiggingGuideMk2.pdf)
+ * @reference [RS Sailing Feva Mk2 rigging guide](https://www.rssailing.com/wp-content/uploads/guides/RSFevaRiggingGuideMk2.pdf):
+ *   sections 3.14 to 3.18 rigging dimensions.
  */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,

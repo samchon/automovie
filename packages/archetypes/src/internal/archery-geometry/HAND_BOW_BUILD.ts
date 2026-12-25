@@ -10,9 +10,8 @@ const RISER = { ...EVERY, riser: 1.1, brace: null, surface: null } as const;
 /**
  * Each hand bow's build where its author gives none.
  *
- * @reference Glasgow Archers, Brace Height,
- *   https://glasgowarchers1948.co.uk/2024/08/23/brace-height/: the longbow's
- *   brace, one inch to each foot of the bow.
+ * @reference [Glasgow Archers, Brace Height](https://glasgowarchers1948.co.uk/2024/08/23/brace-height/):
+ *   the longbow's brace, one inch to each foot of the bow.
  */
 export const HAND_BOW_BUILD: Readonly<
   Record<

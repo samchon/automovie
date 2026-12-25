@@ -26,7 +26,8 @@ const TAIL_DOCK = (-0.018108 - (0.0082462 + 0.011214)) / 0.5726;
  * each limb scaled by the compiler so that it reaches its cohort's shoulder or
  * hip height. The colours are authored.
  *
- * @reference Huson, Srikanth and Ellis 2025, Genes 16:1355, Table 1
+ * @reference [Huson, Srikanth and Ellis 2025, Genes 16:1355](https://doi.org/10.3390/genes16111355):
+ *   Table 1 mean body measures of pet, show and sled Siberian Huskies.
  */
 export const DOG_SPECIES: IQuadrupedSpecies<DogCohort> = {
   family: "dog",
