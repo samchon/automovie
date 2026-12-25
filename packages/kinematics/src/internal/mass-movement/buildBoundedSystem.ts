@@ -154,15 +154,31 @@ export function buildBoundedSystem(
   let cursor: number = 0;
   for (let r: number = 0; r < rows.length; ++r) {
     const row: IMassRow = rows[r]!;
+    const rowStart: number = cursor;
+    let maxAbs: number = 0;
     for (let t: number = 0; t < row.on.length; ++t) {
       const [unknown, factor] = row.on[t]!;
+      const val: number = (factor * units[unknown]!) / row.unit;
       entryRows[cursor] = r;
       entryCols[cursor] = unknown;
-      entryVals[cursor] = (factor * units[unknown]!) / row.unit;
+      entryVals[cursor] = val;
+      const absVal: number = Math.abs(val);
+      if (absVal > maxAbs) maxAbs = absVal;
       ++cursor;
     }
-    lower[r] = row.lower / row.unit;
-    upper[r] = row.upper / row.unit;
+    let lo: number = row.lower / row.unit;
+    let hi: number = row.upper / row.unit;
+    // Normalize small non-noise rows (e.g. slight normal tilt `e = 1e-7`) to unit max
+    // coefficient so both active-set checks and Clarabel enforce their exact geometry.
+    if (maxAbs > 1e-12 && maxAbs < 1e-2) {
+      const inv: number = 1 / maxAbs;
+      for (let i: number = rowStart; i < cursor; ++i)
+        entryVals[i] = entryVals[i]! * inv;
+      lo = lo === -Infinity ? -Infinity : lo * inv;
+      hi = hi === Infinity ? Infinity : hi * inv;
+    }
+    lower[r] = lo;
+    upper[r] = hi;
   }
 
   return {

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRotationVectorOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedMotion,
@@ -14,6 +17,9 @@ const ORIGIN: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
 
 /** Outward rounding factor applied to finite speed upper bounds. */
 const OUTWARD: number = 1 + 1e-12;
+
+/** Maximum world pivot magnitude for subtracting two world link positions without cancellation. */
+const MAX_SAFE_PIVOT: number = 1e12;
 
 /**
  * Prepare units of solids over a time in which no body changes its holder.
@@ -141,18 +147,24 @@ export function placeUnits(
       lastPlaceAt = from;
     }
     const baseOff: number = 7 * parent;
+    const localBx: number = balls[ballOff]!;
+    const localBy: number = balls[ballOff + 1]!;
+    const localBz: number = balls[ballOff + 2]!;
     AutoMovieGeometryRotationVectorOperations.turnVector(
       placeBuf,
       baseOff + 3,
-      balls[ballOff]!,
-      balls[ballOff + 1]!,
-      balls[ballOff + 2]!,
+      localBx,
+      localBy,
+      localBz,
       centerBuf,
       0,
     );
-    const cx: number = placeBuf[baseOff]! + centerBuf[0]!;
-    const cy: number = placeBuf[baseOff + 1]! + centerBuf[1]!;
-    const cz: number = placeBuf[baseOff + 2]! + centerBuf[2]!;
+    const rx: number = centerBuf[0]!;
+    const ry: number = centerBuf[1]!;
+    const rz: number = centerBuf[2]!;
+    const basePx: number = placeBuf[baseOff]!;
+    const basePy: number = placeBuf[baseOff + 1]!;
+    const basePz: number = placeBuf[baseOff + 2]!;
     let speed: number = 0;
     let inner: number = 0;
     for (let k: number = parent; k >= 0; k = links[k]!.parent) {
@@ -170,11 +182,42 @@ export function placeUnits(
       )
         return Infinity;
       if (ang > 0 || turn > 0) {
-        const at: number = 7 * k;
-        const dx: number = cx - placeBuf[at]!;
-        const dy: number = cy - placeBuf[at + 1]!;
-        const dz: number = cz - placeBuf[at + 2]!;
-        const d0: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        let d0: number;
+        if (k === parent) {
+          // Direct local ball-center lever avoids adding/subtracting world pivot `baseP`
+          // (immune to binary64 cancellation even at `2^53` world coordinates).
+          d0 = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
+        } else {
+          const at: number = 7 * k;
+          const pkx: number = placeBuf[at]!;
+          const pky: number = placeBuf[at + 1]!;
+          const pkz: number = placeBuf[at + 2]!;
+          const maxCoord: number = Math.max(
+            Math.abs(basePx),
+            Math.abs(basePy),
+            Math.abs(basePz),
+            Math.abs(pkx),
+            Math.abs(pky),
+            Math.abs(pkz),
+          );
+          if (!(maxCoord < MAX_SAFE_PIVOT)) return Infinity;
+          const dx: number = basePx - pkx + rx;
+          const dy: number = basePy - pky + ry;
+          const dz: number = basePz - pkz + rz;
+          const roundoff: number =
+            4 *
+            Number.EPSILON *
+            (Math.abs(basePx) +
+              Math.abs(pkx) +
+              Math.abs(basePy) +
+              Math.abs(pky) +
+              Math.abs(basePz) +
+              Math.abs(pkz) +
+              Math.abs(rx) +
+              Math.abs(ry) +
+              Math.abs(rz));
+          d0 = AutoMovieGeometryMath.hypot(dx, dy, dz) + roundoff;
+        }
         if (!(d0 >= 0 && d0 < Infinity)) return Infinity;
         const lever: number = d0 + inner + offset;
         if (ang > 0) speed += ang * (lever + radius);

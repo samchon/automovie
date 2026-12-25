@@ -149,12 +149,13 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       projectionSlot.active = null;
       return { type: "fallback" };
     }
-    const scale: number = Math.max(
-      length,
-      AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
-    );
-    const zeroBound: number = Math.max(near, 1e-8 * scale);
-    if (dist <= zeroBound) {
+    // Strictly preserve `near` for zero-distance certification: never widen the zero band
+    // with target magnitude. If Clarabel stops slightly above `near` (within its ~1e-7
+    // interior-point tolerance), test exact feasibility at `(targetX, targetZ)` via the
+    // 5-check interior equality projection so genuine interior points certify `0` at exact
+    // distance `0 <= near`, while true exterior points (e.g. `4001.00003` with `near = 1e-6`)
+    // fail the exact check and decline cleanly.
+    if (dist <= near) {
       projectionSlot.active = extractActiveProjection(
         ready.csc.matrix,
         raw,
@@ -163,6 +164,36 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         true,
       );
       return { type: "certified", reserve: 0 };
+    }
+    const scale: number = Math.max(
+      length,
+      AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
+    );
+    if (dist <= Math.max(near, 1e-7 * scale)) {
+      const exactInterior = extractActiveProjection(
+        ready.csc.matrix,
+        raw,
+        system.lower,
+        system.upper,
+        true,
+      );
+      if (exactInterior !== null) {
+        const hit = solveActiveProjection(
+          question,
+          line,
+          about,
+          length,
+          targetX,
+          targetZ,
+          system,
+          ready.csc.matrix,
+          exactInterior,
+        );
+        if (hit !== null && hit.result.type === "certified" && hit.result.reserve === 0) {
+          projectionSlot.active = hit.nextState;
+          return hit.result;
+        }
+      }
     }
     const clearOutside: number = Math.max(near, 1e-5 * scale);
     if (dist > clearOutside) {
@@ -356,23 +387,39 @@ function verifyPrimalFeasible(
   upper: readonly number[],
 ): boolean {
   const ax: Float64Array = new Float64Array(matrix.rows);
+  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
   const { start, index, value } = matrix;
   for (let col: number = 0; col < matrix.columns; ++col) {
     const xVal: number = x[col]!;
-    if (xVal === 0) continue;
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at)
-      ax[index[at]!] = ax[index[at]!]! + value[at]! * xVal;
+    if (!(Math.abs(xVal) < Infinity)) return false;
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const r: number = index[at]!;
+      const a: number = value[at]!;
+      rowNormSq[r] = rowNormSq[r]! + a * a;
+      if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
+    }
   }
   for (let row: number = 0; row < matrix.rows; ++row) {
     const v: number = ax[row]!;
     const lo: number = lower[row]!;
     const hi: number = upper[row]!;
-    const scale: number = Math.max(
-      1,
+    const rowNorm: number = Math.sqrt(rowNormSq[row]!);
+    const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
     );
-    const tol: number = 1e-6 * scale;
+    if (rowNorm === 0) {
+      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
+      continue;
+    }
+    // Decline ambiguous near-zero rows between FP noise and normal scale rather than certifying.
+    if (rowNorm <= 1e-12) {
+      if (rowNorm > 1e-14 || boundScale > 1e-14) return false;
+      if (!(v >= lo - 1e-12 && v <= hi + 1e-12)) return false;
+      continue;
+    }
+    const geomScale: number = Math.max(rowNorm, boundScale);
+    const tol: number = 1e-7 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return false;
   }
   return true;

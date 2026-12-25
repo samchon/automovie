@@ -20,6 +20,44 @@ export function boundLoadPlaces(
       corners.every((other) => AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) > near)
     )
       corners.push(place);
+  // Collapse a degenerate 1D sliver (e.g. a line segment with 1e-32 orthogonal FP noise)
+  // to its two extreme endpoints so both end-cap half-planes are emitted.
+  if (corners.length >= 3) {
+    let bestA: number = 0;
+    let bestB: number = 1;
+    let bestDistSq: number = -1;
+    for (let i: number = 0; i < corners.length; ++i) {
+      const a: ILoadPlace = corners[i]!;
+      for (let j: number = i + 1; j < corners.length; ++j) {
+        const b: ILoadPlace = corners[j]!;
+        const dx: number = b.x - a.x;
+        const dz: number = b.z - a.z;
+        const dSq: number = dx * dx + dz * dz;
+        if (dSq > bestDistSq) {
+          bestDistSq = dSq;
+          bestA = i;
+          bestB = j;
+        }
+      }
+    }
+    const span: number = Math.sqrt(bestDistSq);
+    if (span > near) {
+      const a: ILoadPlace = corners[bestA]!;
+      const b: ILoadPlace = corners[bestB]!;
+      const ux: number = (b.x - a.x) / span;
+      const uz: number = (b.z - a.z) / span;
+      let maxPerp: number = 0;
+      for (let i: number = 0; i < corners.length; ++i) {
+        const c: ILoadPlace = corners[i]!;
+        const perp: number = Math.abs((c.x - a.x) * uz - (c.z - a.z) * ux);
+        if (perp > maxPerp) maxPerp = perp;
+      }
+      if (maxPerp <= near) {
+        corners.length = 0;
+        corners.push(a, b);
+      }
+    }
+  }
   const [only] = corners;
   if (corners.length === 1 && only)
     return {

@@ -155,29 +155,33 @@ function exhaustiveReportPairs(
         const law = lawOf(one, other);
         if (typeof law === "string")
           missing.push(untested(one.body, other.body, null, law));
-        else if (
-          law &&
-          (law.type === "inside" ||
-            distance(one.body, one.link, other.body, other.link) <=
-              listedGap(law, near))
-        ) {
-          const known =
-            near ||
+        else if (law) {
+          const sep: number =
+            law.type === "inside"
+              ? 0
+              : distance(one.body, one.link, other.body, other.link);
+          if (
             law.type === "inside" ||
-            (law.type === "solid" && law.statement >= 0)
-              ? null
-              : recallPair(measured, law, one, other, interval);
-          if (known === null) asked.push({ a, b: a + 1 + step, law });
-          else
-            recalled.push(
-              ...known.map((found): IPairFinding => ({
-                a: one.body,
-                b: other.body,
-                statement: law.statement,
-                part: nameLinks(one, other),
-                ...found,
-              })),
-            );
+            !(sep > 0 && sep > listedGap(law, near))
+          ) {
+            const known =
+              near ||
+              law.type === "inside" ||
+              (law.type === "solid" && law.statement >= 0)
+                ? null
+                : recallPair(measured, law, one, other, interval);
+            if (known === null) asked.push({ a, b: a + 1 + step, law });
+            else
+              recalled.push(
+                ...known.map((found): IPairFinding => ({
+                  a: one.body,
+                  b: other.body,
+                  statement: law.statement,
+                  part: nameLinks(one, other),
+                  ...found,
+                })),
+              );
+          }
         }
       }
     if (asked.length === 0) return [...missing, ...recalled];
@@ -505,5 +509,72 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         );
       }
     }
+  });
+
+  test("Astra BLOCKING #4: overlapping unit spheres (distance -1 m) with solid touch law (allowed depth 0.01 m, negative gap) are never pruned by AABB separation 0", (): void => {
+    const unitSphereRig = (id: string): IAutoMovieRig => ({
+      type: "rig",
+      id,
+      materials: [{ id: "steel" }],
+      sites: [],
+      links: [
+        {
+          id: "root",
+          mass: null,
+          solids: [
+            {
+              id: "ball",
+              material: "steel",
+              kind: "sphere",
+              radius: 1,
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    // Two unit spheres whose centres stay ~1 m apart (signed distance = -1 m, violating allowed depth 0.01 m -> gap = -0.01).
+    const played = playStated({
+      end: 1,
+      clearance: { margin: 0.05, tolerance: 0.002 },
+      bodies: [
+        { id: "a", rig: unitSphereRig("sphere-a"), place: [[0, 0.02], 0, 0] },
+        { id: "b", rig: unitSphereRig("sphere-b"), place: [1, 0, 0] },
+      ],
+      statements: [
+        {
+          type: "meeting",
+          id: "touch-solid",
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "start" },
+            to: null,
+          },
+          a: { bodies: ["a"] },
+          b: { bodies: ["b"] },
+          law: { type: "solid", depth: 0.01 },
+        },
+      ],
+    });
+    const ctx: IMeasureContext = toContext(played, {
+      margin: 0.05,
+      tolerance: 0.002,
+    });
+    const reported = reportPairs(ctx, false, []);
+    const breach = reported.find(
+      ({ a, b, answer: { outcome } }) =>
+        a === "a" && b === "b" && outcome.type === "nearest",
+    );
+    assert.ok(
+      breach !== undefined,
+      `expected penetration breach for overlapping unit spheres under solid depth=0.01, got ${JSON.stringify(reported)}`,
+    );
+    assert.ok(
+      breach.least !== null && breach.least.value <= -0.95,
+      `expected penetration depth near -1 m, got ${breach.least?.value}`,
+    );
   });
 });

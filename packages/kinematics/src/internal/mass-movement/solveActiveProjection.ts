@@ -391,26 +391,42 @@ function verifyFiveChecks(
   const m: number = matrix.rows;
   const k: number = basisRows.length;
 
-  // Check 1a: Full primal feasibility across all `m` original scaled rows.
+  // Check 1a: Full row-normalized primal feasibility across all `m` original rows
+  // (including every equality row omitted by row-rank filtering — catches augmented RHS
+  // inconsistencies and near-singular rows without masking residual behind a `1` floor).
   const ax: Float64Array = new Float64Array(m);
+  const rowNormSq: Float64Array = new Float64Array(m);
   const { start, index, value } = matrix;
   for (let col: number = 0; col < n; ++col) {
     const xVal: number = x[col]!;
     if (!(Math.abs(xVal) < Infinity)) return null;
-    if (xVal === 0) continue;
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at)
-      ax[index[at]!] = ax[index[at]!]! + value[at]! * xVal;
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+      const r: number = index[at]!;
+      const a: number = value[at]!;
+      rowNormSq[r] = rowNormSq[r]! + a * a;
+      if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
+    }
   }
   for (let r: number = 0; r < m; ++r) {
     const v: number = ax[r]!;
     const lo: number = system.lower[r]!;
     const hi: number = system.upper[r]!;
-    const rowScale: number = Math.max(
-      1,
+    const rowNorm: number = Math.sqrt(rowNormSq[r]!);
+    const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
     );
-    const tol: number = 1e-7 * rowScale;
+    if (rowNorm === 0) {
+      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
+      continue;
+    }
+    if (rowNorm <= 1e-12) {
+      if (rowNorm > 1e-14 || boundScale > 1e-14) return null;
+      if (!(v >= lo - 1e-12 && v <= hi + 1e-12)) return null;
+      continue;
+    }
+    const geomScale: number = Math.max(rowNorm, boundScale);
+    const tol: number = 1e-9 * geomScale;
     if (!(v >= lo - tol && v <= hi + tol)) return null;
   }
 
@@ -516,11 +532,12 @@ function verifyFiveChecks(
     length,
     AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
   );
-  const distTol: number = Math.max(question.near, 1e-6 * scale);
+  // Strictly preserve `question.near` for zero-distance certification (never widen by
+  // target magnitude) and bound primal-dual distance error against `near` / `dHigh`.
+  const distTol: number = Math.max(question.near, 1e-6 * dHigh);
   if (!(Math.abs(dHigh - dLow) <= distTol)) return null;
 
-  const zeroBound: number = Math.max(question.near, 1e-8 * scale);
-  if (dHigh <= zeroBound) return { type: "certified", reserve: 0 };
+  if (dHigh <= question.near) return { type: "certified", reserve: 0 };
   const clearOutside: number = Math.max(question.near, 1e-5 * scale);
   if (dLow > clearOutside && dHigh > clearOutside)
     return { type: "certified", reserve: -dHigh };

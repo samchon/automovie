@@ -10,6 +10,7 @@ import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
+import { probeUnboxedDirection } from "./probeUnboxedDirection";
 import { searchBoundedLoad } from "./searchBoundedLoad";
 
 /**
@@ -18,6 +19,12 @@ import { searchBoundedLoad } from "./searchBoundedLoad";
  * It begins with the farthest places in four directions and looks along the direction of
  * each side that it has, until none is passed by more than the tolerance. The region is
  * convex, so the outline lies inside it.
+ *
+ * Whenever a boxed side reaches the artificial `±box` search limit, unboxed directional
+ * probes (`farthest = Infinity`) verify whether the region actually extends to a finite
+ * point beyond `box` (expanding the search box to enclose it without clipping) or is
+ * certified unbounded (`quadraticStatus === "unbounded"`). An uncertified clipped side
+ * never drops a boundary silently and returns `undefined`.
  *
  * @param tolerance How far a place may pass a side, metres.
  * @returns Nothing where a search ended without an answer.
@@ -39,13 +46,15 @@ export function measureBoundedSupport(
   const outlineFrom = (
     about: Vector,
     length: number,
+    box: number,
     allowRecenter: boolean,
+    expandLeft: number,
   ): ILoadRegion | undefined => {
     const search = prepareSearch(
       question,
       about,
       length,
-      OPEN * length,
+      box,
       witnesses,
     );
     // Exact-direction lookup preserving `Object.is` semantics including signed zero (-0 vs +0).
@@ -73,7 +82,7 @@ export function measureBoundedSupport(
         const { type, place } = reach(x, z);
         if (type === "none") {
           if (!allowRecenter) return undefined;
-          // Verify global emptiness without artificial `±OPEN` bounds before reporting `bears: false`.
+          // Verify global emptiness without artificial `±box` bounds before reporting `bears: false`.
           const unboxed = findBoundedFeasiblePlace(question, about, length);
           if (unboxed.type === "empty")
             return { bears: false, sides: [], corners: [] };
@@ -87,7 +96,13 @@ export function measureBoundedSupport(
             Math.max(
               ...corners.map((corner) => V.distance(corner, recentered)),
             ) || 1;
-          return outlineFrom(recentered, recenteredLength, false);
+          return outlineFrom(
+            recentered,
+            recenteredLength,
+            OPEN * recenteredLength,
+            false,
+            expandLeft,
+          );
         }
         if (type === "stalled") return undefined;
         if (
@@ -114,6 +129,94 @@ export function measureBoundedSupport(
         ways = region.sides.map(({ x, z, most }) => [x, z, most]);
         continue;
       }
+
+      // Check whether any side or corner touched the artificial `±box` boundary.
+      const clipLimit: number = (1 - ROUNDING) * box;
+      const clippedSides: {
+        readonly index: number;
+        readonly x: number;
+        readonly z: number;
+      }[] = [];
+      for (let i: number = 0; i < region.sides.length; ++i) {
+        const side = region.sides[i]!;
+        if (side.most >= clipLimit)
+          clippedSides.push({ index: i, x: side.x, z: side.z });
+      }
+      const extraAxes: (readonly [number, number])[] = [];
+      const addAxis = (ax: number, az: number): void => {
+        if (
+          clippedSides.some(({ x, z }) => x === ax && z === az) ||
+          extraAxes.some(([x, z]) => x === ax && z === az)
+        )
+          return;
+        extraAxes.push([ax, az]);
+      };
+      for (let i: number = 0; i < region.corners.length; ++i) {
+        const c: ILoadPlace = region.corners[i]!;
+        if (c.x >= clipLimit) addAxis(1, 0);
+        if (c.x <= -clipLimit) addAxis(-1, 0);
+        if (c.z >= clipLimit) addAxis(0, 1);
+        if (c.z <= -clipLimit) addAxis(0, -1);
+      }
+      if (clippedSides.length > 0 || extraAxes.length > 0) {
+        const probeDirs: readonly (readonly [number, number])[] = [
+          ...clippedSides.map(({ x, z }) => [x, z] as const),
+          ...extraAxes,
+        ];
+        const probes = probeUnboxedDirection(
+          question,
+          about,
+          length,
+          probeDirs,
+        );
+        let maxFiniteExtent: number = 0;
+        let anyFinite: boolean = false;
+        const provenOpen: Set<number> = new Set();
+        for (let i: number = 0; i < probes.length; ++i) {
+          const probe = probes[i]!;
+          if (probe.type === "stalled") return undefined;
+          if (probe.type === "unbounded") {
+            if (i < clippedSides.length)
+              provenOpen.add(clippedSides[i]!.index);
+          } else {
+            anyFinite = true;
+            const ext: number = Math.max(Math.abs(probe.x), Math.abs(probe.z));
+            if (ext > maxFiniteExtent) maxFiniteExtent = ext;
+          }
+        }
+        if (anyFinite) {
+          if (expandLeft <= 0 || !(maxFiniteExtent < Infinity))
+            return undefined;
+          const nextBox: number = Math.max(2 * maxFiniteExtent, 2 * box);
+          if (!(nextBox < Infinity)) return undefined;
+          return outlineFrom(
+            about,
+            length,
+            nextBox,
+            allowRecenter,
+            expandLeft - 1,
+          );
+        }
+        const shift = <Place extends { readonly x: number; readonly z: number }>(
+          place: Place,
+        ): Place => ({
+          ...place,
+          x: place.x + about.x,
+          z: place.z + about.z,
+        });
+        return {
+          bears: true,
+          corners: region.corners.map(shift),
+          sides: region.sides
+            .filter((_, index) => !provenOpen.has(index))
+            .map(({ x, z, most }) => ({
+              x,
+              z,
+              most: most + x * about.x + z * about.z,
+            })),
+        };
+      }
+
       const shift = <Place extends { readonly x: number; readonly z: number }>(
         place: Place,
       ): Place => ({
@@ -124,28 +227,35 @@ export function measureBoundedSupport(
       return {
         bears: true,
         corners: region.corners.map(shift),
-        sides: region.sides
-          .filter(({ most }) => most < (1 - ROUNDING) * OPEN * length)
-          .map(({ x, z, most }) => ({
-            x,
-            z,
-            most: most + x * about.x + z * about.z,
-          })),
+        sides: region.sides.map(({ x, z, most }) => ({
+          x,
+          z,
+          most: most + x * about.x + z * about.z,
+        })),
       };
     }
     return undefined;
   };
-  return outlineFrom(initialAbout, initialLength, true);
+  return outlineFrom(
+    initialAbout,
+    initialLength,
+    OPEN * initialLength,
+    true,
+    MAX_BOX_EXPANDS,
+  );
 }
 
 /**
- * Distance beyond which the region counts as open, in sizes of the contacts. To bear a load
- * there they would have to push against each other with about as many times its force.
+ * Initial distance beyond which unboxed directional probes test whether the region is open
+ * or extends to a larger finite bound, in sizes of the contacts.
  */
 const OPEN: number = 1e3;
 
 /** Part of a distance by which the program may round it. */
 const ROUNDING: number = 1e-6;
+
+/** Maximum box expansions for large finite regions extending past `±OPEN * length`. */
+const MAX_BOX_EXPANDS: number = 4;
 
 /** Maximum cutting-plane refinement rounds before reporting a stalled search. */
 const MAX_ROUNDS: number = 512;

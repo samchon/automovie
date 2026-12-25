@@ -216,30 +216,31 @@ export function collectPairFindings(
       const law = pairLaw(rules, one, other);
       if (typeof law === "string") {
         recordMissing(one.body, other.body, law);
-      } else if (
-        law &&
-        (law.type === "inside" ||
-          getDistance()(one.body, one.link, other.body, other.link) <=
-            listedGap(law, near))
-      ) {
-        const known =
-          near ||
-          law.type === "inside" ||
-          (law.type === "solid" && law.statement >= 0)
-            ? null
-            : recall(law, one, other, interval);
-        if (known === null) {
-          asked.push({ a: idxA, b: idxB, law });
-        } else {
-          const part: string | null = nameLinksFast(one, other);
-          for (let k: number = 0; k < known.length; ++k)
-            recalled.push({
-              a: one.body,
-              b: other.body,
-              statement: law.statement,
-              part,
-              ...known[k]!,
-            });
+      } else if (law) {
+        const sep: number =
+          law.type === "inside"
+            ? 0
+            : getDistance()(one.body, one.link, other.body, other.link);
+        if (law.type === "inside" || !(sep > 0 && sep > listedGap(law, near))) {
+          const known =
+            near ||
+            law.type === "inside" ||
+            (law.type === "solid" && law.statement >= 0)
+              ? null
+              : recall(law, one, other, interval);
+          if (known === null) {
+            asked.push({ a: idxA, b: idxB, law });
+          } else {
+            const part: string | null = nameLinksFast(one, other);
+            for (let k: number = 0; k < known.length; ++k)
+              recalled.push({
+                a: one.body,
+                b: other.body,
+                statement: law.statement,
+                part,
+                ...known[k]!,
+              });
+          }
         }
       }
     };

@@ -534,4 +534,115 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
     );
     assert.equal(crossLaw, "clearance");
   });
+
+  test("Astra BLOCKING #5: child pivot at x = 2^53 with local centre +1X, r = 0.01, +Z spin 1 rad/s never cancels lever in binary64", (): void => {
+    const pivotRig: IAutoMovieRig = {
+      type: "rig",
+      id: "far-pivot",
+      materials: [{ id: "steel" }],
+      sites: [],
+      links: [
+        {
+          id: "base",
+          mass: null,
+          solids: [
+            {
+              id: "base-ball",
+              material: "steel",
+              kind: "sphere",
+              radius: 0.01,
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+        {
+          id: "child",
+          mass: null,
+          solids: [
+            {
+              id: "tip-ball",
+              material: "steel",
+              kind: "sphere",
+              radius: 0.01,
+              transform: {
+                position: { x: 1, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+      ],
+      joints: [
+        {
+          id: "spin",
+          parent: "base",
+          child: "child",
+          frame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+          motion: {
+            type: "axes",
+            axes: [
+              {
+                id: "roll",
+                motion: "turn",
+                direction: { x: 0, y: 0, z: 1 },
+                rest: 0,
+                range: { least: -360, most: 360 },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const hugeX: number = 9007199254740992; // 2^53
+    const degPerSec: number = 180 / Math.PI; // 1 rad/s
+    const played = playStated({
+      end: 1,
+      bodies: [
+        {
+          id: "far",
+          rig: pivotRig,
+          place: [hugeX, 0, 0],
+          values: { "spin.roll": [0, degPerSec] },
+        },
+      ],
+      statements: [],
+    });
+    const placed = placeUnits(played.motion, unitsOf(played.motion), {
+      start: 0,
+      end: 1,
+    });
+    // Unit 1 is child link: true centre Y speed is 1.0 m/s, surface speed is 1.01 m/s.
+    const childBound: number = placed.maxSpeed!(1, 0, 1);
+    assert.ok(
+      childBound >= 1.01 && childBound < Infinity,
+      `expected conservative finite bound >= 1.01 m/s at x = 2^53 (not ~0.01), got ${childBound}`,
+    );
+
+    // When the root at x = 2^53 itself also spins, subtracting world ancestor pivots falls back safely to Infinity.
+    const ancestorSpinPlayed = playStated({
+      end: 1,
+      bodies: [
+        {
+          id: "far",
+          rig: pivotRig,
+          place: [hugeX, 0, 0],
+          attitude: [0, 0, [0, 0.5], 1],
+          values: { "spin.roll": [0, degPerSec] },
+        },
+      ],
+      statements: [],
+    });
+    const ancestorPlaced = placeUnits(
+      ancestorSpinPlayed.motion,
+      unitsOf(ancestorSpinPlayed.motion),
+      { start: 0, end: 1 },
+    );
+    assert.equal(ancestorPlaced.maxSpeed!(1, 0, 1), Infinity);
+  });
 });

@@ -639,4 +639,200 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       grazingSpy.mockRestore();
     }
   });
+
+  test("Astra audit soundness regressions: near-singular Fz active-set, clipped [-1, 4001] box expansion, and strict near zero band at x = 4001.00003", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+
+    // 1. Astra BLOCKING #1: Two frictionless points at z = -1, +1, y = x = 0, most = 2 each,
+    //    net +1Y, zero twist, target origin. Warm interior using opposed normals (0, sqrt(0.99), ±0.1),
+    //    then query with +Y and (0, sqrt(1 - e^2), e) where e = 1e-7. Exact Fz forces right load = 0,
+    //    so support is singleton z = -1 and true reserve at origin is -1 m (NEVER 0!).
+    const warmSolver = prepareBoundedSupportSolver();
+    const warmQuestion: IBearingQuestion = {
+      contacts: [
+        {
+          relation: 0,
+          corners: [{ x: 0, y: 0, z: -1 }],
+          habit: null,
+          normal: { x: 0, y: Math.sqrt(0.99), z: 0.1 },
+          friction: 0,
+          most: 2,
+          pull: 0,
+          share: null,
+          force: null,
+        },
+        {
+          relation: 1,
+          corners: [{ x: 0, y: 0, z: 1 }],
+          habit: null,
+          normal: { x: 0, y: Math.sqrt(0.99), z: -0.1 },
+          friction: 0,
+          most: 2,
+          pull: 0,
+          share: null,
+          force: null,
+        },
+      ],
+      force: { x: 0, y: 1, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+    const warmed = warmSolver.project(warmQuestion, { x: 0, z: 0 });
+    assert.equal(warmed.type, "certified");
+    assert.equal(warmed.reserve, 0);
+
+    const eps: number = 1e-7;
+    const tiltQuestion: IBearingQuestion = {
+      ...warmQuestion,
+      contacts: [
+        {
+          ...warmQuestion.contacts[0]!,
+          normal: { x: 0, y: 1, z: 0 },
+        },
+        {
+          ...warmQuestion.contacts[1]!,
+          normal: { x: 0, y: Math.sqrt(1 - eps * eps), z: eps },
+        },
+      ],
+    };
+    const tiltProj = warmSolver.project(tiltQuestion, { x: 0, z: 0 });
+    assert.ok(
+      tiltProj.type === "fallback" ||
+        (tiltProj.type === "certified" && Math.abs(tiltProj.reserve + 1) <= 1e-4),
+      `near-singular Fz must certify -1 or decline (never 0), got ${JSON.stringify(tiltProj)}`,
+    );
+    const tiltReader = prepareBearingReader(
+      tiltQuestion.contacts,
+      gravity,
+      1e-4,
+      warmSolver,
+    );
+    const tiltRead = tiltReader.read(
+      { force: { x: 0, y: 1, z: 0 }, moment: { x: 0, y: 0, z: 0 } },
+      { x: 0, y: 0, z: 0 },
+      false,
+    );
+    assert.equal(tiltRead.success, true);
+    assert.ok(
+      Math.abs(tiltRead.value + 1) <= 1e-4,
+      `expected true reserve -1 m under exact Fz, got ${tiltRead.value}`,
+    );
+
+    // 2. Astra BLOCKING #2A: Vertical x = ±1, net +1Y, left pull 2000, right 0..2001 gives x ∈ [-1, 4001].
+    //    Must NOT clip at +1000 and drop the +x side; reserve at x = 5000 must be -999 (NOT 0!).
+    const wideQuestion: IBearingQuestion = {
+      contacts: [
+        {
+          relation: 0,
+          corners: [{ x: -1, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: null,
+          pull: 2000,
+          share: null,
+          force: null,
+        },
+        {
+          relation: 1,
+          corners: [{ x: 1, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: 2001,
+          pull: 0,
+          share: null,
+          force: null,
+        },
+      ],
+      force: { x: 0, y: 1, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+    const wideRegion = measureBoundedSupport(wideQuestion, 1e-3, false);
+    assert.ok(wideRegion !== undefined && wideRegion.bears === true);
+    const wideAt5000 = measureRegionReserve(wideRegion, { x: 5000, z: 0 }, 1e-6);
+    assert.ok(
+      Math.abs(wideAt5000.reserve + 999) <= 1e-2,
+      `expected reserve -999 at x = 5000 for [-1, 4001], got ${wideAt5000.reserve} region=${JSON.stringify(wideRegion)}`,
+    );
+    const wideAt4001 = measureRegionReserve(wideRegion, { x: 4001, z: 0 }, 1e-3);
+    assert.equal(wideAt4001.reserve, 0);
+
+    // Genuinely unbounded region (pull = Infinity) still discards certified-unbounded sides.
+    const openQuestion: IBearingQuestion = {
+      ...wideQuestion,
+      contacts: [
+        { ...wideQuestion.contacts[0]!, pull: Infinity },
+        { ...wideQuestion.contacts[1]!, most: null },
+      ],
+    };
+    const openRegion = measureBoundedSupport(openQuestion, 1e-3, false);
+    assert.ok(openRegion !== undefined && openRegion.bears === true);
+    const openAt5000 = measureRegionReserve(openRegion, { x: 5000, z: 0 }, 1e-6);
+    assert.equal(openAt5000.reserve, 0);
+
+    // 3. Astra BLOCKING #2B: Singleton x = 4001, target x = 4001.00003, near = 1e-6.
+    //    Zero band MUST NOT be widened by target magnitude (never returns 0!).
+    const singletonQuestion: IBearingQuestion = {
+      contacts: [
+        {
+          relation: 0,
+          corners: [{ x: 1, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: null,
+          pull: 0,
+          share: null,
+          force: 2001,
+        },
+        {
+          relation: 1,
+          corners: [{ x: -1, y: 0, z: 0 }],
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0,
+          most: null,
+          pull: 2500,
+          share: null,
+          force: -2000,
+        },
+      ],
+      force: { x: 0, y: 1, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+    const singletonSolver = prepareBoundedSupportSolver();
+    const nearTarget = singletonSolver.project(singletonQuestion, {
+      x: 4001.00003,
+      z: 0,
+    });
+    assert.ok(
+      nearTarget.type === "fallback" ||
+        (nearTarget.type === "certified" &&
+          nearTarget.reserve < 0 &&
+          Math.abs(nearTarget.reserve + 3e-5) <= 2e-6),
+      `singleton at 4001.00003 with near=1e-6 must never certify 0, got ${JSON.stringify(nearTarget)}`,
+    );
+    const singletonReader = prepareBearingReader(
+      singletonQuestion.contacts,
+      gravity,
+      1e-6,
+      singletonSolver,
+    );
+    const singletonRead = singletonReader.read(
+      { force: { x: 0, y: 1, z: 0 }, moment: { x: 0, y: 0, z: 0 } },
+      { x: 4001.00003, y: 0, z: 0 },
+      false,
+    );
+    assert.equal(singletonRead.success, true);
+    assert.ok(
+      singletonRead.value < 0 && Math.abs(singletonRead.value + 3e-5) <= 2e-6,
+      `expected reserve -3e-5 at 4001.00003, got ${singletonRead.value}`,
+    );
+  });
 });
