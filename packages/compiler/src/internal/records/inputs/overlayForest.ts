@@ -2,6 +2,7 @@ import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
 
 /** Lay one root over a forest without walking the roots that it does not touch. */
@@ -43,6 +44,11 @@ export function overlayForest(
   return {
     kinds: base.kinds,
     stamp,
+    changedAt: advanceDurability(
+      base.changedAt,
+      prior ? [prior, root] : [root],
+      stamp,
+    ),
     revision: base.revision,
     roots,
     collections,

@@ -62,7 +62,9 @@ export function projectMember(
           else frame.edges.push(read);
           edge = undefined;
         }
-        return item === null || typeof item !== "object" ? item : structuredClone(item);
+        return item === null || typeof item !== "object" || node.immutable?.has(item)
+          ? item
+          : structuredClone(item);
       },
       child: (step: string | number): object | undefined => project(item, next, step),
       named: (id: string): object | undefined => project(item, next, { id }),

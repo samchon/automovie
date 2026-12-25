@@ -60,6 +60,27 @@ export namespace IAutoMovieCompilerRecords {
      */
     readonly equals?: (before: Output, after: Output) => boolean;
 
+    /**
+     * Project the input to the canonical cache key that determines the answer,
+     * excluding pure optimization hints (such as warm-starts or incremental diff
+     * bases) that never change the answer. Absent, the whole input is the key.
+     */
+    readonly key?: (input: Input) => unknown;
+
+    /**
+     * Freeze plain answers in place and return them directly to outermost callers
+     * without cloning. Safe for read-only compiled data; callers that mutate
+     * returned objects must leave this false.
+     */
+    readonly frozen?: boolean;
+
+    /**
+     * Allow a pure invariant `opaque` answer (one that reads no declarations and
+     * retains no session handle) to be shared across sessions through a caller-owned
+     * `IAutoMovieCompilerSharedStore`. Ignored for non-invariant queries.
+     */
+    readonly shareable?: boolean;
+
     /** Keep a runtime object that is no plain data, as the registry defines it. */
     readonly opaque?: boolean;
   }

@@ -15,6 +15,12 @@ export interface IForest {
   /** A number that no other forest of the session has. */
   readonly stamp: number;
 
+  /**
+   * Highest forest stamp at which any declaration of durability >= tier changed
+   * (`[low, medium, high]`). Enables O(1) validation of unchanged asset subgraphs.
+   */
+  readonly changedAt: readonly [number, number, number];
+
   /** Accepted edits of the entry. It is told to observers and decides nothing. */
   readonly revision: number;
   readonly roots: ReadonlyMap<string, IRoot>;

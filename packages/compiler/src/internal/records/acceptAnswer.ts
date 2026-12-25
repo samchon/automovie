@@ -6,6 +6,7 @@ import type { IStore } from "./IStore";
 import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 import { equalValues } from "./equalValues";
+import { freezePlain } from "./freezePlain";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
 
@@ -28,6 +29,7 @@ export function acceptAnswer(
     ? equalObjects(query, before, fresh.answer)
     : equalValues(before, fresh.answer)))
     return before;
+  if (!query.opaque && query.frozen) freezePlain(fresh.answer);
   if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
     keepValue(store, fresh.answer.value, fresh.owners);

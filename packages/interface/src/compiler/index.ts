@@ -33,6 +33,7 @@ export type * from "./IAutoMovieCompilerRequest";
 export type * from "./IAutoMovieCompilerSampled";
 export type * from "./IAutoMovieCompilerScope";
 export type * from "./IAutoMovieCompilerSelection";
+export type * from "./IAutoMovieCompilerSharedStore";
 export type * from "./IAutoMovieCompilerStaging";
 export type * from "./IAutoMovieCompilerStorage";
 export type * from "./IAutoMovieCompilerUse";

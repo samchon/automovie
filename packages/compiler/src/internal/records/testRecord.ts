@@ -26,14 +26,21 @@ export function testRecord(
   place: IPlace,
 ): "held" | "ran" | "taken" {
   const taken: boolean = record.used === request.number;
-  if (
-    record.verified !== place.forest.stamp &&
-    record.edges.length &&
-    !holds(request, record, place)
-  ) {
-    if (taken) return "taken";
-    runRecord(request, record, place);
-    return "ran";
+  if (record.verified !== place.forest.stamp && record.edges.length) {
+    if (
+      (record.durability === 1 || record.durability === 2) &&
+      place.chain.length === 0 &&
+      place.forest.changedAt[record.durability] <= record.verified
+    ) {
+      record.verified = place.forest.stamp;
+      record.used = request.number;
+      return "held";
+    }
+    if (!holds(request, record, place)) {
+      if (taken) return "taken";
+      runRecord(request, record, place);
+      return "ran";
+    }
   }
   record.verified = place.forest.stamp;
   record.used = request.number;

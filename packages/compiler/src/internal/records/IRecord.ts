@@ -36,6 +36,12 @@ export interface IRecord {
   /** Stamp of the forest in which it was last found right. */
   verified: number;
 
+  /**
+   * Salsa durability tier of this record (`0` low, `1` medium, `2` high, `3` invariant).
+   * Records with tier `1` or `2` validate in O(1) when no declaration of `>= tier` changed.
+   */
+  durability: 0 | 1 | 2 | 3;
+
   /** Number of the last request that used it. */
   used: number;
 

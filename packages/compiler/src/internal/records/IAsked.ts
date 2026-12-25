@@ -8,6 +8,12 @@ export interface IAsked {
   /** What the input is a version of. */
   readonly identity: string;
 
-  /** Copy the input, for a computation that will run with it. */
+  /** Copy the canonical input, for a computation that will run with it. */
   readonly own: () => IAutoMovieCompilerContentKey<unknown>;
+
+  /**
+   * Caller's live input when `query.key` excluded optimization hints from the
+   * canonical key. Passed on cache miss only and never retained in `record.key`.
+   */
+  readonly live?: IAutoMovieCompilerContentKey<unknown>;
 }

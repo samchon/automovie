@@ -16,8 +16,7 @@ export function equalValues(before: unknown, after: unknown): boolean {
     return Array.isArray(after) &&
     equalLists(before, after);
   if (before instanceof Map)
-    return after instanceof Map &&
-    equalLists([...before].flat(1), [...after].flat(1));
+    return after instanceof Map && equalMaps(before, after);
   if (ArrayBuffer.isView(before) || before instanceof ArrayBuffer)
     return (ArrayBuffer.isView(after) ||
       after instanceof ArrayBuffer) &&
@@ -34,6 +33,22 @@ export function equalValues(before: unknown, after: unknown): boolean {
   const names: string[] = Object.keys(left);
   return names.length === Object.keys(right).length
     && names.every((name) => Object.hasOwn(right, name) && equalValues(left[name], right[name]));
+}
+
+function equalMaps(
+  before: ReadonlyMap<unknown, unknown>,
+  after: ReadonlyMap<unknown, unknown>,
+): boolean {
+  if (before.size !== after.size) return false;
+  const left = before.entries();
+  const right = after.entries();
+  for (;;) {
+    const a = left.next();
+    const b = right.next();
+    if (a.done || b.done) return a.done === b.done;
+    if (!equalValues(a.value[0], b.value[0]) || !equalValues(a.value[1], b.value[1]))
+      return false;
+  }
 }
 
 function equalLists(

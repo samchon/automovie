@@ -90,7 +90,12 @@ export async function keepResult<
   const saved: Map<string, IArchiveRow[]> = new Map();
   for (const row of rows) {
     const key: string = archiveKey(row.name, row.version);
-    saved.set(key, [...(saved.get(key) ?? []), row]);
+    let bucket: IArchiveRow[] | undefined = saved.get(key);
+    if (!bucket) {
+      bucket = [];
+      saved.set(key, bucket);
+    }
+    bucket.push(row);
   }
   const archive: IArchive = {
     saved,

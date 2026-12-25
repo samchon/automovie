@@ -7,6 +7,7 @@ import type { IFrame } from "./IFrame";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import { SHARED_STORE } from "./SHARED_STORE";
 import { createContext } from "./createContext";
 import { keepAnswer } from "./keepAnswer";
 import { observeWork } from "./observeWork";
@@ -16,7 +17,8 @@ import { workOf } from "./workOf";
 
 /**
  * Run the computation of a record and keep what it answers and what it read. The answer
- * of an earlier process takes the place of the run where it is right.
+ * of an earlier process or a caller-owned shared store takes the place of the run where
+ * it is right.
  *
  * A run that throws leaves a record as it was, and gives up one that never held an
  * answer.
@@ -47,12 +49,33 @@ export function runRecord(
       ...(asked && { input: { version, key: asked.own() } }),
     });
   }
+  if (
+    store.shared !== undefined &&
+    (!record.query.opaque || record.query.shareable)
+  ) {
+    const codeVersion: string = store.codeVersion?.(place.entry) ?? "";
+    const shared: IAnswer | undefined = store.shared[SHARED_STORE].read(
+      record.query.name,
+      codeVersion,
+      version,
+    );
+    if (shared !== undefined) {
+      store.observe?.(workOf(record, "reuse", place.forest.revision));
+      return keepAnswer(request, record, place, {
+        answer: shared,
+        edges: [],
+        fromShared: true,
+        ...(asked && { input: { version, key: asked.own() } }),
+      });
+    }
+  }
   const frame: IFrame | undefined = request.frame;
   const context: IAutoMovieCompilerQueryContext | undefined = request.context;
   record.busy = true;
   request.running.set(running, record.query.name);
   try {
     const key: IRecord["key"] = asked?.own() ?? record.key;
+    const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
     const answer: IAnswer = observeWork(
       store,
@@ -69,7 +92,7 @@ export function runRecord(
         };
         request.frame = own;
         request.context = createContext(request, own);
-        return record.query.execute(request.context, key);
+        return record.query.execute(request.context, liveKey);
       },
     );
     return keepAnswer(request, record, place, {

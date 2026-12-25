@@ -1,7 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import type { ISharedStore } from "./ISharedStore";
 import type { IStore } from "./IStore";
+import { SHARED_STORE } from "./SHARED_STORE";
 
 /**
  * What the answers of a session may take, 1 GiB, when its caller states nothing. The
@@ -20,14 +22,24 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     !Number.isSafeInteger(capacity))
   )
     throw new RangeError("Expected a nonnegative byte capacity");
+  const shared: ISharedStore | undefined =
+    props.shared !== undefined && SHARED_STORE in props.shared
+      ? (props.shared as ISharedStore)
+      : undefined;
+  if (props.shared !== undefined && shared === undefined)
+    throw new TypeError("Expected a shared store created by AutoMovieCompiler.createSharedStore");
+  const { identity } = props;
   return {
     capacity,
     ...(props.observe && { observe: props.observe }),
+    ...(shared && { shared }),
+    ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
     queries: new Map(),
     handles: new WeakSet(),
     records: new Map(),
     beside: new Map(),
     kept: new WeakMap(),
+    keptIds: 0,
     charges: new Map(),
     bytes: 0,
     peak: 0,

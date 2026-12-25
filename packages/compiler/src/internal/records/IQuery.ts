@@ -12,6 +12,9 @@ export interface IQuery {
   /** The object that was registered. The same one may be registered again. */
   readonly definition: object;
   readonly opaque: boolean;
+  readonly frozen: boolean;
+  readonly shareable: boolean;
+  readonly key?: (input: unknown) => unknown;
   readonly identity?: (input: unknown) => string;
   readonly equals?: (before: unknown, after: unknown) => boolean;
   readonly execute: (

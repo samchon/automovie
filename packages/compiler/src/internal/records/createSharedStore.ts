@@ -1,0 +1,153 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
+
+import type { IAnswer } from "./IAnswer";
+import type { ISharedEntry } from "./ISharedEntry";
+import type { ISharedStore } from "./ISharedStore";
+import { SHARED_STORE } from "./SHARED_STORE";
+
+/** Default 256 MiB byte budget for a caller-owned shared invariant store. */
+const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
+
+/**
+ * Create a caller-owned bounded shared store for pure invariant compiler queries
+ * (`edges.length === 0`).
+ *
+ * Uses single-hand SIEVE eviction to enforce `capacity`, partitions all entries by
+ * `version` plus any session bundle digest, and releases every entry on `close()`.
+ *
+ * @reference [Salsa](https://github.com/salsa-rs/salsa): durability-gated cross-session
+ *   sharing of invariant query results with SIEVE eviction.
+ */
+export function createSharedStore(
+  props: IAutoMovieCompilerSharedStore.IProps = {},
+): ISharedStore {
+  const capacity: number = props.capacity ?? DEFAULT_CAPACITY;
+  if (
+    capacity < 0 ||
+    (capacity !== Infinity && !Number.isSafeInteger(capacity))
+  )
+    throw new RangeError("Expected a nonnegative byte capacity");
+  const version: string = props.version ?? "";
+  const entries: Map<string, ISharedEntry> = new Map();
+  let bytes: number = 0;
+  let closed: boolean = false;
+  let newest: ISharedEntry | undefined;
+  let oldest: ISharedEntry | undefined;
+  let hand: ISharedEntry | undefined;
+
+  function compositeKey(
+    name: string,
+    codeVersion: string,
+    inputVersion: string,
+  ): string {
+    return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${inputVersion}`;
+  }
+
+  function insert(entry: ISharedEntry): void {
+    entry.visited = false;
+    entry.newer = undefined;
+    entry.older = newest;
+    if (newest) newest.newer = entry;
+    else oldest = entry;
+    newest = entry;
+  }
+
+  function remove(entry: ISharedEntry): void {
+    if (hand === entry) hand = entry.newer;
+    if (entry.newer) entry.newer.older = entry.older;
+    else newest = entry.older;
+    if (entry.older) entry.older.newer = entry.newer;
+    else oldest = entry.newer;
+    entry.newer = undefined;
+    entry.older = undefined;
+  }
+
+  function evictOne(): boolean {
+    let cursor: ISharedEntry | undefined = hand ?? oldest;
+    while (cursor?.visited) {
+      cursor.visited = false;
+      cursor = cursor.newer ?? oldest;
+    }
+    if (!cursor) return false;
+    hand = cursor.newer;
+    remove(cursor);
+    entries.delete(cursor.key);
+    bytes -= cursor.bytes;
+    return true;
+  }
+
+  function read(
+    name: string,
+    codeVersion: string,
+    inputVersion: string,
+  ): IAnswer | undefined {
+    if (closed || capacity === 0) return undefined;
+    const entry: ISharedEntry | undefined = entries.get(
+      compositeKey(name, codeVersion, inputVersion),
+    );
+    if (!entry) return undefined;
+    entry.visited = true;
+    return entry.answer;
+  }
+
+  function write(
+    name: string,
+    codeVersion: string,
+    inputVersion: string,
+    answer: IAnswer,
+    chargeBytes: number,
+  ): void {
+    if (closed || capacity === 0) return;
+    const size: number = Math.max(8, chargeBytes);
+    if (size > capacity) return;
+    const key: string = compositeKey(name, codeVersion, inputVersion);
+    const existing: ISharedEntry | undefined = entries.get(key);
+    if (existing) {
+      existing.visited = true;
+      return;
+    }
+    while (bytes + size > capacity && evictOne()) {
+      // SIEVE sweep until within budget.
+    }
+    if (bytes + size > capacity) return;
+    const entry: ISharedEntry = {
+      key,
+      answer,
+      bytes: size,
+      visited: false,
+    };
+    entries.set(key, entry);
+    insert(entry);
+    bytes += size;
+  }
+
+  function close(): void {
+    closed = true;
+    entries.clear();
+    newest = undefined;
+    oldest = undefined;
+    hand = undefined;
+    bytes = 0;
+  }
+
+  return {
+    get capacity(): number {
+      return capacity;
+    },
+    get version(): string {
+      return version;
+    },
+    get bytes(): number {
+      return bytes;
+    },
+    get size(): number {
+      return entries.size;
+    },
+    close,
+    [SHARED_STORE]: {
+      read,
+      write,
+    },
+  };
+}

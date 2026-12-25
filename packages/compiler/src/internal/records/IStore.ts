@@ -3,12 +3,20 @@ import type { IArchive } from "./IArchive";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
+import type { ISharedStore } from "./ISharedStore";
 
 /** Everything that a session keeps between its requests. */
 export interface IStore {
   /** Bytes. Infinity: nothing is dropped until the session closes. */
   readonly capacity: number;
   readonly observe?: IAutoMovieCompilerExecution.Observe;
+
+  /** Optional caller-owned bounded store for pure invariant queries (`edges.length === 0`). */
+  readonly shared?: ISharedStore;
+
+  /** Optional compiler digest lookup for partitioning shared-store entries across bundle versions. */
+  readonly codeVersion?: (entry: string) => string;
+
   readonly queries: Map<string, IQuery>;
 
   /** Objects that belong to a running request and may stand in no answer. */
@@ -22,6 +30,9 @@ export interface IStore {
 
   /** The values of plain answers. */
   readonly kept: WeakMap<object, IKept>;
+
+  /** Monotonic id generator for kept answers owned by this store. */
+  keptIds: number;
 
   /** What is held in memory, each object once. */
   readonly charges: Map<object, { readonly bytes: number; references: number }>;

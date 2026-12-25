@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerSharedStore,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieStagingAudit,
@@ -16,6 +17,7 @@ import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
 import { describeFinding } from "./internal/diagnostics";
 import { jobAddress } from "./internal/job/jobAddress";
+import { createSharedStore } from "./internal/records/createSharedStore";
 import { AutoMovieCompilerModule } from "./internal/session";
 import type {
   IAutoMovieCompilerBundle,
@@ -50,6 +52,16 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   public constructor(props: AutoMovieCompiler.IProps = {}) {
     super(props);
+  }
+
+  /**
+   * Create a caller-owned bounded store that shares pure invariant query answers
+   * across compiler sessions. Release retained memory with `close()`.
+   */
+  public static createSharedStore(
+    props?: IAutoMovieCompilerSharedStore.IProps,
+  ): IAutoMovieCompilerSharedStore {
+    return createSharedStore(props);
   }
 
   /** Address the result of a job by its name, its input identity and the SDK that makes it. */
@@ -188,6 +200,12 @@ export declare namespace AutoMovieCompiler {
      * declaration that it makes a body of.
      */
     readonly generators?: readonly IAutoMovieCompilerGenerator[];
+
+    /**
+     * Optional caller-owned bounded store that shares pure invariant query answers
+     * (`edges.length === 0`) across compiler sessions.
+     */
+    readonly shared?: IAutoMovieCompilerSharedStore;
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;

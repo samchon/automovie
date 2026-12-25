@@ -47,7 +47,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
     noteAsked(request, record);
     if (frame.edges && record.edges.length)
       note(frame, record);
-    return (frame.edges || query.opaque ? answer : structuredClone(answer)) as
+    return (frame.edges || query.opaque || query.frozen ? answer : structuredClone(answer)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
@@ -64,6 +64,9 @@ function enter<Key, Value, Kind extends string, Fallback>(
     name: definition.name,
     definition,
     opaque: definition.opaque ?? false,
+    frozen: definition.frozen ?? false,
+    shareable: definition.shareable ?? false,
+    ...(definition.key && { key: definition.key as IQuery["key"] }),
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
     ...(definition.equals && { equals: definition.equals as IQuery["equals"] }),
     execute: definition.execute as IQuery["execute"],

@@ -24,6 +24,7 @@ export function createRecord(
     digest: null,
     serial: 0,
     verified: 0,
+    durability: 0,
     used: 0,
     readers: 0,
     busy: false,

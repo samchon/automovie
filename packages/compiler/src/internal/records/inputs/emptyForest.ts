@@ -6,6 +6,7 @@ export function emptyForest(kinds: DeclarationKinds, stamp: number): IForest {
   return {
     kinds,
     stamp,
+    changedAt: [stamp, stamp, stamp],
     revision: 0,
     roots: new Map(),
     collections: new Map(),

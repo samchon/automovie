@@ -2,27 +2,30 @@ import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPict
 import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IAsked } from "./IAsked";
+import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IStore } from "./IStore";
 import { ownInput } from "./ownInput";
 
-/** Take version and identity of the input of a call. */
+/** Take version and identity of the input of a call, excluding any hint via `query.key`. */
 export function readInput(
   store: IStore,
   query: IQuery,
   key: IAutoMovieCompilerContentKey<unknown>,
 ): IAsked {
-  const version: string = versionOf(store, key.input);
+  const canonical: unknown = query.key ? query.key(key.input) : key.input;
+  const version: string = versionOf(store, canonical);
   return {
     version,
     identity: query.identity ? query.identity(key.input) : version,
-    own: () => ({ input: ownInput(store, key.input) }),
+    own: () => ({ input: ownInput(store, canonical) }),
+    ...(query.key ? { live: key } : {}),
   };
 }
 
 /**
  * A scalar is its own version. Its type stands before it, so that no two values share one.
- * Any other value has a digest of its content, whether it is a kept answer or not.
+ * A kept answer resolves its cached content version in O(1) without re-encoding.
  */
 function versionOf(store: IStore, value: unknown): string {
   if (value === null) return "null";
@@ -37,9 +40,11 @@ function versionOf(store: IStore, value: unknown): string {
       return `bigint:${value}`;
     case "string":
       return `string:${value}`;
-    case "object":
-      return `content:${store.kept.get(value)?.digest
-        ?? AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value, store.handles, store.kept).bytes)}`;
+    case "object": {
+      const kept: IKept | undefined = store.kept.get(value);
+      if (kept !== undefined) return kept.version;
+      return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value, store.handles, store.kept).bytes)}`;
+    }
     case "function":
     case "symbol":
     default:

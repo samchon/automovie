@@ -2,6 +2,7 @@ import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
 
 /** Make the forest that stands after an accepted edit. */
@@ -11,6 +12,7 @@ export function indexForest(
   stamp: number,
 ): IForest {
   const groups: Map<string, Map<string, IMember>> = new Map();
+  const changed: IRoot[] = [];
   let bytes: number = 0;
   function append(member: IMember): void {
     const key: string = collectionKey(member.type, member.scope);
@@ -21,16 +23,24 @@ export function indexForest(
     }
     group.set(member.id, member);
   }
-  for (const root of roots.values()) {
+  for (const [key, root] of roots) {
+    const before: IRoot | undefined = previous.roots.get(key);
+    if (before !== root) {
+      changed.push(root);
+      if (before !== undefined) changed.push(before);
+    }
     bytes += root.bytes;
     append(root.node);
     for (const child of root.children) append(child);
   }
+  for (const [key, before] of previous.roots)
+    if (!roots.has(key)) changed.push(before);
   const collections: Map<string, ICollection> = new Map();
   for (const [key, members] of groups) collections.set(key, { members });
   return {
     kinds: previous.kinds,
     stamp,
+    changedAt: advanceDurability(previous.changedAt, changed, stamp),
     revision: previous.revision + 1,
     roots,
     collections,

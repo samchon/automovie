@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
+import { freezePlain } from "../freezePlain";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
 import type { IDeclarationRows } from "./IDeclarationRows";
@@ -212,7 +213,7 @@ export function snapshotRoot(
     const source: unknown = record.location;
     const located: boolean = source !== null && typeof source === "object"
       && "file" in source && "line" in source && "column" in source;
-    const data: Record<string, unknown> = Object.create(null);
+    const data: Record<string, unknown> = {};
     const owner: IAutoMovieCompilerOwner | undefined = !path.length
       ? { type: node.type, id: node.id }
       : naming
@@ -261,7 +262,15 @@ export function snapshotRoot(
         siblings = shared.get(rows.ids) ?? new Map();
         shared.set(rows.ids, siblings);
       }
-      data[name] = visit(record[name], rows ? { rows, siblings } : undefined);
+      const copied: unknown = visit(record[name], rows ? { rows, siblings } : undefined);
+      if (name === "__proto__")
+        Object.defineProperty(data, name, {
+          value: copied,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      else data[name] = copied;
       path.pop();
     }
     naming = named;
@@ -321,6 +330,8 @@ export function snapshotRoot(
         for (const size of encoded.owners.values()) bytes += size;
       }
     }
+    const immutable: Set<object> = new Set();
+    freezePlain(data, immutable);
     const member: IMember = {
       type: owner.type,
       id: owner.id,
@@ -331,6 +342,7 @@ export function snapshotRoot(
         previous.get(collection)?.members.get(owner.id),
         digests,
       ),
+      immutable,
     };
     if (path.length === 0) root = member;
     else children.push(member);
