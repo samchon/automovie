@@ -23,7 +23,7 @@ export function admitViewerClock(
   const changed: IAutoMovieCompilerFilm.ITransport = { ...kept, ...change };
   if (!Number.isFinite(changed.rate) || changed.rate <= 0)
     throw new RangeError(
-      `Playback rate must be finite and positive, got ${changed.rate}.`,
+      `The transport cannot advance: playback rate must be finite and positive, got ${changed.rate}.`,
     );
   if (
     !Number.isFinite(changed.interval[0]) ||
@@ -31,7 +31,7 @@ export function admitViewerClock(
     changed.interval[1] <= changed.interval[0]
   )
     throw new RangeError(
-      `Playback interval must have finite ordered bounds, got [${changed.interval[0]}, ${changed.interval[1]}].`,
+      `The transport cannot advance: playback interval must have finite ordered bounds, got [${changed.interval[0]}, ${changed.interval[1]}].`,
     );
   if (
     changed.grid !== null &&
@@ -42,7 +42,7 @@ export function admitViewerClock(
       changed.grid.rate.denominator <= 0)
   )
     throw new RangeError(
-      `Playback grid must have a finite origin and positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
+      `The transport cannot advance: playback grid must have a finite origin and positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
     );
   const probe: IViewerClock = {
     transport: { ...changed, second: changed.interval[0], playing: false },
