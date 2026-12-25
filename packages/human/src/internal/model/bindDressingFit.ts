@@ -239,16 +239,13 @@ export function bindDressingFit(
     let repeated: boolean = posed !== undefined;
     let repeatedDiagnostic: boolean = diagnostic !== undefined;
     for (let i: number = 0; i < skin.length; ++i) {
-      if (repeated && !Object.is(skin[i], posed!.skin[i])) repeated = false;
-      if (repeatedDiagnostic && !Object.is(skin[i], diagnostic!.skin[i]))
+      const current: number = skin[i]!;
+      const base: number = rest[i]!;
+      const shift: number = delta[i % 3]!;
+      if (repeated && !Object.is(current, posed!.skin[i])) repeated = false;
+      if (repeatedDiagnostic && !Object.is(current, diagnostic!.skin[i]))
         repeatedDiagnostic = false;
-      if (
-        translation &&
-        (skin[i]! - rest[i]! !== delta[i %
-        3]! ||
-        skin[i]! - delta[i %
-        3]! !== rest[i]!)
-      )
+      if (translation && (current - base !== shift || current - shift !== base))
         translation = false;
     }
     const used: Set<ArrayBufferLike> = new Set();
