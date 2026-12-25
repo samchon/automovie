@@ -200,6 +200,14 @@ export function declareCableColumn(
         child: { part: id("carriage"), align: { z: "max" } },
       },
     ],
+    fits: [
+      { parts: [id("base"), id("foot-front"), id("foot-rear")], depth: tube },
+      {
+        parts: [id("rod-left"), id("rod-right"), id("stack-lifted"), ...(whole ? [] : [id("stack-resting")])],
+        depth: scaled(0.5, sum(quantity<Dimension>("stackDepth"), quantity<Dimension>("rod"))),
+      },
+      { parts: [id("pulley-arm"), id("pulley")], depth: scaled(0.5, pulley) },
+    ],
     joints: [
       ...(moves
         ? [{

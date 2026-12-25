@@ -104,6 +104,7 @@ export function createLandmine(
         child: { part: "tube", align: { y: "min" } },
       },
     ],
+    fits: [{ parts: ["post", "arm"], depth: stem }],
     relations: [{ type: "apart", things: ["tube"], from: ["post"] }],
     joints: [
       {

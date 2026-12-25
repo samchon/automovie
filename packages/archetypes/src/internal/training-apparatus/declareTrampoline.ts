@@ -166,6 +166,12 @@ export function declareTrampoline(
         child: { part: "bed", align: { y: "max" } },
       },
     ],
+    fits: [
+      { parts: ["leg-1", "rail-left", "rail-front"], depth: railRadius },
+      { parts: ["leg-2", "rail-right", "rail-front"], depth: railRadius },
+      { parts: ["leg-3", "rail-left", "rail-back"], depth: railRadius },
+      { parts: ["leg-4", "rail-right", "rail-back"], depth: railRadius },
+    ],
     lines: springs,
     joints:
       cloth === undefined

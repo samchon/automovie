@@ -224,6 +224,7 @@ export function createCableMachine(
             child: { part: "crossbeam", align: { y: "max" as const } },
           }]),
     ],
+    fits: forms.flatMap(({ fits }) => fits),
     joints: forms.flatMap(({ joints }) => joints),
     rig: { couplings: forms.flatMap(({ couplings }) => couplings) },
     lines: forms.flatMap(({ lines }) => lines),

@@ -141,6 +141,10 @@ export function declareRunnerSled(
         child: { part: "steeringBar", align: { y: "max", z: "max" } },
       },
     ],
+    fits: [
+      { parts: ["leftRunner", "leftCurl", "steeringBar"], depth: scaled(0.5, runnerWidth) },
+      { parts: ["rightRunner", "rightCurl", "steeringBar"], depth: scaled(0.5, runnerWidth) },
+    ],
     joints: [
       // The runners do not bend. The bar turns and the staging steers the sled.
       {

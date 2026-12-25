@@ -245,6 +245,22 @@ export function declareRowingMachine(
         },
       })),
     ],
+    fits: [
+      { parts: ["rail", "leftFootPlate", "rightFootPlate"], depth: scaled(0.5, plateThickness) },
+      ...(fan === undefined
+        ? []
+        : [
+            { parts: ["fanAxle", "fanStay-left", "fanStay-right"], depth: stayRadius },
+            {
+              parts: ["fan", "fanAxle"],
+              depth: {
+                operator: "min" as const,
+                left: sum(stayAt, scaled(0.5, fanThickness)),
+                right: sum(fanRadius, stayRadius),
+              },
+            },
+          ]),
+    ],
     // The chain runs from the handle into the housing, level with the handle at rest.
     lines: [
       {

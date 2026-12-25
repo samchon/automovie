@@ -107,6 +107,9 @@ export function declareCableSeat(
             child: { part, align: { x: edge, z: "min" as const } },
           }))),
     ],
+    fits: knees === undefined
+      ? []
+      : [{ parts: ["knee-post", "knee-roller"], depth: scaled(0.5, quantity<Dimension>("padDiameter")) }],
     joints: [],
     couplings: [],
     lines: [],

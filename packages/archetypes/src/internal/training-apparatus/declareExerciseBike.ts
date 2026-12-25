@@ -299,6 +299,49 @@ export function declareExerciseBike(
         },
       })),
     ],
+    fits: [
+      {
+        parts: [barSlide?.rise === undefined ? "stem" : "barPin", "handlebar"],
+        depth: {
+          operator: "max",
+          left: barSlide?.rise === undefined ? tube : pin,
+          right: { operator: "*", left: 0.5, right: grip },
+        },
+      },
+      ...(barSlide?.shift === undefined
+        ? []
+        : [{
+            parts: ["barSlide", "handlebar", barSlide.rise === undefined ? "stem" : "barPin"],
+            depth: { operator: "max" as const, left: pin, right: { operator: "*" as const, left: 0.5, right: grip } },
+          }]),
+      ...(flywheel === undefined
+        ? [
+            { parts: ["downTube", "stem"], depth: tube },
+            { parts: ["downTube", "axle"], depth: { operator: "max" as const, left: tube, right: crankRadius } },
+          ]
+        : [
+            {
+              parts: ["stay-left", "stay-right", "bottomBracket", "flywheelAxle", "stemBridge"],
+              depth: stay,
+            },
+            {
+              parts: ["flywheel", "flywheelAxle"],
+              depth: {
+                operator: "min" as const,
+                left: sum(apart, scaled(0.5, quantity<Dimension>("flywheelThickness"))),
+                right: sum(scaled(0.5, quantity<Dimension>("flywheelDiameter")), stay),
+              },
+            },
+            {
+              parts: ["stemBridge", "stem", ...(barSlide?.rise === undefined ? [] : ["barPin"])],
+              depth: sum(tube, stay),
+            },
+            { parts: ["bottomBracket", "axle"], depth: sum(stay, crankRadius) },
+          ]),
+      { parts: ["axle", "crank-left", "crank-right"], depth: crankRadius },
+      { parts: ["crank-left", "pedal-left"], depth: crankRadius },
+      { parts: ["crank-right", "pedal-right"], depth: crankRadius },
+    ],
     joints: touching([
       {
         id: "crank",

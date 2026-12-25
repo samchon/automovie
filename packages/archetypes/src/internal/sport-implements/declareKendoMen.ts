@@ -170,6 +170,7 @@ export function declareKendoMen(
         child: { part: "throatFlap", align: { y: "min", z: "max" } },
       },
     ],
+    fits: [{ parts: ["grille", "sideBarLeft", "sideBarRight", "middleBar"], depth: bar }],
     // A positive travel lifts a shoulder flap outward and lays the throat flap
     // back against the throat.
     joints: [

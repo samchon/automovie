@@ -166,6 +166,7 @@ export function declareSkateboard(
         child: { part: `truck-${end}`, align: { y: "max" as const } },
       })),
     ],
+    fits: [{ parts: ["deck", "nose-kick", "tail-kick"], depth: thickness }],
     joints: [
       // A truck turns about its pivot, whose axis runs up toward its own end of
       // the board, so a deck leaned to one side steers both axles to that side.

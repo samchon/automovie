@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelLine,
   IAutoMovieModelSite,
@@ -14,6 +15,7 @@ import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieA
 export interface ICableMachineForm {
   readonly parts: readonly ICableMachineForm.Node<IAutoMovieModelElement>[];
   readonly connections: readonly ICableMachineForm.Node<IAutoMovieModelConnection>[];
+  readonly fits: readonly ICableMachineForm.Node<IAutoMovieModelFit>[];
   readonly joints: readonly ICableMachineForm.Node<
     IAutoMovieModelJoint<AutoMovieArchetypeCableMachine.Affordance>
   >[];

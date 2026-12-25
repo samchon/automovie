@@ -186,6 +186,7 @@ export function declareKendoKote(
         child: { part: "thumbTip" },
       },
     ],
+    fits: [{ parts: ["thumb", "palm", "mitten"], depth: pad }],
     // The axis lies on the mitten's palm side, where the fold stays closed.
     joints: [
       {

@@ -220,6 +220,10 @@ export function declareStillRings(
         },
       ]),
     ],
+    fits: posts.flatMap(({ name }) => [
+      { parts: [`${name}-post`, `${name}-brace--1`, `${name}-brace-1`], depth: scaled(0.5, post) },
+      { parts: [`${name}-foot`, `${name}-brace--1`, `${name}-brace-1`], depth: brace },
+    ]),
     lines: posts.flatMap(({ name, end, side }) =>
       ([["front", 1], ["back", -1]] as const).map(
         (
