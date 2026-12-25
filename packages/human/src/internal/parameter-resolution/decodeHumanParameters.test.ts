@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { HUMAN_AVERAGE_PARAMETERS } from "./HUMAN_AVERAGE_PARAMETERS";
 
 test("keeps the measured folds and bowl on their own side across a neutral save", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
@@ -209,10 +210,11 @@ test("leaves out what cannot be read and takes the average where a field is requ
   assert.equal(result.success, false);
   assert.ok(result.value);
   const { parameters }: AutoMovieHumanParameters.IAdmission = result.value;
+  const { head: average }: IAutoMovieHumanParameters = HUMAN_AVERAGE_PARAMETERS.female;
   assert.deepEqual(parameters.body.anatomy, { sex: "female", waistDepth: 200 });
-  assert.deepEqual(parameters.head.face.nose, { width: 32.6, height: 54.7, protrusion: 20.2 });
+  assert.deepEqual(parameters.head.face.nose, average.face.nose);
   assert.deepEqual(parameters.head.earPair.left, head.earPair.left);
-  assert.deepEqual(parameters.head.earPair.right, { length: 59.76, breadth: 27.4, protrusion: 21.82 });
+  assert.deepEqual(parameters.head.earPair.right, average.earPair.right);
   assert.equal(parameters.appearance, undefined);
   assert.equal(parameters.pigmentation?.melanin, 0.5);
 });

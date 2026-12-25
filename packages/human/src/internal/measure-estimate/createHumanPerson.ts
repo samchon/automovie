@@ -5,15 +5,14 @@ import type {
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { completeHumanMeasures } from "../model/completeHumanMeasures";
-import { HUMAN_AVERAGE_PARAMETERS } from "../parameter-resolution/HUMAN_AVERAGE_PARAMETERS";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
 import { normalQuantile } from "./normalQuantile";
 
 /**
- * Complete a person from a few measures. The body states each of them, and beside them the
- * same measures as the average person of its sex, each at its most likely value. Head, hands
- * and feet are completed by the law that completes those of every Human.
+ * Complete a person from a few measures. The body states each of them, and beside them those
+ * of `BODY`, each at its most likely value. Head, hands and feet are completed by the law that
+ * completes those of every Human. With no measure the person is the average one of its sex.
  */
 export function createHumanPerson(
   { sex, measures, percentiles, massKg, apart = 0 }: AutoMovieHumanParameters.IRecord,
@@ -29,7 +28,7 @@ export function createHumanPerson(
   }
 
   const anatomy: IAutoMovieHumanBodyAnatomy = { sex };
-  for (const name of new Set([...Object.keys(HUMAN_AVERAGE_PARAMETERS[sex].body.anatomy), ...Object.keys(known)]))
+  for (const name of new Set<string>([...BODY, ...Object.keys(known)]))
     if (Object.hasOwn(estimate, name) && !ELSEWHERE.has(name))
       anatomy[name as HumanMeasureName & keyof IAutoMovieHumanBodyAnatomy] = likely(name as HumanMeasureName);
 
@@ -68,6 +67,15 @@ export function createHumanPerson(
     };
   }
 }
+
+/** Measures of the body that every completed person states. */
+const BODY: readonly HumanMeasureName[] = [
+  "inseam", "stature", "biacromialBreadth", "chestCircumference", "bustPointWidth", "underbustCircumference",
+  "backNeckToWaist", "sideNeckToBustPoint", "waistCircumference", "hipCircumference", "neckBaseCircumference",
+  "neckCircumference", "upperArmLength", "forearmLength", "elbowCircumference", "wristCircumference",
+  "thighCircumference", "kneeCircumference", "calfCircumference", "handCircumference", "upperArmCircumference",
+  "forearmCircumference",
+];
 
 /** Measures that are no field of the body: its mass, and those of the head, the hands and the feet. */
 const ELSEWHERE: ReadonlySet<string> = new Set<HumanMeasureName>([
