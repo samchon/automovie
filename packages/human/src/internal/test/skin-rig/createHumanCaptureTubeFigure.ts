@@ -57,7 +57,7 @@ export function createHumanCaptureTubeFigure(
   const { root, scene, camera, centre, size, light }: ReturnType<typeof createHumanMatrixStage> =
     createHumanMatrixStage("tube", instance.model.object);
   return {
-    person: "tube", prepared: { ...prepared, model }, instance, root, scene, camera, centre, size, light, touch, raster: 128,
+    person: "tube", prepared: added.length === 0 ? prepared : { ...prepared, model }, instance, root, scene, camera, centre, size, light, touch, raster: 128,
     dispose: (): void => {
       instance.dispose();
       template.dispose();
