@@ -288,7 +288,8 @@ export function assembleModel(
     const parts: string[] = [];
     for (const [index, name] of fit.parts.entries()) {
       const named = pieces.filter(({ element, part }) => element.id === name || part.id === name);
-      if (!named.length)
+      // A part that this input makes no copy of lies in nothing.
+      if (!named.length && !input.parts.some(({ id }) => id === name))
         issues.tell("model.fit", "reference", [...layout.path(fit), "parts", index], "The model has no part of this name.", name);
       for (const { part } of named) parts.push(part.id);
     }

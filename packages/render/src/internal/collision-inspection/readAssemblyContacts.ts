@@ -39,7 +39,8 @@ import { tolerance } from "./tolerance";
  *
  * @param built The parts and their built placements.
  * @param stated The metres that two parts, by uuid, may lie in each other. With it
- *   each pair that lies deeper goes to `overlaps`; it stays a touching pair.
+ *   each pair that lies deeper goes to `overlaps`; it stays a touching pair. A pair
+ *   that may lie in each other at any depth, `Infinity`, is not measured.
  * @returns Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
@@ -132,8 +133,9 @@ export function readAssemblyContacts(
       const near: CollisionWitnessOutcome = search(-gap);
       if (!near.success || near.type !== "witness") continue;
       found.add(a < b ? `${a}|${b}` : `${b}|${a}`);
-      if (stated === undefined) continue;
-      const deep: CollisionWitnessOutcome = search(stated(a, b) + 2 * rounding);
+      const allowed: number = stated?.(a, b) ?? Infinity;
+      if (allowed === Infinity) continue;
+      const deep: CollisionWitnessOutcome = search(allowed + 2 * rounding);
       if (deep.success && deep.type === "witness")
         overlaps.push({ first: a, second: b, depth: -deep.separation });
     }
