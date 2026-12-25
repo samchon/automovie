@@ -30,19 +30,23 @@ export function prepareWaveSum(
   );
   // Each synchronous inversion ends at its last horizontal evaluation,
   // including when the initial residual already passes. Only displaced
-  // waves write sineAt/cosineAt, and anglesAt holds the synchronous phase
-  // buffer for the active read. No result retains these scratch arrays.
+  // waves write sineAt/cosineAt, anglesAt holds the synchronous phase
+  // buffer for the active read, and timePhasesAt avoids allocating a
+  // time-phase buffer on synchronous at()/particle() calls. No result
+  // retains these scratch arrays.
   const sineAt = new Float64Array(displaced.length === 0 ? 0 : waves.length);
   const cosineAt = new Float64Array(sineAt.length);
   const anglesAt = new Float64Array(waves.length);
-  const phasesAt = (t: number): Float64Array => {
-    const out = new Float64Array(waves.length);
+  const timePhasesAt = new Float64Array(waves.length);
+  const fillPhasesAt = (t: number, out: Float64Array): Float64Array => {
     for (let i: number = 0; i < waves.length; ++i) {
       const wave: IFluidWave = waves[i]!;
       out[i] = checkedWavePhase(wave.phase - wave.frequency * t);
     }
     return out;
   };
+  const phasesAt = (t: number): Float64Array =>
+    fillPhasesAt(t, new Float64Array(waves.length));
   const phasesOver = (
     x: number,
     z: number,
@@ -132,11 +136,52 @@ export function prepareWaveSum(
     );
   }
 
+  function sampleFlat(
+    x: number,
+    z: number,
+    timePhases: Float64Array,
+  ): AutoMoviePhysicsFluidWaves.ISample {
+    let height: number = level;
+    let hx: number = 0;
+    let hz: number = 0;
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    for (let i: number = 0; i < waves.length; ++i) {
+      const wave: IFluidWave = waves[i]!;
+      const angle: number = checkedWavePhase(
+        wave.kx * x + wave.kz * z + timePhases[i]!,
+      );
+      const sine: number = AutoMovieGeometryMath.sin(angle);
+      const cosine: number = AutoMovieGeometryMath.cos(angle);
+      height += wave.amplitude * cosine;
+      hx -= wave.slopeX * sine;
+      hz -= wave.slopeZ * sine;
+      vx += wave.travelX * cosine;
+      vy += wave.riseRate * sine;
+      vz += wave.travelZ * cosine;
+    }
+    const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
+    const nx: number = -hx / scale;
+    const ny: number = 1 / scale;
+    const nz: number = -hz / scale;
+    const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+    const up: number = ny / norm;
+    if (up > 0)
+      return {
+        height,
+        normal: { x: nx / norm, y: up, z: nz / norm },
+        velocity: { x: vx, y: vy, z: vz },
+      };
+    throw new RangeError("The upward fluid surface normal is unrepresentable.");
+  }
+
   function sample(
     x: number,
     z: number,
     timePhases: Float64Array,
   ): AutoMoviePhysicsFluidWaves.ISample {
+    if (displaced.length === 0) return sampleFlat(x, z, timePhases);
     const phases: Float64Array = phasesOver(x, z, timePhases);
     const offset: IFluidWavesPlanPoint = invert(phases);
     let height: number = level;
@@ -146,7 +191,8 @@ export function prepareWaveSum(
     let xz: number = 0;
     let zz: number = 1;
     const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [i, wave] of waves.entries()) {
+    for (let i: number = 0; i < waves.length; ++i) {
+      const wave: IFluidWave = waves[i]!;
       let sine: number;
       let cosine: number;
       if (wave.shiftX === 0 && wave.shiftZ === 0) {
@@ -190,13 +236,17 @@ export function prepareWaveSum(
 
   return {
     crest,
-    at: (x, z, t) => sample(x, z, phasesAt(t)),
+    at: (x, z, t) => sample(x, z, fillPhasesAt(t, timePhasesAt)),
     frame: (t) => {
       const phases = phasesAt(t);
       return (x, z) => sample(x, z, phases);
     },
     particle: (x, z, t) => {
-      const phases: Float64Array = phasesOver(x, z, phasesAt(t));
+      const phases: Float64Array = phasesOver(
+        x,
+        z,
+        fillPhasesAt(t, timePhasesAt),
+      );
       const point: IAutoMovieVector3 = { x, y: level, z };
       for (let i: number = 0; i < waves.length; ++i) {
         const wave: IFluidWave = waves[i]!;
@@ -218,10 +268,21 @@ export function prepareWaveSum(
       const phases: Float64Array = phasesAt(t);
       return {
         height: (x, z) => {
+          if (displaced.length === 0) {
+            let height: number = level;
+            for (let i: number = 0; i < waves.length; ++i) {
+              const wave: IFluidWave = waves[i]!;
+              height += wave.amplitude * AutoMovieGeometryMath.cos(
+                checkedWavePhase(wave.kx * x + wave.kz * z + phases[i]!),
+              );
+            }
+            return height;
+          }
           const angles: Float64Array = phasesOver(x, z, phases);
           const offset: IFluidWavesPlanPoint = invert(angles);
           let height: number = level;
-          for (const [i, wave] of waves.entries()) {
+          for (let i: number = 0; i < waves.length; ++i) {
+            const wave: IFluidWave = waves[i]!;
             const cosine = wave.shiftX === 0 && wave.shiftZ === 0
               ? AutoMovieGeometryMath.cos(checkedWavePhase(angles[i]! + wave.kx * offset.x + wave.kz * offset.z))
               : cosineAt[i]!;
