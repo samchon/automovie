@@ -120,7 +120,7 @@ export function bendModel(
       1,
       Math.ceil(length / step - weldDistance(length / step)),
     );
-    const intervals: readonly (readonly [number, number])[] = bendingIntervals(
+    const intervals: readonly IBendingInterval[] = bendingIntervals(
       begin,
       length,
       parts,
@@ -128,7 +128,7 @@ export function bendModel(
       wrap !== undefined,
     );
     for (let i: number = 0; i < intervals.length; ++i) {
-      const [near, next] = intervals[i]!;
+      const { near, next, width } = intervals[i]!;
       const cut: readonly [number, number] = [
         i === 0 ? 0 : near,
         i === intervals.length - 1 ? total : next,
@@ -139,7 +139,7 @@ export function bendModel(
       }
       links.push({
         start: near - begin,
-        bends: next - near,
+        bends: width,
         from: centerAt(near),
         to: centerAt(next),
       });
@@ -178,7 +178,7 @@ export function bendModel(
         spans.push({ from: course.from, to: course.to, link: Math.max(0, links.length - 1) });
         continue;
       }
-      const intervals: readonly (readonly [number, number])[] = bendingIntervals(
+      const intervals: readonly IBendingInterval[] = bendingIntervals(
         first,
         bends,
         parts,
@@ -186,7 +186,7 @@ export function bendModel(
         wrap !== undefined && idx === lastBending,
       );
       for (let i: number = 0; i < intervals.length; ++i) {
-        const [near, next] = intervals[i]!;
+        const { near, next, width } = intervals[i]!;
         const cut: readonly [number, number] = [
           i === 0 ? 0 : near,
           i === intervals.length - 1 ? course.length : next,
@@ -195,7 +195,7 @@ export function bendModel(
         spans.push({ from: course.at(cut[0]), to: course.at(cut[1]), link: links.length });
         links.push({
           start: courseStart + near,
-          bends: next - near,
+          bends: width,
           from: course.at(near),
           to: course.at(next),
         });
@@ -293,10 +293,17 @@ export function bendModel(
   }
 }
 
+interface IBendingInterval {
+  readonly near: number;
+  readonly next: number;
+  readonly width: number;
+}
+
 /**
- * Divide `[first, first + bends]` into link intervals `[near, next]`.
+ * Divide `[first, first + bends]` into link intervals `{ near, next, width }`.
  * Wrap bends split the seam link into half-length links at the start and end of the
  * bending course so closed contours meet cleanly without repeating the first link heading.
+ * Exact per-link widths avoid 1-ULP subtraction drift across uniform divisions.
  */
 function bendingIntervals(
   first: number,
@@ -304,14 +311,16 @@ function bendingIntervals(
   parts: number,
   halfStart: boolean,
   halfEnd: boolean,
-): readonly (readonly [number, number])[] {
+): readonly IBendingInterval[] {
   if (!halfStart && !halfEnd) {
-    const out: (readonly [number, number])[] = [];
+    const width: number = bends / parts;
+    const out: IBendingInterval[] = [];
     for (let i: number = 0; i < parts; ++i)
-      out.push([
-        first + (bends * i) / parts,
-        first + (bends * (i + 1)) / parts,
-      ]);
+      out.push({
+        near: first + (bends * i) / parts,
+        next: first + (bends * (i + 1)) / parts,
+        width,
+      });
     return out;
   }
   const weights: number[] = [];
@@ -320,16 +329,17 @@ function bendingIntervals(
   for (let i: number = 0; i < full; ++i) weights.push(1);
   if (halfEnd) weights.push(0.5);
   const totalWeight: number = weights.reduce((sum, w) => sum + w, 0);
-  const out: (readonly [number, number])[] = [];
+  const out: IBendingInterval[] = [];
   let acc: number = 0;
   for (let i: number = 0; i < weights.length; ++i) {
+    const weight: number = weights[i]!;
     const near: number = first + (bends * acc) / totalWeight;
-    acc += weights[i]!;
+    acc += weight;
     const next: number =
       i === weights.length - 1
         ? first + bends
         : first + (bends * acc) / totalWeight;
-    out.push([near, next]);
+    out.push({ near, next, width: (bends * weight) / totalWeight });
   }
   return out;
 }

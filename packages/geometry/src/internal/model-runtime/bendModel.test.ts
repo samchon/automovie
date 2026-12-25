@@ -44,6 +44,25 @@ describe("bendModel", (): void => {
     for (const { travel } of hinges) assert.ok(Math.abs(travel - 30) < 1e-9);
     for (const { frame } of hinges)
       assert.ok(rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).z > 1 - 1e-9);
+
+    // Non-dyadic bar lengths keep identical per-link bend weights without 1-ULP subtraction drift.
+    for (const len of [0.6, 0.45] as const) {
+      const nonDyadicBar = {
+        type: "path",
+        radius: 0.004,
+        points: [{ x: 0, y: 0, z: 0 }, { x: len, y: 0, z: 0 }],
+      } as const;
+      const stemBent: IBentPart = bendModel(
+        { id: "stemBend", part: "stem", length: len, about: { x: 0, y: 0, z: 1 }, turn: 90, longest: len / 4, halvings: 2 },
+        nonDyadicBar,
+        linearForms(nonDyadicBar),
+      );
+      const travels: readonly number[] = stemBent.hinges.map(({ travel }) => travel);
+      assert.equal(travels.length, 3);
+      assert.equal(travels[0], travels[1]);
+      assert.equal(travels[1], travels[2]);
+      assert.ok(Math.abs(travels[0]! - 30) < 1e-12);
+    }
   });
 
   test("what is held in its middle bends both of its ends to one side", (): void => {
