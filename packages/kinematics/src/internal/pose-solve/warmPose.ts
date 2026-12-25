@@ -188,7 +188,7 @@ export function warmPose(
     }
   }
 
-  let currentPose: IAutoMovieResolvedPose = changed
+  const currentPose: IAutoMovieResolvedPose = changed
     ? movePose(problem, pose, step)
     : pose;
   const afterRootScene = changed ? sweepScene(ground, currentPose, []) : scene;

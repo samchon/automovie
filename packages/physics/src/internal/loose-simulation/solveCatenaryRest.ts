@@ -43,7 +43,7 @@ export function solveCatenaryRest(
     for (let p: number = cord.start; p < cord.start + cord.pieces; ++p) {
       const a: number = pieces[2 * p]!;
       const b: number = pieces[2 * p + 1]!;
-      const len: number = state.lengths[p] ?? lengths[p]!;
+      const len: number = state.lengths[p] ?? lengths[p];
       if (!adj.has(a)) adj.set(a, []);
       if (!adj.has(b)) adj.set(b, []);
       adj.get(a)!.push({ to: b, len });

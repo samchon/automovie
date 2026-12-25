@@ -176,7 +176,9 @@ export function registerPasses(
         canonical.value.couplings.length === 0
       )
         return canonical;
-      const normalized: readonly string[] = [...new Set(props.keep)].sort();
+      const normalized: readonly string[] = [...new Set(props.keep)].sort(
+        (a, b) => (a < b ? -1 : a > b ? 1 : 0),
+      );
       const isClean: boolean =
         canonical.success && (canonical.warnings?.length ?? 0) === 0;
       return admitKeep(context, {

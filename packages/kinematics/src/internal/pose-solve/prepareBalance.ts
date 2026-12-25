@@ -25,7 +25,7 @@ export function prepareBalance(
     const dense: Float64Array = rows[row]!;
     let nnz: number = 0;
     for (let u: number = 0; u < width; ++u)
-      if (free[u] === 1 && dense[u]! !== 0) ++nnz;
+      if (free[u] === 1 && dense[u] !== 0) ++nnz;
     const indices: Int32Array = new Int32Array(nnz);
     const values: Float64Array = new Float64Array(nnz);
     const scaled: Float64Array = new Float64Array(nnz);

@@ -92,7 +92,6 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "grip"
     | "bladeEdge"
     | "swivel"
-    | "grip"
     | "grateFace"
     | "rest"
     | "leftGrip"

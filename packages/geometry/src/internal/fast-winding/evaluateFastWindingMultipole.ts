@@ -2,7 +2,7 @@
  * Evaluate the order-2 dipole/quadrupole/octupole solid-angle Taylor expansion at offset
  * `(qx, qy, qz)` from a node's area-weighted centroid (Barill et al. SIGGRAPH 2018).
  *
- * Returns `NaN` if intermediate powers overflow binary64 so the caller descends to children.
+ * Returns `null` on overflow so the caller descends to children.
  */
 export function evaluateFastWindingMultipole(
   fwn: Float64Array,
@@ -11,11 +11,12 @@ export function evaluateFastWindingMultipole(
   qy: number,
   qz: number,
   q2: number,
-): number {
-  if (!Number.isFinite(q2)) return 0;
+): number | null {
+  // A squared distance that overflows gives a zero inverse distance.
+  if (q2 === Infinity) return 0;
   const iq2: number = 1 / q2;
   const iq4: number = iq2 * iq2;
-  if (iq4 === Infinity) return NaN;
+  if (iq4 === Infinity) return null;
   const iq: number = Math.sqrt(iq2);
   const rx: number = qx * iq;
   const ry: number = qy * iq;
@@ -68,5 +69,6 @@ export function evaluateFastWindingMultipole(
           r2y * t1y +
           r2z * t1z));
   const contrib: number = w0 + w1 + w2;
-  return Math.abs(contrib) !== Infinity ? contrib : NaN;
+  // Descend if the expansion overflowed, including opposite overflowing terms.
+  return Math.abs(contrib) < Infinity ? contrib : null;
 }

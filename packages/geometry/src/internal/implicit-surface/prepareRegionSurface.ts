@@ -423,7 +423,7 @@ function prepareTriangleSurface(
         const qz: number = pz - fwn[fo + 3]!;
         const q2: number = qx * qx + qy * qy + qz * qz;
         if (q2 > FWN_BETA2 * fwn[fo + 26]!) {
-          const contrib: number = evaluateFastWindingMultipole(
+          const contrib: number | null = evaluateFastWindingMultipole(
             fwn,
             fo,
             qx,
@@ -431,7 +431,7 @@ function prepareTriangleSurface(
             qz,
             q2,
           );
-          if (contrib === contrib) {
+          if (contrib !== null) {
             omega += contrib;
             continue;
           }

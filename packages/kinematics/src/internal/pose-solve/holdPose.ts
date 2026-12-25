@@ -78,7 +78,7 @@ export function holdPose(
     const ch: Float64Array = held[r]!.change;
     const idx: number[] = [];
     for (let u: number = 0; u < count; ++u) {
-      if (ch[u]! !== 0) {
+      if (ch[u] !== 0) {
         idx.push(u);
         colRows[u]!.push(r);
       }

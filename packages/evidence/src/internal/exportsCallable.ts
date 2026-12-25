@@ -100,7 +100,9 @@ function declare(statement: Statement): [name: string, callable: boolean][] {
       ({ id, init }): [string, boolean][] => {
         const callable: boolean =
           !statement.declare &&
-          (init == null ? statement.kind !== "const" : mayCall(init));
+          (init === null || init === undefined
+            ? statement.kind !== "const"
+            : mayCall(init));
         if (id.type === "Identifier") return [[id.name, callable]];
         // A destructured value comes from elsewhere.
         const names: string[] = collectPatternNames(id);

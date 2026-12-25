@@ -145,7 +145,7 @@ export function prepareRecoveryMapJointBlocks(
       const activeCols: number[] = [];
       for (let c: number = 0; c < cameraWidth; c++) {
         for (let r: number = 0; r < rLen; r++) {
-          if (block.cameraRows[r]![c]! !== 0) {
+          if (block.cameraRows[r]![c] !== 0) {
             activeCols.push(c);
             break;
           }
