@@ -567,42 +567,63 @@ export namespace AutoMovieMotionWalk {
     }))];
   }
 
+  /** One leg of a way over the floor, with its stated count of steps. */
+  export interface ILeg extends IPlace {
+    /**
+     * Number of steps along this leg from the corner before it.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly steps: number;
+
+    /**
+     * Steps on the spot to turn into this leg before setting out on it. 0 when absent.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly turns?: number;
+  }
+
   /** A way over the floor. */
   export interface IWay {
-    /** Corners behind the begin. */
-    readonly points: readonly [IPlace, ...IPlace[]];
-
-    /** How far a step goes, about. */
-    readonly step: number;
+    /** Legs in order behind the begin. */
+    readonly legs: readonly [ILeg, ...ILeg[]];
 
     /** The foot that goes first. The right one when absent. */
     readonly first?: AutoMovieBodySide;
 
-    /** Degrees to which the person faces all the way, and at the end. Along the way when absent. */
+    /** Degrees to which the person faces all the way. Along each leg when absent. */
     readonly faces?: number;
-    readonly ends?: number;
+
+    /** Turn on the spot at the end: degrees to face and number of turning steps. Absent, none. */
+    readonly ends?: { readonly degrees: number; readonly steps: number };
 
     /** Whether the second foot closes up to the first one each time, as in a way to the side. */
     readonly closes?: boolean;
   }
 
-  /** Even steps along corners. The person turns on the spot where the way begins or ends in another direction than the one faced. */
-  export function along({ points, step, first = "right", faces, ends, closes = false }: IWay): readonly IStep[] {
-    const corners: readonly { readonly x: number; readonly z: number }[] = [{ x: 0, z: 0 }, ...points.map(({ x = 0, z = 0 }) => ({ x, z }))];
-    const lengths: readonly number[] = corners.slice(1).map(({ x, z }, index) => Math.hypot(x - corners[index]!.x, z - corners[index]!.z));
-    const whole: number = lengths.reduce((sum, length) => sum + length, 0);
-    const count: number = Math.max(1, Math.round(whole / step));
-    const placeAt = (metres: number): Required<Omit<IPlace, "y">> => {
-      let [index, rest] = [0, metres];
-      while (index < lengths.length - 1 && rest > lengths[index]!) rest -= lengths[index++]!;
-      const [from, to] = [corners[index]!, corners[index + 1]!];
-      const share: number = lengths[index] === 0 ? 0 : rest / lengths[index]!;
-      return { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share, turn: faces ?? Math.atan2(to.x - from.x, to.z - from.z) / RADIANS };
-    };
-    const places = Array.from({ length: count }, (_, index) => placeAt(((index + 1) * whole) / count));
-    const way = closes ? places.flatMap((place) => [place, place]) : [...places, places.at(-1)!];
-    const [begin, last] = [placeAt(0), places.at(-1)!];
-    const all = [...onTheSpot({ x: 0, z: 0, turn: 0 }, begin.turn, SHARP), ...way, ...(ends === undefined ? [] : onTheSpot(last, ends, 0))];
+  /** Even steps along stated legs, with stated steps on the spot at corners or at the end. */
+  export function along({ legs, first = "right", faces, ends, closes = false }: IWay): readonly IStep[] {
+    let at: Required<Omit<IPlace, "y">> = { x: 0, z: 0, turn: 0 };
+    const all: Required<Omit<IPlace, "y">>[] = [];
+    for (let legIndex = 0; legIndex < legs.length; ++legIndex) {
+      const { x = 0, z = 0, steps: count, turns: spot = 0 } = legs[legIndex]!;
+      const heading: number = faces ?? Math.atan2(x - at.x, z - at.z) / RADIANS;
+      if (spot > 0) {
+        if (legIndex > 0 && !closes) all.push(at);
+        all.push(...onTheSpot(at, heading, spot));
+      }
+      const places = Array.from({ length: count }, (_, index) => {
+        const share: number = (index + 1) / count;
+        return { x: at.x + (x - at.x) * share, z: at.z + (z - at.z) * share, turn: heading };
+      });
+      all.push(...(closes ? places.flatMap((place) => [place, place]) : places));
+      at = places.at(-1)!;
+    }
+    if (!closes) all.push(at);
+    if (ends !== undefined) all.push(...onTheSpot(at, ends.degrees, ends.steps));
     // Turns go on from each other without a jump of a whole one.
     let turned = 0;
     return all.map(({ turn, ...place }, index) => {
@@ -611,15 +632,14 @@ export namespace AutoMovieMotionWalk {
     });
   }
 
-  /** Steps on the spot, each of no more than an eighth of a turn, and one that closes. */
-  export function turns(degrees: number, first: AutoMovieBodySide = degrees < 0 ? "right" : "left"): readonly IStep[] {
-    return onTheSpot({ x: 0, z: 0, turn: 0 }, degrees, 0).map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" : "right" }));
+  /** Stated steps on the spot through `degrees`, and one that closes. */
+  export function turns(degrees: number, count: number, first: AutoMovieBodySide = degrees < 0 ? "right" : "left"): readonly IStep[] {
+    return onTheSpot({ x: 0, z: 0, turn: 0 }, degrees, count).map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" : "right" }));
   }
 
-  function onTheSpot(place: Required<Omit<IPlace, "y">>, turn: number, ignores: number): readonly Required<Omit<IPlace, "y">>[] {
+  function onTheSpot(place: Required<Omit<IPlace, "y">>, turn: number, count: number): readonly Required<Omit<IPlace, "y">>[] {
+    if (count <= 0) return [];
     const whole: number = normal(turn - place.turn);
-    if (Math.abs(whole) <= ignores) return [];
-    const count: number = Math.max(1, Math.ceil(Math.abs(whole) / 45));
     const each = Array.from({ length: count }, (_, index) => ({ ...place, turn: place.turn + (whole * (index + 1)) / count }));
     return [...each, each.at(-1)!];
   }
@@ -632,8 +652,6 @@ const SHARED: number = 0.22;
 /** Seconds after which the foot that goes first leaves the ground of even steps. */
 const LEAVES: number = 0.05;
 
-/** Degrees that the first step of a way takes along. */
-const SHARP: number = 50;
 const RADIANS: number = Math.PI / 180;
 
 /** The same turn between minus and plus half a whole one. */

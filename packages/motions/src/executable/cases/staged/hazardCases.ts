@@ -177,7 +177,7 @@ function strides(lead: AutoMovieBodySide, walks: boolean): IStagedCase {
 /** Round the water on one side. The way is the author's. */
 function sidesteps(side: AutoMovieBodySide): IStagedCase {
   const out: number = 0.55 * outOf(side);
-  const steps = walkWay.along({ points: [{ x: out, z: 1.2 }, { x: out, z: 2.4 }, { z: 3.6 }], step: 0.5, first: side, ends: 0 });
+  const steps = walkWay.along({ legs: [{ x: out, z: 1.2, steps: 3 }, { x: out, z: 2.4, steps: 2 }, { z: 3.6, steps: 3 }], first: side, ends: { degrees: 0, steps: 1 } });
   const water: IAutoMovieFrameReference = onPart("puddle", "center");
   return wayCase(`hazard-sidestep-${side}`, {
     goes: wayCase.walks({ steps, by: "scene", seconds: 0.6 }), things: () => [puddle(1.8, 0.3, 0.3)],

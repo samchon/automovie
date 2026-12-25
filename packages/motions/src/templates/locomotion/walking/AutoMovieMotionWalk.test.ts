@@ -5,7 +5,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
-const walk = { by: "leg", seconds: 0.6, steps: AutoMovieMotionWalk.along({ points: [{ z: 2 }], step: 0.7 }) } as const;
+const walk = { by: "leg", seconds: 0.6, steps: AutoMovieMotionWalk.along({ legs: [{ z: 2, steps: 3 }] }) } as const;
 
 /** Seconds from one beat to the next, by the name of the later one. */
 const secondsOf = (shared?: number): Readonly<Record<string, unknown>> =>
@@ -106,6 +106,14 @@ test("even steps roll within a pass, and both feet end where they last landed", 
   assert.equal(beside.filter(({ to }) => to === null).length, 4);
   const back = AutoMovieMotionWalk.cycle({ ...gait, step: -0.5 });
   assert.deepEqual(back.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
+});
+
+test("along and turns follow the stated step counts on each leg and corner", (): void => {
+  const steps = AutoMovieMotionWalk.along({ legs: [{ z: 2, steps: 2 }, { x: 2, z: 2, steps: 2, turns: 2 }], ends: { degrees: 0, steps: 2 } });
+  // 2 on leg 1 + 1 close + (2 + 1) turn + 2 on leg 2 + 1 close + (2 + 1) end turn = 12
+  assert.equal(steps.length, 12);
+  assert.equal(AutoMovieMotionWalk.turns(90, 2).length, 3);
+  assert.equal(AutoMovieMotionWalk.turns(90, 3).length, 4);
 });
 
 test("the last landing is told with the stated share, on a floor and on marks", (): void => {

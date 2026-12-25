@@ -102,7 +102,7 @@ function waves(): readonly IStagedCase[] {
 
 /** Somebody goes away and waves meanwhile. The other arm hangs. */
 function wavesOnTheWay(): IStagedCase {
-  const steps = walkWay.along({ points: [{ z: 3 }], step: 0.7 });
+  const steps = walkWay.along({ legs: [{ z: 3, steps: 4 }] });
   const walk = { steps, by: "leg", seconds: 0.6, arms: null } as const;
   const [cycle, arrives, lowers] = [0.4, 0.5, 0.5];
   const count: number = Math.floor((walkWay.lasts(walk) - arrives - lowers) / cycle);

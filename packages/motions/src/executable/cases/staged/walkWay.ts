@@ -32,5 +32,5 @@ export namespace walkWay {
     return AutoMovieMotionWalk.walk({ ...walk, id, location: here(), from, body: person, stood: STAGE_START });
   }
 
-  export const { lasts, ends, then, along, turns } = AutoMovieMotionWalk;
+  export const { ROLLS, BACK, lasts, ends, then, along, turns } = AutoMovieMotionWalk;
 }
