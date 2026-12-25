@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import type { INumberedRig } from "./INumberedRig";
 import { findRigNumber } from "./findRigNumber";
 import { numberRig } from "./numberRig";
+import { prepareRigNumbers } from "./prepareRigNumbers";
 import { settleRigValues } from "./settleRigValues";
 
 const LEVEL = { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -41,8 +42,9 @@ describe("settleRigValues", (): void => {
     const chain: readonly IAutoMovieRigCoupling[] = ids.slice(1).map((id, i) => follows(id, ids[i]!, -1));
     for (const couplings of [chain, [...chain].reverse()]) {
       const rig: INumberedRig = wheelsOf(wheels, couplings);
-      const values: Float64Array = settleRigValues(rig, { values: [{ coordinate: { of: ids[0]! }, value: 30 }] });
-      ids.forEach((id, i): void => assert.ok(Math.abs(turnOf(rig, values, id) - (i % 2 ? -30 : 30)) < 1e-6));
+      const numberOf = prepareRigNumbers(rig.coordinates);
+      const values: Float64Array = settleRigValues(rig, { values: [{ coordinate: { of: ids[0]! }, value: 30 }] }, numberOf);
+      ids.forEach((id, i): void => assert.ok(Math.abs(values[numberOf({ of: id })]! - (i % 2 ? -30 : 30)) < 1e-6));
     }
   });
 
