@@ -48,6 +48,6 @@ A ramp of more than half the time is silently counted as half (packages/kinemati
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsPathTiming.test.ts` (48 cases). The cases change the tolerance and ramps but never the magnitude of speed or value. Repair: add such a case.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsPathTiming.test.ts` (49 cases). Verifies exact knot values, ramp behavior, and Hermite error bounds across speed, value (`1e-3`, `1`, `1e3`), and time (`0.1`, `1`, `100`) scales; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

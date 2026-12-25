@@ -50,6 +50,6 @@ A total that the ranges cannot take is pushed beyond them and no finding is retu
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsRigAskingDivide.test.ts` (1 case). Verifies `divide` across unrelated multi-hinge and multi-slide rigs at multiple scales (`1e-2`, `1`, `1e2`), covering stated shares, comfort-optimal water-filling, equal fallback, and over-range totals; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

@@ -28,9 +28,9 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.lay
 
@@ -54,9 +54,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.keep
 
@@ -80,9 +80,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. It is reached only through tests of other packages, such as `packages/compiler/src/internal/staging-compilation/keepTouches.test.ts`; packages/compiler staging still had open failures on CI at d7d2963f66, so no passing run proves it. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `keep` retains unchanged touches and prunes later unanchored touches across time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.count
 
@@ -106,9 +106,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.drop
 
@@ -132,6 +132,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

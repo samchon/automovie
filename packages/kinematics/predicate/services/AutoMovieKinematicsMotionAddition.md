@@ -50,9 +50,9 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMotionAdditionTolerate.test.ts` (1 case). Verifies `tolerate` returns empty for unfollowed additions and scale-invariant factor tolerance inversely proportional to addition amplitude across scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMotionAddition.ts#AutoMovieKinematicsMotionAddition.raise
 

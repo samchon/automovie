@@ -73,6 +73,24 @@ describe("Reading without what cannot be read", (): void => {
     assert.deepEqual(place(["bodies", 1]), ["bodies", 1]);
   });
 
+  test("locate maps several and nested omitted entries back to their declaration paths, and defaultRank returns ordered defaults", (): void => {
+    const innerGroup: IAutoMovieStagingStatement = {
+      type: "group",
+      id: "nested",
+      statements: [asks("bad-nested-0", at("nowhere")), asks("good-nested", at("start")), asks("bad-nested-2", at("nowhere"))],
+    };
+    const staging = stageSixLegged([START, asks("bad-outer", at("nowhere")), innerGroup, asks("tail", at("start"))]);
+    const { value } = mended(staging);
+    assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 0] }), ["statements", 0]);
+    assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 1, "statements", 0, "when"] }), ["statements", 2, "statements", 1, "when"]);
+    assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 2, "when"] }), ["statements", 3, "when"]);
+    const rel = AutoMovieKinematicsStagingReading.defaultRank({ of: "relation" });
+    const clr = AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" });
+    const bal = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+    const oth = AutoMovieKinematicsStagingReading.defaultRank({ of: "other" });
+    assert.ok(rel < clr && clr < bal && bal < oth);
+  });
+
   test("a number outside its range is read as the nearest one inside", (): void => {
     const cycle: IAutoMovieStagingStatement = {
       type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },

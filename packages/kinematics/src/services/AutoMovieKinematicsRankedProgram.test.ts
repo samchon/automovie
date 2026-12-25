@@ -74,4 +74,17 @@ describe("Ranks one inside the other", (): void => {
     assert.deepEqual(refuse([], [1, 0]), ["weights", 1]);
     assert.deepEqual(refuse([], [1]), ["weights"]);
   });
+
+  test("the same multi-rank constrained program gives the same step across row and unit scales", (): void => {
+    for (const rowScale of [1e-3, 1, 1e3, 1e5]) {
+      const { step, missed } = solve(3, [
+        rank([[rowScale, 0, 0]], [-Infinity], [0.5 * rowScale]),
+        rank([[rowScale, rowScale, rowScale]], [3 * rowScale]),
+        rank([[0, rowScale, -rowScale]], [0]),
+      ]);
+      near(step, [0.5, 1.25, 1.25]);
+      assert.ok(Math.abs(missed[1]![0]!) <= 1e-8 * rowScale);
+      assert.ok(Math.abs(missed[2]![0]!) <= 1e-8 * rowScale);
+    }
+  });
 });

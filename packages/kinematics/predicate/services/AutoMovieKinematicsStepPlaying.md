@@ -30,9 +30,9 @@ Work is derived from an output frame rate: PICTURE (1/60 s, packages/physics/src
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.move
 
@@ -64,9 +64,9 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.finish
 
@@ -90,9 +90,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. It is reached only through tests of other packages, such as `packages/compiler/src/internal/staging-compilation/changedBodies.test.ts`; packages/compiler staging still had open failures on CI at d7d2963f66, so no passing run proves it. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `finish` cuts only chosen bodies across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.untested
 
@@ -116,9 +116,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.tell
 
@@ -142,6 +142,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

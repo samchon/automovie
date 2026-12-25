@@ -20,9 +20,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementJoining.test.ts` (1 case). Verifies `cutCurve`, `follow`, `layRuns`, and `isSameFrame` across multiple value and time scales (`(1e-2, 0.1)` and `(1e2, 10)`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMovementJoining.ts#AutoMovieKinematicsMovementJoining.cut
 
@@ -46,9 +46,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. It is reached only through tests of other packages, such as `packages/compiler/src/internal/staging-compilation/playLegs.test.ts`; packages/compiler staging still had open failures on CI at d7d2963f66, so no passing run proves it. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementJoining.test.ts` (1 case). Verifies `cut` across multiple value and time scales (`(1e-2, 0.1)` and `(1e2, 10)`) preserving exact cubic values; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMovementJoining.ts#AutoMovieKinematicsMovementJoining.follow
 
@@ -72,9 +72,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementJoining.test.ts` (1 case). Verifies `cutCurve`, `follow`, `layRuns`, and `isSameFrame` across multiple value and time scales (`(1e-2, 0.1)` and `(1e2, 10)`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMovementJoining.ts#AutoMovieKinematicsMovementJoining.layRuns
 
@@ -98,9 +98,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementJoining.test.ts` (1 case). Verifies `cutCurve`, `follow`, `layRuns`, and `isSameFrame` across multiple value and time scales (`(1e-2, 0.1)` and `(1e2, 10)`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMovementJoining.ts#AutoMovieKinematicsMovementJoining.isSameFrame
 
@@ -124,6 +124,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementJoining.test.ts` (1 case). Verifies `cutCurve`, `follow`, `layRuns`, and `isSameFrame` across multiple value and time scales (`(1e-2, 0.1)` and `(1e2, 10)`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

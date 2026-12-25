@@ -20,9 +20,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsFrameReading.test.ts` (3 cases). Verifies `delay` across multiple time scales (`0.05`, `1`, `50`), body start times, waiting-before-arrival clamping, and non-delayed pass-through; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsFrameReading.ts#AutoMovieKinematicsFrameReading.place
 
@@ -48,6 +48,6 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFrameReading.test.ts` (1 cases), `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (2 cases). Its one case places one frame between two sites; the other frame kinds are not tested through this function, and no case changes scale or orientation. Repair: add them.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsFrameReading.test.ts` (3 cases), `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (3 cases). Exercises `between`, `offset`, `aligned`, `aimed`, `carried`, `mass`, `held`, and `projected` frames across unrelated rigs (`person`, `horse`, `excavator`, custom slab/carrier), scales (`0.01`, `1`, `100`), and non-identity orientations; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

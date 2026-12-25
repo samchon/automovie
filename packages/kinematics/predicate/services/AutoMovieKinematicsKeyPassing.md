@@ -20,6 +20,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/internal/least-work/passKeys.test.ts` (3 cases). The three cases change limits and stated rates but never the size of the numbers. Repair: add a case at another magnitude and time scale.
+Tests: `packages/kinematics/src/internal/least-work/passKeys.test.ts` (4 cases). Varies limits, stated rates, value magnitudes (`1e-3`, `1`, `1e3`), and time scales (`0.05`, `1`, `50`) proving proportional rate invariance; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

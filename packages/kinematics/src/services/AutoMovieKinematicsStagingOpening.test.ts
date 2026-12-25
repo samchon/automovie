@@ -1,0 +1,195 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRig,
+  IAutoMovieStagedState,
+  IAutoMovieStaging,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
+import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsStagingOpening } from "./AutoMovieKinematicsStagingOpening";
+import { AutoMovieKinematicsStagingReading } from "./AutoMovieKinematicsStagingReading";
+import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
+import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
+
+const PASSES = {
+  admitRig: (_id: string, props: AutoMovieKinematicsRigAdmission.IProps) =>
+    AutoMovieKinematicsRigAdmission.admit(props),
+  readStaging: (_id: string, props: AutoMovieKinematicsStagingReading.IProps) =>
+    AutoMovieKinematicsStagingReading.read(props),
+  findReads: (_id: string, props: AutoMovieKinematicsStatementReads.IProps) =>
+    AutoMovieKinematicsStatementReads.find(props),
+  tell: (_finding: unknown): void => {},
+};
+
+describe("AutoMovieKinematicsStagingOpening", (): void => {
+  test("read, goOn, start, declareRigs, silence, and adopt work across unrelated rigs, scales, and orientations", (): void => {
+    const rot = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: Math.PI / 4, z: 0 });
+    for (const staging of [PERSON_LIFTS_STAGING, HORSE_TROTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
+      const opened = acceptStaged(AutoMovieKinematicsStagingOpening.read({
+        passes: PASSES,
+        staging,
+        rig: () => ({ success: false, value: null, errors: [] }),
+      }));
+      assert.equal(opened.staging.bodies.length, staging.bodies.length);
+      assert.equal(opened.reads.statements.length, opened.staging.statements.length);
+
+      // silence with empty set returns identical staging; silencing last statement updates reads.
+      const same = AutoMovieKinematicsStagingOpening.silence(
+        PASSES,
+        { staging: opened.staging, reads: opened.reads },
+        new Set<number>(),
+      );
+      assert.equal(same.staging, opened.staging);
+      if (opened.staging.statements.length > 2) {
+        const silent = AutoMovieKinematicsStagingOpening.silence(
+          PASSES,
+          { staging: opened.staging, reads: opened.reads },
+          new Set<number>([opened.staging.statements.length - 1]),
+        );
+        assert.equal(silent.staging.statements.length, opened.staging.statements.length);
+      }
+
+      // declareRigs returns the same staging when rigs is undefined and substitutes declared rigs otherwise.
+      assert.equal(AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging }), opened.staging);
+      const declaredRigs: readonly IAutoMovieResolvedRig[] = opened.staging.bodies.map((b) => b.rig);
+      const replaced = AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging, rigs: declaredRigs });
+      assert.equal(replaced.bodies.length, declaredRigs.length);
+    }
+
+    // Custom rig with follower pruning across scales & orientations testing adopt, goOn, and start.
+    for (const scale of [0.1, 10]) {
+      const emptyMass = { mass: 0, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } };
+      const rig: IAutoMovieRig = {
+        type: "rig",
+        id: `hinge-chain-${scale}`,
+        links: [
+          { id: "root", mass: emptyMass, solids: [] },
+          { id: "arm", mass: emptyMass, solids: [] },
+          { id: "tip", mass: emptyMass, solids: [] },
+        ],
+        joints: [
+          {
+            id: "j1",
+            parent: "root",
+            child: "arm",
+            frame: { position: { x: scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: {
+              type: "axes",
+              axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+            },
+          },
+          {
+            id: "j2",
+            parent: "arm",
+            child: "tip",
+            frame: { position: { x: scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: {
+              type: "axes",
+              axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }],
+            },
+          },
+        ],
+        couplings: [{
+          type: "table",
+          id: "c1",
+          leader: { of: "j1", axis: "turn" },
+          follower: { of: "j2", axis: "turn" },
+          rows: [{ leader: -90, follower: -45 }, { leader: 90, follower: 45 }],
+        }],
+      };
+      const fullRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+      const prunedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig, keep: ["j1"] }));
+      assert.equal(fullRig.links.length, 3);
+      assert.equal(prunedRig.links.length, 2);
+
+      const rootPlace = { position: { x: 2 * scale, y: scale, z: -scale }, rotation: rot };
+      const swept = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+        rig: prunedRig,
+        want: { velocities: true },
+        pose: {
+          body: 0,
+          root: rootPlace,
+          values: Float64Array.of(20),
+          velocity: { linear: { x: 0.5 * scale, y: 0, z: 0 }, angular: { x: 0, y: 10, z: 0 } },
+          rates: Float64Array.of(5),
+        },
+      }));
+      const priorState: IAutoMovieStagedState = {
+        bodies: [
+          {
+            id: "bot",
+            rig: prunedRig,
+            held: null,
+            sample: {
+              type: "present",
+              values: Float64Array.of(20),
+              rates: Float64Array.of(5),
+              frames: swept.frames,
+              velocities: swept.velocities,
+              loose: [],
+              looseSpeeds: [],
+              cells: [],
+            },
+          },
+          {
+            id: "ghost",
+            rig: prunedRig,
+            held: null,
+            sample: { type: "absent" },
+          },
+        ],
+        relations: [],
+      };
+
+      // adopt renumbers pruned state back into fullRig (3 links, 2 coordinates: j1=20, j2=10).
+      assert.equal(AutoMovieKinematicsStagingOpening.adopt(null, { bot: fullRig }), null);
+      const adopted = AutoMovieKinematicsStagingOpening.adopt(priorState, { bot: fullRig });
+      assert.ok(adopted !== null);
+      const adoptedBot = adopted.bodies[0]!;
+      assert.equal(adoptedBot.rig.digest, fullRig.digest);
+      assert.ok(adoptedBot.sample.type === "present");
+      assert.equal(adoptedBot.sample.values.length, 2);
+      assert.ok(Math.abs(adoptedBot.sample.values[0]! - 20) < 1e-9);
+      assert.ok(Math.abs(adoptedBot.sample.values[1]! - 10) < 1e-9);
+
+      // goOn identifies continuing bodies with matching rig digest and omits field when none match.
+      assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ bot: fullRig }, adopted), { goesOn: ["bot"] });
+      assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ other: fullRig }, null), {});
+
+      // start extracts world root & coordinates for present bodies and null for absent ones.
+      const started = AutoMovieKinematicsStagingOpening.start(adoptedBot);
+      assert.ok(started !== null);
+      assert.ok(Math.abs(started.place.position.x - 2 * scale) < 1e-9 * scale);
+      assert.equal(AutoMovieKinematicsStagingOpening.start(adopted.bodies[1]!), null);
+
+      // read with continues accepts a body without a declared start.
+      const nextStaging: IAutoMovieStaging = {
+        type: "staging",
+        id: `cont-${scale}`,
+        tolerance: { distance: 1e-3 * scale, angle: 0.1, time: 1e-3 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "end" },
+        bodies: [{ id: "bot", rig }],
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "end", at: { type: "second", second: 1 } },
+        ],
+      };
+      const openedNext = acceptStaged(AutoMovieKinematicsStagingOpening.read({
+        passes: PASSES,
+        staging: nextStaging,
+        continues: priorState,
+        rig: () => ({ success: false, value: null, errors: [] }),
+      }));
+      assert.equal(openedNext.staging.bodies[0]!.start, null);
+    }
+  });
+});

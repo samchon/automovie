@@ -22,9 +22,9 @@ A solid whose line preparation gives no body is dropped and its findings are dis
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (2 cases). Two round solids of one radius with identity placement are tested; there is no unrelated shape, size or orientation. Repair: add them.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (3 cases). Verifies `lines` and `gaps` parity against uncached preparation across unrelated shapes (cylinder, sphere, box, capsule), scales (`0.05`, `0.5`, `20`), and rotated orientations; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfacePreparing.ts#AutoMovieKinematicsSurfacePreparing.gaps
 
@@ -50,9 +50,9 @@ The findings of the gap preparer are discarded (listGaps takes `.value` alone). 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (2 cases). Two round solids of one radius with identity placement are tested; there is no unrelated shape, size or orientation. Repair: add them.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (3 cases). Verifies `lines` and `gaps` parity against uncached preparation across unrelated shapes (cylinder, sphere, box, capsule), scales (`0.05`, `0.5`, `20`), and rotated orientations; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfacePreparing.ts#AutoMovieKinematicsSurfacePreparing.ISurfaces.lines
 
@@ -78,9 +78,9 @@ A solid whose line preparation gives no body is dropped and its findings are dis
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (2 cases) tests two round solids of one radius with identity placement; there is no unrelated shape, size or orientation. Repair: add them.
+`packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (3 cases) verifies cached `ISurfaces.lines` and `ISurfaces.gaps` parity across unrelated shapes (cylinder, sphere, box, capsule), scales (`0.05`, `0.5`, `20`), and rotated orientations; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfacePreparing.ts#AutoMovieKinematicsSurfacePreparing.ISurfaces.gaps
 
@@ -106,6 +106,6 @@ The findings of the gap preparer are discarded (`surface-touch/listGaps.ts` take
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (2 cases) tests two round solids of one radius with identity placement; there is no unrelated shape, size or orientation. Repair: add them.
+`packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (3 cases) verifies cached `ISurfaces.lines` and `ISurfaces.gaps` parity across unrelated shapes (cylinder, sphere, box, capsule), scales (`0.05`, `0.5`, `20`), and rotated orientations; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

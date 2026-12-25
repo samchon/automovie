@@ -20,6 +20,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsNumberWriting.test.ts` (4 cases). The cases never change the magnitude of the values or the time scale. Repair: add such a case.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsNumberWriting.test.ts` (5 cases). Verifies monotone shape-preserving interpolation, stated rates, and key holding across value magnitudes (`1e-3`, `1`, `1e4`) and time scales (`1e-2`, `1`, `1e3`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

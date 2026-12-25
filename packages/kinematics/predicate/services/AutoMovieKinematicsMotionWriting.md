@@ -48,6 +48,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMotionWritingDraft.test.ts` (2 cases). Verifies `draft` produces curves, placements, intervals, and sampled body poses matching `write` across unrelated stagings (`person`, `excavator`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

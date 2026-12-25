@@ -1,7 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedRig,
+  IAutoMovieRig,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -70,5 +72,94 @@ describe("The solids of a rig that its reader holds", (): void => {
     assert.equal(asked, 1);
     assert.ok(Math.abs(placed[0]!.at.position.y - Math.sqrt(RADIUS ** 2 - 0.1 ** 2)) < 1e-9);
     assert.deepEqual(placed, place({ rig: rigs[1]! }));
+  });
+
+  test("lines and gaps match uncached preparation on unrelated box and capsule rigs across scales and orientations", (): void => {
+    const tilted = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0.25, y: 0.6, z: -0.2 });
+    for (const scale of [0.05, 20]) {
+      const boxRig: IAutoMovieRig = {
+        type: "rig",
+        id: `box-deck-${scale}`,
+        materials: [{ id: "wood", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+        links: [{
+          id: "deck",
+          mass: null,
+          solids: [{
+            id: "slab",
+            kind: "box",
+            material: "wood",
+            halfExtents: { x: 4 * scale, y: 0.5 * scale, z: 3 * scale },
+            transform: still,
+          }],
+        }],
+        sites: [{
+          id: "top",
+          on: { type: "link", id: "deck", frame: still },
+          surface: { type: "solid", solid: "slab" },
+        }],
+      };
+      const capsuleRig: IAutoMovieRig = {
+        type: "rig",
+        id: `capsule-roller-${scale}`,
+        materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
+        links: [{
+          id: "drum",
+          mass: null,
+          solids: [{
+            id: "body",
+            kind: "capsule",
+            material: "rubber",
+            radius: 0.4 * scale,
+            halfLength: 0.6 * scale,
+            transform: still,
+          }],
+        }],
+        sites: [{
+          id: "skin",
+          on: { type: "link", id: "drum", frame: still },
+          surface: { type: "solid", solid: "body" },
+        }],
+      };
+      const resolvedBox = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: boxRig }));
+      const resolvedCap = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: capsuleRig }));
+
+      const boxLines = AutoMovieKinematicsSurfacePreparing.lines(resolvedBox);
+      const boxGaps = AutoMovieKinematicsSurfacePreparing.gaps(resolvedBox);
+      const capGaps = AutoMovieKinematicsSurfacePreparing.gaps(resolvedCap);
+      assert.equal(boxLines.length, 1);
+      assert.ok(boxGaps.has("slab"));
+      assert.ok(capGaps.has("body"));
+
+      // Projected frame onto rotated box deck matches cached ISurfaces.lines vs uncached.
+      const root: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: tilted };
+      const swept = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+        rig: resolvedBox,
+        want: {},
+        pose: { body: 0, root, values: new Float64Array(0), velocity: null, rates: null },
+      }));
+      const rayFrame: IAutoMovieResolvedFrame = {
+        type: "derived",
+        rule: { type: "projected", from: { type: "world" }, onto: ["deck"] },
+        of: [{ type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0.2 * scale, y: 5 * scale, z: -0.1 * scale }, rotation: still.rotation } }],
+        bodies: Int32Array.of(0),
+        statements: new Int32Array(),
+        moment: -1,
+      };
+      const runPlace = (body: AutoMovieKinematicsFrameReading.IBody) =>
+        acceptStaged(AutoMovieKinematicsFrameReading.place({
+          bodies: [body], relations: [], loose: [], frames: [rayFrame], links: [swept], bases: null, kept: [], tolerance: 1e-4 * scale,
+        }));
+      assert.deepEqual(runPlace({ rig: resolvedBox, lines: () => boxLines }), runPlace({ rig: resolvedBox }));
+
+      // Pair touch on rotated capsule over box matches cached ISurfaces.gaps vs uncached.
+      const aFrame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 0, site: 0, transform: still };
+      const bFrame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 1, link: 0, site: 0, transform: still };
+      const cachedPair = pairSurfaces({ bodies: [{ rig: resolvedBox, fixed: false, gaps: () => boxGaps }, { rig: resolvedCap, fixed: false, gaps: () => capGaps }] }, aFrame, bFrame);
+      const plainPair = pairSurfaces({ bodies: [{ rig: resolvedBox, fixed: false }, { rig: resolvedCap, fixed: false }] }, aFrame, bFrame);
+      assert.ok(cachedPair.type === "round" && cachedPair.touch !== null);
+      assert.ok(plainPair.type === "round" && plainPair.touch !== null);
+      const pose: IAutoMovieRigidTransform = { position: { x: 0.1 * scale, y: 1.5 * scale, z: 0.05 * scale }, rotation: tilted };
+      assert.deepEqual(meetRound(cachedPair.touch, cachedPair.over, pose), meetRound(plainPair.touch, plainPair.over, pose));
+    }
   });
 });

@@ -835,4 +835,44 @@ describe("A number that changes at a stated speed", (): void => {
     assert.equal(integrate({ rate, tolerance: 1 }).times.length, 3);
     assert.equal(before, 19);
   });
+
+  test("integration preserves exact values and error bounds across speed, value, and time magnitudes", (): void => {
+    for (const [valueScale, timeScale] of [[1e-3, 0.1], [1e3, 100]] as const) {
+      const speedScale = valueScale / timeScale;
+      const start = 1 * timeScale;
+      const span = 4 * timeScale;
+      const end = start + span;
+      // Cubic rate speedScale * 80 * (3x^2 - 2x^3) on [start, end]; exact integral = valueScale * 320 * (x^3 - x^4 / 2).
+      const rate: IAutoMovieStagedCurve = {
+        kind: "scalar",
+        width: 1,
+        times: Float64Array.of(start, end),
+        coefficients: Float64Array.of(
+          0,
+          0,
+          (speedScale * 240) / (span * span),
+          (-speedScale * 160) / (span * span * span),
+        ),
+      };
+      const offset = 7 * valueScale;
+      const tolerance = 1e-3 * valueScale;
+      const curve = AutoMovieKinematicsPathTiming.integrate({
+        rate,
+        interval: { start, end },
+        ramp: 0,
+        value: offset,
+        speed: 0,
+        tolerance,
+      });
+      const exact = (second: number): number => {
+        const x = (second - start) / span;
+        return offset + valueScale * 320 * (x * x * x - (x * x * x * x) / 2);
+      };
+      for (const second of curve.times) close(at(curve, second), exact(second), 1e-9 * valueScale);
+      for (let step = 0; step <= 40; ++step) {
+        const t = start + (span * step) / 40;
+        close(at(curve, t), exact(t), tolerance * 1.01);
+      }
+    }
+  });
 });

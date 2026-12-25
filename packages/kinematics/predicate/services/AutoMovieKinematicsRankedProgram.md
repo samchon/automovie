@@ -22,6 +22,6 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsRankedProgram.test.ts` (10 cases). No case rescales the rows or units, so the solver tolerances are not tested across scales. Repair: solve one program at several scales.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsRankedProgram.test.ts` (11 cases). Solves the same multi-rank constrained program across row and unit scales (`1e-3`, `1`, `1e3`, `1e5`) in addition to active-set warm starts and invalid-input refusals; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

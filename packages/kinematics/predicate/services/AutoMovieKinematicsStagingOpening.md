@@ -22,9 +22,9 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. It is reached only through tests of other packages, such as `packages/compiler/src/internal/staging-compilation/demandAndLazy.test.ts`; packages/compiler staging still had open failures on CI at d7d2963f66, so no passing run proves it. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts` (1 case). Verifies `read` across unrelated rigs (`person`, `horse`, `excavator`, and continuing scaled/rotated custom follower rigs); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagingOpening.ts#AutoMovieKinematicsStagingOpening.adopt
 
@@ -48,9 +48,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts` (1 case). Verifies `adopt`, `goOn`, `start`, `declareRigs`, and `silence` across unrelated rigs (`person`, `horse`, `excavator`, and pruned/full follower rigs at scales `0.1` and `10` with non-identity rotations); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagingOpening.ts#AutoMovieKinematicsStagingOpening.goOn
 
@@ -74,9 +74,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts` (1 case). Verifies `adopt`, `goOn`, `start`, `declareRigs`, and `silence` across unrelated rigs (`person`, `horse`, `excavator`, and pruned/full follower rigs at scales `0.1` and `10` with non-identity rotations); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagingOpening.ts#AutoMovieKinematicsStagingOpening.start
 
@@ -100,9 +100,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts` (1 case). Verifies `adopt`, `goOn`, `start`, `declareRigs`, and `silence` across unrelated rigs (`person`, `horse`, `excavator`, and pruned/full follower rigs at scales `0.1` and `10` with non-identity rotations); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagingOpening.ts#AutoMovieKinematicsStagingOpening.declareRigs
 
@@ -126,9 +126,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts` (1 case). Verifies `adopt`, `goOn`, `start`, `declareRigs`, and `silence` across unrelated rigs (`person`, `horse`, `excavator`, and pruned/full follower rigs at scales `0.1` and `10` with non-identity rotations); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagingOpening.ts#AutoMovieKinematicsStagingOpening.silence
 
@@ -152,6 +152,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingOpening.test.ts` (1 case). Verifies `adopt`, `goOn`, `start`, `declareRigs`, and `silence` across unrelated rigs (`person`, `horse`, `excavator`, and pruned/full follower rigs at scales `0.1` and `10` with non-identity rotations); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

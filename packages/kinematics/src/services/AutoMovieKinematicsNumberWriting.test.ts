@@ -46,4 +46,25 @@ describe("A number over time as a curve", (): void => {
     assert.deepEqual(write({ keys }, [0, NaN, 2], 0, 2), write({ keys: [keys[0]!, keys[2]!] }, [0, 2], 0, 2));
     assert.equal(write({ keys }, [NaN, NaN, NaN], 0, 2), null);
   });
+
+  test("monotone interpolation and key holding stay exact across value magnitudes and time scales", (): void => {
+    for (const valueScale of [1e-3, 1e4]) {
+      for (const timeScale of [1e-2, 1e3]) {
+        const seconds = [1 * timeScale, 2 * timeScale, 5 * timeScale];
+        const values = [3 * valueScale, 1 * valueScale, 0.5 * valueScale];
+        const curve = write({ keys: values.map((value) => ({ value })) }, seconds, 0, 8 * timeScale);
+        seconds.forEach((second, index) =>
+          assert.ok(Math.abs(read(curve, second) - values[index]!) <= 1e-11 * valueScale),
+        );
+        assert.ok(Math.abs(read(curve, 0.2 * timeScale) - values[0]!) <= 1e-11 * valueScale);
+        assert.ok(Math.abs(read(curve, 7.5 * timeScale) - values[2]!) <= 1e-11 * valueScale);
+        let prev = Infinity;
+        for (let step = 0; step <= 40; ++step) {
+          const val = read(curve, (1 + step * 0.1) * timeScale);
+          assert.ok(val <= prev + 1e-11 * valueScale);
+          prev = val;
+        }
+      }
+    }
+  });
 });

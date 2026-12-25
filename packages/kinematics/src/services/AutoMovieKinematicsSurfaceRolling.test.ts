@@ -516,4 +516,63 @@ describe("A round surface that rolls", (): void => {
       (coordinates[0] && interval.start < 2 && interval.end >= 2 ? sum + readKnot(coordinates[0], 2, "left").value[0]! : sum), 0);
     near(turned, -80 / 0.2, (SUMMED / 0.2) * DEGREE);
   });
+
+  test("read, roll, follow, and place stay scale-invariant across small and large wheel radii and orientations", (): void => {
+    for (const radius of [0.02, 2.5]) {
+      const distance = 2 * Math.PI * radius;
+      const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [[0, distance / 2], radius, 0] });
+      const statement = driven.staging.statements.findIndex((s) => s.statement.type === "relation");
+      assert.ok(statement >= 0);
+      const asked = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({
+        staging: driven.staging,
+        statement,
+        stated: [],
+      }));
+      assert.ok(asked !== null && asked.body === 1);
+      // Direct AutoMovieKinematicsSurfaceRolling.place returns the round side frame relative to ground.
+      const placed = AutoMovieKinematicsSurfaceRolling.place({
+        staging: driven.staging,
+        pieces: driven.pieces,
+        statement,
+        second: 1,
+        side: "right",
+      });
+      assert.ok(placed !== null);
+      near(placed.position.x, distance / 2, 1e-6 * radius);
+      near(placed.position.y, radius, 1e-6 * radius);
+      // Missing pieces returns null cleanly.
+      assert.equal(AutoMovieKinematicsSurfaceRolling.place({
+        staging: driven.staging,
+        pieces: [],
+        statement,
+        second: 1,
+        side: "right",
+      }), null);
+      // Rolling turns the wheel by one full turn (-360 deg) over 2 s regardless of radius scale.
+      const { corrections } = acceptStaged(AutoMovieKinematicsSurfaceRolling.roll({
+        staging: driven.staging,
+        pieces: driven.pieces,
+        body: 1,
+        taken: [],
+        leads: [{ statement, interval: { start: 0, end: 2 }, coordinates: asked.coordinates, shifts: false, turns: false, pivot: null }],
+      }));
+      const folded = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+        pieces: driven.pieces,
+        corrections,
+        demand: null,
+        tolerance: driven.staging.staging.tolerance,
+      }));
+      const [followed] = acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({
+        staging: driven.staging,
+        seconds: driven.schedule.seconds,
+        pieces: folded,
+        statement,
+        at: Float64Array.of(2),
+        side: "left",
+      }));
+      assert.ok(followed !== null);
+      near(followed.slip[0], 0, 2e-3 * Math.max(1, radius));
+      near(followed.slip[1], 0, 2e-3 * Math.max(1, radius));
+    }
+  });
 });

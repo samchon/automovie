@@ -22,9 +22,9 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsLooseStopping.test.ts` (1 case). Verifies `stop`, `stiffen`, and `moverOf` on `CLOTHED_RIG` (sheet cloth + cord rope + whole body) across time spans (`0.5`, `4`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.stiffen
 
@@ -50,9 +50,9 @@ A cloth or cord that should move by itself is kept rigid in its rest shape (pack
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsLooseStopping.test.ts` (1 case). Verifies `stop`, `stiffen`, and `moverOf` on `CLOTHED_RIG` (sheet cloth + cord rope + whole body) across time spans (`0.5`, `4`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.moverOf
 
@@ -76,6 +76,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsLooseStopping.test.ts` (1 case). Verifies `stop`, `stiffen`, and `moverOf` on `CLOTHED_RIG` (sheet cloth + cord rope + whole body) across time spans (`0.5`, `4`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

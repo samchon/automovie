@@ -20,9 +20,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsRigAdmissionNamed.test.ts` (1 case). Verifies `named` across unrelated rigs (`person`, `horse`, `excavator`, scaled custom follower rigs at `0.05` and `25`) and confirms `admit({ rig, keep: named(...) })` prunes unnamed massless followers; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsRigAdmission.ts#AutoMovieKinematicsRigAdmission.admit
 

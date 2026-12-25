@@ -26,9 +26,9 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSkinKeys.test.ts` (5 cases). All cases use one folding tube; there is no unrelated shape or size. Repair: add an unrelated model at another scale.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSkinKeys.test.ts` (6 cases). Verifies `choose` on both a 2 m folding tube and an unrelated 10 m (`5x` scale) rectangular hinged beam bent about `+Z`; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSkinKeys.ts#AutoMovieKinematicsSkinKeys.cut
 
@@ -52,9 +52,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSkinKeys.test.ts` (5 cases). All cases use one folding tube. Repair: add an unrelated model at another scale.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSkinKeys.test.ts` (6 cases). Verifies `cut` and `follow` on both a 2 m folding tube and an unrelated 10 m (`5x` scale) rectangular hinged beam bent about `+Z`; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSkinKeys.ts#AutoMovieKinematicsSkinKeys.follow
 
@@ -78,6 +78,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSkinKeys.test.ts` (5 cases). All cases use one folding tube. Repair: add an unrelated model at another scale.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSkinKeys.test.ts` (6 cases). Verifies `cut` and `follow` on both a 2 m folding tube and an unrelated 10 m (`5x` scale) rectangular hinged beam bent about `+Z`; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

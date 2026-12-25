@@ -48,9 +48,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/internal/staging-reading/readStaging.test.ts` (11 cases). One internal test locates one left-out entry; there is no case with several or nested ones. Repair: add them.
+Tests: `packages/kinematics/src/internal/staging-reading/readStaging.test.ts` (12 cases). Maps single, multiple, and nested omitted entries (inside groups) back to original declaration paths; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagingReading.ts#AutoMovieKinematicsStagingReading.defaultRank
 
@@ -74,6 +74,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/internal/staging-reading/readStaging.test.ts` (12 cases). Verifies `defaultRank` ordering across all four wish kinds (`relation < clearance < balance < other`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

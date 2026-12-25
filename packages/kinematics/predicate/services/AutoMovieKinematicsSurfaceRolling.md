@@ -20,9 +20,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (24 cases). The rolling cases use radii of 0.2 to 0.25 m alone; no case changes the scale. Repair: roll the same rigs at another size.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read, roll, and follow across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfaceRolling.ts#AutoMovieKinematicsSurfaceRolling.roll
 
@@ -54,9 +54,9 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (24 cases). The rolling cases use radii of 0.2 to 0.25 m alone; no case changes the scale. Repair: roll the same rigs at another size.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read, roll, and follow across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfaceRolling.ts#AutoMovieKinematicsSurfaceRolling.place
 
@@ -82,9 +82,9 @@ It returns null without a finding where the movement is not known (packages/kine
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Directly exercises `place` across small and large wheel radii (`0.02`, `2.5` m) plus missing-piece `null` handling; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfaceRolling.ts#AutoMovieKinematicsSurfaceRolling.prepareTouch
 
@@ -110,9 +110,9 @@ The returned reader runs nearest-point searches on the surfaces at each asked se
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/internal/surface-rolling/prepareTouching.test.ts` (5 cases). The touch cases keep one scale. Repair: add the same touch at another size.
+Tests: `packages/kinematics/src/internal/surface-rolling/prepareTouching.test.ts` (6 cases). Verifies hold, roll, and slide classification and speeds across scales (`0.05`, `0.5`, `5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsSurfaceRolling.ts#AutoMovieKinematicsSurfaceRolling.follow
 
@@ -136,6 +136,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (24 cases). The rolling cases use radii of 0.2 to 0.25 m alone; no case changes the scale. Repair: roll the same rigs at another size.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read, roll, and follow across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

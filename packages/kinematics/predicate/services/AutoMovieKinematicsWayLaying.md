@@ -24,6 +24,6 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsWayLaying.test.ts` (1 case). Verifies `lay` on point and route paths across scales (`0.05`, `1`, `20`) and rotated start orientations, confirming scale-invariant shortest durations; verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true

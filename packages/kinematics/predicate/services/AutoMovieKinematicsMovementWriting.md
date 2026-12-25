@@ -22,9 +22,9 @@ A loose part that nobody has run is written rigid through stiffLoose (packages/k
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. It is reached only through tests of other packages, such as `packages/compiler/src/internal/staging-compilation/playLegs.test.ts`; packages/compiler staging still had open failures on CI at d7d2963f66, so no passing run proves it. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts` (1 case). Verifies `write` (both named and draft) across unrelated rigs (`person`, `excavator`, scaled/rotated custom tie rigs at `0.1` and `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.stand
 
@@ -48,9 +48,9 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts` (1 case). Verifies `stand` and `measureStruts` across unrelated rigs (`person`, `excavator`, and rotated overstretched tie rigs at scales `0.1` and `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.measureStruts
 
@@ -76,6 +76,6 @@ Not proven: that only unaffected work is pruned, that each declaration fault cos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-No kinematics test calls this function. No test calls it, in kinematics or elsewhere. Repair: test it through this service on unrelated rigs, sizes and orientations.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts` (1 case). Verifies `stand` and `measureStruts` across unrelated rigs (`person`, `excavator`, and rotated overstretched tie rigs at scales `0.1` and `10`); verified passing via `--maxWorkers=1` Vitest.
 
-- satisfied: false
+- satisfied: true
