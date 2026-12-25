@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -15,7 +16,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFreeContact } from "./IFreeContact";
 import type { IMovement } from "./IMovement";
@@ -85,7 +85,7 @@ export function meetTarget(
   const [first, second] = left.value as readonly [IMoving, IMoving];
   // Where the second frame shall be in the first one, with what is open as it is now.
   const six: Float64Array = directionsBetween(first.at, second.at);
-  for (const [index, name] of DIRECTIONS.entries()) {
+  for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
     const direction = hold[name];
     if (direction === undefined) six[index] = 0;
     else if (direction.type === "held" && typeof direction.value === "number")

@@ -1,15 +1,16 @@
-import type { IAutoMovieResolvedFrameDerived, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameDerived,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { createDrive } from "../test/trial/createDrive";
 import { momentAt } from "../test/trial/momentAt";
 import { timeStaging } from "../test/trial/timeStaging";
-import { createDrive } from "../test/trial/createDrive";
-import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import type { ITimed } from "./ITimed";
-import { chainCurves } from "./chainCurves";
-import { lineCurve } from "./lineCurve";
 import { movedTracks } from "./movedTracks";
 
 type Track = AutoMovieKinematicsFrameReading.ITrack;
@@ -22,11 +23,20 @@ const based = (body: number): IAutoMovieResolvedFrameDerived => ({
   bodies: new Int32Array(0), statements: new Int32Array(0), moment: -1,
 });
 
+/** A way along X through some metres at some seconds. */
+const goes = (...knots: readonly (readonly [second: number, metres: number])[]): IAutoMovieStagedCurve => ({
+  kind: "place", width: 3, times: Float64Array.from(knots, ([second]) => second),
+  coefficients: Float64Array.from(knots.slice(1).flatMap(([second, metres], piece) => {
+    const [start, from] = knots[piece]!;
+    return [from, (metres - from) / (second - start), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  })),
+});
+
 /** It goes along X from 0 m through one place at 2 s to another one at 4 s. */
 const trackOf = (middle: number, last: number, end: number = 4): Track => ({
   frame: based(0), interval: { start: 0, end },
-  place: chainCurves([lineCurve("place", 0, 2, [0, 0, 0], [middle, 0, 0]), lineCurve("place", 2, end, [middle, 0, 0], [last, 0, 0])]),
-  attitude: lineCurve("attitude", 0, end, [0, 0, 0, 1], [0, 0, 0, 1]),
+  place: goes([0, 0], [2, middle], [end, last]),
+  attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, end), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
 });
 
 const READS: number = 4;
@@ -50,7 +60,7 @@ describe("Statements that read a frame of another movement", (): void => {
 
   test("what differs only before the second counts for nothing", (): void => {
     const other: Track = trackOf(1, 2);
-    const place: IAutoMovieStagedCurve = chainCurves([lineCurve("place", 0, 2, [-5, 0, 0], [1, 0, 0]), lineCurve("place", 2, 4, [1, 0, 0], [2, 0, 0])]);
+    const place: IAutoMovieStagedCurve = goes([0, -5], [2, 1], [4, 2]);
     assert.deepEqual(movedTracks(planOf([{ ...other, place }]), planOf([other]), 2), []);
     assert.deepEqual(movedTracks(planOf([{ ...other, place }]), planOf([other]), 1), [READS]);
   });

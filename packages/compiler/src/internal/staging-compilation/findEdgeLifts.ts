@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IEdgeLift } from "./IEdgeLift";
 import type { IEdgeMover } from "./IEdgeMover";
 import type { IMovement } from "./IMovement";
@@ -208,7 +208,7 @@ export function findEdgeLifts(
         return false;
       const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
       const hold: ReturnType<typeof holdOf> = holdOf(staging, number);
-      return start <= middle && middle <= end && holdsSame(number, relation) && DIRECTIONS.every((
+      return start <= middle && middle <= end && holdsSame(number, relation) && Reading.DIRECTION_NAMES.every((
         name,
       ) => {
         const type: string | undefined = hold[name]?.type;

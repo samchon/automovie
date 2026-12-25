@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieDirections,
@@ -10,7 +11,6 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -334,7 +334,7 @@ export function settleKept(
       });
       if (!pair.success) return pair;
       directions[of.direction] =
-        directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[DIRECTIONS.indexOf(of.direction)]!;
+        directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[Reading.DIRECTION_NAMES.indexOf(of.direction)]!;
     }
     return {
       success: true,

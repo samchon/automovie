@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -8,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IAskedDirection } from "./IAskedDirection";
 import { holdOf } from "./holdOf";
 import { standCurve } from "./standCurve";
@@ -59,7 +59,7 @@ export function askDirections(
       interval,
     });
   }
-  return DIRECTIONS.flatMap((name, index): readonly IAskedDirection[] => {
+  return Reading.DIRECTION_NAMES.flatMap((name, index): readonly IAskedDirection[] => {
     const axis = index as IAskedDirection["axis"];
     const direction = hold[name];
     if (direction === undefined)

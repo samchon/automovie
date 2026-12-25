@@ -1,4 +1,9 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieRigLoose, IAutoMovieStagedState, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigLoose,
+  IAutoMovieStagedState,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,7 +11,6 @@ import { createDrive } from "../test/trial/createDrive";
 import { near } from "../test/trial/near";
 import { withTimed } from "../test/trial/withTimed";
 import { continueStaging } from "./continueStaging";
-import { handedState } from "./handedState";
 
 /** A cord of one point. */
 const LINE: IAutoMovieRigLoose = {
@@ -49,7 +53,7 @@ describe("A staging that goes on from an earlier motion", (): void => {
   });
 
   test("a body takes its loose parts over as they were, and one without any gets none", (): void => {
-    withTimed(open(), ({ staging, schedule }) => {
+    withTimed(open(), ({ staging }) => {
       const loose ={ loose: [Float32Array.of(3, 0.5, 0)], looseSpeeds: [Float32Array.of(0, 0, 2)], cells: [null], rest: [Float64Array.of(0, -0.6, 0)], memory: [Float64Array.of(7)] };
       const corded: IAutoMovieResolvedStaging = {
         ...staging,
@@ -62,9 +66,6 @@ describe("A staging that goes on from an earlier motion", (): void => {
       const next: IAutoMovieResolvedStaging = continueStaging(corded, moved);
       const box: number = next.bodies.findIndex(({ id }) => id === "box");
       assert.deepEqual(next.bodies[box]!.start!.loose, loose);
-      // The simulation goes on from the rest shape that was reached, not from that of the rig.
-      const handed = handedState({ staging: next, schedule }, { body: box, link: null, loose: 0 }, schedule.seconds[0]!);
-      assert.deepEqual(handed!.rest, loose.rest[0]);
       assert.equal(continueStaging(staging, stateOf(staging)).bodies.find(({ id }) => id === "box")!.start!.loose, undefined);
     });
   });

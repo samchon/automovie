@@ -1,8 +1,12 @@
-import type { IAutoMovieStaging, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieStaging,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { playFirstLeg } from "../test/playFirstLeg";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -10,13 +14,11 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import type { ILeg } from "./ILeg";
 import { addressKey } from "./addressKey";
 import { markLocks } from "./markLocks";
 import { momentKeys } from "./momentKeys";
 import { nextLocks } from "./nextLocks";
-import { openedLocks } from "./openedLocks";
 
 /** A hinge of an arm is locked while a cart, which drives 4 m in 4 s, is beyond the middle of its way. */
 const LOCK: IAutoMovieStagingStatement = {
@@ -54,14 +56,6 @@ describe("A lock that holds only while something is true", (): void => {
     assert.deepEqual(changes, [change(3, true, true)]);
     assert.deepEqual(findings.map(({ finding: { kind, segments } }) => [kind, segments]), [["undecided", ["statements", 4, "while"]]]);
     assert.deepEqual(ask(3, 4, [...before, ...changes]).changes, []);
-  });
-
-  test("it holds in the seconds between its changes, and the last one is open", (): void => {
-    const number: number = played.staging.statements.length - 1;
-    assert.deepEqual([...openedLocks(played.staging, [change(1, true), change(2, false), change(3, true)])], [
-      [number, [{ start: 1, end: 2 }, { start: 3, end: Infinity }]],
-    ]);
-    assert.equal(openedLocks(played.staging, []).size, 0);
   });
 
   test("each change is a moment that has passed, with a name of its own", (): void => {

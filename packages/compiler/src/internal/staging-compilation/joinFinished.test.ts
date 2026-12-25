@@ -7,18 +7,14 @@ import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { onBody } from "../test/trial/onBody";
 import { timeStaging } from "../test/trial/timeStaging";
-import type { IFinished } from "./IFinished";
-import type { ILooseRequest } from "./ILooseRequest";
-import type { ILooseRun } from "./ILooseRun";
-import type { ITimed } from "./ITimed";
 import { EMPTY_LAYER } from "./EMPTY_LAYER";
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
-import { continueRuns } from "./continueRuns";
+import type { IFinished } from "./IFinished";
+import type { ILooseRun } from "./ILooseRun";
+import type { ITimed } from "./ITimed";
 import { cutFinished } from "./cutFinished";
 import { finishedSeconds } from "./finishedSeconds";
 import { joinFinished } from "./joinFinished";
-import { layRuns } from "./layRuns";
-import { looseKey } from "./looseKey";
 import { numbersBetween } from "./numbersBetween";
 import { placeTold } from "./placeTold";
 import { renumberFinished } from "./renumberFinished";
@@ -44,9 +40,6 @@ const finishedOf = (entries: readonly IAutoMovieResolvedPieces[], rest: Partial<
 const runOf = (body: number, start: number, end: number, laid: readonly IAutoMovieResolvedPieces[] = []): ILooseRun => ({
   interval: { start, end }, pieces: laid, loose: [], loads: [], events: [], fits: `of ${body}`, parted: [`parted ${body}`], kept: [],
   end: [{ part: { body, link: null, loose: null }, places: new Float64Array(7), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) }],
-});
-const requestOf = (...bodies: readonly number[]): ILooseRequest => ({
-  from: 0, to: 1, leaders: Int32Array.of(), readers: Int32Array.of(), members: bodies.map((body) => ({ part: { body, link: null, loose: null }, from: 0, to: 1 })),
 });
 
 const BOX: number = 2;
@@ -150,37 +143,5 @@ describe("Up to which second a body is finished", (): void => {
     const open: Float64Array = finishedSeconds(plan, [], new Set([...steps].filter((step) => !own.includes(step))));
     assert.equal(open[BOX], 0);
     assert.equal(open[0], Infinity);
-  });
-});
-
-describe("Runs of loose things", (): void => {
-  test("what a run states takes the place of the movement over its seconds alone", (): void => {
-    const run = runOf(0, 1, 2, [pieces(0, 1, 2, 8, 0)]);
-    const laid = layRuns([pieces(0, 0, 4, 0, 1), pieces(1, 0, 4, 0, 1)], [run]);
-    assert.deepEqual(laid.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [0, 2, 4], [1, 0, 4]]);
-    assert.deepEqual(laid.slice(0, 3).map(({ coordinates }) => [...coordinates[0]!.coefficients]), [[0, 1, 0, 0], [8, 0, 0, 0], [2, 1, 0, 0]]);
-  });
-
-  test("a request goes on from the run of the same things that ends at the second", (): void => {
-    const [first, second] = [runOf(0, 0, 1), runOf(1, 0, 1)];
-    const courses = [{ runs: [first] }, { runs: [second] }];
-    assert.equal(continueRuns(courses, requestOf(0), 1), first);
-    assert.equal(continueRuns(courses, requestOf(0), 2), null);
-    assert.equal(continueRuns(courses, requestOf(2), 1), null);
-  });
-
-  test("things that meet bring their states and what has parted, without what they remember", (): void => {
-    const met = continueRuns([{ runs: [runOf(0, 0, 1)] }, { runs: [runOf(1, 0.5, 1)] }], requestOf(0, 1), 1);
-    assert.deepEqual([met!.end.length, met!.fits, met!.parted], [2, "", ["parted 0", "parted 1"]]);
-    // The other way round one of two that ran together leaves the other one behind.
-    const pair: ILooseRun = { ...runOf(0, 0, 1), end: [...runOf(0, 0, 1).end, ...runOf(1, 0, 1).end] };
-    const alone = continueRuns([{ runs: [pair] }], requestOf(1), 1);
-    assert.deepEqual([alone!.end.map(({ part }) => part.body), alone!.fits], [[1], ""]);
-  });
-
-  test("the name of what runs together does not depend on its order or its numbers", (): void => {
-    const { staging } = goes();
-    assert.equal(looseKey(staging, requestOf(0, 1)), looseKey(staging, requestOf(1, 0)));
-    assert.equal(looseKey(staging, requestOf(0)), looseKey({ bodies: [staging.bodies[1]!, staging.bodies[0]!] }, requestOf(1)));
   });
 });

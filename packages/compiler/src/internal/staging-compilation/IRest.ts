@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 /** What the engine has chosen for a contact that rests or whose sites fit at several turns. */
 export interface IRest {
   /**
-   * One number for each of `DIRECTIONS`, of which only those of directions that rest count, or `null`
+   * One number for each of `DIRECTION_NAMES`, of which only those of directions that rest count, or `null`
    * where none does.
    */
   readonly values: Float64Array | null;

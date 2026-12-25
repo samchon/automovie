@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRotationVectorOperations,
 } from "@automovie/geometry";
 import type {
@@ -12,7 +13,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IMoving } from "./IMoving";
 import { frameFromDirections } from "./frameFromDirections";
 import { holdOf } from "./holdOf";
@@ -44,7 +44,7 @@ export function readHold(
   const bends: number[] = [];
   // Both moments of the interval stand before those of the directions.
   let next: number = 2;
-  for (const [index, name] of DIRECTIONS.entries()) {
+  for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
     const direction = hold[name];
     if (direction === undefined) continue;
     if (direction.type === "kept" && had !== null) {

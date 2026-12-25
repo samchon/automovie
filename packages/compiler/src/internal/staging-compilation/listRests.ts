@@ -1,10 +1,10 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IRest } from "./IRest";
 import { addressKey } from "./addressKey";
 
@@ -28,13 +28,13 @@ export function listRests(
       const { statement: chosen, frames: after } = settled.statements[number]!;
       if (statement.type !== "relation" || chosen.type !== "relation")
         return [];
-      const rested = DIRECTIONS.filter((name) => statement.hold?.[name]?.type === "rested");
-      const values: Float64Array = Float64Array.from(DIRECTIONS, (name) => {
+      const rested = Reading.DIRECTION_NAMES.filter((name) => statement.hold?.[name]?.type === "rested");
+      const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (name) => {
         const direction = chosen.hold?.[name];
         // A value that changes over the time is stated, so no rest has chosen it.
         return direction?.type === "held" && typeof direction.value === "number" ? direction.value : Number.NaN;
       });
-      const isChosen: boolean = rested.length > 0 && rested.every((name) => !Number.isNaN(values[DIRECTIONS.indexOf(name)]!));
+      const isChosen: boolean = rested.length > 0 && rested.every((name) => !Number.isNaN(values[Reading.DIRECTION_NAMES.indexOf(name)]!));
       const turned: IRest["turned"] = [turnedOf(frames[0]!, after[0]!), turnedOf(frames[1]!, after[1]!)];
       return isChosen || turned[0] !== null || turned[1] !== null ? [[addressKey(address), { values: isChosen ? values : null, turned }]] : [];
     }),

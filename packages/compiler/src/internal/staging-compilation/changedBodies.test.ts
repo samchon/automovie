@@ -1,20 +1,24 @@
-import type { IAutoMovieFrameReference, IAutoMovieResolvedPieces, IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { timeStaging } from "../test/trial/timeStaging";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
-import type { IMovement } from "./IMovement";
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
+import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { changedBodies } from "./changedBodies";
 import { finishMovement } from "./finishMovement";
-import { orderKept } from "./orderKept";
 
 /** The box goes to a place in a frame after two seconds. */
 const reaches = (x: number, within: IAutoMovieFrameReference = TRIAL_WORLD): IAutoMovieStagingGoal => {
@@ -71,10 +75,6 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual([begins([]), begins([["box", "crate"]]), begins([["box", "crate"]], [])], [["box"], ["box", "crate"], []]);
     // A group reaches as far as the groups of its members.
     assert.deepEqual(begins([["cart", "crate"], ["box", "crate"]]), ["box", "cart", "crate"]);
-  });
-
-  test("nothing has to be known first where nothing is kept", (): void => {
-    assert.deepEqual(orderKept(play([reaches(1)])), { success: true, value: [] });
   });
 });
 

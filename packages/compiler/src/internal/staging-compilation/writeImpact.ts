@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -16,7 +17,6 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsImpact } from "@automovie/physics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IImpactBody } from "./IImpactBody";
 import type { IStrike } from "./IStrike";
 import type { ITimed } from "./ITimed";
@@ -67,7 +67,7 @@ export function writeImpact(
     const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
     if (a === null || b === null) return [];
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
-    const names = DIRECTIONS.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
+    const names = Reading.DIRECTION_NAMES.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
     return [{ statement, a, b, names }];
   });
 
@@ -120,7 +120,7 @@ export function writeImpact(
           transform,
         }),
       );
-      const names = DIRECTIONS.filter(
+      const names = Reading.DIRECTION_NAMES.filter(
         (name) => loop.hold[name]?.type !== "open" && loop.hold[name]?.type !== "bounded",
       );
       joins.push(joinOf(-1, a!, b!, names, null));

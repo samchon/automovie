@@ -1,10 +1,10 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { holdOf } from "./holdOf";
@@ -107,7 +107,7 @@ function isHoldSteady(
   relation: number,
 ): boolean {
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
-  return DIRECTIONS.every((name) => {
+  return Reading.DIRECTION_NAMES.every((name) => {
     const direction: (typeof hold)[typeof name] = hold[name];
     return direction?.type !== "held" || typeof direction.value === "number";
   });

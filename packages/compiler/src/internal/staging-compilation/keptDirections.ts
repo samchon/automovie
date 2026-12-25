@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
@@ -8,7 +9,6 @@ import type {
   AutoMovieKinematicsPoseSolve,
 } from "@automovie/kinematics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IPasses } from "./IPasses";
 import { directionsBetween } from "./directionsBetween";
 import { placeFramesIn } from "./placeFramesIn";
@@ -44,7 +44,7 @@ export function keptDirections(props: {
       },
     );
     if (!placed.success) return placed;
-    const index: number = DIRECTIONS.indexOf(of.direction);
+    const index: number = Reading.DIRECTION_NAMES.indexOf(of.direction);
     six[index] =
       directionsBetween(placed.value[0]!.at, placed.value[1]!.at)[index]!;
   }

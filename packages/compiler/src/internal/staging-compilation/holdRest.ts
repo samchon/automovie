@@ -1,15 +1,14 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
-import { DIRECTIONS } from "./DIRECTIONS";
-
 /**
  * Hold each direction of a relation that rests at the number at which it rests.
  *
- * @param values One number for each of `DIRECTIONS`.
+ * @param values One number for each of `DIRECTION_NAMES`.
  */
 export function holdRest(
   resolved: IAutoMovieResolvedStatement,
@@ -19,7 +18,7 @@ export function holdRest(
   if (statement.type !== "relation") return resolved;
   const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = Object.fromEntries(
     Object.entries(statement.hold ?? {}).map(([name, direction]) => {
-      const index: number = DIRECTIONS.indexOf(
+      const index: number = Reading.DIRECTION_NAMES.indexOf(
         name as keyof IAutoMovieDirections,
       );
       return [

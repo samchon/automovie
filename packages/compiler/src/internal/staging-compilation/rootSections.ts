@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsHolderReading } from "@automovie/kinematics";
 
-import { DIRECTIONS } from "./DIRECTIONS";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -144,7 +144,7 @@ function holdsRoot(
   )
     return false;
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
-  return DIRECTIONS.every((name) => {
+  return Reading.DIRECTION_NAMES.every((name) => {
     const direction: (typeof hold)[typeof name] = hold[name];
     return direction === undefined || direction.type === "held" || direction.type === "kept";
   });
