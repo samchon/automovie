@@ -38,9 +38,16 @@ export function measureHumanLimb(
     })),
     swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, width, tissue, bone }]) => {
       const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
-      return [name, tissue ? raiseHumanMark({
+      const lift: number = tissue ? raiseHumanMark({
         tissue, height, radius, bone: bone ? read(bone) : 0, layer: fatAt(place, radius), half: width * Math.PI / 180 * radius,
-      }) : height * radius];
+      }) : height * radius;
+      const scale: number = breast
+        ? (name === "pectoralMajor" ? (femaleBreast ? 0.25 : 1)
+          : name === "sternalFurrow" ? (femaleBreast ? 0.35 : 1)
+          : name === "mons" ? (femaleBreast ? 1 : 0.65)
+          : 1)
+        : 1;
+      return [name, lift * scale];
     })),
     sections: Object.fromEntries(stations.flatMap(({ section }, i) => {
       if (section === undefined || section === "hip" || (section === "chest" && femaleBreast)) return [];

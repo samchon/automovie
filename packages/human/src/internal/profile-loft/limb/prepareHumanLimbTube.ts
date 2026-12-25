@@ -17,6 +17,33 @@ import { turnHumanLimbSections } from "./turnHumanLimbSections";
 /** A place is found to this share of a bone, which is far below a micrometre of skin. */
 const EXACT: number = 1e-7;
 const ROUNDS: number = 40;
+/**
+ * Baseline lumbar lordosis and thoracic kyphosis angles (degrees) of the trunk form.
+ * @reference Vialle et al. (2005), "Radiographic Analysis of the Sagittal Alignment and Balance of the Spine in Asymptomatic Subjects", JBJS Am 87(2):260-267.
+ */
+const LORDOTIC_REF: number = 44;
+const KYPHOTIC_REF: number = 50.1;
+
+/** Scale sagittal midline offsets of a trunk form from the person's lumbar lordosis and thoracic kyphosis angles. */
+function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbForm {
+  if (!form.breast || (body.lordoticAngle === undefined && body.kyphoticAngle === undefined)) return form;
+  const lumbar: number = body.lordoticAngle !== undefined ? Math.min(1.35, Math.max(0.55, body.lordoticAngle / LORDOTIC_REF)) : 1;
+  const thoracic: number = body.kyphoticAngle !== undefined ? Math.min(1.45, Math.max(0.65, body.kyphoticAngle / KYPHOTIC_REF)) : 1;
+  if (lumbar === 1 && thoracic === 1) return form;
+  return {
+    ...form,
+    stations: form.stations.map((station) => {
+      const { place, front } = station;
+      if (place < 0 || place > 3) return station;
+      const scale: number = place <= 1.5
+        ? lumbar
+        : place >= 2.1
+          ? thoracic
+          : lumbar + (thoracic - lumbar) * (place - 1.5) / 0.6;
+      return { ...station, front: front * scale };
+    }),
+  };
+}
 
 /**
  * Lay the skin of a form round one person's bones, with the person's girths.
@@ -30,12 +57,13 @@ export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false,
 ): IHumanLimbTube {
+  const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const raw: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
-  const measures: IHumanLimbMeasures = measureHumanLimb(form, body);
-  const skin: IHumanLimbSkin = fitHumanLimb(form, measures, miss);
-  const straight: typeof raw = guard ? guardHumanLimbFrame(joints, front, raw, skin, form.reach) : raw;
-  const frame: typeof straight = form.reach.lean && line ? turnHumanLimbSections(straight, form.reach.lean, line) : straight;
-  const { reach, stations } = form;
+  const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
+  const skin: IHumanLimbSkin = fitHumanLimb(posed, measures, miss);
+  const straight: typeof raw = guard ? guardHumanLimbFrame(joints, front, raw, skin, posed.reach) : raw;
+  const frame: typeof straight = posed.reach.lean && line ? turnHumanLimbSections(straight, posed.reach.lean, line) : straight;
+  const { reach, stations } = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best, { place }, i) =>
     Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best, 0);

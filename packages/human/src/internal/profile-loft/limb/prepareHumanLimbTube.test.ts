@@ -96,7 +96,7 @@ test("the trunk has the top hip girth that was measured, and that of the form wh
     assert.equal(body.highHipCircumference, undefined);
     const baseline: IHumanLimbTube = build({});
     const usual: number = tapeOf(baseline, place, middleOf(baseline, place));
-    near(usual, 0.526 * body.hipCircumference + 0.51 * body.waistCircumference, 0.05, "unstated");
+    near(usual, 0.45 * body.hipCircumference + 0.55 * body.waistCircumference, 0.05, "unstated");
     const baselineOthers: readonly (readonly [number, number])[] = form.stations
       .filter(({ place: other }) => other !== place)
       .map(({ place: other }) => [other, tapeOf(baseline, other, middleOf(baseline, other))] as const);
@@ -136,9 +136,9 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
 
   test("keeps its shape when every girth grows alike", (): void => {
     const body: IBody = PEOPLE.F1!;
-    // The sex and the share of fat are no lengths.
+    // The sex, share of fat, and spine angles are no lengths.
     const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) =>
-      [name, typeof size === "number" && name !== "bodyFatPercentage" ? 1.2 * size : size])) as unknown as IBody;
+      [name, typeof size === "number" && name !== "bodyFatPercentage" && !name.endsWith("Angle") ? 1.2 * size : size])) as unknown as IBody;
     const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), lay(wide)];
     for (const { place } of form.stations)
       for (let direction: number = 0; direction < 360; direction += 30) {
