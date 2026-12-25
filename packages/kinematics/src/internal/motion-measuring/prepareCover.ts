@@ -46,10 +46,14 @@ export function prepareCover(
   if (typeof own === "string") return own;
   if (typeof other === "string") return other;
   const [parts, base] = [cutOutline(own), cutOutline(other)];
-  if (!parts || !base)
-    return "surface with an outline that does not cross itself";
-  const area: number = Math.abs(
-    AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea(own),
+  if (!parts.length || !base.length)
+    return "surface with an outline that bounds an area";
+  // The loops of an outline that crosses itself would cancel out in its own sum.
+  const area: number = parts.reduce(
+    (sum, part) =>
+      sum +
+      Math.abs(AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea(part)),
+    0,
   );
   const corners: readonly IAutoMovieVector3[] = own.map(([x, z]) => ({
     x,

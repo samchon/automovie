@@ -54,7 +54,7 @@ describe("The volume of a solid below a plane", (): void => {
     const outline: readonly AutoMovieVector2Tuple[] = [[0, 0], [3, 0], [3, 1], [1, 1], [1, 4], [0, 4]];
     const positions: number[] = [0, 1].flatMap((z) => outline.flatMap(([x, y]) => [x, y, z]));
     const indices: number[] = [];
-    for (const triangle of cutOutline(outline)!) {
+    for (const triangle of cutOutline(outline)) {
       const [a, b, c] = triangle.map(([x, y]) => outline.findIndex((one) => one[0] === x && one[1] === y));
       indices.push(a!, c!, b!, 6 + a!, 6 + b!, 6 + c!);
     }
@@ -73,12 +73,19 @@ describe("The volume of a solid below a plane", (): void => {
 
 describe("The area that two outlines share", (): void => {
   const square: readonly AutoMovieVector2Tuple[] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-  const moved = (move: (corner: AutoMovieVector2Tuple) => AutoMovieVector2Tuple) => commonArea(cutOutline(square.map(move))!, cutOutline(square)!);
+  const moved = (move: (corner: AutoMovieVector2Tuple) => AutoMovieVector2Tuple) => commonArea(cutOutline(square.map(move)), cutOutline(square));
 
   test("a square that is shifted or turned on its own size", (): void => {
     for (const shift of [0, 0.25, 0.9]) near(moved(([x, y]) => [x + shift, y]), 1 - shift);
     assert.equal(moved(([x, y]) => [x + 2, y]), 0);
     const half: number = Math.SQRT1_2;
     near(moved(([x, y]) => [half * (x - y), half * (x + y)]), 2 * (Math.SQRT2 - 1));
+  });
+
+  test("an outline that crosses itself has the area of its loops, and a straight one has none", (): void => {
+    // The diagonals of the square leave two of its four quarters.
+    const bow: readonly AutoMovieVector2Tuple[] = [[-0.5, -0.5], [0.5, 0.5], [0.5, -0.5], [-0.5, 0.5]];
+    near(commonArea(cutOutline(bow), cutOutline(square)), 0.5);
+    assert.deepEqual(cutOutline([[0, 0], [1, 0], [2, 0]]), []);
   });
 });
