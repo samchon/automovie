@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
@@ -150,4 +151,20 @@ export namespace AutoMovieArchetypeJumpRope {
 
   /** Every size is stated or a named product's, so no dimension has a band. */
   export const BANDS = {} as const;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    cable: kindsOf<Cable>({
+      "10ft": true,
+      "11ft": true,
+    }),
+    handle: kindsOf<Handle>({
+      "SR-1": true,
+      "SR-1S": true,
+      "SR-1L": true,
+    }),
+  } as const;
 }

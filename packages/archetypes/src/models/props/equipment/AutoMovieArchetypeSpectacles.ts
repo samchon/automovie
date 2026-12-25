@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SPECTACLES_COLORS } from "../../../internal/wearable-geometry/SPECTACLES_COLORS";
 import { SPECTACLES_OPACITIES } from "../../../internal/wearable-geometry/SPECTACLES_OPACITIES";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
@@ -177,4 +178,13 @@ export namespace AutoMovieArchetypeSpectacles {
     /** Height of each pad in metres; two frame thicknesses when omitted. */
     padHeight?: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    style: kindsOf<Style>({
+      eyeglasses: true,
+      sunglasses: true,
+      reading: true,
+    }),
+  } as const;
 }

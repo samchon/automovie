@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
@@ -111,4 +112,15 @@ export namespace AutoMovieArchetypePracticeBaton {
 
   /** The authored colours of a practice baton whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = PRACTICE_BATON_COLORS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      mp24: true,
+      mp26: true,
+    }),
+  } as const;
 }

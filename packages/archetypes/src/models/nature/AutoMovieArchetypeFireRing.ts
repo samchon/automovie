@@ -102,4 +102,7 @@ export namespace AutoMovieArchetypeFireRing {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = FIRE_RING_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

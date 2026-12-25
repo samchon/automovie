@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
 import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
 import { WIND_COLORS } from "../../internal/wind-instrument/WIND_COLORS";
@@ -240,4 +241,13 @@ export namespace AutoMovieArchetypeWindInstrument {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      flute: true,
+      saxophone: true,
+      trumpet: true,
+    }),
+  } as const;
 }

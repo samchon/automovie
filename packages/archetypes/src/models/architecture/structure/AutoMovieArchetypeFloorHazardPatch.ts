@@ -218,4 +218,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    */
   export const REFERENCE: { readonly [K in Kind]: IReference<K> } =
     FLOOR_HAZARD_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

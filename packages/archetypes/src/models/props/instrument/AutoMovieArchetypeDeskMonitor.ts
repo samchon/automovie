@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MONITOR_BUILD } from "../../../internal/desk-monitor/MONITOR_BUILD";
 import { MONITOR_COLORS } from "../../../internal/desk-monitor/MONITOR_COLORS";
 import { MONITOR_UNITS } from "../../../internal/desk-monitor/MONITOR_UNITS";
@@ -215,4 +216,12 @@ export namespace AutoMovieArchetypeDeskMonitor {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      single: true,
+      dualStand: true,
+    }),
+  } as const;
 }

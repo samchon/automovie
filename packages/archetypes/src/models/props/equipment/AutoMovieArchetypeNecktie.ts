@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { NECKTIE_UNITS } from "../../../internal/necktie/NECKTIE_UNITS";
 import { createBowtie } from "../../../internal/necktie/createBowtie";
 import { createNecktie } from "../../../internal/necktie/createNecktie";
@@ -194,4 +195,12 @@ export namespace AutoMovieArchetypeNecktie {
       mass: 0.03,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      necktie: true,
+      bowtie: true,
+    }),
+  } as const;
 }

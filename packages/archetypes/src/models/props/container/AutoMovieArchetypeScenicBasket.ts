@@ -165,4 +165,7 @@ export namespace AutoMovieArchetypeScenicBasket {
     coilBasket: true,
     woodenFishBasket: true,
   });
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

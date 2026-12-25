@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BEVERAGE_CAN_COLORS } from "../../../internal/beverage-single-use/BEVERAGE_CAN_COLORS";
 import { BEVERAGE_SINGLE_USE_BUILD } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
@@ -390,4 +391,13 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     /** Scene object ID, defaulting to `beverageCan`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      takeawayCup: true,
+      takeawayLid: true,
+      beverageCan: true,
+    }),
+  } as const;
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
 import { CAMERA_UNITS } from "../../../internal/handheld-electronics/CAMERA_UNITS";
 import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MODELS";
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeCamera {
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeCamera}. */
   /** Recorded Ricoh GR III (`grIII`) and Fujifilm X100VI (`x100vi`) bodies. */
-  export type Model = "grIII" | "x100vi";
+  export type Model = keyof typeof CAMERA_MODELS;
 
   /**
    * Catalogue body width, height and lens-free thickness and overall depth in metres and mass in
@@ -175,4 +176,7 @@ export namespace AutoMovieArchetypeCamera {
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = CAMERA_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

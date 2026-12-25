@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
@@ -123,4 +124,16 @@ export namespace AutoMovieArchetypeBoxingGlove {
   export const BANDS: Readonly<
     Record<"length" | "height" | "cuff", IAutoMovieModelBand>
   > = BOXING_GLOVE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    weight: kindsOf<Weight>({
+      "8oz": true,
+      "10oz": true,
+      "12oz": true,
+    }),
+  } as const;
 }

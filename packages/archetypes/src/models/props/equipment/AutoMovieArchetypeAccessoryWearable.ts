@@ -15,6 +15,7 @@ import { BELT_LOOP } from "../../../internal/accessory-wearable/BELT_LOOP";
 import { BELT_TONGUE } from "../../../internal/accessory-wearable/BELT_TONGUE";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Declares a belt with a buckle, laid open or fastened round a waist.
@@ -249,4 +250,12 @@ export namespace AutoMovieArchetypeAccessoryWearable {
       mass: 0.2,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      belt: true,
+      fastenedBelt: true,
+    }),
+  } as const;
 }

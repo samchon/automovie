@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HANDCUFFS_COLORS } from "../../../internal/wearable-geometry/HANDCUFFS_COLORS";
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_BUILD } from "../../../internal/wearable-geometry/HANDCUFFS_BUILD";
@@ -202,4 +203,12 @@ export namespace AutoMovieArchetypeHandcuffs {
 
   /** The authored clearance and swings of a pair that states none. */
   export const REFERENCE: IReference = HANDCUFFS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      "700C": true,
+      "700C-6X": true,
+    }),
+  } as const;
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
@@ -74,4 +75,16 @@ export namespace AutoMovieArchetypeRowboat {
      */
     model?: Model | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      thamesSkiff: true,
+      whitehallSkiff: true,
+      whitehall17: true,
+    }),
+  } as const;
 }

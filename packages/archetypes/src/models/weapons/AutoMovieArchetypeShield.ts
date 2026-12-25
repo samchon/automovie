@@ -276,4 +276,7 @@ export namespace AutoMovieArchetypeShield {
   /** The authored colours of what stands on a shield's board whose author states none. */
   export const COLORS: Readonly<Record<Exclude<Colored, "board">, string>> =
     SHIELD_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

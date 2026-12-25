@@ -449,4 +449,7 @@ export namespace AutoMovieArchetypeDoor {
     /** The model's id, unique in a scene; `door` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

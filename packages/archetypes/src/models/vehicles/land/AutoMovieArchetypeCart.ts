@@ -942,4 +942,7 @@ export namespace AutoMovieArchetypeCart {
     /** The ground it rests on; absent, the scene's support decides it. */
     ground?: AutoMovieModelMaterial;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

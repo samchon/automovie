@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HANDKERCHIEF_COLOR } from "../../../internal/handkerchief/HANDKERCHIEF_COLOR";
 import { HANDKERCHIEF_UNITS } from "../../../internal/handkerchief/HANDKERCHIEF_UNITS";
 import { createHandkerchiefArchetype } from "../../../internal/handkerchief/createHandkerchiefArchetype";
@@ -136,4 +137,12 @@ export namespace AutoMovieArchetypeHandkerchief {
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    state: kindsOf<IParams["state"]>({
+      folded: true,
+      draped: true,
+    }),
+  } as const;
 }

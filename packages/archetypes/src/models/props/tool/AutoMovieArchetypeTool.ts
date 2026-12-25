@@ -126,4 +126,7 @@ export namespace AutoMovieArchetypeTool {
     knife: AutoMovieArchetypeTableKnife.create,
     primingWire: AutoMovieArchetypeStagePrimingWire.create,
   } as const satisfies Readonly<Record<Kind, unknown>>;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

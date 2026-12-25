@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIDDED_CASE_BANDS } from "../../../internal/container-geometry/LIDDED_CASE_BANDS";
 import { LIDDED_CASE_BUILD } from "../../../internal/container-geometry/LIDDED_CASE_BUILD";
 import { LIDDED_CASE_COLORS } from "../../../internal/container-geometry/LIDDED_CASE_COLORS";
@@ -146,4 +147,15 @@ export namespace AutoMovieArchetypeLiddedCase {
   /** The range of each dimension over the makers' cases. A specimen may leave it. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LIDDED_CASE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<IParams["model"], "specimen">>({
+      thon60: true,
+      flyht120: true,
+    }),
+  } as const;
 }

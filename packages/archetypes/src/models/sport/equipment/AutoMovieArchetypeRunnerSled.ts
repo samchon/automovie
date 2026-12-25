@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RUNNER_SLED_MODELS } from "../../../internal/sport-implements/RUNNER_SLED_MODELS";
 import { RUNNER_SLED_REFERENCE } from "../../../internal/sport-implements/RUNNER_SLED_REFERENCE";
 import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLED_UNITS";
@@ -148,4 +149,16 @@ export namespace AutoMovieArchetypeRunnerSled {
     /** The model's id, unique in a scene; `runnerSled` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      flexibleFlyer54: true,
+      flexibleFlyer48: true,
+      flexibleFlyer60: true,
+    }),
+  } as const;
 }

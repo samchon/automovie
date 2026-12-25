@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRESS_GLOVE_BUILD } from "../../../internal/dress-glove/DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "../../../internal/dress-glove/DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "../../../internal/dress-glove/DRESS_GLOVE_UNITS";
@@ -177,4 +178,13 @@ export namespace AutoMovieArchetypeDressGlove {
       mass: 0.005,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      leather: true,
+      knit: true,
+      medical: true,
+    }),
+  } as const;
 }

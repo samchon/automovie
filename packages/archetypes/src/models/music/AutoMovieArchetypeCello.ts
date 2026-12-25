@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CELLO_BOW_BUILD } from "../../internal/cello/CELLO_BOW_BUILD";
 import { CELLO_BOW_COLORS } from "../../internal/cello/CELLO_BOW_COLORS";
 import { CELLO_BUILD } from "../../internal/cello/CELLO_BUILD";
@@ -535,4 +536,12 @@ export namespace AutoMovieArchetypeCello {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      cello: true,
+      bow: true,
+    }),
+  } as const;
 }

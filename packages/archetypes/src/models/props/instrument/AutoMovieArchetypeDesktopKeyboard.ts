@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
 import { KEYBOARD_BLOCKS } from "../../../internal/handheld-electronics/KEYBOARD_BLOCKS";
 import { KEY_PITCH } from "../../../internal/handheld-electronics/KEY_PITCH";
@@ -49,7 +50,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * Apple states no places of their keys. All blocks fit on them only closer together
    * and at a `pitch` below the full one, which their author estimates.
    */
-  export type Model = "numericKeypad" | "touchId";
+  export type Model = keyof typeof DESKTOP_KEYBOARD_MODELS;
 
   /**
    * The board's outside dimensions and its margin in metres and the whole mass in
@@ -360,4 +361,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
   /** No dimension has a sampling range; every figure is a model's or the author's. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

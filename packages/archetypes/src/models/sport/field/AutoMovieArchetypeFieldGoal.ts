@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FIELD_GOAL_BANDS } from "../../../internal/field-and-court/FIELD_GOAL_BANDS";
 import { FIELD_GOAL_UNITS } from "../../../internal/field-and-court/FIELD_GOAL_UNITS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
@@ -168,4 +169,15 @@ export namespace AutoMovieArchetypeFieldGoal {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = FIELD_GOAL_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      footballGoal: true,
+      fieldHockeyGoal: true,
+      iceHockeyGoal: true,
+      lacrosseGoal: true,
+      handballGoal: true,
+    }),
+  } as const;
 }

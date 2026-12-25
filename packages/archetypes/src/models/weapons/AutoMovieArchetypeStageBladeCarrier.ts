@@ -66,4 +66,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     /** What differs from the kind's `AutoMovieArchetypeHolster.COLORS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<AutoMovieArchetypeHolster.BladeCarrierColored, string>>>;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

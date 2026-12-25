@@ -339,4 +339,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
   /** The authored colours of what a padded shaft carries whose author states none. */
   export const COLORS: Readonly<Record<Exclude<Colored, "shaft">, string>> =
     STAGE_WEAPON_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

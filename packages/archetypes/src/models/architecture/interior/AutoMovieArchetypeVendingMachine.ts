@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PACKET_COLORS } from "../../../internal/cabinet-and-appliance/PACKET_COLORS";
 import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
 import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_COLORS";
@@ -258,4 +259,12 @@ export namespace AutoMovieArchetypeVendingMachine {
 
   /** The colors of the packets where the author states none; all are authored. */
   export const PACKETS: readonly [string, ...string[]] = PACKET_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<AutoMovieArchetypeMachine.Model>({
+      "Merchant 4": true,
+      "Merchant 6": true,
+    }),
+  } as const;
 }

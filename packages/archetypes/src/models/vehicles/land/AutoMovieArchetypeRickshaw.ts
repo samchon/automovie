@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createRickshawArchetype } from "../../../internal/wheeled-carriages/createRickshawArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -79,4 +80,16 @@ export namespace AutoMovieArchetypeRickshaw {
      */
     model?: Model | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      edo89210382: true,
+      edo90360001: true,
+      powerhouse245268: true,
+    }),
+  } as const;
 }

@@ -9,6 +9,7 @@ import { GROOMING_BRUSH_BANDS } from "../../../internal/animal-care-props/GROOMI
 import { GROOMING_BRUSH_COLORS } from "../../../internal/animal-care-props/GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** A body brush for the coat of a horse. */
 export namespace AutoMovieArchetypeGroomingBrush {
@@ -84,4 +85,15 @@ export namespace AutoMovieArchetypeGroomingBrush {
 
   /** Each dimension's band, between the two brushes read. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = GROOMING_BRUSH_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      covalliero: true,
+      eziGroom: true,
+    }),
+  } as const;
 }

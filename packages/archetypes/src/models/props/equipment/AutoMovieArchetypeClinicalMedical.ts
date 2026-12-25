@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "../../../internal/clinical-medical/CLINICAL_COLORS";
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
@@ -597,4 +598,16 @@ export namespace AutoMovieArchetypeClinicalMedical {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      stethoscope: true,
+      syringe: true,
+      needleCap: true,
+      medicalThermometer: true,
+      bandageRoll: true,
+      stretcher: true,
+    }),
+  } as const;
 }

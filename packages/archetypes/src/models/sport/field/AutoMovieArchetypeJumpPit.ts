@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
@@ -110,4 +111,12 @@ export namespace AutoMovieArchetypeJumpPit {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = JUMP_PIT_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      longJump: true,
+      tripleJump: true,
+    }),
+  } as const;
 }

@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VAULTING_POLE_BANDS } from "../../../internal/sport-implements/VAULTING_POLE_BANDS";
 import { VAULTING_POLE_SERIES } from "../../../internal/sport-implements/VAULTING_POLE_SERIES";
 import { VAULTING_POLE_UNITS } from "../../../internal/sport-implements/VAULTING_POLE_UNITS";
@@ -149,4 +150,16 @@ export namespace AutoMovieArchetypeVaultingPole {
   export const BANDS: Readonly<
     Partial<Record<Exclude<Dimension, "length">, IAutoMovieModelBand>>
   > = VAULTING_POLE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    series: kindsOf<Series>({
+      "235": true,
+      "305": true,
+      "520": true,
+    }),
+  } as const;
 }

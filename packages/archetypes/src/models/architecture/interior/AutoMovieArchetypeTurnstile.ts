@@ -200,4 +200,7 @@ export namespace AutoMovieArchetypeTurnstile {
   export const REFERENCE: {
     readonly [K in Kind]: IReference<K>;
   } = TURNSTILE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

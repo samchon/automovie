@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createChariotArchetype } from "../../../internal/wheeled-carriages/createChariotArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -74,4 +75,19 @@ export namespace AutoMovieArchetypeChariot {
       | "carter333"
       | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<NonNullable<IParams["model"]>, "specimen">>({
+      carter120: true,
+      carter121: true,
+      carter122: true,
+      carter161: true,
+      carter332: true,
+      carter333: true,
+    }),
+  } as const;
 }

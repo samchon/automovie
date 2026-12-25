@@ -146,4 +146,7 @@ export namespace AutoMovieArchetypeQuadruped {
     camel: AutoMovieArchetypeCamel.create,
     deer: AutoMovieArchetypeDeer.create,
   } as const;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

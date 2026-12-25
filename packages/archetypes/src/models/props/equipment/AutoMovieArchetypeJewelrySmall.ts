@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { JEWELRY_UNITS } from "../../../internal/jewelry-small/JEWELRY_UNITS";
 import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
 import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
@@ -164,4 +165,13 @@ export namespace AutoMovieArchetypeJewelrySmall {
       mass: 0.008,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      earring: true,
+      bracelet: true,
+      decorativeHairpin: true,
+    }),
+  } as const;
 }

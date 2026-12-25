@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WOOD_STOCK_COLORS } from "../../../internal/wood-stock/WOOD_STOCK_COLORS";
 import { WOOD_STOCK_REFERENCE } from "../../../internal/wood-stock/WOOD_STOCK_REFERENCE";
 import { WOOD_STOCK_UNITS } from "../../../internal/wood-stock/WOOD_STOCK_UNITS";
@@ -161,4 +162,12 @@ export namespace AutoMovieArchetypeWoodStock {
     board: Readonly<Record<BoardDimension, number>>;
     sawhorse: ISawhorseMeasures;
   }> = WOOD_STOCK_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      board: true,
+      sawhorse: true,
+    }),
+  } as const;
 }

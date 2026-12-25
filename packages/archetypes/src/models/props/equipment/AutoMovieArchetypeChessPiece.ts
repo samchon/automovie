@@ -226,4 +226,7 @@ export namespace AutoMovieArchetypeChessPiece {
     /** Scene object ID, defaulting to `chessPiece`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

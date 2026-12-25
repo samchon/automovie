@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
@@ -126,4 +127,12 @@ export namespace AutoMovieArchetypeBarbell {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BARBELL_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      mens: true,
+      womens: true,
+    }),
+  } as const;
 }

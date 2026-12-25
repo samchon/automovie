@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { LIGHTER_BUILD } from "../../../internal/handheld-accessories/LIGHTER_BUILD";
 import { LIGHTER_COLORS } from "../../../internal/handheld-accessories/LIGHTER_COLORS";
@@ -109,4 +110,12 @@ export namespace AutoMovieArchetypeLighter {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Exclude<SmokingPropDrawModel, "specimen">>({
+      J26: true,
+      J25: true,
+    }),
+  } as const;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAIR_TIE_REFERENCE } from "../../../internal/hair-tie/HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "../../../internal/hair-tie/HAIR_TIE_UNITS";
 import { createHairTieArchetype } from "../../../internal/hair-tie/createHairTieArchetype";
@@ -106,4 +107,12 @@ export namespace AutoMovieArchetypeHairTie {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>
   > = HAIR_TIE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      elasticBand: true,
+      scrunchie: true,
+    }),
+  } as const;
 }

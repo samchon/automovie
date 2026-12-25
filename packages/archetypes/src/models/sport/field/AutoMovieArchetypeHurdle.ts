@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
 import { HURDLE_REFERENCE } from "../../../internal/track-apparatus/HURDLE_REFERENCE";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
@@ -131,4 +132,14 @@ export namespace AutoMovieArchetypeHurdle {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HURDLE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men110: true,
+      women100: true,
+      men400: true,
+      women400: true,
+    }),
+  } as const;
 }

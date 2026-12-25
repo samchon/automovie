@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
@@ -92,4 +93,14 @@ export namespace AutoMovieArchetypeBollard {
      */
     source?: "published" | "specimen";
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      "R-1007-04": true,
+      "R-1007-06": true,
+      "R-1007-08": true,
+      "R-1007-10": true,
+    }),
+  } as const;
 }

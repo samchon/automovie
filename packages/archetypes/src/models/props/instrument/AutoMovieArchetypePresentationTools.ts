@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
 import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
@@ -209,4 +210,14 @@ export namespace AutoMovieArchetypePresentationTools {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      whiteboardMarker: true,
+      whiteboardMarkerCap: true,
+      boardEraser: true,
+      laserPointer: true,
+    }),
+  } as const;
 }

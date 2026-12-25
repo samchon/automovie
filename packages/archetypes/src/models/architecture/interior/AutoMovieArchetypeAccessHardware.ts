@@ -9,6 +9,7 @@ import { ACCESS_BUILD } from "../../../internal/access-hardware/ACCESS_BUILD";
 import { ACCESS_COLORS } from "../../../internal/access-hardware/ACCESS_COLORS";
 import { ACCESS_UNITS } from "../../../internal/access-hardware/ACCESS_UNITS";
 import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares the hardware that opens a door: key, card, keypad or bell. */
 export namespace AutoMovieArchetypeAccessHardware {
@@ -229,4 +230,14 @@ export namespace AutoMovieArchetypeAccessHardware {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      key: true,
+      keycard: true,
+      accessKeypad: true,
+      doorbell: true,
+    }),
+  } as const;
 }

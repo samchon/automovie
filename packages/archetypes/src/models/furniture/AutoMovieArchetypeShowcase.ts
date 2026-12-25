@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SHOWCASE_MODELS } from "../../internal/storage-mechanisms/SHOWCASE_MODELS";
 import { SHOWCASE_COLORS } from "../../internal/storage-mechanisms/SHOWCASE_COLORS";
 import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
@@ -165,4 +166,15 @@ export namespace AutoMovieArchetypeShowcase {
     /** Scene object ID, defaulting to `showcase`. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      "PW/SC482": true,
+      "PW/SC702": true,
+    }),
+  } as const;
 }

@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import type { VIOLIN_SIZES } from "../../internal/instrument-construction/VIOLIN_SIZES";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
 import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
 import { VIOLIN_COLORS } from "../../internal/stringed-instruments/VIOLIN_COLORS";
@@ -97,7 +99,7 @@ export namespace AutoMovieArchetypeViolin {
   };
 
   /** The sizes violins are sold in. */
-  export type Size = "1/4" | "1/2" | "3/4" | "7/8" | "4/4";
+  export type Size = keyof typeof VIOLIN_SIZES;
 
   /** How a violin is made. */
   export interface IBuild
@@ -154,4 +156,15 @@ export namespace AutoMovieArchetypeViolin {
 
   /** The colors of a violin whose author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = VIOLIN_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    size: kindsOf<Size>({
+      "1/4": true,
+      "1/2": true,
+      "3/4": true,
+      "7/8": true,
+      "4/4": true,
+    }),
+  } as const;
 }

@@ -192,4 +192,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
   /** The authored colours of what stands beside a padded blade whose author states none. */
   export const COLORS: Readonly<Record<Exclude<Colored, "blade">, string>> =
     STAGE_BLADE_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

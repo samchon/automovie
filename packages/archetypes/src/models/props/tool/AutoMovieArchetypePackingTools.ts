@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_COLORS } from "../../../internal/packing-tools/PACKING_TOOLS_COLORS";
@@ -326,4 +327,12 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<IColors> = PACKING_TOOLS_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      boxCutter: true,
+      packingTapeDispenser: true,
+    }),
+  } as const;
 }

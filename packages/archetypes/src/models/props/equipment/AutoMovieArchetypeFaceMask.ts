@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FACE_MASK_BUILD } from "../../../internal/face-mask/FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "../../../internal/face-mask/FACE_MASK_COLORS";
 import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
@@ -228,4 +229,13 @@ export namespace AutoMovieArchetypeFaceMask {
       mass: 0.009,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      pleatedSurgical: true,
+      cloth: true,
+      respirator: true,
+    }),
+  } as const;
 }

@@ -354,4 +354,7 @@ export namespace AutoMovieArchetypeWindowCovering {
     curtainPanel: Readonly<Record<CurtainPanelDimension, number>>;
     blinds: Readonly<Record<BlindsDimension | "mass", number>>;
   }> = WINDOW_COVERING_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
 import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
@@ -47,4 +48,13 @@ export namespace AutoMovieArchetypeBowl {
     /** Selects one IKEA or Thomas bowl. A published bowl needs it without a seed. */
     model?: Model;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      ikea365: true,
+      sunnyDay18: true,
+      sunnyDayCereal: true,
+    }),
+  } as const;
 }

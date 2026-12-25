@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
@@ -128,4 +129,12 @@ export namespace AutoMovieArchetypeJavelin {
   > {
     return createJavelinArchetype(params, seed);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

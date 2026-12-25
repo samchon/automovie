@@ -206,4 +206,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     barcodeScanner: Readonly<Record<BarcodeScannerDimension | "mass", number>>;
     checkoutCounter: Readonly<Record<CheckoutCounterDimension | "mass", number>>;
   }> = RETAIL_CHECKOUT_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

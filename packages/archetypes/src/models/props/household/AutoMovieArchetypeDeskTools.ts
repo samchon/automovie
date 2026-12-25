@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DESK_TOOLS_BUILDS } from "../../../internal/desk-tools/DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_COLORS } from "../../../internal/desk-tools/DESK_TOOLS_COLORS";
 import { DESK_TOOLS_REFERENCE } from "../../../internal/desk-tools/DESK_TOOLS_REFERENCE";
@@ -373,4 +374,14 @@ export namespace AutoMovieArchetypeDeskTools {
     | IStampParams
     | IInkPadParams
     | IFolderParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      stapler: true,
+      rubberStamp: true,
+      inkPad: true,
+      fileFolder: true,
+    }),
+  } as const;
 }

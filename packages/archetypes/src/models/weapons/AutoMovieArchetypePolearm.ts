@@ -252,4 +252,7 @@ export namespace AutoMovieArchetypePolearm {
 
   /** The authored colours of a polearm whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = POLEARM_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

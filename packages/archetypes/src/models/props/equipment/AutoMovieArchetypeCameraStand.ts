@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CAMERA_STAND_BUILD } from "../../../internal/camera-stand/CAMERA_STAND_BUILD";
 import { CAMERA_STAND_COLORS } from "../../../internal/camera-stand/CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
@@ -201,4 +202,12 @@ export namespace AutoMovieArchetypeCameraStand {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      tripod: true,
+      ringLightStand: true,
+    }),
+  } as const;
 }

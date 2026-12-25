@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { TISSUE_BOX_UNITS } from "../../../internal/tissue-box/TISSUE_BOX_UNITS";
 import { createTissueBoxArchetype } from "../../../internal/tissue-box/createTissueBoxArchetype";
 import { TISSUE_BOX_COLORS } from "../../../internal/tissue-box/TISSUE_BOX_COLORS";
@@ -215,4 +216,12 @@ export namespace AutoMovieArchetypeTissueBox {
 
   /** Either kind's parameters. */
   export type IParams = IRectangularParams | ICubeParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      rectangular: true,
+      cube: true,
+    }),
+  } as const;
 }

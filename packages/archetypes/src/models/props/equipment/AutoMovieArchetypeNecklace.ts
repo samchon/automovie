@@ -181,4 +181,7 @@ export namespace AutoMovieArchetypeNecklace {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<MeasuredDimension, IAutoMovieModelBand>>>
   > = NECKLACE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

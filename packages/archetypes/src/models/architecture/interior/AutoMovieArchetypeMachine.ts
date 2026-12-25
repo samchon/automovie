@@ -185,4 +185,7 @@ export namespace AutoMovieArchetypeMachine {
   } as const satisfies Readonly<
     Record<Kind, (...args: never[]) => IAutoMovieModelDeclaration>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

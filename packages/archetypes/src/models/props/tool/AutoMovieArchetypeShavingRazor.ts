@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
 import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
 import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
@@ -106,4 +107,15 @@ export namespace AutoMovieArchetypeShavingRazor {
      */
     model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3"> | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">>({
+      edwinJagger: true,
+      gilletteMach3: true,
+    }),
+  } as const;
 }

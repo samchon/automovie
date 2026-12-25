@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
@@ -133,4 +134,12 @@ export namespace AutoMovieArchetypeTrafficCone {
     /** The road-class model, drawn from the seed when omitted. */
     model?: Model;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      "cone 18 in": true,
+      "cone 28 in": true,
+    }),
+  } as const;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
 import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 import { IRONING_SET_COLORS } from "../../../internal/ironing-set/IRONING_SET_COLORS";
@@ -373,4 +374,12 @@ export namespace AutoMovieArchetypeIroningSet {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<IColors> = IRONING_SET_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clothesIron: true,
+      ironingBoard: true,
+    }),
+  } as const;
 }

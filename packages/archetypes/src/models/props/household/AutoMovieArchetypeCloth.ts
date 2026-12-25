@@ -138,4 +138,7 @@ export namespace AutoMovieArchetypeCloth {
 
   /** No cloth has a sourced sampling range. */
   export const BANDS = { towel: {}, sheet: {}, flag: {} } as const;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: MODELS } as const;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
 import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
 import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
@@ -220,4 +221,12 @@ export namespace AutoMovieArchetypeHandFan {
       mass: 0.06,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      folding: true,
+      paddle: true,
+    }),
+  } as const;
 }

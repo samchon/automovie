@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
 import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
@@ -279,4 +280,13 @@ export namespace AutoMovieArchetypeWoodworkingTool {
       Readonly<{ leaves: number }>;
     chisel: Readonly<Record<ChiselDimension, number>>;
   }> = WOODWORKING_TOOLS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      sandingBlock: true,
+      measuringTape: true,
+      chisel: true,
+    }),
+  } as const;
 }

@@ -65,4 +65,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
       | "met26512"
       | "met21972";
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

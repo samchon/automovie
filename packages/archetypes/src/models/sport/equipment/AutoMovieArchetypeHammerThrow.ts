@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
@@ -123,4 +124,12 @@ export namespace AutoMovieArchetypeHammerThrow {
   > {
     return createHammerThrowArchetype(params, seed);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

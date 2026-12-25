@@ -128,4 +128,7 @@ export namespace AutoMovieArchetypeScenicStandard {
     /** The principal outline. */
     kind: "roundel";
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

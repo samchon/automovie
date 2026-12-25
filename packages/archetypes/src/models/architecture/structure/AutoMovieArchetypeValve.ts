@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VALVE_COLORS } from "../../../internal/plumbing-fixtures/VALVE_COLORS";
 import { VALVE_MODELS } from "../../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../../internal/plumbing-fixtures/VALVE_UNITS";
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeValve {
    * - `4in`: the 4 in (100 mm) valve.
    * - `6in`: the 6 in (150 mm) valve.
    */
-  export type Model = "4in" | "6in";
+  export type Model = keyof typeof VALVE_MODELS;
 
   /**
    * Each valve's figures, metres: NIBCO F-617-ON class 125
@@ -148,4 +149,7 @@ export namespace AutoMovieArchetypeValve {
     id?: string;
     location?: IAutoMovieCompilerLocation;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

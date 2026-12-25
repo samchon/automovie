@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { PHONE_MODELS } from "../../../internal/handheld-electronics/PHONE_MODELS";
@@ -66,7 +67,7 @@ export namespace AutoMovieArchetypePhone {
     | "topEdge";
 
   /** Apple's iPhone 16 and iPhone 16 Plus. */
-  export type Model = "iphone16" | "iphone16Plus";
+  export type Model = keyof typeof PHONE_MODELS;
 
   /** A maker's phone or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
@@ -186,4 +187,7 @@ export namespace AutoMovieArchetypePhone {
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = PHONE_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

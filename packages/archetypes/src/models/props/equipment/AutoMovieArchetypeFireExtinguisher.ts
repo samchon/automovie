@@ -5,6 +5,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
+import type { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 
 /** Declares a stored-pressure fire extinguisher. */
@@ -67,14 +68,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * The units: one maker's dry-chemical extinguishers by the pounds of agent
    * they hold, 2.5 to 30, or `specimen`, whose sizes the author states.
    */
-  export type Kind =
-    | "lb2_5"
-    | "lb5"
-    | "lb10"
-    | "lb10Short"
-    | "lb20"
-    | "lb30"
-    | "specimen";
+  export type Kind = keyof typeof FIRE_EXTINGUISHER_MODELS | "specimen";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -191,4 +185,19 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    kind: kindsOf<Exclude<Kind, "specimen">>({
+      lb2_5: true,
+      lb5: true,
+      lb10: true,
+      lb10Short: true,
+      lb20: true,
+      lb30: true,
+    }),
+  } as const;
 }

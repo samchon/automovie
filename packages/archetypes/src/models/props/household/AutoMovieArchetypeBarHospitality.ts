@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAR_HOSPITALITY_BUILD } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_COLORS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_REFERENCE } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_REFERENCE";
@@ -466,4 +467,14 @@ export namespace AutoMovieArchetypeBarHospitality {
     | IShakerCapParams
     | IEspressoParams
     | ITamperParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      cocktailShaker: true,
+      shakerCap: true,
+      espressoMachine: true,
+      tamper: true,
+    }),
+  } as const;
 }

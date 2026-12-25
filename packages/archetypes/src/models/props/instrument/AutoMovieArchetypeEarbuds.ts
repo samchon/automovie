@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { EARBUDS_BUILDS } from "../../../internal/earbuds/EARBUDS_BUILDS";
 import { EARBUDS_COLORS } from "../../../internal/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
@@ -239,4 +240,12 @@ export namespace AutoMovieArchetypeEarbuds {
       mass: 0.045,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      earbud: true,
+      chargingCase: true,
+    }),
+  } as const;
 }

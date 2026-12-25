@@ -394,4 +394,7 @@ export namespace AutoMovieArchetypeWheelchair {
     /** Stands each armrest on posts that lift off. Absent: they are fixed. */
     removableArmrests?: boolean;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

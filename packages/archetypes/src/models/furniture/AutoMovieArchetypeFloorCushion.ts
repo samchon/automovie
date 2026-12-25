@@ -219,4 +219,7 @@ export namespace AutoMovieArchetypeFloorCushion {
     pouf: Readonly<Record<PoufDimension | "mass", number>>;
     beanBag: Readonly<Record<BeanBagDimension | "mass", number>>;
   }> = FLOOR_CUSHION_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

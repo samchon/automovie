@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
 import { SURFBOARD_FIN_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
@@ -230,4 +231,16 @@ export namespace AutoMovieArchetypeSurfboard {
     /** The model's id, unique in a scene; `surfboard` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      "5'10": true,
+      "6'0": true,
+      "6'2": true,
+    }),
+  } as const;
 }

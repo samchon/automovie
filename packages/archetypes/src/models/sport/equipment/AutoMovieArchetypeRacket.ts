@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
 import { RACKET_MODELS } from "../../../internal/racquet-geometry/RACKET_MODELS";
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
@@ -190,4 +191,15 @@ export namespace AutoMovieArchetypeRacket {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = RACKET_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      tennis: true,
+      badminton: true,
+      squash: true,
+      tableTennis: true,
+      padel: true,
+    }),
+  } as const;
 }

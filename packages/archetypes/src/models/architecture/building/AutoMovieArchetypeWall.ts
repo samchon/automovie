@@ -177,4 +177,7 @@ export namespace AutoMovieArchetypeWall {
    */
   export const MODULE: Readonly<{ length: number; height: number }> =
     WALL_MASONRY_MODULE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
@@ -112,4 +113,12 @@ export namespace AutoMovieArchetypeDiscus {
   > {
     return createDiscusArchetype(params, seed);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { INSTRUMENT_ACCESSORY_BUILD } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_BUILD";
 import { INSTRUMENT_ACCESSORY_COLORS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_COLORS";
 import { INSTRUMENT_ACCESSORY_REFERENCE } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_REFERENCE";
@@ -249,4 +250,13 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     saxophoneStrap: Readonly<Record<SaxophoneStrapDimension, number>>;
     plectrum: Readonly<Record<PlectrumDimension, number>>;
   }> = INSTRUMENT_ACCESSORY_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      guitarStrap: true,
+      saxophoneStrap: true,
+      plectrum: true,
+    }),
+  } as const;
 }

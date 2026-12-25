@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAIR_CLIP_UNITS } from "../../../internal/hair-clip/HAIR_CLIP_UNITS";
 import { createBobbyPin } from "../../../internal/hair-clip/createBobbyPin";
 import { createClawClip } from "../../../internal/hair-clip/createClawClip";
@@ -264,4 +265,13 @@ export namespace AutoMovieArchetypeHairClip {
       mass: 0.02,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clawClip: true,
+      bobbyPin: true,
+      headband: true,
+    }),
+  } as const;
 }

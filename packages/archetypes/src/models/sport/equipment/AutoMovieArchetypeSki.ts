@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SKI_BANDS } from "../../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
 import { SKI_REFERENCE } from "../../../internal/sport-implements/SKI_REFERENCE";
@@ -165,4 +166,17 @@ export namespace AutoMovieArchetypeSki {
   /** The band of the drawn dimension. */
   export const BANDS: Readonly<Record<"thickness", IAutoMovieModelBand>> =
     SKI_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    size: kindsOf<Length>({
+      "163cm": true,
+      "169cm": true,
+      "175cm": true,
+      "180cm": true,
+    }),
+  } as const;
 }

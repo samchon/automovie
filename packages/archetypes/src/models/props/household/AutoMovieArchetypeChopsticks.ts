@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CHOPSTICKS_COLORS } from "../../../internal/handheld-accessories/CHOPSTICKS_COLORS";
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
 
@@ -91,4 +92,12 @@ export namespace AutoMovieArchetypeChopsticks {
     /** Whole mass, kilograms; 0.02 for a pair and half of it for one stick. */
     mass: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      pair: true,
+      single: true,
+    }),
+  } as const;
 }

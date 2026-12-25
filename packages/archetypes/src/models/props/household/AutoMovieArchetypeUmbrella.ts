@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_BUILD";
 import { UMBRELLA_COLORS } from "../../../internal/handheld-accessories/UMBRELLA_COLORS";
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
@@ -174,7 +175,7 @@ export namespace AutoMovieArchetypeUmbrella {
    * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
    * - `specimen`: any other, whose length, canopy and mass the author states.
    */
-  export type Model = "classic" | "exec" | "specimen";
+  export type Model = keyof typeof UMBRELLA_MODELS | "specimen";
 
   /**
    * Each read model whole: closed length, open canopy and mass,
@@ -184,4 +185,15 @@ export namespace AutoMovieArchetypeUmbrella {
    */
   export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> =
     UMBRELLA_MODELS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      classic: true,
+      exec: true,
+    }),
+  } as const;
 }

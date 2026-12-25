@@ -100,4 +100,7 @@ export namespace AutoMovieArchetypePaper {
 
   /** Format values accepted by `create`. */
   export const FORMATS: readonly Format[] = ["sheet", "foldedMap"];
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { format: FORMATS } as const;
 }

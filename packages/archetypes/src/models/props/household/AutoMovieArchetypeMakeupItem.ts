@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MAKEUP_ITEM_REFERENCE } from "../../../internal/makeup-item/MAKEUP_ITEM_REFERENCE";
 import { MAKEUP_ITEM_UNITS } from "../../../internal/makeup-item/MAKEUP_ITEM_UNITS";
 import { createMakeupBrush } from "../../../internal/makeup-item/createMakeupBrush";
@@ -396,4 +397,14 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      compactMirror: true,
+      makeupBrush: true,
+      mascaraTube: true,
+      mascaraWand: true,
+    }),
+  } as const;
 }

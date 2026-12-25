@@ -233,4 +233,7 @@ export namespace AutoMovieArchetypeHat {
 
   /** Spans in metres and mass in kilograms, with the style selecting them. */
   export type IParams = IBrimHat | ICap | IBeanie;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { style: STYLES } as const;
 }

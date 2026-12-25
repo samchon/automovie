@@ -223,4 +223,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     clothesHanger: Readonly<Record<ClothesHangerDimension | "mass", number>>;
     garmentRack: Readonly<Record<GarmentRackDimension | "mass", number>>;
   }> = GARMENT_STORAGE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

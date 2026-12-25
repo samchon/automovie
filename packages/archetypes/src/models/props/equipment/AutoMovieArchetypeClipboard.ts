@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
@@ -98,4 +99,12 @@ export namespace AutoMovieArchetypeClipboard {
    * metres. Model mass is in kilograms.
    */
   export type Dimension = keyof IClip | keyof ISize;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<StationeryDrawModel>({
+      "56055": true,
+      "604037": true,
+    }),
+  } as const;
 }

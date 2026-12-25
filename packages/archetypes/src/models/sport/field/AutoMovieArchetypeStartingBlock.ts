@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STARTING_BLOCK_REFERENCE";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
@@ -156,4 +157,15 @@ export namespace AutoMovieArchetypeStartingBlock {
     /** The model's id, unique in a scene; `startingBlock` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      "PBS-01": true,
+      "PBS15-02-W": true,
+    }),
+  } as const;
 }

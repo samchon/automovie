@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createCostumeMailArchetype } from "../../internal/costume-fittings/createCostumeMailArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -58,4 +59,14 @@ export namespace AutoMovieArchetypeCostumeMail {
     /** A model from this form's catalogue. */
     model?: Model;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      met34324: true,
+      met22415: true,
+      met633538: true,
+      met27635: true,
+    }),
+  } as const;
 }

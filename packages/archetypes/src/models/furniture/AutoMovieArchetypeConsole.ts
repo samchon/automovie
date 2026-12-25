@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CONSOLE_COLORS } from "../../internal/table-geometry/CONSOLE_COLORS";
 import { CONSOLE_REFERENCE } from "../../internal/table-geometry/CONSOLE_REFERENCE";
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
@@ -118,4 +119,16 @@ export namespace AutoMovieArchetypeConsole {
   /** The sizes a console has until its author states others. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CONSOLE_REFERENCE;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    size: kindsOf<Exclude<Size, "specimen">>({
+      "48in": true,
+      "60in": true,
+      "72in": true,
+    }),
+  } as const;
 }

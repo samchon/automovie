@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
 import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUEEZE_TUBE_COLORS";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
@@ -71,4 +72,23 @@ export namespace AutoMovieArchetypeSqueezeTube {
      */
     model?: Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3"> | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">>({
+      alltub13_5: true,
+      alltub19: true,
+      alltub22: true,
+      alltub25: true,
+      alltub28: true,
+      alltub30: true,
+      alltub35: true,
+      alltub38: true,
+      alltub40: true,
+      alltub50: true,
+    }),
+  } as const;
 }

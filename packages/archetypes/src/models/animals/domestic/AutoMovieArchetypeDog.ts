@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DOG_COLORS } from "../../../internal/quadruped-anatomy/DOG_COLORS";
 import { DOG_RECIPE_MODELS } from "../../../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
 import { type DogCohort } from "../../../internal/quadruped-anatomy/DogCohort";
@@ -115,4 +116,13 @@ export namespace AutoMovieArchetypeDog {
       >
     >
   > = DOG_RECIPE_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    cohort: kindsOf<DogCohort>({
+      pet: true,
+      show: true,
+      sled: true,
+    }),
+  } as const;
 }

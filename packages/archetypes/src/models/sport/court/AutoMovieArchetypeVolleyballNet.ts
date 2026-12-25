@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
 import { VOLLEYBALL_NET_BANDS } from "../../../internal/field-and-court/VOLLEYBALL_NET_BANDS";
 import { VOLLEYBALL_NET_UNITS } from "../../../internal/field-and-court/VOLLEYBALL_NET_UNITS";
@@ -134,4 +135,12 @@ export namespace AutoMovieArchetypeVolleyballNet {
   /** The sizes the rules give. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     VOLLEYBALL_NET_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    net: kindsOf<Net>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

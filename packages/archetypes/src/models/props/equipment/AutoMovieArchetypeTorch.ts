@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
 import { TORCH_UNITS } from "../../../internal/practical-lighting/TORCH_UNITS";
@@ -128,4 +129,12 @@ export namespace AutoMovieArchetypeTorch {
    * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
   export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      twoCellD: true,
+      threeCellD: true,
+    }),
+  } as const;
 }

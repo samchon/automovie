@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_REFERENCE } from "../../../internal/ritual-props/RITUAL_PROPS_REFERENCE";
 import { RITUAL_PROPS_UNITS } from "../../../internal/ritual-props/RITUAL_PROPS_UNITS";
@@ -341,4 +342,14 @@ export namespace AutoMovieArchetypeRitualProps {
     incenseStick: Readonly<Record<IncenseStickDimension, number>>;
     incenseBurner: Readonly<Record<IncenseBurnerDimension, number>>;
   }> = RITUAL_PROPS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      meditationCushion: true,
+      prayerMat: true,
+      incenseStick: true,
+      incenseBurner: true,
+    }),
+  } as const;
 }

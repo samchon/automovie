@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SKATEBOARD_MODELS } from "../../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "../../../internal/sport-implements/SKATEBOARD_REFERENCE";
 import { SKATEBOARD_UNITS } from "../../../internal/sport-implements/SKATEBOARD_UNITS";
@@ -190,4 +191,15 @@ export namespace AutoMovieArchetypeSkateboard {
     /** The model's id, unique in a scene; `skateboard` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      "7.75x31.75": true,
+      "8.5x33.5": true,
+    }),
+  } as const;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SHOT_BANDS } from "../../../internal/sport-implements/SHOT_BANDS";
 import { SHOT_REFERENCE } from "../../../internal/sport-implements/SHOT_REFERENCE";
 import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
@@ -93,4 +94,12 @@ export namespace AutoMovieArchetypeShot {
   > {
     return createShotArchetype(params, seed);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

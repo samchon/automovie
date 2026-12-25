@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createSignPostArchetype } from "../../../internal/street-fixtures/createSignPostArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
@@ -108,4 +109,12 @@ export namespace AutoMovieArchetypeSignPost {
      */
     source?: "published" | "specimen";
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      "STOP 30 in": true,
+      "STOP 36 in": true,
+    }),
+  } as const;
 }

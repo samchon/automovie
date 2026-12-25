@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
@@ -43,7 +44,7 @@ export namespace AutoMovieArchetypeLaptop {
    * - `air13`: the 13-inch, 30.41 by 21.5 cm and 1.24 kg.
    * - `air15`: the 15-inch, 34.04 by 23.76 cm and 1.51 kg.
    */
-  export type Model = "air13" | "air15";
+  export type Model = keyof typeof LAPTOP_MODELS;
 
   /** The model's lengths in metres and mass in kilograms. */
   export type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
@@ -201,4 +202,7 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** No dimension has a sampling range; every figure is a model's or the author's. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

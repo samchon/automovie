@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
 import { PAYMENT_COLORS } from "../../../internal/payment-hardware/PAYMENT_COLORS";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
@@ -232,4 +233,12 @@ export namespace AutoMovieArchetypePaymentHardware {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      paymentCard: true,
+      cardTerminal: true,
+    }),
+  } as const;
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
@@ -181,4 +182,15 @@ export namespace AutoMovieArchetypeRowingMachine {
 
   /** Every size is stated or the reference machine's, so no dimension has a band. */
   export const BANDS = {} as const;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    legs: kindsOf<Legs>({
+      standard: true,
+      tall: true,
+    }),
+  } as const;
 }

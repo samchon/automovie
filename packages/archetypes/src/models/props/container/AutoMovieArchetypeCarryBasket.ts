@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BASKET_COLOR } from "../../../internal/tableware-geometry/BASKET_COLOR";
 import { BASKET_MODELS } from "../../../internal/tableware-geometry/BASKET_MODELS";
 import { BASKET_UNITS } from "../../../internal/tableware-geometry/BASKET_UNITS";
@@ -102,4 +103,15 @@ export namespace AutoMovieArchetypeCarryBasket {
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BASKET_UNITS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      risatorp25: true,
+      risatorp42: true,
+    }),
+  } as const;
 }

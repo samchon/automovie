@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PLAYING_CARD_COLORS } from "../../../internal/handheld-accessories/PLAYING_CARD_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
@@ -104,4 +105,14 @@ export namespace AutoMovieArchetypePlayingCard {
     /** Mass in kilograms. */
     mass: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    suit: kindsOf<Suit>({
+      hearts: true,
+      diamonds: true,
+      clubs: true,
+      spades: true,
+    }),
+  } as const;
 }

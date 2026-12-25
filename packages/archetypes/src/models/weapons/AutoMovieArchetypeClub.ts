@@ -161,4 +161,7 @@ export namespace AutoMovieArchetypeClub {
     bat: AutoMovieArchetypeBaseballBat.create,
     baton: AutoMovieArchetypePracticeBaton.create,
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -75,4 +75,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     /** What the bow is built of; what the kind is built of where absent. */
     build?: Partial<AutoMovieArchetypeBow.IHandBow>;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

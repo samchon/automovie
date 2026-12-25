@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_BUILD } from "../../../internal/building-openings/SALOON_DOOR_BUILD";
 import { SALOON_DOOR_OPENINGS } from "../../../internal/building-openings/SALOON_DOOR_OPENINGS";
@@ -148,4 +149,13 @@ export namespace AutoMovieArchetypeSaloonDoor {
   export const BANDS: Readonly<
     Record<"height" | "thickness", IAutoMovieModelBand>
   > = SALOON_DOOR_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    size: kindsOf<Opening>({
+      "30in": true,
+      "32in": true,
+      "36in": true,
+    }),
+  } as const;
 }

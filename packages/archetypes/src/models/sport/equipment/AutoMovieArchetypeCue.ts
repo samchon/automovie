@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CUE_BANDS } from "../../../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../../../internal/sport-implements/CUE_BUTTS";
 import { CUE_REFERENCE } from "../../../internal/sport-implements/CUE_REFERENCE";
@@ -156,4 +157,22 @@ export namespace AutoMovieArchetypeCue {
   export const BANDS: Readonly<
     Partial<Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieModelBand>>
   > = CUE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    buttSize: kindsOf<Butt>({
+      standard: true,
+      skinny: true,
+      average: true,
+    }),
+    shaft: kindsOf<Shaft>({
+      "11.5mm": true,
+      "12mm": true,
+      "12.5mm": true,
+      "13mm": true,
+    }),
+  } as const;
 }

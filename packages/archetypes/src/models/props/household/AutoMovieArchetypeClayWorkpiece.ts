@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLAY_WORKPIECE_BANDS } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_BANDS";
 import { CLAY_WORKPIECE_PROFILES } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_REFERENCE } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_REFERENCE";
@@ -184,4 +185,14 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
   > = CLAY_WORKPIECE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      mound: true,
+      opened: true,
+      cylinder: true,
+      vessel: true,
+    }),
+  } as const;
 }

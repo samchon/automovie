@@ -124,4 +124,7 @@ export namespace AutoMovieArchetypeStageFootwear {
     /** What differs from {@link COLORS} of its kind, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

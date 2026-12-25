@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { TIE_SIZES } from "../../../internal/mounted-fixtures/TIE_SIZES";
 import { createObstacleArchetype } from "../../../internal/mounted-fixtures/createObstacleArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
@@ -130,12 +131,12 @@ export namespace AutoMovieArchetypeObstacle {
    * A crosstie's sections read, depth by face in inches: FOR-108's most common
    * 7 x 9 and its 6 x 8 and 7 x 8.
    */
-  export type Section = "7x9in" | "6x8in" | "7x8in";
+  export type Section = keyof typeof TIE_SIZES.section;
   /**
    * A crosstie's lengths read: FOR-108's most common 8 ft 6 in, its standard 8
    * ft and its 9 ft.
    */
-  export type TieLength = "8ft6in" | "8ft" | "9ft";
+  export type TieLength = keyof typeof TIE_SIZES.length;
   /** The saved obstacle kind and optional authored dimensions. */
   export type IParams = ICrosstieParams | IOtherObstacleParams;
   /**
@@ -187,4 +188,7 @@ export namespace AutoMovieArchetypeObstacle {
     /** The model's id, unique in a scene; `obstacle` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

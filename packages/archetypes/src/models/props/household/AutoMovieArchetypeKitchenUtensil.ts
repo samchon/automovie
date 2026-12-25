@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { KITCHEN_UTENSIL_REFERENCE } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_REFERENCE";
 import { KITCHEN_UTENSIL_UNITS } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_UNITS";
 import { createGrater } from "../../../internal/kitchen-utensil/createGrater";
@@ -431,4 +432,16 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | ISpatulaParams
     | IWhiskParams
     | ITongsParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      peeler: true,
+      grater: true,
+      rollingPin: true,
+      spatula: true,
+      whisk: true,
+      tongs: true,
+    }),
+  } as const;
 }

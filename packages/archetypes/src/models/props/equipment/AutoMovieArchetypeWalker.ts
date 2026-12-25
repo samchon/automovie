@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
 import { ROLLATOR_COLORS as ROLLATOR_PAINT } from "../../../internal/mobility-aid-geometry/ROLLATOR_COLORS";
 import { WALKER_FRAME_BUILD } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_BUILD";
@@ -308,4 +309,12 @@ export namespace AutoMovieArchetypeWalker {
     seatFoldTravel: 80,
     mass: 7,
   } as const satisfies Readonly<Record<RollatorDimension, number>>;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    variant: kindsOf<NonNullable<(IParams | IRollatorParams)["variant"]>>({
+      standard: true,
+      rollator: true,
+    }),
+  } as const;
 }

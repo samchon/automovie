@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
 import { createDraggedArchetype } from "../../../internal/wheeled-carriages/createDraggedArchetype";
@@ -168,4 +169,14 @@ export namespace AutoMovieArchetypeDragged {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = DRAGGED_UNITS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      plough: true,
+      harrow: true,
+      log: true,
+      sledge: true,
+    }),
+  } as const;
 }

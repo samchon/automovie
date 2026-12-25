@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeControl {
   });
 
   /** The DIN 6337 ball levers read, by their length l1 in millimetres. */
-  export type Lever = "63" | "80" | "100" | "125" | "160";
+  export type Lever = keyof typeof CONTROL_LEVERS;
 
   /**
    * A lever's figures, its model's, metres and kilograms: `length` from the
@@ -224,4 +224,7 @@ export namespace AutoMovieArchetypeControl {
     /** The model's id, unique in a scene; `control` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

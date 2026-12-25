@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
 import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
 import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
@@ -396,4 +397,12 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<IColors> = HAIR_CARE_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      hairbrush: true,
+      hairdryer: true,
+    }),
+  } as const;
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
 import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
@@ -121,4 +122,15 @@ export namespace AutoMovieArchetypeSled {
 
   /** The band of each free dimension. */
   export const BANDS = {} as const;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      Slice: true,
+      "Echo Dog": true,
+    }),
+  } as const;
 }

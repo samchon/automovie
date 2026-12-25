@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
@@ -425,4 +426,16 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     matchStick: Readonly<Record<MatchStickDimension, number>>;
     chessClock: Readonly<Record<ChessClockDimension, number>>;
   }> = TABLETOP_SOCIAL_PROPS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      cardDeck: true,
+      cardHand: true,
+      singleCard: true,
+      matchbox: true,
+      matchStick: true,
+      chessClock: true,
+    }),
+  } as const;
 }

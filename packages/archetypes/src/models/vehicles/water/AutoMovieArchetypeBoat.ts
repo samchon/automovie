@@ -500,4 +500,7 @@ export namespace AutoMovieArchetypeBoat {
      */
     ledge: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

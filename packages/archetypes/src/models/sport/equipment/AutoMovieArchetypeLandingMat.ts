@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LANDING_MAT_COLOR } from "../../../internal/sport-implements/LANDING_MAT_COLOR";
 import { LANDING_MAT_PADS } from "../../../internal/sport-implements/LANDING_MAT_PADS";
 import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDING_MAT_REFERENCE";
@@ -106,4 +107,12 @@ export namespace AutoMovieArchetypeLandingMat {
     /** The model's id, unique in a scene; `landingMat` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      highJump: true,
+      poleVault: true,
+    }),
+  } as const;
 }

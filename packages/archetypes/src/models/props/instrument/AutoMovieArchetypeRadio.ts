@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { RADIO_MODELS } from "../../../internal/handheld-electronics/RADIO_MODELS";
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeRadio {
    * - `liIon2250`: the 2250 mAh Li-ion battery, 44 mm and 346 g.
    * - `liIon2900`: the 2900 mAh Li-ion battery, 44 mm and 348 g.
    */
-  export type Model = "nimh1400" | "liIon1600" | "liIon2250" | "liIon2900";
+  export type Model = keyof typeof RADIO_MODELS;
 
   /**
    * Case width, height and battery-dependent thickness in metres, without the
@@ -170,4 +171,7 @@ export namespace AutoMovieArchetypeRadio {
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = RADIO_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

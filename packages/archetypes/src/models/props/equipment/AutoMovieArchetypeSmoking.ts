@@ -98,4 +98,7 @@ export namespace AutoMovieArchetypeSmoking {
     cigarette: AutoMovieArchetypeCigarette.create,
     lighter: AutoMovieArchetypeLighter.create,
   } as const satisfies Readonly<Record<Kind, unknown>>;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

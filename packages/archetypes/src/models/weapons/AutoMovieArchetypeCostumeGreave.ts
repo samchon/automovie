@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createCostumeGreaveArchetype } from "../../internal/costume-fittings/createCostumeGreaveArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -56,4 +57,12 @@ export namespace AutoMovieArchetypeCostumeGreave {
       /** A model from this form's catalogue. */
       model?: Model;
     };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      met22970: true,
+      met22276: true,
+    }),
+  } as const;
 }

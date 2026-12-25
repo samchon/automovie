@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STYLUS_BANDS } from "../../../internal/digital-stylus/STYLUS_BANDS";
 import { STYLUS_COLORS } from "../../../internal/digital-stylus/STYLUS_COLORS";
 import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
@@ -142,4 +143,12 @@ export namespace AutoMovieArchetypeStylus {
    * No product was measured for it. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Record<Authored, number>> = STYLUS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      surfacePen: true,
+      proPen2: true,
+    }),
+  } as const;
 }

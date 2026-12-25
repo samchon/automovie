@@ -209,4 +209,7 @@ export namespace AutoMovieArchetypeBin {
     /** The model's id, unique in a scene; `bin` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

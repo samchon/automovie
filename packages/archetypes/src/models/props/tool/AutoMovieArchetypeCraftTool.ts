@@ -249,4 +249,7 @@ export namespace AutoMovieArchetypeCraftTool {
 
   /** A tool's sizes, metres and kilograms. */
   export interface ISize extends Partial<Record<Dimension, number>> {}
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

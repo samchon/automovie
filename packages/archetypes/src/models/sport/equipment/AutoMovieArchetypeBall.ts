@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BALL_BUILD_BANDS } from "../../../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_FORMS } from "../../../internal/ball-equipment/BALL_BUILD_FORMS";
 import { BALL_BUILD_REFERENCE } from "../../../internal/ball-equipment/BALL_BUILD_REFERENCE";
@@ -193,4 +194,30 @@ export namespace AutoMovieArchetypeBall {
   export const REFERENCE: Readonly<
     Partial<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>>
   > = BALL_BUILD_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      football: true,
+      futsal: true,
+      basketball: true,
+      volleyball: true,
+      handball: true,
+      tennis: true,
+      tableTennis: true,
+      padel: true,
+      squash: true,
+      baseball: true,
+      softball: true,
+      golf: true,
+      cricket: true,
+      bowling: true,
+      pool: true,
+      rugby: true,
+      americanFootball: true,
+      fieldHockey: true,
+      lacrosse: true,
+      puck: true,
+    }),
+  } as const;
 }

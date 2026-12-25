@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeRemote {
   export type Affordance = "button" | "grip" | "pinch" | `key${number}`;
 
   /** Apple's Siri Remote. */
-  export type Model = "siri";
+  export type Model = keyof typeof REMOTE_MODELS;
 
   /** A maker's remote or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
@@ -133,4 +134,7 @@ export namespace AutoMovieArchetypeRemote {
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = REMOTE_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

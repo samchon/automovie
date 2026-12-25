@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createStageHolsterArchetype } from "../../internal/stage-prop-geometry/createStageHolsterArchetype";
 import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
@@ -58,4 +59,13 @@ export namespace AutoMovieArchetypeStageHolster {
     /** A ride height from Safariland's catalogue. */
     model?: AutoMovieArchetypeHolster.Ride;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<AutoMovieArchetypeHolster.Ride>({
+      midRide: true,
+      lowRide: true,
+      highRide: true,
+    }),
+  } as const;
 }

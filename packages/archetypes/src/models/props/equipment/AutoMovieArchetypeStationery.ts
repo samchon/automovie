@@ -150,4 +150,7 @@ export namespace AutoMovieArchetypeStationery {
   /** Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
   export const PRODUCER_VARIANTS: Readonly<IProducerVariants> =
     STATIONERY_PRODUCER_VARIANTS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

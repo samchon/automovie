@@ -435,4 +435,7 @@ export namespace AutoMovieArchetypeHandgun {
   export const BANDS: Readonly<
     Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HANDGUN_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { frame: FRAMES } as const;
 }

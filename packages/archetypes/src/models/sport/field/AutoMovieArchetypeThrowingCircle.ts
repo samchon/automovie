@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { THROWING_CIRCLE_BANDS } from "../../../internal/sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
@@ -176,4 +177,14 @@ export namespace AutoMovieArchetypeThrowingCircle {
   export const BANDS: Readonly<
     Record<Event, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = THROWING_CIRCLE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    event: kindsOf<Event>({
+      shot: true,
+      discus: true,
+      hammer: true,
+      javelin: true,
+    }),
+  } as const;
 }

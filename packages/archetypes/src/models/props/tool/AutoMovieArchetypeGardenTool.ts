@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GARDEN_TOOLS_BANDS } from "../../../internal/garden-tools/GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "../../../internal/garden-tools/GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "../../../internal/garden-tools/GARDEN_TOOLS_FORMS";
@@ -423,4 +424,15 @@ export namespace AutoMovieArchetypeGardenTool {
 
   /** Each kind's authored colors. */
   export const COLORS: IColors = GARDEN_TOOLS_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      handTrowel: true,
+      pruningShears: true,
+      seedling: true,
+      seedlingPlug: true,
+      nurseryPot: true,
+    }),
+  } as const;
 }

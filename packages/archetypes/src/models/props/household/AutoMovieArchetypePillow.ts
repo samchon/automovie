@@ -150,4 +150,7 @@ export namespace AutoMovieArchetypePillow {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
   > = PILLOW_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

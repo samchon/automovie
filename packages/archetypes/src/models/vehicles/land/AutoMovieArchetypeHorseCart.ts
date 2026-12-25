@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -92,4 +93,15 @@ export namespace AutoMovieArchetypeHorseCart {
     /** Which read shafts, for `multiUse`; drawn from the seed when absent. */
     shaft?: AutoMovieArchetypeCart.Shaft;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      multiUse: true,
+      dennettGig: true,
+    }),
+  } as const;
 }

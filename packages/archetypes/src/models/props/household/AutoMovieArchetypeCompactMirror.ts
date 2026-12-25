@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLAMSHELL_BUILD } from "../../../internal/compact-mirror/CLAMSHELL_BUILD";
 import { COMPACT_MIRROR_COLORS } from "../../../internal/compact-mirror/COMPACT_MIRROR_COLORS";
 import { COMPACT_MIRROR_REFERENCE } from "../../../internal/compact-mirror/COMPACT_MIRROR_REFERENCE";
@@ -241,4 +242,12 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** Scene object ID, defaulting to `compactMirror`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clamshellCompact: true,
+      handMirror: true,
+    }),
+  } as const;
 }

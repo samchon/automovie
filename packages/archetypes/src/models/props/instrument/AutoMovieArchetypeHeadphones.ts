@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HEADPHONES_UNITS } from "../../../internal/headphones/HEADPHONES_UNITS";
 import { createHeadphonesArchetype } from "../../../internal/headphones/createHeadphonesArchetype";
 import { HEADPHONES_BUILD } from "../../../internal/headphones/HEADPHONES_BUILD";
@@ -192,4 +193,12 @@ export namespace AutoMovieArchetypeHeadphones {
       mass: 0.19,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      overEar: true,
+      onEar: true,
+    }),
+  } as const;
 }

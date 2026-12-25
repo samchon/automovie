@@ -55,4 +55,7 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
     /** The profile with the required outline. */
     kind: Kind;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

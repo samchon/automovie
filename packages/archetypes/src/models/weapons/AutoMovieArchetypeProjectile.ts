@@ -438,4 +438,7 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** The authored colours of a projectile whose author states none; a ball has its own in `BALLS`. */
   export const COLORS: Readonly<Record<Exclude<Colored, "ball">, string>> = PROJECTILE_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

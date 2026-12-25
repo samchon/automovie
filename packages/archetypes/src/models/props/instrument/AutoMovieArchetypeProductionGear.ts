@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PRODUCTION_BUILD } from "../../../internal/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
 import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
@@ -384,4 +385,13 @@ export namespace AutoMovieArchetypeProductionGear {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clapperboard: true,
+      boomPole: true,
+      tripodCameraRig: true,
+    }),
+  } as const;
 }

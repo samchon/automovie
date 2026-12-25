@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MOUSE_BUILD } from "../../../internal/computer-mouse/MOUSE_BUILD";
 import { MOUSE_COLORS } from "../../../internal/computer-mouse/MOUSE_COLORS";
 import { MOUSE_UNITS } from "../../../internal/computer-mouse/MOUSE_UNITS";
@@ -212,4 +213,12 @@ export namespace AutoMovieArchetypeComputerMouse {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      mouse: true,
+      mousepad: true,
+    }),
+  } as const;
 }

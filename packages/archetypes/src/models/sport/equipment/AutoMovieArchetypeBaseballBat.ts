@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
@@ -136,4 +137,17 @@ export namespace AutoMovieArchetypeBaseballBat {
 
   /** The authored colours of a baseball bat whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = BASEBALL_BAT_COLORS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>({
+      s154: true,
+      s155: true,
+      t153: true,
+      t156: true,
+    }),
+  } as const;
 }
