@@ -71,4 +71,17 @@ export namespace AutoMovieArchetypeHammer {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured hammer.
+   */
+  export const REFERENCE: Readonly<
+    Record<"length" | "gripDiameter" | "mass" | "headMass", number>
+  > = {
+    length: 0.3302,
+    gripDiameter: 0.035,
+    mass: 0.675,
+    headMass: 0.448,
+  };
 }

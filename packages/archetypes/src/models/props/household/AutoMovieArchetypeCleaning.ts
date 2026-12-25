@@ -132,4 +132,16 @@ export namespace AutoMovieArchetypeCleaning {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference measurements for each cleaning kind, for display and for callers
+   * without a weighed sponge.
+   */
+  export const REFERENCE: Readonly<{
+    cloth: Readonly<Record<string, never>>;
+    sponge: Readonly<Record<"mass", number>>;
+  }> = {
+    cloth: {},
+    sponge: { mass: 0.012 },
+  };
 }

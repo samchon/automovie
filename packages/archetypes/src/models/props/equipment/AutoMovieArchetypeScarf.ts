@@ -182,6 +182,11 @@ export namespace AutoMovieArchetypeScarf {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    drape: ["flat", "drapedOpen", "singleLoop", "parisKnot"] as readonly Drape[],
+  } as const;
+
   /**
    * One layout of each drape for display and for callers without a measured
    * scarf. Its sizes are estimates that an author can state over.

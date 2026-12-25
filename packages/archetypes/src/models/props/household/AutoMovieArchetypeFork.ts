@@ -71,4 +71,16 @@ export namespace AutoMovieArchetypeFork {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * Reference blade and grip measurements in metres, for display and for
+   * callers without a measured fork.
+   */
+  export const REFERENCE: Readonly<
+    Record<"blade" | "bladeWidth" | "gripDiameter", number>
+  > = {
+    blade: 0.045,
+    bladeWidth: 0.025,
+    gripDiameter: 0.0095,
+  };
 }

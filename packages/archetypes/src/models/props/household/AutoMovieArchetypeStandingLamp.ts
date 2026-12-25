@@ -169,4 +169,16 @@ export namespace AutoMovieArchetypeStandingLamp {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference mass for a table lamp, for display and for callers without a
+   * weighed table lamp. Floor lamps use their published mass.
+   */
+  export const REFERENCE: Readonly<{
+    tableLamp: Readonly<Record<"mass", number>>;
+    floorLamp: Readonly<Record<string, never>>;
+  }> = {
+    tableLamp: { mass: 0.81 },
+    floorLamp: {},
+  };
 }

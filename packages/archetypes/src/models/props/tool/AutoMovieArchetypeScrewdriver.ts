@@ -78,4 +78,12 @@ export namespace AutoMovieArchetypeScrewdriver {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * Reference handle grip diameter in metres, for display and for callers
+   * without a measured screwdriver handle.
+   */
+  export const REFERENCE: Readonly<Record<"gripDiameter", number>> = {
+    gripDiameter: 0.035,
+  };
 }

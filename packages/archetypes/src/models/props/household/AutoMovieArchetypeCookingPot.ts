@@ -155,4 +155,13 @@ export namespace AutoMovieArchetypeCookingPot {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = { saucepan: VESSEL_BANDS.saucepan, stockpot: VESSEL_BANDS.stockpot };
+
+  /**
+   * Reference mass in kilograms for each cooking-pot kind, for display and for
+   * callers without a weighed pot.
+   */
+  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<"mass", number>>>> = {
+    saucepan: { mass: 1.1 },
+    stockpot: { mass: 2.4 },
+  };
 }

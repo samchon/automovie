@@ -88,4 +88,12 @@ export namespace AutoMovieArchetypeFishingRod {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * Reference handle shaft diameter in metres, for display and for callers
+   * without a measured rod handle.
+   */
+  export const REFERENCE: Readonly<Record<"shaftDiameter", number>> = {
+    shaftDiameter: 0.035,
+  };
 }

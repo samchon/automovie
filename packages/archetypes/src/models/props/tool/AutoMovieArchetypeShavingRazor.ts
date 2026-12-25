@@ -127,4 +127,17 @@ export namespace AutoMovieArchetypeShavingRazor {
   export const MODELS: Readonly<
     Record<keyof typeof GROOMING_PROP_DRAW_MODELS.razor, GroomingPropDrawFigures>
   > = GROOMING_PROP_DRAW_MODELS.razor;
+
+  /**
+   * Reference handle and cartridge measurements in metres, for display and for
+   * callers without a measured shaving razor.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "width" | "headWidth" | "headHeight" | "headLength">
+  > = {
+    width: 0.014,
+    headWidth: 0.04,
+    headHeight: 0.0224,
+    headLength: 0.015,
+  };
 }

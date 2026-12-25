@@ -105,4 +105,12 @@ export namespace AutoMovieArchetypeForestAxe {
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
   > = FOREST_AXE_BANDS;
+
+  /**
+   * Reference poll inset in metres, for display and for callers without a
+   * measured poll inset.
+   */
+  export const REFERENCE: Readonly<Record<"pollInset", number>> = {
+    pollInset: 0.02,
+  };
 }

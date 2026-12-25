@@ -181,4 +181,23 @@ export namespace AutoMovieArchetypeFood {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference specimen measurements for each food kind, for display and for
+   * callers without measured food.
+   */
+  export const REFERENCE = {
+    bread: {
+      length: 0.3,
+      width: 0.11,
+      height: 0.08,
+      tearTravel: 0.13,
+      mass: 0.6,
+    },
+    apple: {},
+    drumstick: {
+      length: 0.12,
+      diameter: 0.045,
+    },
+  } as const;
 }

@@ -364,4 +364,12 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+
+  /**
+   * Reference key-field margin in metres, for display and for callers without
+   * a measured keyboard margin.
+   */
+  export const REFERENCE: Readonly<Pick<ICommonParams, "margin">> = {
+    margin: 0.01,
+  };
 }

@@ -196,4 +196,13 @@ export namespace AutoMovieArchetypeUmbrella {
       exec: true,
     }),
   } as const;
+
+  /**
+   * Reference handle grip diameter and resting state, for display and for
+   * callers without a measured umbrella handle.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "gripDiameter" | "open">> = {
+    gripDiameter: 0.035,
+    open: false,
+  };
 }

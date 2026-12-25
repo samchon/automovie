@@ -110,4 +110,13 @@ export namespace AutoMovieArchetypeServingTray {
       smula: true,
     }),
   } as const;
+
+  /**
+   * Reference wall thickness and mass in metres and kilograms, for display and
+   * for callers without a measured serving tray.
+   */
+  export const REFERENCE: Readonly<Record<"mass" | "wall", number>> = {
+    mass: 0.7,
+    wall: 0.012,
+  };
 }

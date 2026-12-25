@@ -81,4 +81,22 @@ export namespace AutoMovieArchetypeBroom {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured broom.
+   */
+  export const REFERENCE: Readonly<
+    Record<
+      "width" | "length" | "shaftDiameter" | "upperGripHeight" | "lowerGripHeight" | "mass",
+      number
+    >
+  > = {
+    width: 0.3,
+    length: 1.56,
+    shaftDiameter: 0.025,
+    upperGripHeight: 1.16,
+    lowerGripHeight: 0.86,
+    mass: 0.7,
+  };
 }

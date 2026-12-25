@@ -182,20 +182,22 @@ export function createWornScarf(
       units: SCARF_UNITS,
       seed,
       fixed,
-      limits: {
-        ...authoredLimits(SCARF_UNITS, {
-          length: "A scarf has a length.",
-          width: "A scarf has a width.",
-          thickness: "The weave has a thickness.",
-          arealMass: "The cloth has a weight.",
-          neckRadius: "The roll goes round a neck.",
-          gatherDiameter: "Gathered cloth has a thickness.",
-          tailWidth: "A folded tail has a width.",
-          leftTailLength: "The left end hangs down.",
-          ...(knotted ? { knotSize: "A knot has a size." } : {}),
-        }),
-        ...authoredLimits<Dimension>(SCARF_UNITS, { knotCut: "A knot has round corners." }),
-      },
+      limits: authoredLimits(SCARF_UNITS, {
+        length: "A scarf has a length.",
+        width: "A scarf has a width.",
+        thickness: "The weave has a thickness.",
+        arealMass: "The cloth has a weight.",
+        neckRadius: "The roll goes round a neck.",
+        gatherDiameter: "Gathered cloth has a thickness.",
+        tailWidth: "A folded tail has a width.",
+        leftTailLength: "The left end hangs down.",
+        ...(knotted
+          ? {
+              knotSize: "A knot has a size.",
+              knotCut: "A knot has round corners.",
+            }
+          : {}),
+      }),
       laws: {
         wrapRadius: sum(quantity("neckRadius"), roll),
         wound: scaled(turn * (Math.PI / 180), quantity("wrapRadius")),

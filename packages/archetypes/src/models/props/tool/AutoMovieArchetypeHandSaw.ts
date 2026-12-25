@@ -68,4 +68,18 @@ export namespace AutoMovieArchetypeHandSaw {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured hand saw.
+   */
+  export const REFERENCE: Readonly<
+    Record<"length" | "blade" | "bladeWidth" | "gripDiameter" | "mass", number>
+  > = {
+    length: 0.615,
+    blade: 0.525,
+    bladeWidth: 0.1,
+    gripDiameter: 0.035,
+    mass: 0.425,
+  };
 }

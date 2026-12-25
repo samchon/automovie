@@ -178,4 +178,10 @@ export namespace AutoMovieArchetypeRake {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    rake: { length: 1.6, width: 0.5, mass: 1.1 },
+    hoe: { length: 1.4, width: 0.16, mass: 1 },
+  } as const;
 }

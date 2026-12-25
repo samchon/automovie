@@ -152,4 +152,19 @@ export namespace AutoMovieArchetypeSpinningRod {
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured spinning rod.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, StatedDimension | "maximumLength">
+  > = {
+    length: 2.1,
+    maximumLength: 2.4,
+    mass: 0.4,
+    gripDiameter: 0.025,
+    retrieve: 0.75,
+    crank: 0.05,
+  };
 }

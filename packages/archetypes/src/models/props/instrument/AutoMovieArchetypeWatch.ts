@@ -227,4 +227,16 @@ export namespace AutoMovieArchetypeWatch {
   /** The published watch's case and mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     WORN_PROP_DRAW_BANDS.watch;
+
+  /**
+   * Reference flat strap measurements in metres, for display and for callers
+   * without a measured watch strap.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IFlat, "depth" | "thickness" | "strapWidth">
+  > = {
+    depth: 0.22,
+    thickness: 0.002,
+    strapWidth: 0.018,
+  };
 }
