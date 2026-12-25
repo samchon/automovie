@@ -96,7 +96,7 @@ export async function renderProduction(
   const asked: AutoMovieHostRender.ICheckpointRequest | null =
     options.checkpoint;
   const readIdentity: (() => Promise<string>) | undefined =
-    asked === null || asked.identity !== undefined
+    asked === null
       ? undefined
       : createRenderIdentityReader({
           root,
@@ -112,7 +112,7 @@ export async function renderProduction(
     maximumBytes: null,
     maximumDays: null,
   });
-  if (asked !== null) {
+  if (asked !== null && readIdentity !== undefined) {
     const rendererIdentity: string = hashText(
       JSON.stringify([
         options.module,
@@ -122,31 +122,28 @@ export async function renderProduction(
         await sdkIdentity(),
       ]),
     );
-    const identity: string = asked.identity ?? (await readIdentity!());
+    const identity: string = await readIdentity();
     checkpoint = {
       identity,
       rendererIdentity,
       // Each set of inputs keeps its own frames, so an edit starts a new
       // folder and the frames of the former inputs stay whole.
-      directory:
-        readIdentity === undefined
-          ? asked.directory
-          : path.join(
-              asked.directory,
-              hashText(
-                JSON.stringify([
-                  identity,
-                  rendererIdentity,
-                  request.subject,
-                  data,
-                  delivery,
-                  passes,
-                  tracks ?? [],
-                  options.pose ?? null,
-                  flow,
-                ]),
-              ).slice(0, 16),
-            ),
+      directory: path.join(
+        asked.directory,
+        hashText(
+          JSON.stringify([
+            identity,
+            rendererIdentity,
+            request.subject,
+            data,
+            delivery,
+            passes,
+            tracks ?? [],
+            options.pose ?? null,
+            flow,
+          ]),
+        ).slice(0, 16),
+      ),
     };
   }
 

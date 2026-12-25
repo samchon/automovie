@@ -143,11 +143,12 @@ describe("openRenderCheckpoint", () => {
       assert.deepEqual([...replayed], [...measured]);
       assert.deepEqual([...replayed], new Array(8).fill(0.5));
       assert.deepEqual([second.opens, second.flows], [0, []]);
-      // The kept flow ends at another frame, so it is refused, not redrawn.
-      await assert.rejects(
-        reopened.session.flow({ ...call, next: 0.75 }, "flow"),
-        /flow identity mismatch/u,
-      );
+      // The kept flow ends at another frame, so this one is measured.
+      const other: Float32Array = await reopened.session.flow({ ...call, next: 0.75 }, "flow");
+      assert.deepEqual([...other], new Array(8).fill(0.75));
+      assert.deepEqual(second.flows, [0.25]);
+      assert.deepEqual(reopened.receipt.redrawn.map(({ file }) => path.basename(file)), ["flow-1.damaged"]);
+      assert.match(reopened.receipt.redrawn[0]!.reason, /flow identity mismatch/u);
       await assert.rejects(
         reopened.session.flow({ ...call, seconds: 0.3 }, "flow"),
         /outside the native clock/u,
@@ -156,7 +157,7 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
-  test("refuses a foreign identity, a damaged frame and a time off the native clock", async () => {
+  test("refuses a foreign identity and a time off the native clock", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const opened = await open(root, "1", drawSession().open);
       await opened.session.frame(
@@ -176,16 +177,43 @@ describe("openRenderCheckpoint", () => {
         open(root, "2", drawSession().open),
         /Render checkpoint identity changed/u,
       );
-      await fs.appendFile(
-        path.join(root, "retained", "frame-0.bin"),
-        "corruption",
-      );
-      const damaged = await open(root, "1", drawSession().open);
-      await assert.rejects(
-        damaged.session.frame(0, ["beauty"], undefined, undefined, undefined),
-        /Render checkpoint digest mismatch/u,
-      );
+    });
+  });
+
+  test("draws a damaged frame again, names it and keeps the sound ones", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const folder: string = path.join(root, "retained");
+      const draw = (
+        opened: Awaited<ReturnType<typeof open>>,
+        seconds: number,
+      ): Promise<IAutoMovieDrawnPass[]> =>
+        opened.session.frame(seconds, ["beauty"], undefined, undefined, undefined);
+      const opened = await open(root, "1", drawSession().open);
+      const drawn: IAutoMovieDrawnPass[] = await draw(opened, 0);
+      await draw(opened, 0.25);
+      await opened.session.close();
+
+      await fs.appendFile(path.join(folder, "frame-0.bin"), "corruption");
+      const second = drawSession();
+      const damaged = await open(root, "1", second.open);
+      assert.deepEqual(await draw(damaged, 0), drawn);
+      await draw(damaged, 0.25);
       await damaged.session.close();
+      assert.deepEqual(second.draws, [0]);
+      assert.deepEqual(damaged.receipt.reusedFrames, [1]);
+      assert.deepEqual(damaged.receipt.retainedFrames, [0, 1]);
+      assert.deepEqual(damaged.receipt.redrawn.map(({ file }) => file), [path.join(folder, "frame-0.damaged")]);
+      assert.match(damaged.receipt.redrawn[0]!.reason, /digest mismatch/u);
+      assert.match(await fs.readFile(path.join(folder, "frame-0.damaged"), "latin1"), /corruption$/u);
+
+      // A damaged manifest is written again, and the frames of its inputs hold.
+      await fs.appendFile(path.join(folder, "manifest.bin"), "corruption");
+      const third = drawSession();
+      const restored = await open(root, "1", third.open);
+      assert.deepEqual(await draw(restored, 0), drawn);
+      await restored.session.close();
+      assert.deepEqual([third.opens, third.draws], [1, []]);
+      assert.deepEqual(restored.receipt.redrawn.map(({ file }) => file), [path.join(folder, "manifest.damaged")]);
     });
   });
 

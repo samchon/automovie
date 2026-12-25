@@ -572,7 +572,12 @@ export async function renderVideoImplementation(
         streamEncode,
       });
 
-      drawWarnings = drawnResult.warnings;
+      const redrawn: readonly IAutoMovieVideoEncodingError[] = (
+        checkpoint?.receipt.redrawn ?? []
+      ).map(describeRedrawnFile);
+      drawWarnings = redrawn.length === 0
+        ? drawnResult.warnings
+        : [...(drawnResult.warnings ?? []), ...redrawn];
       const film: IAutoMovieDrawnVideoResult | null = drawnResult.value;
       if (!drawnResult.success && (film === null || streamed === undefined)) {
         recordingRefusal = true;
@@ -590,7 +595,7 @@ export async function renderVideoImplementation(
             },
             drawnResult.errors,
           );
-        return { ...drawnResult, value };
+        return { ...drawnResult, value, warnings: drawWarnings };
       }
       if (film === null || streamed === undefined)
         throw new Error("The render ended without encoding its frames.");
@@ -776,7 +781,7 @@ export async function renderVideoImplementation(
       ];
       acknowledge("audit");
       attempt.findings = [
-        ...lacks.map(({ reason }: IAutoMovieVideoEncodingError): string => reason),
+        ...[...redrawn, ...lacks].map(({ reason }: IAutoMovieVideoEncodingError): string => reason),
         ...found,
       ];
       const findings: (
@@ -939,6 +944,20 @@ function describeAuditFinding(reason: string): IAutoMovieVideoEncodingError {
     severity: "warning",
     expected: "A film whose audits find nothing.",
     fix: "Watch the film at the named place, then correct its cause or declare it in the delivery.",
+  };
+}
+
+/** A stored file of the checkpoint that was drawn again. */
+function describeRedrawnFile(
+  { file, reason }: IOpenRenderCheckpointResult["receipt"]["redrawn"][number],
+): IAutoMovieVideoEncodingError {
+  return {
+    ...renderDeliveryFailure("checkpoint", reason),
+    kind: "draw",
+    severity: "warning",
+    value: file,
+    expected: "Stored frames that read as they were written.",
+    fix: "Nothing for the film, which was drawn again there. Delete the set-aside file, and check the disk when it happens often.",
   };
 }
 

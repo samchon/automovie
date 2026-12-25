@@ -31,6 +31,7 @@ describe("trimRenderCheckpoints", () => {
     await withFolder(async (folder: string): Promise<void> => {
       const current: string = keep(folder, "a", 50, 1);
       const old: string = keep(folder, "b", 40, 1);
+      fs.renameSync(path.join(old, "frame-0.bin"), path.join(old, "frame-0.damaged"));
       const middle: string = keep(folder, "c", 20, 1);
       const late: string = keep(folder, "d", 10, 1);
       // Each holds 115 bytes, so 345 leave room for three of the four.

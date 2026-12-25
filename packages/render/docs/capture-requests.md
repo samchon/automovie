@@ -96,7 +96,7 @@ A subject may add passes of its own through `passes` of its draw scene. A reques
 | `--file` | Encoded video for `capture` or file `review` |
 | `--out` | Destination for capture, render or review records and media |
 | `--backend` | `gpu` by default or `software` (SwiftShader on the CPU) for a drawn capture and render |
-| `--timeout-ms` | Per-call browser timeout for a drawn capture and render, 120000 ms by default |
+| `--timeout-ms` | The longest silence of the page in a drawn capture and render, 120000 ms by default. Each report of the page starts it again |
 | `--port` | Inspector server port |
 | `--background` | `scene` by default or `transparent` for a straight-alpha render without audio |
 | `--url`, `--seconds` | Inspector URL and wall-clock duration for a playback recording |
@@ -111,7 +111,7 @@ A subject may add passes of its own through `passes` of its draw scene. A reques
 | `--view`, `--pass` | The recorded view and pass of retained stills |
 | `--projection-key`, `--video-sha256`, `--stream` | Which retained record |
 | `--review-rate`, `--review-frames`, `--decisive` | A native review plan |
-| `--checkpoint-dir`, `--checkpoint-identity` | Verified render frames |
+| `--checkpoint-dir` | Verified render frames |
 | `--supersample` | Beauty samples per side for `capture --module` and `render`, 1 or 2, 2 by default |
 | `--track` | Points that `render --passes` follows through the film |
 | `--flow` | Forward optical flow of each output frame for `render --passes`, not with `--draft` |
@@ -131,7 +131,7 @@ For capture, `--module` is required when no `--file` is supplied. Stills of a fi
 
 `capture --review-rate <n>[/<d>] --review-frames <first>:<last>` prints the native review frames planned at that exact frame rate, both ends included. `--decisive <a>:<b>,...` lists intervals reviewed at every frame. Neither read mode opens a browser, a decoder or the capture folder.
 
-`render --checkpoint-dir <folder>` retains the native draw data of every completed frame, guide passes included, so a retry reuses each saved frame after checking its digest and the identity of its inputs. The host computes that identity from every file of the production except packages and outputs, the browser, the machine and the SDK, and keeps changed inputs in a folder of their own. `--checkpoint-identity <sha256>` states your own identity of the exact inputs instead, and the folder then refuses any other. The render report lists the reused and retained frame indices.
+`render --checkpoint-dir <folder>` retains the native draw data of every completed frame, guide passes included, so a retry reuses each saved frame after checking its digest and the identity of its inputs. The host computes that identity from every file of the production except packages and outputs, the browser, the machine and the SDK, and keeps changed inputs in a folder of their own. A damaged frame is drawn again and set aside as `<name>.damaged`. The render report lists the reused and retained frame indices and names each file that was drawn again.
 
 With `render --passes`, guide passes other than `beauty` are drawn at each frame into `controls/` beside the video. A transparent render writes `film.mov` under `media/automovie/<subject>/transparent/` by default. It draws only the beauty pass.
 

@@ -16,8 +16,8 @@ import { reserveRenderOutput } from "./reserveRenderOutput";
  * Bring the checkpoints below a user's folder within a limit.
  *
  * The folder belongs to the user, so only what `openRenderCheckpoint` wrote goes:
- * the frames, flows and manifest of a folder with the name the host gives and a
- * manifest whose digest holds. A folder with any other file in it stays with that
+ * the frames, flows and manifest, with those set aside as damaged, of a folder
+ * with the name the host gives and a manifest whose digest holds. A folder with any other file in it stays with that
  * file. The checkpoint of the present render counts for the limit and stays, and
  * so does one that another render has open.
  *
@@ -66,7 +66,7 @@ async function listCheckpoints(
           .filter(
             (file: Dirent): boolean =>
               file.isFile() &&
-              /^(?:frame|flow)-(?:0|[1-9]\d*)\.bin$/u.test(file.name),
+              /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.(?:bin|damaged)|manifest\.damaged)$/u.test(file.name),
           )
           .map((file: Dirent): string => file.name),
         MANIFEST,

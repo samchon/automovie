@@ -15,7 +15,12 @@ import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult"
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 
-/** One render owns the checkpoint directory until its session closes. */
+/**
+ * One render owns the checkpoint directory until its session closes.
+ *
+ * A stored file that cannot be used, such as a damaged one, is drawn again. It
+ * stays beside the new one as `<name>.damaged`, and the receipt names it.
+ */
 export async function openRenderCheckpoint(
   props: AutoMovieHostRender.IRenderVideoInput,
   input: AutoMovieHostRender.ICheckpoint,
@@ -71,22 +76,62 @@ export async function openRenderCheckpoint(
       }
     }
   }
+  const receipt: IOpenRenderCheckpointResult["receipt"] = {
+    directory,
+    identity: input.identity,
+    reusedFrames: [],
+    retainedFrames: [],
+    redrawn: [],
+  };
+  /** What `decode` reads from a stored file, or null with the file set aside. */
+  async function readKept<T>(
+    target: string,
+    decode: (bytes: Buffer) => T,
+  ): Promise<T | null> {
+    const bytes: Buffer = await fs.readFile(target);
+    try {
+      return decode(bytes);
+    } catch (error) {
+      const file: string = target.replace(/\.bin$/u, ".damaged");
+      await fs.rename(target, file);
+      receipt.redrawn.push({
+        file,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+  }
   try {
     ticket = await reserveRenderOutput(staging, lock, directory);
     const manifestFile: string = path.join(directory, "manifest.bin");
-    const stored: IManifest | undefined = await readStored(manifestFile).then(
-      (bytes): IManifest | undefined =>
-        bytes === undefined
-          ? undefined
-          : unpack<IManifest>(bytes, manifestFile).metadata,
-    );
+    const stored: IManifest | null = await readKept(
+      manifestFile,
+      (bytes: Buffer): IManifest => {
+        const { metadata }: IUnpackResult<IManifest> = unpack<IManifest>(
+          bytes,
+          manifestFile,
+        );
+        const { width, height }: IAutoMovieCaptureSubject = metadata.subject;
+        // A stored manifest is file text: its raster must be whole pixels.
+        if (
+          ![width, height].every(
+            (side: number): boolean => Number.isSafeInteger(side) && side > 0,
+          )
+        )
+          throw new Error(`Render checkpoint raster is invalid in ${manifestFile}`);
+        return metadata;
+      },
+    ).catch((error: unknown): null => {
+      if (readErrorCode(error) === "ENOENT") return null;
+      throw error;
+    });
     if (
-      stored !== undefined &&
+      stored !== null &&
       (stored.version !== 1 || stored.signature !== signature)
     )
       throw new Error(`Render checkpoint identity changed in ${directory}`);
     let manifest: IManifest;
-    if (stored === undefined) {
+    if (stored === null) {
       opening = open();
       const session: AutoMovieHostRender.IRenderVideoSession = await opening;
       manifest = {
@@ -97,13 +142,6 @@ export async function openRenderCheckpoint(
       };
       await atomicFile(staging, manifestFile, pack(manifest));
     } else {
-      // A stored manifest is file text: its raster must be whole pixels.
-      if (
-        ![stored.subject.width, stored.subject.height].every(
-          (side: number): boolean => Number.isSafeInteger(side) && side > 0,
-        )
-      )
-        throw new Error(`Render checkpoint raster is invalid in ${directory}`);
       manifest = stored;
       // The time of the last use, by which old checkpoints are dropped.
       await touchFile(manifestFile);
@@ -149,12 +187,6 @@ export async function openRenderCheckpoint(
       return index;
     }
 
-    const receipt: IOpenRenderCheckpointResult["receipt"] = {
-      directory,
-      identity: input.identity,
-      reusedFrames: [],
-      retainedFrames: [],
-    };
     // A new checkpoint took its manifest from the session it opened; a kept
     // one opens the session on the first frame it lacks.
     let checked: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined =
@@ -207,17 +239,16 @@ export async function openRenderCheckpoint(
           const index: number = indexOf(seconds);
           const target: string = path.join(directory, `frame-${index}.bin`);
           if (kept.has(index)) {
-            const pictures: IAutoMovieDrawnPass[] = decodeFrame(
-              await fs.readFile(target),
+            const pictures: IAutoMovieDrawnPass[] | null = await readKept(
               target,
-              subject,
-              index,
-              passes,
-              frameIdentity,
+              (bytes: Buffer): IAutoMovieDrawnPass[] =>
+                decodeFrame(bytes, target, subject, index, passes, frameIdentity),
             );
-            record(receipt.reusedFrames, index);
-            record(receipt.retainedFrames, index);
-            return pictures;
+            if (pictures !== null) {
+              record(receipt.reusedFrames, index);
+              record(receipt.retainedFrames, index);
+              return pictures;
+            }
           }
           const session: AutoMovieHostRender.IRenderVideoSession = await live();
           const pictures: IAutoMovieDrawnPass[] = await session.frame(
@@ -283,19 +314,25 @@ export async function openRenderCheckpoint(
             height: call.height,
           };
           if (keptFlows.has(index)) {
-            const stored: IUnpackResult<IFlow> = unpack<IFlow>(
-              await fs.readFile(target),
+            const kept: Float32Array | null = await readKept(
               target,
+              (bytes: Buffer): Float32Array => {
+                const stored: IUnpackResult<IFlow> = unpack<IFlow>(
+                  bytes,
+                  target,
+                );
+                if (
+                  JSON.stringify(stored.metadata) !== JSON.stringify(metadata) ||
+                  stored.pixels.length !== call.width * call.height * 8
+                )
+                  throw new Error(
+                    `Render checkpoint flow identity mismatch in ${target}`,
+                  );
+                // Copied so the float view starts on a four-byte boundary.
+                return new Float32Array(new Uint8Array(stored.pixels).buffer);
+              },
             );
-            if (
-              JSON.stringify(stored.metadata) !== JSON.stringify(metadata) ||
-              stored.pixels.length !== call.width * call.height * 8
-            )
-              throw new Error(
-                `Render checkpoint flow identity mismatch in ${target}`,
-              );
-            // Copied so the float view starts on a four-byte boundary.
-            return new Float32Array(new Uint8Array(stored.pixels).buffer);
+            if (kept !== null) return kept;
           }
           const flow: Float32Array = await (await live()).flow(call, what);
           await atomicFile(
@@ -426,15 +463,6 @@ function decodeFrame(
       ),
     },
   }));
-}
-
-async function readStored(target: string): Promise<Buffer | undefined> {
-  try {
-    return await fs.readFile(target);
-  } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return undefined;
-    throw error;
-  }
 }
 
 async function atomicFile(

@@ -69,7 +69,7 @@ export namespace AutoMovieHostRender {
      */
     delivery?: string;
 
-    /** Directory and source identity for retaining native render frames. */
+    /** Directory for retaining native render frames. */
     checkpoint: ICheckpointRequest | null;
 
     /** The remaining options, keyed by the capture request grammar. */
@@ -125,18 +125,11 @@ export namespace AutoMovieHostRender {
   /** The command-line part of a render checkpoint. */
   export interface ICheckpointRequest {
     /**
-     * Directory relative to the production root or absolute. With a given
-     * identity it holds the frames of that one. Otherwise each set of inputs
-     * has its own folder below it.
+     * Directory relative to the production root or absolute. Each set of inputs
+     * has its own folder below it. The host tells the sets apart by the
+     * production's files, the browser, the packages and the request.
      */
     directory: string;
-    /**
-     * SHA-256 of the source inputs, dependencies and assets.
-     *
-     * @default read by the host from the production's files, the browser, the
-     *   packages and the request
-     */
-    identity?: string;
   }
 
   /** Inputs to the `automovie render` command operation. */

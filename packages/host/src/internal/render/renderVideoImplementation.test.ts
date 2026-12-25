@@ -418,6 +418,21 @@ describe("render checkpoint resume", () => {
       assert.deepEqual(reused.frames, resumed.frames);
       assert.equal(reused.source.sha256, resumed.source.sha256);
       assert.deepEqual(await fs.readFile(host.video), previous);
+
+      // A damaged stored frame is drawn again, and the film is the same.
+      steer.unavailable = false;
+      const kept: string = path.join(reused.checkpoint.directory, "frame-1.bin");
+      await fs.appendFile(kept, "corruption");
+      const repaired = await renderVideoImplementation(input, host.run);
+      assert.ok(repaired.success);
+      const set: string = kept.replace(".bin", ".damaged");
+      const told = repaired.warnings?.find(({ path }) => path === "delivery.checkpoint");
+      assert.equal(told?.value, set);
+      const redone = await host.readReport();
+      assert.deepEqual(attempted, [0.25]);
+      assert.deepEqual(redone.checkpoint.redrawn, [{ file: set, reason: told?.reason }]);
+      assert.ok(redone.findings.includes(told?.reason));
+      assert.deepEqual(await fs.readFile(host.video), previous);
     });
   });
 });
