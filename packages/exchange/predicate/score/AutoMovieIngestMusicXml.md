@@ -8,9 +8,9 @@ The MusicXML elements decide the score. Parts are read as declared.
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-A repeat `times` of any size drives the playback loop (`src/internal/score/playScoreBars.ts:58`); `BEATS[unit]` reads prototype keys such as `constructor` and yields a NaN tempo with no finding (`src/internal/musicxml/decodeMusicXmlScore.ts:302`, table at `:431`); and the least common multiple of huge divisions has no safe-integer check (`:69`, `:79`). Repair: bound repeats, look up own keys only, and refuse an unsafe division by name.
+Repeat expansion is bounded by `MAX_SCORE_BARS` (100,000 played bars in `src/internal/score/playScoreBars.ts`) with an explicit `repeat` finding where playback stops; `BEATS` and `STEPS` lookups in `src/internal/musicxml/decodeMusicXmlScore.ts` use `Object.hasOwn` to reject prototype keys with a finding; and `leastCommonMultiple` over `<divisions>` and `<time>` denominators checks `Number.isSafeInteger` and throws an explicit error on overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -34,9 +34,9 @@ The MusicXML elements decide the score. Parts are read as declared.
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-A repeat `times` of any size drives the playback loop (`src/internal/score/playScoreBars.ts:58`); `BEATS[unit]` reads prototype keys such as `constructor` and yields a NaN tempo with no finding (`src/internal/musicxml/decodeMusicXmlScore.ts:302`, table at `:431`); and the least common multiple of huge divisions has no safe-integer check (`:69`, `:79`). Repair: bound repeats, look up own keys only, and refuse an unsafe division by name.
+Repeat expansion is bounded by `MAX_SCORE_BARS` (100,000 played bars in `src/internal/score/playScoreBars.ts`) with an explicit `repeat` finding where playback stops; `BEATS` and `STEPS` lookups in `src/internal/musicxml/decodeMusicXmlScore.ts` use `Object.hasOwn` to reject prototype keys with a finding; and `leastCommonMultiple` over `<divisions>` and `<time>` denominators checks `Number.isSafeInteger` and throws an explicit error on overflow.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 

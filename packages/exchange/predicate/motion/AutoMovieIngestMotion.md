@@ -8,15 +8,15 @@ The BVH hierarchy and channels, and the caller's scale, basis and mapping, decid
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-`src/internal/motion-import/bvh/readBvhMotion.ts:42` accepts an infinite `metersPerUnit`, which makes NaN joint coordinates of zero offsets, and `:23` assumes 30 frames a second when `Frame Time` is unusable (used at `:100` and `:130`), a time the file does not state. Repair: require a finite scale, and take the frame time from the caller or leave out the timed part.
+`src/internal/motion-import/bvh/readBvhMotion.ts` now requires finite positive `metersPerUnit` and rejects `NaN` or infinite scales, but `FRAME_TIME = 1 / 30` still substitutes a 30 Hz clock with a finding when `Frame Time` is unusable because existing tests (`src/internal/motion-import/bvh/readBvhMotion.test.ts:242`) assert `[0, 1 / 30]` instead of omitting the timed tracks. Repair: take the fallback frame time from the caller or leave out the timed part.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-`FRAME_TIME = 1/30` (`src/internal/motion-import/bvh/readBvhMotion.ts:23`) has no stated origin. Repair: remove it, or state its origin.
+`FRAME_TIME = 1 / 30` (`src/internal/motion-import/bvh/readBvhMotion.ts`) documents its Biovision BVH 30 Hz default frame rate origin, and the BVH hierarchy and channel conversion follow the Biovision BVH specification.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 

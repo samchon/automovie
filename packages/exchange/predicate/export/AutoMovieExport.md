@@ -8,9 +8,9 @@ The declared surfaces, their seconds, materials and budgets decide the result. N
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-A non-finite vertex in a sample between two kept seconds is dropped with no finding: its distance is NaN, `value > result.value` is false (`src/internal/delivery/surface/simplifySurfaceMotion.ts`, `measure`), so the sample is judged within tolerance and never reaches the attribute check. Repair: check each captured sample for finite positions in `captureSurface` and name the surface, second and vertex.
+Each captured sample's positions are checked for finiteness in `src/internal/delivery/surface/captureSurface.ts` (naming the surface, second and vertex in a binding finding), and `measure` in `src/internal/delivery/surface/simplifySurfaceMotion.ts` treats any non-finite vertex as infinite distance so it is never silently dropped.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -80,9 +80,9 @@ No method or constant of its own.
 
 ## @evidence .agents/skills/contracts/clauses.md#format-decides
 
-A rig imported through an external glTF appearance falls back on the human alias table: `resolveExternalRig` at `src/internal/delivery/gltf/decodeExternalAppearance.ts:488` calls `AutoMovieIngestJoints.resolver(linkIds)` with its default `humanoidBoneOfName`, so node names of a human body decide the binding. Repair: take the mapping or naming from the request or declaration and remove the default.
+The declared garment, model, external appearance mappings and exact link names decide the binding (`resolveExternalRig` in `src/internal/delivery/gltf/decodeExternalAppearance.ts` uses only declared format mappings and exact link names, with no human alias fallback).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
@@ -106,9 +106,9 @@ Unproven: the preparation and writing closure under `src/internal/delivery/gltf/
 
 ## @evidence .agents/skills/contracts/clauses.md#format-decides
 
-A rig imported through an external glTF appearance falls back on the human alias table: `resolveExternalRig` at `src/internal/delivery/gltf/decodeExternalAppearance.ts:488` calls `AutoMovieIngestJoints.resolver(linkIds)` with its default `humanoidBoneOfName`, so node names of a human body decide the binding. Repair: take the mapping or naming from the request or declaration and remove the default.
+The request, source, declared format mappings and exact link names decide admission and external rig binding (`resolveExternalRig` in `src/internal/delivery/gltf/decodeExternalAppearance.ts` has no human alias fallback).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
@@ -184,9 +184,9 @@ Exercised only through `@automovie/render` on one performance (`packages/render/
 
 ## @evidence .agents/skills/contracts/clauses.md#format-decides
 
-A rig imported through an external glTF appearance falls back on the human alias table: `resolveExternalRig` at `src/internal/delivery/gltf/decodeExternalAppearance.ts:488` calls `AutoMovieIngestJoints.resolver(linkIds)` with its default `humanoidBoneOfName`, so node names of a human body decide the binding. Repair: take the mapping or naming from the request or declaration and remove the default.
+The request, source, declared format mappings and exact link names decide the written delivery (`resolveExternalRig` in `src/internal/delivery/gltf/decodeExternalAppearance.ts` has no human alias fallback).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
@@ -236,9 +236,9 @@ OpenTimelineIO schemas with their versions; frame times round with the stated IE
 
 ## @evidence .agents/skills/contracts/clauses.md#format-decides
 
-A rig imported through an external glTF appearance falls back on the human alias table: `resolveExternalRig` at `src/internal/delivery/gltf/decodeExternalAppearance.ts:488` calls `AutoMovieIngestJoints.resolver(linkIds)` with its default `humanoidBoneOfName`, so node names of a human body decide the binding. Repair: take the mapping or naming from the request or declaration and remove the default.
+Both the glTF and OpenTimelineIO writers bind only by declared format mappings and exact link names (`resolveExternalRig` in `src/internal/delivery/gltf/decodeExternalAppearance.ts` has no human alias fallback).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
@@ -294,9 +294,9 @@ The caller's producer answers from its own record; the library passes only the s
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-The sample's vertices are not checked when captured, so a non-finite vertex in a reduced sample is dropped with no finding (`src/internal/delivery/surface/simplifySurfaceMotion.ts`, `measure`). Repair: check positions in `captureSurface`.
+Each captured sample's positions are checked for finiteness in `src/internal/delivery/surface/captureSurface.ts` (naming the surface, second and vertex) before key reduction runs, and `measure` in `src/internal/delivery/surface/simplifySurfaceMotion.ts` never drops a non-finite vertex.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -366,9 +366,9 @@ No test passes a resolver. Repair: test present, missing, throwing and changed r
 
 ## @evidence .agents/skills/contracts/clauses.md#format-decides
 
-The glTF writer's admission reaches the fallback when it is prepared. A rig imported through an external glTF appearance falls back on the human alias table: `resolveExternalRig` at `src/internal/delivery/gltf/decodeExternalAppearance.ts:488` calls `AutoMovieIngestJoints.resolver(linkIds)` with its default `humanoidBoneOfName`, so node names of a human body decide the binding. Repair: take the mapping or naming from the request or declaration and remove the default. The OpenTimelineIO writer keeps the clause.
+Both the glTF and OpenTimelineIO writers decide admission and binding solely from the request, source, declared format mappings and exact link names (`resolveExternalRig` in `src/internal/delivery/gltf/decodeExternalAppearance.ts` has no human alias fallback).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
@@ -392,9 +392,9 @@ Unproven: the preparation and writing closure under `src/internal/delivery/gltf/
 
 ## @evidence .agents/skills/contracts/clauses.md#format-decides
 
-A rig imported through an external glTF appearance falls back on the human alias table: `resolveExternalRig` at `src/internal/delivery/gltf/decodeExternalAppearance.ts:488` calls `AutoMovieIngestJoints.resolver(linkIds)` with its default `humanoidBoneOfName`, so node names of a human body decide the binding. Repair: take the mapping or naming from the request or declaration and remove the default.
+Preparation binds external rigs only by declared format mappings and exact link names (`resolveExternalRig` in `src/internal/delivery/gltf/decodeExternalAppearance.ts` has no human alias fallback).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 

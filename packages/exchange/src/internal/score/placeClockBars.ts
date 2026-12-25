@@ -3,6 +3,7 @@ import type { IAutoMovieDecodedScore } from "@automovie/interface";
 import { roundoff } from "../roundoff";
 import type { IScoreBar } from "./IScoreBar";
 import type { IScoreMeter } from "./IScoreMeter";
+import { MAX_SCORE_BARS } from "./MAX_SCORE_BARS";
 
 /**
  * Place bars and beats on ticks that divide a second.
@@ -49,6 +50,13 @@ export function placeClockBars(
     let counts: number = 0;
     let start: number = meter.tick;
     while (start < until) {
+      if (bars.length >= MAX_SCORE_BARS) {
+        report(
+          start,
+          `bar count exceeded the limit of ${MAX_SCORE_BARS} bars; later bars were left out`,
+        );
+        return;
+      }
       const bar: number = bars.length;
       let at: { tick: number; second: number } = place(counts);
       meter.beats.forEach((count: number, k: number): void => {

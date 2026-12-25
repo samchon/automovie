@@ -18,6 +18,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createSkinRig } from "../../test/export/createSkinRig";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
 
 function toGltfBytes(
@@ -1319,5 +1320,65 @@ describe("decodeExternalAppearance", (): void => {
     );
     assert.ok(opaque !== null);
     assert.equal(opaqueErrors.length, 0);
+  });
+
+  test("binds external rig nodes only by declared mappings or exact link names, never by human alias fallback", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const packed = packBuffer([positions]);
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 2] }],
+      nodes: [
+        { name: "mixamorig:Hips", children: [1] },
+        { name: "alias_prop", mesh: 0 },
+        { name: "hips", children: [3] },
+        { name: "exact_prop", mesh: 0 },
+      ],
+      meshes: [
+        {
+          name: "tri",
+          primitives: [{ attributes: { POSITION: 0 } }],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+      ],
+    };
+
+    const model: IAutoMovieModel = {
+      ...createExportModel(),
+      rig: createSkinRig([
+        ["hips", null, 0, 1, 0],
+        ["spine", "hips", 0, 0.3, 0],
+      ]),
+    };
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "alias-vs-exact.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    const aliasPart = decoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("alias_prop"),
+    );
+    const exactPart = decoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("exact_prop"),
+    );
+    assert.ok(aliasPart !== undefined && exactPart !== undefined);
+    assert.equal(aliasPart.attachedBone, null);
+    assert.equal(exactPart.attachedBone, "hips");
   });
 });

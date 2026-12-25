@@ -8,6 +8,7 @@ import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreMeter } from "../score/IScoreMeter";
 import type { IScoreReading } from "../score/IScoreReading";
 import type { IScoreTempoMap } from "../score/IScoreTempoMap";
+import { MAX_SCORE_BARS } from "../score/MAX_SCORE_BARS";
 import { finishScore } from "../score/finishScore";
 import { partitionScoreBeats } from "../score/partitionScoreBeats";
 import { placeClockBars } from "../score/placeClockBars";
@@ -160,8 +161,23 @@ export function decodeMidiScores(
           report(tick, `a bar of ${numerator}/${denominator} is not a whole number of ${ticks} ticks per quarter note`);
           return;
         }
-        for (let at: number = tick; at < until; at += length)
-          bars.push({ tick: at, length: Math.min(length, until - at), name: null, beats: counts, denominator, padding: 0 });
+        for (let at: number = tick; at < until; at += length) {
+          if (bars.length >= MAX_SCORE_BARS) {
+            report(
+              at,
+              `bar count exceeded the limit of ${MAX_SCORE_BARS} bars; later bars were left out`,
+            );
+            return;
+          }
+          bars.push({
+            tick: at,
+            length: Math.min(length, until - at),
+            name: null,
+            beats: counts,
+            denominator,
+            padding: 0,
+          });
+        }
       });
       beats =
         placeScoreBeats(ticks, bars, map.seconds, (

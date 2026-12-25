@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
-import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
 import { ImportFault } from "../../fault/ImportFault";
 import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../../gltf/IGltfStructure";
@@ -484,13 +483,6 @@ function resolveExternalRig(
         !nodeToLink.has(node.index)
       )
         nodeToLink.set(node.index, node.name);
-    // 3. Common alias resolver fallback.
-    const resolve = AutoMovieIngestJoints.resolver(linkIds);
-    for (const node of nodes) {
-      if (node.name === null || nodeToLink.has(node.index)) continue;
-      const slot: string | undefined = resolve(node.name);
-      if (slot !== undefined) nodeToLink.set(node.index, slot);
-    }
     const { linkBones, prepareRigPoser } = AutoMovieGeometryRigPoseOperations;
     const { rig, rest } = prepareRigPoser(model.rig);
     for (const { bone, worldPosition, worldRotation } of linkBones(

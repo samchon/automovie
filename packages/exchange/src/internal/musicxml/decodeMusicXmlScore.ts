@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDecodedScore,
   IAutoMovieScore,
@@ -65,8 +66,17 @@ export function decodeMusicXmlScore(
   for (const { measures } of parts)
     for (const measure of measures)
       for (const attributes of xmlChildren(measure, "attributes"))
-        for (const element of xmlChildren(attributes, "divisions"))
-          division = leastCommonMultiple(division, divisionsOf(element) ?? 1);
+        for (const element of xmlChildren(attributes, "divisions")) {
+          const next: number = leastCommonMultiple(
+            division,
+            divisionsOf(element) ?? 1,
+          );
+          if (!Number.isSafeInteger(next) || next <= 0)
+            throw new Error(
+              `MusicXML divisions exceed the safe integer range (${next}).`,
+            );
+          division = next;
+        }
   for (const { measures } of parts)
     for (const measure of measures)
       for (const attributes of xmlChildren(measure, "attributes"))
@@ -75,8 +85,19 @@ export function decodeMusicXmlScore(
           const read: ReturnType<typeof readMusicXmlTime> = readMusicXmlTime(
             time,
           );
-          if (read !== null)
-            division = leastCommonMultiple(4 * division, read.denominator) / 4;
+          if (read !== null) {
+            const scaled: number = 4 * division;
+            const next: number = leastCommonMultiple(scaled, read.denominator);
+            if (
+              !Number.isSafeInteger(scaled) ||
+              !Number.isSafeInteger(next) ||
+              next <= 0
+            )
+              throw new Error(
+                `MusicXML divisions and time signature denominator ${read.denominator} exceed the safe integer range.`,
+              );
+            division = next / 4;
+          }
         }
 
   const tempos: { tick: number; order: number; secondsPerQuarter: number }[] =
@@ -299,12 +320,18 @@ export function decodeMusicXmlScore(
               }
               const dots: number = xmlChildren(mark, "beat-unit-dot").length;
               const unit: string = units[0]!.text.trim();
-              const beat: number | undefined = BEATS[unit];
+              const beat: number | undefined = Object.hasOwn(BEATS, unit)
+                ? BEATS[unit]
+                : undefined;
               if (beat === undefined)
                 tell(`The metronome mark at tick ${tick} has the beat unit "${unit}", which is no note value. It was ignored.`);
               else
                 metronome =
-                  addTempo(xmlText(mark, "per-minute") ?? "", beat * (2 - 0.5 ** dots), place) || metronome;
+                  addTempo(
+                    xmlText(mark, "per-minute") ?? "",
+                    beat * (2 - AutoMovieGeometryMath.pow(0.5, dots)),
+                    place,
+                  ) || metronome;
             }
           if (!metronome)
             for (const sound of xmlChildren(element, "sound"))
@@ -463,7 +490,10 @@ type IDraft = {
 
 /** The written height of a `pitch` in semitones, middle C 60, or null for none. */
 function heightOf(pitch: IXmlElement): number | null {
-  const step: number | undefined = STEPS[xmlText(pitch, "step") ?? ""];
+  const stepName: string = xmlText(pitch, "step") ?? "";
+  const step: number | undefined = Object.hasOwn(STEPS, stepName)
+    ? STEPS[stepName]
+    : undefined;
   const octave: number = Number(xmlText(pitch, "octave") ?? "none");
   const height: number =
     12 * (octave + 1) + (step ?? 0) + Number(xmlText(pitch, "alter") ?? "0");

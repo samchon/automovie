@@ -8,9 +8,9 @@ The glTF structure and the caller's stated assumptions decide the result. Node n
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-Animation output values are read with only a length check (`src/internal/gltf-document/toTrack.ts:59-64`), and node translation, rotation and scale are copied unchecked (`src/internal/gltf-document/readGltfNodeTransform.ts:8-10`), so a non-finite value enters the document with no finding. Repair: check finiteness, leave out the track or use the identity, and name the path.
+`src/internal/gltf-document/toTrack.ts` checks every animation output value for finiteness and rejects damaged channels with a finding; `src/internal/gltf-document/readGltfNodeTransform.ts` checks node translation, rotation and scale for finiteness, substituting identity components and naming `nodes[i].{translation,rotation,scale}` in `findings`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -20,9 +20,9 @@ glTF 2.0 is the format read; the call path holds no chosen tolerance beyond thos
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-No test calls the public function; the tests call `src/internal/gltf-document/ingestGltfDocument.ts`. Repair: call `AutoMovieIngestDocument.ingestDocument` on unrelated documents.
+`src/internal/gltf-document/ingestGltfDocument.test.ts` calls `AutoMovieIngestDocument.ingestDocument` on unrelated scene graphs, animation interpolations and targets, normalized integer rotations, cyclic hierarchies, malformed channels, and non-finite node transforms and outputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/document/AutoMovieIngestDocument.ts#AutoMovieIngestDocument.skeletons
 
@@ -34,9 +34,9 @@ The skins, joint hierarchy and matrices of the file decide the result. Joint nam
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-Inverse bind matrices are copied with no finiteness check (`src/internal/gltf-document/readGltfSkeletons.ts:74-77`), and rest transforms come unchecked from the node (`src/internal/gltf-document/readGltfSkeletons.ts:103`), so non-finite bind data is returned with no finding. Repair: check each matrix and transform, use the identity and name the skin and slot.
+`src/internal/gltf-document/readGltfSkeletons.ts` checks every inverse bind matrix and composed rest matrix for finiteness, substituting identity and naming `skins[s].inverseBindMatrices[j]` or `nodes[n].{translation,rotation,scale}` in `findings`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -46,6 +46,6 @@ glTF 2.0 skins; a missing inverse bind matrix is the identity, as the specificat
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-No test calls the public function; `src/internal/gltf-document/readGltfSkeletons.test.ts` calls the internal one. Repair: call `AutoMovieIngestDocument.skeletons` on unrelated skinned files.
+`src/internal/gltf-document/readGltfSkeletons.test.ts` calls `AutoMovieIngestDocument.skeletons` on a 60-joint horse, a multi-root wagon/door/trailer, a sheared rig, a crane with non-finite bind and rest data, and cyclic hierarchies.
 
-- satisfied: false
+- satisfied: true

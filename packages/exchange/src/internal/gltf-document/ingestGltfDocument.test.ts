@@ -13,7 +13,7 @@ import {
   type Skin,
 } from "@gltf-transform/core";
 
-import { ingestGltfDocument } from "./ingestGltfDocument";
+import { AutoMovieIngestDocument } from "../../document/AutoMovieIngestDocument";
 
 describe("ingestGltfDocument", (): void => {
   test("keeps graph relationships and attached resource references", (): void => {
@@ -28,7 +28,7 @@ describe("ingestGltfDocument", (): void => {
     const actor: Node = document.createNode("actor").setMesh(mesh).setSkin(skin);
     document.createScene().addChild(group).addChild(joint).addChild(actor).addChild(document.createNode());
 
-    const { nodes }: IAutoMovieIngestResult = ingestGltfDocument(document);
+    const { nodes }: IAutoMovieIngestResult = AutoMovieIngestDocument.ingestDocument(document);
     function read(name: string | null): IAutoMovieNode {
       const node: IAutoMovieNode | undefined = nodes.find(
         (candidate: IAutoMovieNode): boolean => candidate.name === name,
@@ -78,7 +78,7 @@ describe("ingestGltfDocument", (): void => {
     }
     document.createAnimation();
 
-    const { nodes, clips }: IAutoMovieIngestResult = ingestGltfDocument(document);
+    const { nodes, clips }: IAutoMovieIngestResult = AutoMovieIngestDocument.ingestDocument(document);
     const [move, empty]: IAutoMovieClip[] = clips;
     const [target]: IAutoMovieNode[] = nodes;
     assert.equal(clips.length, 2);
@@ -114,7 +114,7 @@ describe("ingestGltfDocument", (): void => {
       .createAnimation("expression")
       .addSampler(sampler)
       .addChannel(document.createAnimationChannel().setTargetNode(actor).setTargetPath("weights").setSampler(sampler));
-    assert.deepEqual(ingestGltfDocument(document).clips, [
+    assert.deepEqual(AutoMovieIngestDocument.ingestDocument(document).clips, [
       {
         id: "clip_0",
         name: "expression",
@@ -142,7 +142,7 @@ describe("ingestGltfDocument", (): void => {
         .setArray(new Int16Array([0, 0, 0, 32767, 0, 32767, 0, 0]))
         .setNormalized(true),
     );
-    assert.deepEqual(ingestGltfDocument(document).clips[0]?.tracks[0]?.values, [0, 0, 0, 1, 0, 1, 0, 0]);
+    assert.deepEqual(AutoMovieIngestDocument.ingestDocument(document).clips[0]?.tracks[0]?.values, [0, 0, 0, 1, 0, 1, 0, 0]);
   });
 
   test("opens a loop of nodes at one of them", (): void => {
@@ -151,7 +151,7 @@ describe("ingestGltfDocument", (): void => {
     const second: Node = document.createNode("second");
     first.addChild(second);
     second.addChild(first);
-    const { nodes, findings }: ReturnType<typeof ingestGltfDocument> = ingestGltfDocument(document);
+    const { nodes, findings }: AutoMovieIngestDocument.IResult = AutoMovieIngestDocument.ingestDocument(document);
     assert.deepEqual(nodes.map(({ parent }: IAutoMovieNode): string | null => parent), [null, "node_0"]);
     assert.deepEqual(findings!.map(({ path }): string => path), ["nodes[0]"]);
   });
@@ -159,7 +159,7 @@ describe("ingestGltfDocument", (): void => {
   test("reads the keys of an unknown interpolation as linear", (): void => {
     const { document, sampler }: IAnimatedDocument = animatedDocument();
     sampler.setInterpolation("BEZIER" as "LINEAR");
-    const { clips, findings }: ReturnType<typeof ingestGltfDocument> = ingestGltfDocument(document);
+    const { clips, findings }: AutoMovieIngestDocument.IResult = AutoMovieIngestDocument.ingestDocument(document);
     assert.equal(clips[0]!.tracks[0]!.interpolation, "linear");
     assert.deepEqual(findings!.map(({ path }): string => path), ["animations[0].channels[0]"]);
     assert.match(findings![0]!.reason, /"BEZIER"/u);
@@ -210,16 +210,47 @@ describe("ingestGltfDocument", (): void => {
         ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([1, 0])),
         /Key 1 is at 0/u,
       ],
+      [
+        "with non-finite output values",
+        ({ values }: IAnimatedDocument): Accessor =>
+          values.setArray(new Float32Array([0, Number.NaN, 0, 1, 0, 0])),
+        /Output value 1 is not finite/u,
+      ],
     ];
     for (const [name, mutate, reason] of cases)
       test(name, (): void => {
         const fixture: IAnimatedDocument = animatedDocument();
         mutate(fixture);
-        const { clips, findings }: ReturnType<typeof ingestGltfDocument> = ingestGltfDocument(fixture.document);
+        const { clips, findings }: AutoMovieIngestDocument.IResult =
+          AutoMovieIngestDocument.ingestDocument(fixture.document);
         assert.deepEqual([clips[0]!.tracks, clips[0]!.duration], [[], 0]);
         assert.deepEqual(findings!.map(({ path }): string => path), ["animations[0].channels[0]"]);
         assert.match(findings![0]!.reason, reason);
       });
+  });
+
+  test("replaces non-finite node transforms with identity and names each path through AutoMovieIngestDocument", (): void => {
+    const document: Document = new Document();
+    const broken: Node = document
+      .createNode("broken")
+      .setTranslation([Number.NaN, 1, 2])
+      .setRotation([0, Number.POSITIVE_INFINITY, 0, 1])
+      .setScale([1, Number.NEGATIVE_INFINITY, 1]);
+    const clean: Node = document.createNode("clean").setTranslation([3, 4, 5]);
+    document.createScene().addChild(broken).addChild(clean);
+
+    const { nodes, findings }: AutoMovieIngestDocument.IResult =
+      AutoMovieIngestDocument.ingestDocument(document);
+    assert.deepEqual(nodes[0]!.transform, {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    });
+    assert.deepEqual(nodes[1]!.transform.translation, { x: 3, y: 4, z: 5 });
+    assert.deepEqual(
+      (findings ?? []).map(({ path }): string => path),
+      ["nodes[0].translation", "nodes[0].rotation", "nodes[0].scale"],
+    );
   });
 });
 

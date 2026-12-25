@@ -241,6 +241,45 @@ test("writes a sample that still carries a skin undeformed", async (): Promise<v
   assert.equal(document.getRoot().listMeshes()[0]!.listPrimitives()[0]!.listTargets().length, 0);
 });
 
+test("reports and drops a non-finite vertex in an in-between sample instead of silencing it", async (): Promise<void> => {
+  const waving: AutoMovieExport.ISurface = surface(depth);
+  const badSecond: number = waving.times[10]!;
+  const damaged: AutoMovieExport.ISurface = {
+    ...waving,
+    sample(t: number): AutoMovieExport.ISurfaceSample {
+      const mesh: IAutoMovieMesh = flag(t, depth);
+      if (t === badSecond) {
+        const positions: number[] = [...mesh.positions];
+        positions[3 * 5 + 2] = Number.NaN;
+        return { mesh: { ...mesh, positions } };
+      }
+      return { mesh };
+    },
+  };
+  const admitted = AutoMovieExport.admit({
+    request: request(WAVE),
+    source: AutoMovieExport.surfaces({
+      model: "mast", revision: "1", surfaces: [damaged], second: 1, clip: "wave",
+    }),
+  });
+  if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+  assert.ok(
+    (admitted.warnings ?? []).some(
+      ({ kind, value, reason }): boolean =>
+        kind === "binding" &&
+        value === "flag" &&
+        reason.includes(String(badSecond)) &&
+        reason.includes("vertex 5"),
+    ),
+    JSON.stringify(admitted.warnings),
+  );
+  const prepared = await admitted.value.prepare();
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const delivery = prepared.value.write();
+  if (!delivery.success) assert.fail(JSON.stringify(delivery.errors));
+  await checkGltfFiles(delivery.value.files);
+});
+
 test("refuses where no surface holds a record", (): void => {
   const waving: AutoMovieExport.ISurface = surface(depth);
   for (const surfaces of [[], [{ ...waving, sample: (): null => null }], [{ ...waving, interval: { start: 3, end: 1 } }]]) {

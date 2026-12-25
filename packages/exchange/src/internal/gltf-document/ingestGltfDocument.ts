@@ -56,7 +56,7 @@ export function ingestGltfDocument(
   const skinIds: Map<Skin, string> = indexIds(root.listSkins());
 
   const nodes: IAutoMovieNode[] = gltfNodes.map(
-    (node: Node): IAutoMovieNode => {
+    (node: Node, nodeIndex: number): IAutoMovieNode => {
       const parent: Node | undefined = parentByNode.get(node);
       const mesh: Mesh | null = node.getMesh();
       const camera: Camera | null = node.getCamera();
@@ -65,7 +65,7 @@ export function ingestGltfDocument(
         id: idByNode.get(node)!,
         name: node.getName() === "" ? null : node.getName(),
         parent: parent !== undefined ? idByNode.get(parent)! : null,
-        transform: readGltfNodeTransform(node),
+        transform: readGltfNodeTransform(node, `nodes[${nodeIndex}]`, findings),
         mesh: mesh !== null ? meshIds.get(mesh)! : null,
         camera: camera !== null ? cameraIds.get(camera)! : null,
         light: null,

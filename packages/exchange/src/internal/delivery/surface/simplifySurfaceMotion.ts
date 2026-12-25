@@ -80,6 +80,11 @@ export function simplifySurfaceMotion(
         stream === "positions"
           ? AutoMovieGeometryMath.hypot(dx, dy, dz)
           : Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+      if (!Number.isFinite(value)) {
+        result.value = Number.POSITIVE_INFINITY;
+        result.entry = i / 3;
+        return result;
+      }
       if (value > result.value) {
         result.value = value;
         result.entry = i / 3;

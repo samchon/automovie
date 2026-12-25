@@ -8,9 +8,9 @@ Only the declared chunk sizes, sample rates and speaker layout given by the call
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-`src/internal/wave/admitWaveMetadata.ts:31` refuses only rates of zero or less, so NaN, an infinite output rate and fractional rates pass, although the public contract asks for positive safe integers or null. Repair: require positive safe integers and refuse with a named reason.
+`src/internal/wave/admitWaveMetadata.ts` requires both `sourceRate` and `outputRate` to be positive safe integers (`Number.isSafeInteger(rate) && rate > 0`), returning `null` for non-finite, fractional, zero, negative, or out-of-range rates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -20,9 +20,9 @@ The RIFF 32-bit size limit and the default speaker masks are the WAVE format's a
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Only one case calls the public namespace (`src/internal/wave/admitWaveMetadata.test.ts:30`, the refusal above the size limit); the other cases call the internal function. Repair: call the public function with unrelated rates, layouts and sizes.
+`src/internal/wave/admitWaveMetadata.test.ts` calls `AutoMovieIngestAudio.describeWaveMetadata` across mono, stereo, 6-channel surround, the RIFF byte-rate boundary, and non-finite, fractional, zero, negative and unsafe-integer rates.
 
-- satisfied: false
+- satisfied: true
 
 # src/audio/AutoMovieIngestAudio.ts#AutoMovieIngestAudio.decodeSound
 
@@ -34,9 +34,9 @@ The WAVE chunks and the caller's rate, matrix and byte budget decide the result.
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-Float samples are copied from the file with no finiteness check (`src/internal/wave/readWaveChannels.ts:28`), and matrix weights are not checked before mixing (`src/internal/wave/mixChannels.ts:11`), so NaN or Infinity reaches the returned audio with no finding. Repair: check each sample and weight, write zero for a non-finite one and name its channel and frame.
+`src/internal/wave/readWaveChannels.ts` checks every decoded sample (including binary32 overflow from 64-bit floats) for finiteness, writes 0 for non-finite samples and reports `data.channel[c].frame[f]` in `findings`; `src/internal/wave/fitWaveMatrix.ts` replaces non-finite mix weights with 0 and reports `matrix[r][c]`; and `src/internal/wave/mixChannels.ts` guards every multiply and binary32 sum against non-finite values.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -60,9 +60,9 @@ The WAVE chunks and the caller's rate and matrix decide the result.
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-Float samples are copied from the file with no finiteness check (`src/internal/wave/readWaveChannels.ts:28`), and matrix weights are not checked before mixing (`src/internal/wave/mixChannels.ts:11`), so NaN or Infinity reaches the returned audio with no finding. Repair: check each sample and weight, write zero for a non-finite one and name its channel and frame.
+`src/internal/wave/readWaveChannels.ts` checks every decoded sample (including binary32 overflow from 64-bit floats) for finiteness, writes 0 for non-finite samples and reports `data.channel[c].frame[f]` in `findings`; `src/internal/wave/fitWaveMatrix.ts` replaces non-finite mix weights with 0 and reports `matrix[r][c]`; and `src/internal/wave/mixChannels.ts` guards every multiply and binary32 sum against non-finite values.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -86,9 +86,9 @@ The declared line, the WAVE bytes and the receipt's JSON decide the result. The 
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-The sound comes from the same WAVE decoding. Float samples are copied from the file with no finiteness check (`src/internal/wave/readWaveChannels.ts:28`), and matrix weights are not checked before mixing (`src/internal/wave/mixChannels.ts:11`), so NaN or Infinity reaches the returned audio with no finding. Repair: check each sample and weight, write zero for a non-finite one and name its channel and frame.
+The sound comes from the same WAVE decoding (`readWaveChannels.ts`, `fitWaveMatrix.ts`, `mixChannels.ts`), which checks every sample and mix weight for finiteness, writes 0 for non-finite values and names the channel/frame or matrix slot in `findings`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -112,9 +112,9 @@ The declared line, the WAVE bytes, the output rate and the receipt's JSON decide
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-The sound comes from the same WAVE decoding (`src/internal/speech/admitDialogueReceipt.ts:27`). Float samples are copied from the file with no finiteness check (`src/internal/wave/readWaveChannels.ts:28`), and matrix weights are not checked before mixing (`src/internal/wave/mixChannels.ts:11`), so NaN or Infinity reaches the returned audio with no finding. Repair: check each sample and weight, write zero for a non-finite one and name its channel and frame.
+The sound comes from the same WAVE decoding (`src/internal/speech/admitDialogueReceipt.ts`, `readWaveChannels.ts`, `fitWaveMatrix.ts`, `mixChannels.ts`), which checks every sample and mix weight for finiteness, writes 0 for non-finite values and names the channel/frame or matrix slot in `findings`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 

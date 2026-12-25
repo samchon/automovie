@@ -8,9 +8,9 @@ The MIDI events, tempo and time signatures decide the score.
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-Bars are generated with no bound over the file's delta times (`src/internal/midi/decodeMidiScores.ts:163`, and `src/internal/score/placeClockBars.ts:51` for time-code clocks), so a few bytes can ask for hundreds of millions of bars. Repair: bound the bar count and report where the score was cut.
+Bar generation is bounded by `MAX_SCORE_BARS` (100,000 bars in `src/internal/score/MAX_SCORE_BARS.ts`) for both quarter-clock (`src/internal/midi/decodeMidiScores.ts`) and time-code clocks (`src/internal/score/placeClockBars.ts`), and truncation is reported as an unsupported `meter` finding at the cut tick.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -34,9 +34,9 @@ The MIDI events, tempo and time signatures decide the score.
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings
 
-Bars are generated with no bound over the file's delta times (`src/internal/midi/decodeMidiScores.ts:163`, and `src/internal/score/placeClockBars.ts:51` for time-code clocks), so a few bytes can ask for hundreds of millions of bars. Repair: bound the bar count and report where the score was cut.
+Bar generation is bounded by `MAX_SCORE_BARS` (100,000 bars in `src/internal/score/MAX_SCORE_BARS.ts`) for both quarter-clock (`src/internal/midi/decodeMidiScores.ts`) and time-code clocks (`src/internal/score/placeClockBars.ts`), and truncation is reported as an unsupported `meter` finding at the cut tick.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
