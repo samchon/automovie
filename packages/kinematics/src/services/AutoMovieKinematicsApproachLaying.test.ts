@@ -464,13 +464,17 @@ describe("Ways through many targets", (): void => {
   });
 
   test("a root that its speed leads past its target is named with its place and its attitude", (): void => {
-    const moving: IAutoMovieResolvedPose = {
+    const moving = (degreesPerSecond: number): IAutoMovieResolvedPose => ({
       bodies: [{
         body: 0, root: { position: PLACE, rotation: UPRIGHT }, values: new Float64Array(0), rates: null,
-        velocity: { linear: { x: 3, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 2 } },
+        velocity: { linear: { x: 3, y: 0, z: 0 }, angular: { x: 0, y: 0, z: degreesPerSecond } },
       }],
-    };
-    const laid = lay(moving, [target(1, root({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: Math.sin(0.1), w: Math.cos(0.1) }), 0)], free);
+    });
+    const targets = [target(1, root({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: Math.sin(0.1), w: Math.cos(0.1) }), 0)];
+    // The target is 0.2 rad away. Only the faster spin of 2 rad/s carries it past that angle.
+    const slow = lay(moving(2), targets, free);
+    assert.deepEqual(slow.beyond.map((one) => [one.coordinate, one.target]), [["place", 0]]);
+    const laid = lay(moving((2 * 180) / Math.PI), targets, free);
     assert.deepEqual(laid.beyond.map((one) => [one.coordinate, one.target]), [["place", 0], ["attitude", 0]]);
     const [place, attitude] = [laid.pieces[0]?.place, laid.pieces[0]?.attitude];
     assert.ok(place && attitude);

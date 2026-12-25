@@ -22,8 +22,8 @@ const HALVINGS: number = 16;
 /** Pieces that cannot follow their movement, after which every other one is taken as it is. */
 const UNMET: number = 16;
 
-/** Where a piece is compared, as shares of it. An error that is even or odd about the middle shows at one of them. */
-const LOOKS: readonly number[] = [1 / 2, 1 / 4];
+/** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
+const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
 
 /** Share of parent miss above which a split counts as non-improving. */
 const STALL: number = 0.85;
@@ -144,7 +144,7 @@ export function fitCurve(props: {
       return { success: true, value: null };
     }
     const middle: number = (start + end) / 2;
-    // looks[1] was evaluated at 1/4 of [start, end], which is the midpoint of [start, middle].
+    // Each quarter point supplies the midpoint of its half.
     const first: IAutoMovieStagingResult<null> = lay(
       start,
       middle,
@@ -164,7 +164,7 @@ export function fitCurve(props: {
           depth + 1,
           worst,
           nextStreak,
-          null,
+          looks[2]!,
         )
       : first;
   };

@@ -86,9 +86,8 @@ const reached = (
       }
   return most;
 };
-/** The timing of an answer in which something is missed, once it is a whole course: from 0 to 1, forward, without a jump of its speed. */
-const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming => {
-  const { value } = missStaged(answer);
+/** Check the whole course from 0 to 1, forward, without a jump of its speed. */
+const wholeCourse = (value: AutoMovieKinematicsPathTiming.ITiming | null): AutoMovieKinematicsPathTiming.ITiming => {
   assert.ok(value !== null);
   const { times, coefficients } = value.progress;
   assert.ok(Math.abs((times.at(-1) ?? 0) - value.duration) < NEAR * value.duration);
@@ -108,6 +107,9 @@ const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming => {
   assert.ok(Math.abs(place - 1) < NEAR, `${place}`);
   return value;
 };
+/** A missed request still gives a whole course. */
+const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming =>
+  wholeCourse(missStaged(answer).value);
 /** Changes of the parameter per second at the begin and at the end of a timing. */
 const endRates = ({ progress, duration }: AutoMovieKinematicsPathTiming.ITiming): readonly [number, number] =>
   [evaluateStagedCurve(progress, 0, 1)[0] ?? NaN, evaluateStagedCurve(progress, duration, 1)[0] ?? NaN];
@@ -555,9 +557,14 @@ describe("Time along a known way", (): void => {
     assert.ok(error.kind === "missed" && /1\.077/.test(error.reason), error.reason);
     const between = drawn(pass(1.5));
     assert.ok(Math.abs(between.duration - 1.5) < NEAR && endRates(between).every((rate) => Math.abs(rate - 1) < NEAR));
-    // A greatest speed shortens the ramps and is kept.
+    // Over 10 m the ramps from 1 to 2 m/s and from 2 to rest can each take 4/3 s.
+    // Their peak jerk is 4.5 m/s³, so the requested 6 s is feasible.
     const fast = [track(10, { speed: 2, jerk: 50 })];
-    const kept = drawn(time({ along: fast, start: 0.1, duration: 6 }));
+    const kept = wholeCourse(acceptStaged(time({ along: fast, start: 0.1, duration: 6 })));
+    assert.ok(Math.abs(kept.duration - 6) < NEAR);
+    const [start, end] = endRates(kept);
+    assert.ok(Math.abs(start - 0.1) < NEAR && Math.abs(end) < NEAR);
+    assert.ok(sharpest(fast[0].curve, kept) <= 50 * (1 + KEPT));
     assert.ok(reached(fast, kept).speed <= 1 + KEPT);
   });
 

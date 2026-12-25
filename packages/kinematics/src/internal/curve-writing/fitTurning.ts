@@ -16,8 +16,9 @@ const HALVINGS: number = 16;
 /** Pieces without a curve that is near enough, after which every other one is taken as it is. */
 const UNMET: number = 16;
 
-/** Where the error of a cubic through four equal steps is greatest, as shares of the piece. */
+/** All three extrema of the interpolation error factor through four equally spaced values. */
 const LOOKS: readonly number[] = [
+  1 / 2,
   (3 - Math.sqrt(5)) / 6,
   (3 + Math.sqrt(5)) / 6,
 ];
@@ -84,13 +85,13 @@ export function fitTurning(
       if (!one.success) return one;
       inner.push(one.value);
     }
-    const [b, c, ...looks] = inner as [IMassState, IMassState, IMassState, IMassState];
-    const states: readonly IMassState[] = [a, b, c, d, ...looks];
+    const [b, c, ...looks] = inner;
+    const states: readonly IMassState[] = [a, d, ...inner];
     const piece: number[] = (["x", "y", "z"] as const).flatMap((axis) =>
       throughFour(
         a.turning[axis],
-        b.turning[axis],
-        c.turning[axis],
+        b!.turning[axis],
+        c!.turning[axis],
         d.turning[axis],
         length,
       ),
@@ -138,11 +139,9 @@ export function fitTurning(
       coefficients.push(...piece);
       return { success: true, value: null };
     }
-    const middle: number = (start + end) / 2;
+    const middle: number = start + length / 2;
     const midLeft: IAutoMovieStagingResult<IMassState> = read(middle, "left");
     if (!midLeft.success) return midLeft;
-    const midRight: IAutoMovieStagingResult<IMassState> = read(middle, "right");
-    if (!midRight.success) return midRight;
     const first: IAutoMovieStagingResult<null> = lay(
       start,
       middle,
@@ -153,7 +152,7 @@ export function fitTurning(
       nextStreak,
     );
     return first.success
-      ? lay(middle, end, midRight.value, d, depth + 1, worstRaw, nextStreak)
+      ? lay(middle, end, looks[0]!, d, depth + 1, worstRaw, nextStreak)
       : first;
   };
 
