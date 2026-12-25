@@ -104,6 +104,7 @@ function turnBone(skin: THREE.SkinnedMesh, index: number): (number | null)[] {
     axis: THREE.Vector3,
   ): number | null => {
     let vertex: number = -1;
+    // Nearer to the axis no turn moves a vertex by one millimetre.
     let lever: number = 0.0005;
     for (const i of carried) {
       point.copy(before[i]!).applyMatrix4(toBone);

@@ -9,6 +9,7 @@ import * as THREE from "three";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { exportProbes } from "../../internal/export/exportProbes";
+import { EXPORT_BOUND } from "./EXPORT_BOUND";
 import type { createExportProp } from "./createExportProp";
 
 /**
@@ -31,7 +32,7 @@ export async function checkPropPlayback(
   const { files, report } = await deliverExport(
     AutoMovieRenderExport.performance({
       ...played.performance, format, recipient,
-      request: { surfaceTolerance: BOUND },
+      request: { surfaceTolerance: EXPORT_BOUND },
     }),
   );
   const pointers = handles.map(({ part }) => {
@@ -74,14 +75,12 @@ export async function checkPropPlayback(
       const handle = new THREE.Vector3(position.x, position.y, position.z);
       for (const rows of readers) {
         const turn = new THREE.Quaternion().fromArray(rows[i]!, 7 * index).normalize();
-        assert.ok(turn.angleTo(rotation.clone().multiply(rests[index]!)) <= 0.0005, String(t));
+        // A turn by so many radians moves a point one metre away by so many metres.
+        assert.ok(turn.angleTo(rotation.clone().multiply(rests[index]!)) <= EXPORT_BOUND, String(t));
         const measured = new THREE.Vector3().fromArray(rows[i]!, 7 * index + 4);
         const error = measured.distanceTo(handle);
-        assert.ok(error <= BOUND, JSON.stringify({ t, error }));
+        assert.ok(error <= EXPORT_BOUND, JSON.stringify({ t, error }));
       }
     }
   }
 }
-
-/** Half a millimetre between any point of the delivered prop and its source. */
-const BOUND: number = 0.0005;

@@ -8,6 +8,7 @@ import { exportProbes } from "../../internal/export/exportProbes";
 import { findExportedFrames } from "../../internal/export/findExportedFrames";
 import { playedNodes } from "../../internal/export/playedNodes";
 import { playedRadii } from "../../internal/export/playedRadii";
+import { EXPORT_BOUND } from "./EXPORT_BOUND";
 import type { IExportPlay } from "./IExportPlay";
 
 /**
@@ -36,7 +37,7 @@ export function prepareExportPlay(
   }
   return {
     name,
-    bound: BOUND,
+    bound: EXPORT_BOUND,
     probes,
     times: played.times,
     tracks: played.tracks,
@@ -45,12 +46,9 @@ export function prepareExportPlay(
     vertices,
     async deliver(format: "glb" | "gltf"): ReturnType<IExportPlay["deliver"]> {
       const { files, report } = await deliverExport(AutoMovieRenderExport.performance({
-        ...played.performance, format, recipient, request: { surfaceTolerance: BOUND },
+        ...played.performance, format, recipient, request: { surfaceTolerance: EXPORT_BOUND },
       }));
       return { files, pointers: findExportedFrames(report, played) };
     },
   };
 }
-
-/** Half a millimetre, below what a film at any distance of its camera shows. */
-const BOUND: number = 0.0005;

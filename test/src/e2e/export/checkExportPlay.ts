@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { IExportPlay } from "./IExportPlay";
 import type { IReceivedPlay } from "./IReceivedPlay";
+import { farthestPoint } from "./farthestPoint";
 
 /**
  * Compare a moving model in the recipient with its source: every frame and every
@@ -36,7 +37,7 @@ export function checkExportPlay(
       frames = Math.max(frames, error);
     }
   }
-  const surface: number = farthest(source.vertices, received.vertices);
+  const surface: number = farthestPoint(source.vertices, received.vertices);
   assert.ok(surface <= bound, `${name}: the skin is ${surface} m off.`);
   const width: number = source.vertices.length / probes.length;
   assert.deepEqual(
@@ -56,20 +57,6 @@ export function checkExportPlay(
   );
   assert.ok(dropped > bound, `${name}: a missing channel went undetected.`);
   return { seeks: probes.length, frames, surface, dropped };
-}
-
-/** The largest distance between two lists of points in the same order. */
-function farthest(
-  source: readonly number[],
-  imported: readonly number[],
-): number {
-  assert.equal(imported.length, source.length);
-  let maximum: number = 0;
-  for (let i: number = 0; i < source.length; i += 3)
-    maximum = Math.max(maximum, Math.hypot(
-      source[i]! - imported[i]!, source[i + 1]! - imported[i + 1]!, source[i + 2]! - imported[i + 2]!,
-    ));
-  return maximum;
 }
 
 function position(matrix: THREE.Matrix4): THREE.Vector3 {

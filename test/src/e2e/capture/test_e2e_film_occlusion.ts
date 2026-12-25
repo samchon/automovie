@@ -23,15 +23,15 @@ export async function test_e2e_film_occlusion(): Promise<void> {
     assert.equal(report.glErrors, 0);
     assert.equal(report.planes.length, 6);
     for (const { tilt, distance, least } of report.planes)
-      assert.ok(least >= 0.99, `A plane at ${tilt} degrees and ${distance} m darkens itself to ${least}`);
+      assert.ok(least >= 1 - OPEN, `A plane at ${tilt} degrees and ${distance} m darkens itself to ${least}`);
 
     assert.equal(report.corners.length, 3);
     for (const { distance, error } of report.corners)
-      assert.ok(error < 0.05, `A corner ${distance} m away is off its traced rays by ${error}`);
+      assert.ok(error < DARK, `A corner ${distance} m away is off its traced rays by ${error}`);
 
     assert.equal(report.holes.length, 4);
     for (const [index, { depth, visible, error }] of report.holes.entries()) {
-      assert.ok(error < 0.05, `The floor of a hole ${depth} radii deep is off its traced rays by ${error}`);
+      assert.ok(error < DARK, `The floor of a hole ${depth} radii deep is off its traced rays by ${error}`);
       assert.ok(
         index === 0 || visible < report.holes[index - 1]!.visible,
         `The floor of a hole ${depth} radii deep is no darker than that of a shallower one`,
@@ -73,16 +73,24 @@ export async function test_e2e_film_occlusion(): Promise<void> {
     assert.equal(film.length, sizes.size);
     for (const { radius, crease, open } of film) {
       assert.ok(
-        Math.abs(crease) <= 0.05,
+        Math.abs(crease) <= DARK,
         `The crease beside ${radius} m is off its traced rays by ${crease}\n${table}`,
       );
       assert.ok(
-        Math.abs(open) <= 0.01,
+        Math.abs(open) <= OPEN,
         `The open floor beside ${radius} m is off its traced rays by ${open}\n${table}`,
       );
     }
   });
 }
+
+/**
+ * What the settings of a film that states only its radius promise: how far the
+ * visibility may lie from traced rays on average where a surface darkens, and
+ * where it lies open. A bare plane is open everywhere.
+ */
+const DARK: number = 0.05;
+const OPEN: number = 0.01;
 
 /** Two of the 255 levels of a picture, which is no visible difference. */
 const INVISIBLE: number = 2 / 255;

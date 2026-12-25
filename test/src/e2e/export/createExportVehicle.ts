@@ -19,7 +19,10 @@ import type { IExportVehicle } from "./IExportVehicle";
 /** Seconds at which the readers are asked. Each is a key, so no way of joining keys matters. */
 const SECONDS: readonly number[] = [0, 0.5, 1];
 
-/** Metres of any point between two keys. */
+/**
+ * Metres that any point may miss between two keys. The readers are asked only at
+ * keys, so this only decides how many keys the exporter lays between them.
+ */
 const BOUND: number = 1e-5;
 
 /** Below what the readers are compared at, so that the staging adds nothing to it. */

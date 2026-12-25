@@ -25,6 +25,7 @@ import { createExportCoat } from "./createExportCoat";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
+import { farthestPoint } from "./farthestPoint";
 import { writeExportSubject } from "./writeExportSubject";
 
 /** Import both relocated file sets in Chromium with the actual Three.js loader. */
@@ -149,14 +150,14 @@ export async function test_e2e_export_browser(): Promise<void> {
       const bound: readonly IAutoMovieExportFile[] = await coat.deliver(format);
       files = bound;
       const read: string = `Reader.readExportSkin("moved/scene.${format}")`;
-      const error: number = skinError(
+      const error: number = farthestPoint(
         coat.vertices,
         await page.evaluate<number[]>(read),
       );
       // The metre-scale model and inverse bind components both pass through binary32.
       assert.ok(error <= 1e-6, JSON.stringify({ format, error }));
       files = damageExportFiles(bound, "bind");
-      const damaged: number = skinError(
+      const damaged: number = farthestPoint(
         coat.vertices,
         await page.evaluate<number[]>(read),
       );
@@ -222,19 +223,6 @@ interface IExecutable {
 }
 
 type IReceived = Pick<IAutoMovieExportFile, "name" | "bytes">;
-
-function skinError(
-  source: readonly number[],
-  imported: readonly number[],
-): number {
-  assert.equal(imported.length, source.length);
-  let maximum: number = 0;
-  for (let i: number = 0; i < source.length; i += 3)
-    maximum = Math.max(maximum, Math.hypot(
-      source[i]! - imported[i]!, source[i + 1]! - imported[i + 1]!, source[i + 2]! - imported[i + 2]!,
-    ));
-  return maximum;
-}
 
 /** Compare a browser SDK, a Node SDK and the production command on one input. */
 async function compareExportHosts(
