@@ -32,7 +32,8 @@ const SEAM = { lay: share(1 / 15.85, "lids"), cut: share(0.4 / 15.85, "lids") } 
  * shares were read on one woman. The fingers join the hand one by one, since an
  * edge between two of them would run on into the web. The toes lie so close that
  * they would pass into each other by that width, so they join by a small one
- * first. The root of the helix runs into the head almost flat, so the join of the
+ * first, which is still wider than their cells, so the crease between two of them
+ * does not break into teeth. The root of the helix runs into the head almost flat, so the join of the
  * ear is several cells wide. A share is the greatest width of a join: beside the
  * folds of the ear the loft makes it narrower by itself. The lids
  * and the lips lie on the skin of the head, so their join only closes the seam. A
@@ -55,6 +56,6 @@ export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
       // Drawn from the size of the mouth where the surface is built.
       "mouth.sac"),
     pair(union(share(1.269, ...FINGERS), union(share(0.9804, THUMB!), "arm", digit(THUMB!)), ...FINGERS.map(digit)))),
-  pair(union(share(1.1377, ...TOES), union(share(1.2117, "foot"), "leg", "foot"), union(share(0.3413, ...TOES), ...TOES.map(digit))),
+  pair(union(share(1.1377, ...TOES), union(share(1.2117, "foot"), "leg", "foot"), union(share(0.5, ...TOES), ...TOES.map(digit))),
     share(0.0514, "leg")),
 );
