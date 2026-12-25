@@ -315,13 +315,28 @@ export async function prepare(
           "Give the part a scale that is not 0.");
       parent.add(root);
       roots.push(root);
+      const unread: Set<string> = new Set();
+      const batches: (readonly ISurfaceOutlineCell[])[] = [];
       const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
         parent,
         root,
         surface.width!,
         surface.depth!,
         surface.outline,
+        {
+          unread: (reason: string): void => void unread.add(reason),
+          batches,
+        },
       );
+      if (relief === undefined && unread.size > 0)
+        setDrawFault(root, {
+          code: "graphic-flat",
+          category: "warning",
+          message: `The graphic "${label}" stays a flat plane because the surface underneath could not be read (${[...unread].join(", ")}).`,
+        });
+      const rootWorld: THREE.Matrix4 = root.matrixWorld.clone();
+      const extraReliefs: readonly (readonly ISurfaceOutlineCell[])[] =
+        batches.slice(1);
       const sheets: ISurfaceGraphicSheet[] = [];
       const groups: THREE.Group[] = track.keys.map(
         (
@@ -368,7 +383,14 @@ export async function prepare(
             ...(surface.outline === undefined
               ? {}
               : { outline: surface.outline }),
-            ...(relief === undefined ? {} : { relief, sheets }),
+            ...(relief === undefined
+              ? {}
+              : {
+                  relief,
+                  rootWorld,
+                  sheets,
+                  ...(extraReliefs.length === 0 ? {} : { extraReliefs }),
+                }),
             image: (asset: string): THREE.Texture | undefined =>
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),

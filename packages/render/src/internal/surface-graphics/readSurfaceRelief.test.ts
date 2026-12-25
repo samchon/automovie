@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { bindFormationClip } from "../formation-instancing/bindFormationClip";
+import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
@@ -67,5 +72,60 @@ describe("readSurfaceRelief", (): void => {
     assert.notEqual(readSurfaceRelief(...prop(0.05, board()), 4, 1, [
       { x: -0.5, z: -0.5 }, { x: 0.5, z: -0.5 }, { x: 0.5, z: 0.5 }, { x: -0.5, z: 0.5 },
     ]), undefined);
+  });
+
+  test("reads a GPU-deformed skin and a crowd member mesh, and reports an unread custom shader", (): void => {
+    const skinGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 1, 2, 1);
+    skinGeo.rotateX(-Math.PI / 2);
+    const n: number = skinGeo.getAttribute("position").count;
+    skinGeo.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint16Array(n * 4), 4));
+    skinGeo.setAttribute(
+      "skinWeight",
+      new THREE.BufferAttribute(
+        Float32Array.from({ length: n * 4 }, (_, i): number => (i % 4 === 0 ? 1 : 0)),
+        4,
+      ),
+    );
+    const skin: PosedSkinnedMesh = new PosedSkinnedMesh(skinGeo, new THREE.MeshBasicMaterial(), "dual-quaternion");
+    const bone: THREE.Bone = new THREE.Bone();
+    skin.add(bone);
+    skin.bind(new THREE.Skeleton([bone]));
+    bindVertexDeformations(skin, [DUAL_QUATERNION_DEFORMATION]);
+    assert.notEqual(readSurfaceRelief(...prop(0, skin), 1, 0.5), undefined);
+
+    const crowdGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 1, 1, 1);
+    crowdGeo.rotateX(-Math.PI / 2);
+    const cn: number = crowdGeo.getAttribute("position").count;
+    crowdGeo.setAttribute("automovieRows", new THREE.BufferAttribute(new Uint16Array(cn * 4), 4));
+    crowdGeo.setAttribute(
+      "automovieShares",
+      new THREE.BufferAttribute(
+        Float32Array.from({ length: cn * 4 }, (_, i): number => (i % 4 === 0 ? 1 : 0)),
+        4,
+      ),
+    );
+    const crowd: THREE.InstancedMesh = new THREE.InstancedMesh(crowdGeo, new THREE.MeshBasicMaterial(), 3);
+    crowd.userData.automovieSlots = [0, 1, 2];
+    bindFormationClip(crowd, createFormationClipLiteral());
+    const batches: (readonly ISurfaceOutlineCell[])[] = [];
+    const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
+      ...prop(0, crowd),
+      1,
+      0.5,
+      undefined,
+      { batches },
+    );
+    assert.notEqual(relief, undefined);
+    assert.equal(batches.length, 1);
+
+    const foreign: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 0.1, 1), new THREE.ShaderMaterial());
+    const unread: string[] = [];
+    assert.equal(
+      readSurfaceRelief(...prop(0.05, foreign), 1, 0.5, undefined, {
+        unread: (reason: string): void => void unread.push(reason),
+      }),
+      undefined,
+    );
+    assert.deepEqual(unread, ["custom-vertex-program"]);
   });
 });

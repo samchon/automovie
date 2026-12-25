@@ -39,6 +39,12 @@ export interface IBuildSurfaceGraphicKeyProps {
   /** The drawn surface under the face; absent, the face is a plane of its own. */
   relief?: readonly ISurfaceOutlineCell[];
 
+  /** Additional matching crowd batches carrying the same face. */
+  extraReliefs?: readonly (readonly ISurfaceOutlineCell[])[];
+
+  /** World matrix of the graphic root at rest, for GPU-carried overlays. */
+  rootWorld?: THREE.Matrix4;
+
   /** Receives each layer's geometry that lies on the `relief`. */
   sheets?: ISurfaceGraphicSheet[];
 
