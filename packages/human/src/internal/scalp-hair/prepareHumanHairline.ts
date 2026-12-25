@@ -144,7 +144,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
     const v3: number = 3 * vertex;
     const py: number = positions[v3 + 1]!;
-    if (py < chin) continue;
+    if (py < chin - CHIN_EPS) continue;
     let weight: number = 0;
     const slotEnd: number = stride * (vertex + 1);
     for (let slot: number = stride * vertex; slot < slotEnd; ++slot)
@@ -223,7 +223,7 @@ function quantile(values: number[], share: number): number {
 const pow: typeof AutoMovieGeometryMath.pow = AutoMovieGeometryMath.pow;
 
 function band(distance: number): number {
-  return Math.exp(-distance * distance);
+  return AutoMovieGeometryMath.exp(-distance * distance);
 }
 
 function clip(value: number): number {
@@ -234,4 +234,7 @@ function clip(value: number): number {
  * Lowest rise of the scalp. The source's probability is a logistic 0.065 wide,
  * and its `build_canonical_scalp_map` admits it from 0.35.
  */
-const EDGE: number = 0.065 * Math.log(0.35 / 0.65);
+const EDGE: number = 0.065 * AutoMovieGeometryMath.log(0.35 / 0.65);
+
+/** Rounding margin for menton millimetres converted back to metres, metres. */
+const CHIN_EPS: number = 1e-12;
