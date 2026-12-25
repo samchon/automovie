@@ -25,5 +25,6 @@ export type IMeasurePredicate =
       readonly holds: boolean;
     }
   | { readonly type: "active"; readonly statement: number; readonly holds: boolean }
+  | { readonly type: "after"; readonly moment: number; readonly holds: boolean }
   | { readonly type: "taken"; readonly frame: IAutoMovieResolvedFrame; readonly holds: boolean }
   | { readonly type: "all" | "any"; readonly of: readonly IMeasurePredicate[] };

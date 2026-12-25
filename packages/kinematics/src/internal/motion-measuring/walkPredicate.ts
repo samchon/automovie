@@ -38,6 +38,8 @@ export function walkPredicate(
     }
     case "active":
       return { type: "active", statement: walk.named(), holds };
+    case "after":
+      return { type: "after", moment: walk.moment(), holds };
     case "taken":
       return { type: "taken", frame: walk.frame(), holds };
     case "not":
