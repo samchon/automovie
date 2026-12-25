@@ -78,7 +78,13 @@ test("the bed of a trampoline goes down to the floor and its springs follow", ()
   const down = { dip: [0.5] };
   assertNear(archetypeExtent(reader, "y", ["bed"], down).high, height! - 0.5, "the bed");
   assertNear(archetypeExtent(reader, "y", ["rail-left"], down).high, archetypeExtent(reader, "y", ["rail-left"]).high, "the frame");
-  assert.ok(archetypeExtent(reader, "y", ["spring-left-1"], down).low < height! - 0.49, "a spring follows");
+  const spring = requireArchetypeFixture(reader.read({
+    type: "extent",
+    state: down,
+    parts: ["spring-left-1"],
+    along: { x: 0, y: 1, z: 0 },
+  }));
+  assert.ok(spring.min < height! - 0.49, "a spring follows");
 });
 
 test("each rope of a ring gives outward by its own channel", (): void => {

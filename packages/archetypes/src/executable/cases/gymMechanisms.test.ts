@@ -207,6 +207,17 @@ test("every spring of a trampoline runs from the bed to its rail", () => {
     const { low, high } = archetypeExtent(reader, axis, [part]);
     return (low + high) / 2;
   };
+  const lineExtent = (axis: "x" | "y" | "z", id: string) =>
+    requireArchetypeFixture(reader.read({
+      type: "extent",
+      state: {},
+      parts: [id],
+      along: { x: 0, y: 0, z: 0, [axis]: 1 },
+    }));
+  const lineMiddle = (axis: "x" | "y" | "z", id: string): number => {
+    const { min, max } = lineExtent(axis, id);
+    return (min + max) / 2;
+  };
   for (const [side, count, out, sign] of [
     ["left", 5, "x", 1], ["right", 5, "x", -1], ["front", 3, "z", 1], ["back", 3, "z", -1],
   ] as const) {
@@ -215,12 +226,12 @@ test("every spring of a trampoline runs from the bed to its rail", () => {
     const edge = archetypeExtent(reader, along, ["bed"]);
     for (let index = 1; index <= count; ++index) {
       const id = `spring-${side}-${index}`;
-      const spring = archetypeExtent(reader, out, [id]);
-      const inner = sign > 0 ? spring.low : spring.high;
+      const spring = lineExtent(out, id);
+      const inner = sign > 0 ? spring.min : spring.max;
       assert.ok(inner > bed.low - 1e-9 && inner < bed.high + 1e-9, `${id} holds the bed`);
-      near(sign > 0 ? spring.high : spring.low, middle(out, `rail-${side}`));
-      near(middle("y", id), middle("y", `rail-${side}`));
-      assert.ok(middle(along, id) > edge.low - 1e-9 && middle(along, id) < edge.high + 1e-9, id);
+      near(sign > 0 ? spring.max : spring.min, middle(out, `rail-${side}`));
+      near(lineMiddle("y", id), middle("y", `rail-${side}`));
+      assert.ok(lineMiddle(along, id) > edge.low - 1e-9 && lineMiddle(along, id) < edge.high + 1e-9, id);
     }
   }
   assert.equal(Object.keys(publication.model.masses).filter((id) => id.startsWith("spring-")).length, 16);
