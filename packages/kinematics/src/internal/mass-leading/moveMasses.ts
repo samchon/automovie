@@ -232,6 +232,10 @@ export function moveMasses(
       told,
       pieces,
       group,
+      {
+        isHeldAtStart: isHeldAt(group.phases[0]!.interval.start),
+        hasStartPush: (phases[0]!.pushes?.length ?? 0) > 0,
+      },
     );
     if (!start.success) return start;
     const end: ReturnType<typeof endMass> = endMass(

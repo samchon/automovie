@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -130,7 +131,7 @@ function foldBody(
     );
     if (folded instanceof Float64Array) {
       if (name === "attitude" && hasCorrection) {
-        const norm: number = Math.hypot(
+        const norm: number = AutoMovieGeometryMath.hypot(
           folded[0]!,
           folded[1]!,
           folded[2]!,

@@ -45,6 +45,20 @@ describe("The motion of a movement in which loose things met", (): void => {
   test("one that ends earlier tells only what met before its end", (): void => {
     assert.deepEqual(eventsUntil(2).map(({ second }) => second), [1]);
   });
+
+  test("splits a moving body's curves at an interior impact second so seams stay valid", (): void => {
+    const events: readonly IAutoMovieStagedEvent[] = withTimed(STAGE, (timed) => {
+      const laid = valueOf(layBase(timed));
+      const motion: IAutoMovieStagedMotion = valueOf(
+        writeMovement(timed, { pieces: laid.pieces }, {
+          name: "drive-interior-impact",
+          loose: [{ loose: [], events: [impactAt(1.5)] }],
+        }),
+      );
+      return motion.events.filter(({ kind }) => kind === "impact");
+    });
+    assert.deepEqual(events.map(({ second }) => second), [1.5]);
+  });
 });
 
 function valueOf<Value>(result: IAutoMovieStagingResult<Value, unknown>): Value {

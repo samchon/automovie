@@ -92,13 +92,24 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
             reads.statements[number]!.may.some((one) => one.body === body && one.root),
         );
       const isStatedRoot = (body: number): boolean =>
-        active.some(
-          (number) =>
-            staging.statements[number]!.statement.type === "goal" &&
+        active.some((number) => {
+          const { statement, frames } = staging.statements[number]!;
+          if (statement.type !== "goal") return false;
+          if (statement.roots !== undefined)
+            return reads.statements[number]!.may.some(
+              (one) => one.body === body && one.root,
+            );
+          return (
+            statement.aim.type === "frame" &&
+            frames[1]?.type === "fixed" &&
+            frames[1].body === body &&
+            frames[1].link === 0 &&
             reads.statements[number]!.may.some(
-              (one) => one.body === body && one.root && one.coordinates.length === 0,
-            ),
-        );
+              (one) =>
+                one.body === body && one.root && one.coordinates.length === 0,
+            )
+          );
+        });
       const isFree = (body: number): boolean =>
         giver(body) === "rest" &&
         ((!staging.bodies[body]!.fixed && (isWished(body) || isUnplaced(body))) ||

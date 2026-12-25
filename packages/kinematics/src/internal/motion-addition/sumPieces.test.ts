@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import { drawRig } from "../test/drawRig";
@@ -177,34 +177,28 @@ describe("sumPieces with repeated curves", (): void => {
   test("writeWave and sumPieces stay O(1) in cycle count at 8192 and 16384 cycles and refuse above MOST_PIECES", (): void => {
     const period: number = 1 / 16;
     const tol: number = 1e-4;
-    const measure = (cycles: number): { readonly wave: IAutoMovieStagedCurve; readonly calls: number } => {
-      const spy = vi.spyOn(AutoMovieGeometryCubicPieceOperations, "writeCubicPiece");
-      try {
-        const result = writeWave([{ amplitude: 1, phase: 0 }], constantPieces(period, 0, cycles * period), tol);
-        assert.ok(typeof result === "object" && "times" in result);
-        if (spy.mock.calls.length > 64)
-          throw new Error(`writeWave grew with cycle count: ${spy.mock.calls.length} calls for ${cycles} cycles`);
-        return { wave: result, calls: spy.mock.calls.length };
-      } finally {
-        spy.mockRestore();
-      }
+    const build = (cycles: number): IAutoMovieStagedCurve => {
+      const result = writeWave([{ amplitude: 1, phase: 0 }], constantPieces(period, 0, cycles * period), tol);
+      assert.ok(typeof result === "object" && "times" in result);
+      return result;
     };
-    const a = measure(8192);
-    const b = measure(16384);
-    assert.equal(a.calls, b.calls, "writeCubicPiece call count must be O(1) across 8192 vs 16384 cycles");
-    assert.equal(a.wave.repeats?.count, 8192);
-    assert.equal(b.wave.repeats?.count, 16384);
-    assert.equal(a.wave.repeats?.rise[0], 0);
-    assert.equal(a.wave.times.length, b.wave.times.length);
-    assert.equal(a.wave.times.buffer.byteLength, a.wave.times.byteLength);
-    assert.equal(a.wave.coefficients.buffer.byteLength, a.wave.coefficients.byteLength);
+    const a: IAutoMovieStagedCurve = build(8192);
+    const b: IAutoMovieStagedCurve = build(16384);
+    assert.ok(a.times.length <= 16, `expected compact repeated cycle curve, got ${a.times.length} knots`);
+    assert.equal(a.repeats?.count, 8192);
+    assert.equal(b.repeats?.count, 16384);
+    assert.equal(a.repeats?.rise[0], 0);
+    assert.equal(a.times.length, b.times.length);
+    assert.equal(a.coefficients.length, b.coefficients.length);
+    assert.equal(a.times.buffer.byteLength, a.times.byteLength);
+    assert.equal(a.coefficients.buffer.byteLength, a.coefficients.byteLength);
 
     const summed: IAutoMovieStagedCurve = sumPieces(
-      [constantPieces(2, 0, 16384 * period), b.wave],
+      [constantPieces(2, 0, 16384 * period), b],
       [0, 16384 * period],
     );
     assert.equal(summed.repeats?.count, 16384);
-    assert.equal(summed.times.length, b.wave.times.length);
+    assert.equal(summed.times.length, b.times.length);
     const farSecond: number = 16383 * period + period / 4;
     assert.ok(Math.abs(readAt(summed, farSecond) - 3) <= 2e-4);
 

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
@@ -12,6 +13,7 @@ import type { ILooseRun } from "../loose-running/ILooseRun";
 import { stiffLoose } from "../loose-running/stiffLoose";
 import { eventsOfImpacts } from "../strike-resolving/eventsOfImpacts";
 import { impactsOfRuns } from "../strike-resolving/impactsOfRuns";
+import { cutPieces } from "./cutPieces";
 
 /**
  * Write a movement as the motion that is played.
@@ -56,15 +58,16 @@ export function writeMovement(
       }))),
     ...props.loose.flatMap((run) => run.opened ?? []),
   ];
+  const events = [
+    ...impactsOfRuns(staging, props.loose),
+    ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
+  ];
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
     schedule,
-    pieces,
+    pieces: cutAtImpacts(pieces, events),
     loose,
-    events: [
-      ...impactsOfRuns(staging, props.loose),
-      ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
-    ],
+    events,
     ...(opened.length === 0 ? {} : { opened }),
     ...(props.end === undefined ? {} : { end: props.end }),
   };
@@ -75,4 +78,58 @@ export function writeMovement(
       ? AutoMovieKinematicsMotionWriting.draft(written)
       : passes.writeMotion(name, written),
   );
+}
+
+/**
+ * Split any movement piece that strictly spans an impact of its body so every moving curve carries
+ * an explicit knot at the impact second without altering any polynomial value or rate.
+ */
+function cutAtImpacts(
+  pieces: readonly IAutoMovieResolvedPieces[],
+  events: readonly AutoMovieKinematicsMotionWriting.IProps["events"][number][],
+): readonly IAutoMovieResolvedPieces[] {
+  const byBody: Map<number, number[]> = new Map();
+  for (const event of events) {
+    if (event.kind !== "impact") continue;
+    for (const body of event.bodies) {
+      let list: number[] | undefined = byBody.get(body);
+      if (list === undefined) {
+        list = [];
+        byBody.set(body, list);
+      }
+      list.push(event.second);
+    }
+  }
+  if (byBody.size === 0) return pieces;
+  const cutsByBody: Map<number, readonly number[]> = new Map();
+  for (const [body, list] of byBody)
+    cutsByBody.set(
+      body,
+      [...new Set(list)].sort((a, b) => a - b),
+    );
+  let changed: boolean = false;
+  const split: IAutoMovieResolvedPieces[] = [];
+  for (const entry of pieces) {
+    const cuts: readonly number[] | undefined = cutsByBody.get(entry.body);
+    if (cuts === undefined) {
+      split.push(entry);
+      continue;
+    }
+    const { start, end } = entry.interval;
+    const inside: number[] = [];
+    for (const second of cuts)
+      if (second > start && second < end) inside.push(second);
+    if (inside.length === 0) {
+      split.push(entry);
+      continue;
+    }
+    changed = true;
+    let from: number = start;
+    for (const second of inside) {
+      split.push(cutPieces(entry, { start: from, end: second }));
+      from = second;
+    }
+    split.push(cutPieces(entry, { start: from, end }));
+  }
+  return changed ? split : pieces;
 }
