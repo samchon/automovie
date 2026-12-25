@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import type { SpawnSyncReturns } from "node:child_process";
 import * as path from "node:path";
 
-import { SDK_COMMAND_MODULES, sdkCommand } from "./internal/sdkCommand";
+import { SDK_COMMAND_MODULES } from "./internal/SDK_COMMAND_MODULES";
+import { sdkCommand } from "./internal/sdkCommand";
 
 /**
  * An installed production checks a delivery camera from its authored module.

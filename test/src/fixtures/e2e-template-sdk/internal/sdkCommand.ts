@@ -39,14 +39,6 @@ export function sdkCommand(
   return result;
 }
 
-/** The folder of these modules in the production, from its root. */
-export const SDK_COMMAND_MODULES: string = path.join(
-  "test",
-  "features",
-  "sdk",
-  "internal",
-);
-
 /** What {@link sdkCommand} takes. */
 export declare namespace sdkCommand {
   /** One launch. */

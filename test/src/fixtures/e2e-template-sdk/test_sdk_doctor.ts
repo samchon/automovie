@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { SDK_COMMAND_MODULES, sdkCommand } from "./internal/sdkCommand";
+import { SDK_COMMAND_MODULES } from "./internal/SDK_COMMAND_MODULES";
+import { sdkCommand } from "./internal/sdkCommand";
 
 /**
  * Check a subject with the installed command line, which loads only what the

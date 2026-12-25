@@ -6,7 +6,8 @@ import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { SDK_COMMAND_MODULES, sdkCommand } from "./internal/sdkCommand";
+import { SDK_COMMAND_MODULES } from "./internal/SDK_COMMAND_MODULES";
+import { sdkCommand } from "./internal/sdkCommand";
 
 /** What the drafts are asked for, and so what their files must hold. */
 const REQUEST = {
