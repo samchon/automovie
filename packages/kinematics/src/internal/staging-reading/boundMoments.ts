@@ -1,14 +1,14 @@
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingScope } from "./IReadingScope";
 import { addDuration } from "./addDuration";
 import { choiceMoment } from "./choiceMoment";
-import { isUnsurePass } from "./isUnsurePass";
-import { isWithin } from "./isWithin";
 import { statementBodyIds } from "./statementBodyIds";
 
 /**
@@ -27,9 +27,7 @@ export function boundMoments(
   end: number,
 ): void {
   const { entries, moments } = reading;
-  const open: readonly IReadingEntry[] = entries.filter(
-    (entry): boolean => entry.node.type === "cycle" && entry.open,
-  );
+  const openTrie: IOpenPathTrie | null = buildOpenTrie(entries);
   // The pass behind the last one of a cycle only measures the share of a member that is late.
   const beside: ReadonlySet<number> = new Set(
     entries.flatMap(({ cycle }): readonly number[] =>
@@ -42,7 +40,7 @@ export function boundMoments(
     addDuration(reading, null, 0, moment, 0);
     if (
       beside.has(moment) === false &&
-      isUnsurePass(open, moments[moment]!.statement) === false
+      isUnsure(moments[moment]!.statement) === false
     )
       addDuration(reading, null, moment, 1, 0);
   }
@@ -69,12 +67,33 @@ export function boundMoments(
       continue;
     const { from, to } = statements[number]!;
     const ids: ReadonlySet<string> = statementBodyIds(entry);
+    const unsure: boolean = isUnsure(address);
     for (const body of limited) {
       if (ids.has(body.id) === false) continue;
       if (body.from !== 0) addDuration(reading, null, body.from, from, 0);
-      if (body.to !== 1 && isUnsurePass(open, address) === false)
+      if (body.to !== 1 && unsure === false)
         addDuration(reading, null, to, body.to, 0);
     }
+  }
+
+  function isUnsure(address: IAutoMovieStagingAddress | null): boolean {
+    if (openTrie === null || address === null) return false;
+    const { path, passes } = address;
+    let atPath: IOpenPathTrie | undefined = openTrie;
+    for (let i: number = 0; ; ++i) {
+      if (atPath.passes !== null) {
+        let atPass: IOpenPassTrie | undefined = atPath.passes;
+        for (let j: number = 0; j < passes.length; ++j) {
+          if (atPass.open && passes[j]! > 0) return true;
+          atPass = atPass.children.get(passes[j]!);
+          if (atPass === undefined) break;
+        }
+      }
+      if (i === path.length) break;
+      atPath = atPath.children.get(path[i]!);
+      if (atPath === undefined) break;
+    }
+    return false;
   }
 
   function boundArrival(entry: IReadingEntry): void {
@@ -109,13 +128,70 @@ export function boundMoments(
     const { address, moment } = choice;
     const begin: number = choiceMoment(reading, choice);
     addDuration(reading, address, begin, moment, 0);
-    for (const inner of entries) {
-      if (inner.number < 0 || isWithin(inner, choice) === false) continue;
-      const { from, to } = statements[inner.number]!;
-      // A condition may ask about what was before, and a manner changes nothing by itself.
-      if (inner.node.type !== "condition" && inner.node.type !== "manner")
-        addDuration(reading, address, begin, from, 0);
-      addDuration(reading, address, to, moment, 0);
+    walkInside(choice.inside, address, begin, moment);
+  }
+
+  function walkInside(
+    scopes: readonly IReadingScope[],
+    address: IAutoMovieStagingAddress,
+    begin: number,
+    moment: number,
+  ): void {
+    for (let i: number = 0; i < scopes.length; ++i) {
+      for (const inner of scopes[i]!.entries.values()) {
+        if (inner.number >= 0) {
+          const { from, to } = statements[inner.number]!;
+          // A condition may ask about what was before, and a manner changes nothing by itself.
+          if (inner.node.type !== "condition" && inner.node.type !== "manner")
+            addDuration(reading, address, begin, from, 0);
+          addDuration(reading, address, to, moment, 0);
+        }
+        if (inner.inside.length > 0)
+          walkInside(inner.inside, address, begin, moment);
+      }
     }
   }
+}
+
+interface IOpenPassTrie {
+  readonly children: Map<number, IOpenPassTrie>;
+  open: boolean;
+}
+
+interface IOpenPathTrie {
+  readonly children: Map<string, IOpenPathTrie>;
+  passes: IOpenPassTrie | null;
+}
+
+function buildOpenTrie(entries: readonly IReadingEntry[]): IOpenPathTrie | null {
+  let root: IOpenPathTrie | null = null;
+  for (let i: number = 0; i < entries.length; ++i) {
+    const entry: IReadingEntry = entries[i]!;
+    if (entry.node.type !== "cycle" || entry.open === false) continue;
+    if (root === null) root = { children: new Map(), passes: null };
+    let atPath: IOpenPathTrie = root;
+    const { path, passes } = entry.address;
+    for (let p: number = 0; p < path.length; ++p) {
+      const segment: string = path[p]!;
+      let next: IOpenPathTrie | undefined = atPath.children.get(segment);
+      if (next === undefined) {
+        next = { children: new Map(), passes: null };
+        atPath.children.set(segment, next);
+      }
+      atPath = next;
+    }
+    if (atPath.passes === null) atPath.passes = { children: new Map(), open: false };
+    let atPass: IOpenPassTrie = atPath.passes;
+    for (let k: number = 0; k < passes.length; ++k) {
+      const pass: number = passes[k]!;
+      let next: IOpenPassTrie | undefined = atPass.children.get(pass);
+      if (next === undefined) {
+        next = { children: new Map(), open: false };
+        atPass.children.set(pass, next);
+      }
+      atPass = next;
+    }
+    atPass.open = true;
+  }
+  return root;
 }
