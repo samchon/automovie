@@ -29,7 +29,7 @@ test("the person is built all the same, and the finding goes with it", (): void 
   try {
     const { body } = woman(8, 60);
     const result = compiler.model.product({ type: "human", id: "person", parameters: { body }, massKg: 60 }, { type: "rig" });
-    assert.ok(result.success, JSON.stringify(result.errors));
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
     assert.ok(result.warnings?.some(({ reason }) => reason.includes("8 percent at 60 years")));
   } finally {
     compiler.close();
