@@ -21,6 +21,7 @@ import { sdkWalk } from "../../fixtures/e2e-template-sdk/internal/sdkWalk";
 import { drawPlayed } from "../../internal/export/drawPlayed";
 import type { IExportPlay } from "./IExportPlay";
 import { exportPolygonMesh } from "./exportPolygonMesh";
+import { polygonModel } from "./polygonModel";
 import { prepareExportPlay } from "./prepareExportPlay";
 import { readPolygonFigure } from "./readPolygonFigure";
 
@@ -59,26 +60,8 @@ export function createExportWalker(
       ],
     }),
   );
+  const model: IAutoMovieModel = polygonModel(subject, figure);
   const mesh: IAutoMovieMesh = exportPolygonMesh(figure.rig, figure.parts);
-  const model: IAutoMovieModel = {
-    id: subject,
-    name: null,
-    origin: "generated",
-    rig: figure.rig,
-    body: null,
-    asset: null,
-    materials: [],
-    parts: [
-      {
-        id: "body",
-        name: null,
-        attachedBone: null,
-        material: null,
-        transform: null,
-        geometry: { type: "mesh", mesh },
-      },
-    ],
-  };
   const number: number = take.motion.bodies.findIndex(
     ({ id }: IAutoMovieStagedBody): boolean => id === subject,
   );

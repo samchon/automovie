@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { IExportPlay } from "./IExportPlay";
 import type { IReceivedPlay } from "./IReceivedPlay";
 import { farthestPoint } from "./farthestPoint";
+import { frameMiss } from "./frameMiss";
 
 /**
  * Compare a moving model in the recipient with its source: every frame and every
@@ -27,9 +28,7 @@ export function checkExportPlay(
     for (const [k, world] of placed.entries()) {
       expected.fromArray(world);
       actual.fromArray(received.nodes[i]![k]!);
-      // A turn moves the farthest vertex of the frame by the chord at its distance.
-      const error: number = position(expected).distanceTo(position(actual)) +
-        radii[k]! * chord(expected, actual);
+      const error: number = frameMiss(expected, actual, radii[k]!);
       assert.ok(
         error <= bound,
         `${name}: frame ${k} is ${error} m off at ${seconds} s.`,
@@ -57,15 +56,4 @@ export function checkExportPlay(
   );
   assert.ok(dropped > bound, `${name}: a missing channel went undetected.`);
   return { seeks: probes.length, frames, surface, dropped };
-}
-
-function position(matrix: THREE.Matrix4): THREE.Vector3 {
-  return new THREE.Vector3().setFromMatrixPosition(matrix);
-}
-
-/** The farthest that a point at one metre lies from itself under the two rotations. */
-function chord(a: THREE.Matrix4, b: THREE.Matrix4): number {
-  const angle: number = new THREE.Quaternion().setFromRotationMatrix(a)
-    .angleTo(new THREE.Quaternion().setFromRotationMatrix(b));
-  return 2 * Math.sin(angle / 2);
 }
