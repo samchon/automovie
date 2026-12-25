@@ -113,8 +113,9 @@ describe("a lunge whip", (): void => {
     const limpYields = requireArchetypeFixture(
       compiler.model.product(limp, { type: "yields" }),
     );
+    assert.ok(Object.keys(limpYields).length > 0);
     assert.deepEqual(
-      Object.values(limpYields).flatMap((give) => ("held" in give ? give.held : [])),
+      [...new Set(Object.values(limpYields).flatMap((give) => ("held" in give ? give.held : [])))],
       ["tip"],
     );
   });

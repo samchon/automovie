@@ -1,4 +1,5 @@
 import { LOAD_INPUTS } from "../../executable/cases/internal/LOAD_INPUTS";
+import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -53,7 +54,11 @@ describe("AutoMovieArchetypeLoad", () => {
       );
       assert.deepEqual(
         requireArchetypeFixture(compiler.model.product(model, { type: "yields" })),
-        stated === undefined ? {} : { sack: stated },
+        stated === undefined
+          ? {}
+          : Object.fromEntries(
+              publishedParts({ compiler, publication: model }, "sack").map((id) => [id, stated]),
+            ),
       );
     }
   });

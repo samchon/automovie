@@ -90,9 +90,23 @@ export function declareTightrope(
       },
     ]),
     relations: [
-      { type: "above", things: ["wire"] },
+      {
+        type: "above",
+        things: ["wire"],
+        ...(give === null ? {} : { poses: [[]] }),
+      },
       // Each end lies wholly in its post, under the post's head.
-      ...posts.map(({ id, end }) => ({ type: "inside", things: [{ part: "wire", end }], of: id } as const)),
+      ...(give === null
+        ? posts.map(({ id, end }) => ({ type: "inside", things: [{ part: "wire", end }], of: id } as const))
+        : [
+            {
+              type: "clear" as const,
+              things: ["wire"],
+              normal: { x: 0, y: -1, z: 0 },
+              offset: scaled(-1, sum(height, overhang)),
+              poses: [[]],
+            },
+          ]),
     ],
     physics: { mass, material: "steel" },
   };

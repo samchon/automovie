@@ -8,7 +8,7 @@ The family declares its model and variants through the SDK from `build` and `col
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-In `src/internal/dj-deck/createDjDeckArchetype.ts`, the channel-fader/crossfader constraint row, the `buttonTravel` opening-depth row, and the `knobEnd` `Math.asin` rotary-stop angle calculation are all removed. Cue-button engagement inside the deck plate across press travel is enforced by an `inside` relation on each cue cap's `y-min` end against `deck`, and rotary knob end-stop clearance is enforced by physical `${id}Stop` and `${id}Lug` parts checked via `apart` relations across knob travel.
+In `src/internal/dj-deck/createDjDeckArchetype.ts`, the channel-fader/crossfader constraint row, the `buttonTravel` opening-depth row, and the `knobEnd` `Math.asin` rotary-stop angle calculation are all removed. Cue-button engagement inside the deck plate across press travel is enforced by an `inside` relation on each cue plunger's `y-min` end against `deck`, and rotary knob end-stop clearance is enforced by physical `${id}Stop` and `${id}Lug` parts checked via `apart` relations across knob travel.
 
 - satisfied: true
 

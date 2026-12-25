@@ -74,6 +74,8 @@ export function createDjDeckArchetype(
   const capHeight = scaled(grip.height, buttonSize);
   const cueZ = difference(scaled(0.5, depth), buttonSize);
   const cueTop = sum(height, scaled(form.cueRise, buttonTravel));
+  const cueBevel = scaled(form.cueBevel, buttonTravel);
+  const cueFoot = difference(buttonSize, scaled(2, cueBevel));
   const stopHeight = scaled(0.8 * form.knobGap, knobDiameter);
   const stopDepth = scaled(0.12, knobDiameter);
   const stopRadius = scaled(0.35, knobDiameter);
@@ -187,9 +189,18 @@ export function createDjDeckArchetype(
         distance: scaled(fingers, knobDiameter),
       },
       {
+        type: "clear",
+        things: ["channelFaderLeftCap", "channelFaderRightCap"],
+        normal: { x: 0, y: 0, z: -1 },
+        offset: difference(
+          scaled(0.5, buttonSize),
+          scaled(layout.crossfader, depth),
+        ),
+      },
+      {
         type: "inside",
         things: cues.map(({ id }) => ({
-          part: `${id}Cap`,
+          part: `${id}Plunger`,
           end: "y-min" as const,
         })),
         of: "deck",
@@ -345,7 +356,7 @@ export function createDjDeckArchetype(
           ),
         ];
       }),
-      ...cues.map(({ id }) =>
+      ...cues.flatMap(({ id }) => [
         bevelledBlock<Dimension>(
           `${id}Cap`,
           {
@@ -353,11 +364,22 @@ export function createDjDeckArchetype(
             y: sum(deckThickness, scaled(form.cueRise - 1, buttonTravel)),
             z: buttonSize,
           },
-          scaled(form.cueBevel, buttonTravel),
+          cueBevel,
           colors.cue,
         ),
-      ),
+        boxPart<Dimension>(
+          `${id}Plunger`,
+          cueFoot,
+          cueBevel,
+          cueFoot,
+          colors.cue,
+        ),
+      ]),
     ],
+    fits: cues.map(({ id }) => ({
+      parts: [`${id}Cap`, `${id}Plunger`],
+      depth: cueBevel,
+    })),
     connections: [
       ...feet.map(({ id, x, z }) => placeAt<Dimension>(id, { x, z })),
       placeAt("console", { y: foot }, { y: "min" }),
@@ -412,9 +434,14 @@ export function createDjDeckArchetype(
           { y: "min" },
         ),
       ]),
-      ...cues.map(({ id, x }) =>
+      ...cues.flatMap(({ id, x }) => [
         placeAt<Dimension>(`${id}Cap`, { x, y: cueTop, z: cueZ }, { y: "max" }),
-      ),
+        placeAt<Dimension>(
+          `${id}Plunger`,
+          { x, y: sum(deckBottom, buttonTravel), z: cueZ },
+          { y: "min" },
+        ),
+      ]),
     ],
     joints: [
       ...platters.map(({ side, spin }) => ({
@@ -466,7 +493,7 @@ export function createDjDeckArchetype(
         label: "button",
         at: { part: `${id}Cap`, align: { y: "max" as const }, facing: UP },
         travel: buttonTravel,
-        carries: [`${id}Cap`],
+        carries: [`${id}Cap`, `${id}Plunger`],
         rides: null,
       })),
     ],

@@ -222,7 +222,8 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
       shape: { shoulder: 0.5, spine: 0.9, edge: -0.9, tip: 0.1, blunt: 0.08, grind: 0.8 },
     }).built;
     const bladeOf = (model: typeof stock) =>
-      model.parts.filter(({ id }) => id.startsWith("blade"));
+      model.parts.filter(({ name }) => name === "blade");
+    assert.ok(bladeOf(custom).length > 0);
     assert.notDeepEqual(bladeOf(custom), bladeOf(stock));
   });
 });

@@ -66,12 +66,12 @@ export function createBroomArchetype(
         density: MATERIAL_DENSITIES.beech,
       },
       {
-        // Weighs and touches for the tufts drawn in it.
+        // Weighs and touches for the tufts drawn in it, at airy bulk density below wood.
         id: "bristles",
         shape: { type: "box", width, height: bristle, depth: headDepth },
         color: colors.bristles,
         opacity: 0,
-        density: MATERIAL_DENSITIES.polypropylene,
+        density: MATERIAL_DENSITIES.foamRubber,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...ROWS.map(([id]) => ({

@@ -24,11 +24,11 @@ describe("declareOxHead", (): void => {
     }
   });
 
-  test("computes overflow-safe horn seating depth for inner, origin, and outer horn bases", (): void => {
-    for (const [apart, rise, expectedFactor] of [
-      [0, 0, 1],
-      [0.5, 0.5, 1 - Math.sqrt(0.5)],
-      [1, 1, 0],
+  test("declares authored horn seating depth from headRadius and horn radius across horn placements", (): void => {
+    for (const [apart, rise] of [
+      [0, 0],
+      [0.5, 0.5],
+      [1, 1],
     ] as const) {
       const fragment = declareOxHead(
         { ...OX_HORNS, apart, rise },
@@ -37,17 +37,11 @@ describe("declareOxHead", (): void => {
       );
       const hornFit = fragment.fits![0]!;
       assert.deepEqual(hornFit.parts, ["head", "leftHorn"]);
-      const depth = hornFit.depth as {
-        operator: "+";
-        left: { operator: "*"; left: number; right: { dimension: string } };
-        right: number;
-      };
-      assert.equal(depth.operator, "+");
-      assert.ok(
-        Math.abs(depth.left.left - expectedFactor) <= 1e-12,
-        `(${apart}, ${rise}): ${depth.left.left} vs ${expectedFactor}`,
-      );
-      assert.equal(depth.right, OX_HORNS.radius);
+      assert.deepEqual(hornFit.depth, {
+        operator: "+",
+        left: { dimension: "headRadius" },
+        right: OX_HORNS.radius,
+      });
     }
   });
 });

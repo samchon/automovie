@@ -14,6 +14,6 @@ No expression in the 12 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/jellyfishCases.ts`. Unproven: the case `jellyfish-first-tentacle-drawn-in` failed in that run and `jellyfishCases.ts` changed after it. Repair: read them in the next CI run.
+`src/executable/cases/jellyfishCases.ts` calls it and passed in CI run `51825766338` (job `160222891413`) at `8a34a38290` with 0 failures (`jellyfish-first-tentacle-drawn-in` passed). The case harness reads the model's mass, the ends of its finite joint travels and its sites.
 
-- satisfied: false
+- satisfied: true

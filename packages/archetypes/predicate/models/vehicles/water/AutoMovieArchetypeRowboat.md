@@ -14,6 +14,6 @@ No expression in the 38 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts`. Unproven: `src/internal/watercraft-geometry/createBoatArchetype.ts` changed after that run, in which `archetypeFamilies.test.ts` failed for the boat. Repair: read these tests in the next CI run.
+`src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts` and `src/executable/cases/archetypeFamilies.test.ts` call it and passed in CI run `51825766338` (job `160222891413`) at `8a34a38290` with 0 failures.
 
-- satisfied: false
+- satisfied: true

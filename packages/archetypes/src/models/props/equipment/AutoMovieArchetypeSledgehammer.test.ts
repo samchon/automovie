@@ -287,7 +287,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
           headMass: 3.2,
           mass: 4.2,
           tipWidth: 0.016,
-          tipHeight: 0.014,
+          tipHeight: 0.01,
         }),
       ),
     ).model;

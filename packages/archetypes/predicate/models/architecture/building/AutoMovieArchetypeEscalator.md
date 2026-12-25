@@ -14,9 +14,9 @@ No expression in the 25 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/conveyanceModels.test.ts` and `src/executable/cases/modelWays.test.ts` and `src/models/architecture/building/AutoMovieArchetypeEscalator.test.ts`. Unproven: `src/internal/passenger-conveyance/createEscalatorArchetype.ts` changed after that run, in which `archetypeFamilies.test.ts` failed for the escalator. Repair: read these tests in the next CI run.
+`src/executable/cases/conveyanceModels.test.ts`, `src/executable/cases/modelWays.test.ts`, `src/executable/cases/archetypeFamilies.test.ts` and `src/models/architecture/building/AutoMovieArchetypeEscalator.test.ts` call it and passed in CI run `51825766338` (job `160222891413`) at `8a34a38290` with 0 failures.
 
-- satisfied: false
+- satisfied: true
 
 # src/models/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.way
 

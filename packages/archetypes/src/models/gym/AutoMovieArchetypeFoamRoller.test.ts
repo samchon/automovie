@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
+import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
@@ -56,7 +57,11 @@ describe("AutoMovieArchetypeFoamRoller", (): void => {
         );
         assert.deepEqual(
           requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
-          stated === undefined ? {} : { roller: stated },
+          stated === undefined
+            ? {}
+            : Object.fromEntries(
+                publishedParts({ compiler, publication }, "roller").map((id) => [id, stated]),
+              ),
         );
       }
   });

@@ -14,6 +14,6 @@ No expression in the 16 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/retailCheckoutCases.ts` and `src/models/furniture/AutoMovieArchetypeRetailCheckout.test.ts`. Unproven: `AutoMovieArchetypeRetailCheckout.test.ts` failed in that run and changed after it. Repair: read them in the next CI run.
+`src/executable/cases/retailCheckoutCases.ts` and `src/models/furniture/AutoMovieArchetypeRetailCheckout.test.ts` call it and passed in CI run `51825766338` (job `160222891413`) at `8a34a38290` with 0 failures.
 
-- satisfied: false
+- satisfied: true

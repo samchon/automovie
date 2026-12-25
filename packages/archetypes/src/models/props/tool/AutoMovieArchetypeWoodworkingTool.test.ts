@@ -70,9 +70,9 @@ describe("AutoMovieArchetypeWoodworkingTool", (): void => {
         }),
       ),
     ).model;
-    assert.notDeepEqual(
-      custom.parts.find(({ id }) => id === "handle"),
-      stock.parts.find(({ id }) => id === "handle"),
-    );
+    const handleOf = (model: typeof stock) =>
+      model.parts.filter(({ name }) => name === "handle");
+    assert.ok(handleOf(custom).length > 0);
+    assert.notDeepEqual(handleOf(custom), handleOf(stock));
   });
 });

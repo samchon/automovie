@@ -322,11 +322,13 @@ export function declareSculler(
         type: "apart",
         things: sculls.map(({ name }) => `${name}-shaft`),
         from: ["shell"],
+        poses: [[]],
       },
       {
         type: "apart",
         things: [`${station}Left-grip`, `${station}Left-shaft`],
         from: [`${station}Right-grip`, `${station}Right-shaft`],
+        poses: [[]],
       },
     ],
     sites: [

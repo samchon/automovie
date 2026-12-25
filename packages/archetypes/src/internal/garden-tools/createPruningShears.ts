@@ -175,6 +175,12 @@ export function createPruningShears(
       },
       constraints: [
         {
+          terms: { handleLength: 1, gripLength: -1 },
+          minimum: 0,
+          open: "minimum",
+          reason: "The grip leaves a tang behind the pivot.",
+        },
+        {
           terms: { handleWidth: 0.5, handleThickness: -form.gripCut },
           minimum: 0,
           reason: "The grip is wide enough for its cut corners.",

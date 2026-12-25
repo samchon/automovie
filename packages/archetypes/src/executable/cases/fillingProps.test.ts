@@ -38,6 +38,13 @@ const dense = (declaration: IAutoMovieModelDeclaration): number | undefined => {
   return one.to.density;
 };
 
+/** Resting mass of what lies in the one room of a model. */
+const weighed = (declaration: IAutoMovieModelDeclaration): number | undefined => {
+  const [one] = outputs(declaration);
+  assert.ok(one?.to.type === "fill");
+  return one.to.mass;
+};
+
 const near = (value: number, expected: number): void =>
   assert.ok(Math.abs(value - expected) < 1e-9, `${value} is not ${expected}`);
 
@@ -50,8 +57,7 @@ describe("what vessels hold", () => {
       });
     near(full(glass(0.5)), 0.5);
     // Half of the full 0.4 kg stands half as high as the inside.
-    const weight = dense(glass(0.5))! * Math.PI * 0.038 ** 2 * 0.5 * 0.148;
-    near(weight, 0.2);
+    near(weighed(glass(0.5))!, 0.2);
     assert.equal(outputs(glass(0)).length, 0);
   });
 

@@ -241,10 +241,20 @@ export function declareIceSkate(
       })),
     ]),
     relations: [
-      { type: "apart", things: ["toe-cap"], from: ["ankle-shell"] },
+      {
+        type: "apart",
+        things: ["toe-cap"],
+        from: ["ankle-shell"],
+        poses: [[], [{ joint: "ankle", at: [quantity<Dimension>("flex")] }]],
+      },
       { type: "apart", things: ["holder-front"], from: ["holder-rear"] },
       { type: "on", things: ["holder-front", "holder-rear"], of: "boot" },
-      { type: "on", things: ["ankle-shell"], of: "quarter" },
+      {
+        type: "on",
+        things: ["ankle-shell"],
+        of: "quarter",
+        poses: [[], [{ joint: "ankle", at: [quantity<Dimension>("flex")] }]],
+      },
     ],
     physics: {
       mass: quantity<Dimension>("mass"),

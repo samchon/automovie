@@ -14,6 +14,6 @@ No expression in the 18 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/gymCases.ts` and `src/executable/cases/gymMechanisms.test.ts` and `src/executable/cases/limpApparatus.test.ts`. Unproven: the spring tests in `gymMechanisms.test.ts` and `limpApparatus.test.ts` changed after that run. Repair: read them in the next CI run.
+`src/executable/cases/gymCases.ts`, `src/executable/cases/gymMechanisms.test.ts` and `src/executable/cases/limpApparatus.test.ts` call it and passed in CI run `51825766338` (job `160222891413`) at `8a34a38290` with 0 failures.
 
-- satisfied: false
+- satisfied: true

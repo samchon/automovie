@@ -56,6 +56,7 @@ describe("AutoMovieArchetypeKeyRing", (): void => {
       bunch({
         ...reference,
         keyCount: 2,
+        keyStep: 40,
         bladeRoot: 0.0012,
         cornerRadius: 0.005,
       }),

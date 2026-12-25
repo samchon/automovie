@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRitualProps } from "./AutoMovieArchetypeRitualProps";
 
@@ -85,7 +86,7 @@ describe("AutoMovieArchetypeRitualProps", (): void => {
           build: {
             panel: [
               { at: 0, radius: 0.65 },
-              { at: 0.14, radius: 0.9 },
+              { at: 0.05, radius: 0.87 },
             ],
           },
         }),
@@ -93,7 +94,9 @@ describe("AutoMovieArchetypeRitualProps", (): void => {
     );
     assert.deepEqual(
       requireArchetypeFixture(compiler.model.product(custom, { type: "yields" })),
-      { body: squeeze },
+      Object.fromEntries(
+        publishedParts({ compiler, publication: custom }, "body").map((id) => [id, squeeze]),
+      ),
     );
     assert.ok(
       Math.abs(custom.model.dimensions.faceDiameter! - 0.65 * meditationCushion.diameter) <= 1e-9,

@@ -493,7 +493,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "leftBail" },
+          to: { parts: ["leftBail"], align: { y: "max" } },
           along: "y",
         },
         least: 28 * INCH,

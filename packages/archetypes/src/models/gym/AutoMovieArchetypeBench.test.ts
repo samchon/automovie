@@ -170,7 +170,7 @@ describe("AutoMovieArchetypeBench", (): void => {
 
   test("reports pads that would turn into each other and a head end that would fall into the base", (): void => {
     for (const [changes, reason] of [
-      [{ gap: 0.01 }, /pass each other/],
+      [{ gap: 0.01 }, /back-pad enters .* into seat-pad/],
       [{ decline: 25 }, /back-pad enters .* into spine/],
     ] as const) {
       const faulty = compiler.model.compile(AutoMovieArchetypeBench.create({
