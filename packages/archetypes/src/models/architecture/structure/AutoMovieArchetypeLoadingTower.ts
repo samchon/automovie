@@ -46,8 +46,8 @@ export namespace AutoMovieArchetypeLoadingTower {
    *   and `doorHeight` tall.
    *
    * The wheels are named `<side>-<end>-wheel`, such as `left-front-wheel`; the
-   * left ones stand on `-X`. Each is a crank that turns without a stop about
-   * `+X`, and a positive turn rolls the tower along `+Z`.
+   * left ones stand on `-X`. Each turns without a stop about `+X` and rolls on
+   * its `wheelRadius`, and a positive turn rolls the tower along `+Z`.
    */
   export type Affordance =
     | "boarding"

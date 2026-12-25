@@ -272,7 +272,7 @@ export function declareLoadingTower(
           // Every wheel turns the same way about `+X` as the tower rolls ahead.
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        radius: wheel,
+        rollingRadius: wheel,
         carries: [`wheel-${side}-${end}`, `wheel-${side}-${end}-hub`],
         rides: null,
       });
@@ -308,6 +308,6 @@ export function declareLoadingTower(
         ...opening,
       },
     ]),
-    physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
+    physics: { mass: dim("mass"), material: "composite", acoustic: "wood" },
   };
 }
