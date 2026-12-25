@@ -12,7 +12,7 @@ type Vec3 = AutoMovieVector3Tuple;
  * Each surface's outward side is derived from its frame's handedness, so a
  * test states which side is the solid by the frame it passes.
  */
-export namespace HumanSolidShapes {
+export namespace AnalyticSolidShapes {
   /**
    * A circular cylinder `o + s d + r (cos phi e1 + sin phi e2)`, `u = s` along
    * its axis and `v = phi`, period `2 pi`, outward away from its axis.
