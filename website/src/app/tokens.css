@@ -5,6 +5,8 @@
    Nextra puts the class `dark` on <html> for the dark theme. The faces come
    from `next/font` in the root layout as `--font-*` variables. */
 :root {
+  color-scheme: light;
+
   /* Surfaces, from the page outwards. */
   --am-bg: #fbfaf7;
   --am-bg-panel: #f3f1ec;
@@ -105,6 +107,8 @@
 }
 
 :root.dark {
+  color-scheme: dark;
+
   --am-bg: #0f1013;
   --am-bg-panel: #17181c;
   --am-bg-inset: #0b0c0e;
