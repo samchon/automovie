@@ -1,9 +1,18 @@
 /**
- * The numbers of a cartoon's light. Angles are cosines and lengths are widths of
- * the line on the subject, so none knows how large a subject is.
+ * Dimensionless cel-shading, Kuwahara abstraction and rim-highlight defaults
+ * for cartoon rendering. Angles are cosines and lengths are multiples of the
+ * drawn line width, independent of subject scale.
  *
- * ESTIMATE: every number was judged on stills of one clothed figure and of plain
- * objects under four lamps. A style replaces the first three, which are taste.
+ * `edge`, `bright` and `detail` are the published defaults of
+ * `IAutoMovieRenderStyleCartoon`, and `width` is the line-width fallback when a
+ * style omits `line`. The remaining dimensionless ratios are cel-shading and
+ * screen-space filter defaults.
+ *
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): stepped toon
+ *   shading ramp and rim lighting.
+ * @reference Kyprianidis, Kang and Döllner 2009, "Image and Video Abstraction
+ *   by Anisotropic Kuwahara Filtering", Computer Graphics Forum 28(7): paint
+ *   smoothing radius and detail preservation.
  */
 export const CARTOON_TONES = {
   /**

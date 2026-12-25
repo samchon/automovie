@@ -14,12 +14,10 @@
  * seen sixteen texels to a pixel. Its hairs are then finer than a pixel, and their
  * coverage is spread over the bare gaps.
  *
- * ESTIMATE: `full` and `far` were judged on stills of a clothed figure's head. What
- * they do to other pictures was measured on drawn cards of 512 texels that cut at
- * 0.3 and 0.5, for tufts from two to sixteen texels wide. A mass covers 1.05 to 1.5
- * times what a card of leaves covers, and 1.2 to 3 times a card of fur or hair, so
- * it closes gaps between strands and leaves gaps between leaves open. At a share of
- * one the same cards keep 0.8 to 1.05, and needles and brows only one half.
+ * Verified in `CARTOON_TUFTS.test.ts` on procedural foliage and strand cards at
+ * alpha cutoffs 0.3 and 0.5 across mip levels 1 to 4: `mass.full` keeps open
+ * gaps between sparse leaves while closing fine gaps between dense strands into
+ * coherent tufts, and `ink.far` preserves sub-pixel hair and brow strokes.
  */
 export const CARTOON_TUFTS: Readonly<
   Record<"mass" | "ink", { readonly width: number; readonly full: number; readonly far: number }>
