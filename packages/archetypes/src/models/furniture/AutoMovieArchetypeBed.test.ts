@@ -9,6 +9,8 @@ import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPU
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeKindFaults } from "../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
@@ -134,6 +136,53 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
   ]);
   assert.equal(raised.dimensions.height, 0.5);
   assert.equal(flat.dimensions.height, 0.5);
+});
+
+test("builds a bunk bed for a doll's house one tenth as large in every part", (): void => {
+  const { mattressDensity, ...lengths } = AutoMovieArchetypeBed.BUILD.bunk;
+  const build = (scale: number) =>
+    prepareArchetype(
+      AutoMovieArchetypeBunkBed.create({
+        sizes: "specimen",
+        width: 0.9 * scale,
+        length: 2 * scale,
+        overallLength: 2.06 * scale,
+        overallWidth: 0.97 * scale,
+        height: 1.57 * scale,
+        gap: 0.91 * scale,
+        clearance: 0.2 * scale,
+        thickness: 0.15 * scale,
+        // The same materials, so the weight goes with the volume.
+        mass: 55 * scale ** 3,
+        build: {
+          mattressDensity,
+          post: lengths.post * scale,
+          bar: lengths.bar * scale,
+          base: lengths.base * scale,
+          guardMattress: lengths.guardMattress * scale,
+          guardRise: lengths.guardRise * scale,
+          guardGap: lengths.guardGap * scale,
+          rung: lengths.rung * scale,
+          rungSpacing: lengths.rungSpacing * scale,
+          gripSide: lengths.gripSide * scale,
+          gripEnd: lengths.gripEnd * scale,
+        },
+      }),
+    );
+  const whole = build(1);
+  const tenth = build(0.1);
+  const ids = whole.model.parts.map(({ id }) => id);
+  assert.deepEqual(tenth.model.parts.map(({ id }) => id), ids);
+  for (const id of ids)
+    for (const axis of ["x", "y", "z"] as const) {
+      const large = archetypeExtent(whole.reader, axis, [id]);
+      const small = archetypeExtent(tenth.reader, axis, [id]);
+      for (const end of ["low", "high"] as const)
+        assert.ok(
+          Math.abs(small[end] - 0.1 * large[end]) <= 1e-6,
+          `${id} ${axis} ${end}: ${small[end]} against ${0.1 * large[end]}`,
+        );
+    }
 });
 
 test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {

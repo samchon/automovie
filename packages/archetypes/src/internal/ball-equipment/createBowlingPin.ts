@@ -21,12 +21,14 @@ export function createBowlingPin(
       constraints: [
         {
           terms: { neckHeight: 1, bellyHeight: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The neck lies above the belly.",
         },
         {
           terms: { height: 1, headDiameter: -0.5, neckHeight: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The round top begins above the neck.",
         },
       ],

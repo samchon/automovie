@@ -62,12 +62,12 @@ export function declareCarDoorMirror(door: {
         ...l.looks.glass,
       },
       {
-        // From 5 mm inside the leaf's outer face into the housing's foot.
+        // From an eighth of the leaf's thickness inside its outer face into the housing's foot.
         id: arm,
         shape: {
           type: "strut",
           radius: mirror.arm,
-          from: at(0.5 * l.build.door.panel - 0.005, difference(height, mirror.root)),
+          from: at((1 / 2 - 1 / 8) * l.build.door.panel, difference(height, mirror.root)),
           to: at(mirror.outside, sum(height, mirror.housing[1] / 6)),
         },
         ...l.looks.dark,
