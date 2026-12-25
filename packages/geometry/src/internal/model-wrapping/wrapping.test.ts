@@ -225,3 +225,53 @@ test("subdivision can exceed a repeat count and refuses station array overflow b
     else assert.ok(nclose(last.x, 1.25, 1e-12));
   }
 });
+
+test("mirrored straps terminating at symmetric equator vertices of a domed oval stay mirror-symmetric", (): void => {
+  const oval: IAutoMovieModelShape = {
+    type: "oval",
+    across: 0.27,
+    along: 0.37,
+    sides: 64,
+    latitudes: 8,
+    start: 0.37,
+    end: 0.37,
+    from: { part: null, offset: { z: -0.5 } },
+    to: { part: null, offset: { z: 0.5 } },
+  };
+  const make = (sign: 1 | -1) =>
+    placed(
+      {
+        type: "strap",
+        round: "support",
+        plane: { part: null, offset: { z: -0.25 }, facing: { out: { x: 0, y: 0, z: 1 } } },
+        toward: { x: sign, y: 0, z: 0 },
+        from: {
+          part: "support",
+          cast: {
+            from: { part: null, offset: { x: sign * 0.15, y: 0.5, z: -0.25 } },
+            toward: { x: 0, y: -1, z: 0 },
+          },
+        },
+        to: {
+          part: "support",
+          align: { x: sign > 0 ? "max" : "min", y: "max" },
+          axes: "model",
+          offset: { z: -0.25 - 0.5 },
+        },
+        radius: 0.02,
+        segments: 8,
+      },
+      oval,
+    );
+  const left = make(1);
+  const right = make(-1);
+  for (let i: number = 0; i < 8; ++i) {
+    for (const which of ["min", "max"] as const) {
+      const a: IAutoMovieVector3 = end(left, i, which);
+      const b: IAutoMovieVector3 = end(right, i, which);
+      assert.ok(nclose(a.x, -b.x, 1e-12), `bar ${i} ${which} x: ${a.x} vs ${-b.x}`);
+      assert.ok(nclose(a.y, b.y, 1e-12), `bar ${i} ${which} y: ${a.y} vs ${b.y}`);
+      assert.ok(nclose(a.z, b.z, 1e-12), `bar ${i} ${which} z: ${a.z} vs ${b.z}`);
+    }
+  }
+});
