@@ -15,6 +15,7 @@ import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
+import { drawLabelFont } from "../raster-processing/drawLabelFont";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 
 /**
@@ -37,7 +38,9 @@ import { describeRenderPasses } from "../render-passes/describeRenderPasses";
  * later kind admits its capture without seeking through the film or inventing a
  * marker at zero; its geometry still comes from `marks` at the drawn second.
  * The subject's build-up, when it declares one, is copied, and its sound
- * events, when it lowers any, are lowered here once.
+ * events, when it lowers any, are lowered here once. A label font of the subject
+ * is drawn into dots for the letters of these names alone, so the description
+ * stays small whatever writing the font holds.
  */
 export function describeDrawScene(
   name: string,
@@ -74,7 +77,7 @@ export function describeDrawScene(
     (mark: IAutoMovieMark): string => mark.kind,
   );
 
-  return {
+  const subject: IAutoMovieCaptureSubject = {
     name,
     durationSeconds: scene.durationSeconds,
     fps: scene.fps,
@@ -135,4 +138,13 @@ export function describeDrawScene(
       ? {}
       : { buildup: structuredClone(scene.buildup) }),
   };
+  const { views, drawables, marks, instants, playedCues, buildup }: typeof subject = subject;
+  return scene.labelFont === undefined
+    ? subject
+    : {
+        ...subject,
+        labelFont: drawLabelFont(scene.labelFont, [
+          JSON.stringify({ name, views, drawables, marks, instants, playedCues, buildup }),
+        ]),
+      };
 }

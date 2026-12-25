@@ -93,6 +93,7 @@ export async function compareRounds(
         "side by side",
       ],
     ),
+    ...(props.labelFont === undefined ? {} : { labelFont: props.labelFont }),
   });
   if (!planned.success) return planned;
   const layout: IAutoMovieCaptureLayout = planned.value;
@@ -137,6 +138,7 @@ export async function compareRounds(
       layout.cell.height,
       layout.reduction,
       layout.lines,
+      props.labelFont,
     );
     addRasterSheetFrame(
       sheet,

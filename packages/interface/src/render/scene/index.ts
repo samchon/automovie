@@ -28,6 +28,7 @@ export type * from "./IAutoMovieProductionPngProfile";
 export type * from "./IAutoMovieRasterComparison";
 export type * from "./IAutoMovieRasterImage";
 export type * from "./IAutoMovieRasterLabel";
+export type * from "./IAutoMovieRasterLabelFont";
 export type * from "./IAutoMovieRasterPoint";
 export type * from "./IAutoMovieRenderCapabilities";
 export type * from "./IAutoMovieRenderChunk";

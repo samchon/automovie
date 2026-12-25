@@ -6,6 +6,7 @@ import type { IAutoMoviePlaybackTimeline } from "../../production/timeline/IAuto
 import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieInspectionDrawable } from "../inspection/IAutoMovieInspectionDrawable";
 import type { IAutoMovieInspectionPass } from "../inspection/IAutoMovieInspectionPass";
+import type { IAutoMovieRasterLabelFont } from "../scene/IAutoMovieRasterLabelFont";
 import type { IAutoMovieCaptureInstant } from "./IAutoMovieCaptureInstant";
 import type { IAutoMovieMixFilmSound } from "./IAutoMovieMixFilmSound";
 
@@ -99,6 +100,13 @@ export interface IAutoMovieCaptureSubject
    * of its `identities`. Absent declares no build-up.
    */
   buildup?: IAutoMovieBuildup;
+
+  /**
+   * The letters of its labels and captions, drawn from the font that its author
+   * supplies, for the names that this description holds. Absent, the built-in set
+   * of ASCII letters.
+   */
+  labelFont?: IAutoMovieRasterLabelFont;
 }
 
 /** Identity of a capture subject. */

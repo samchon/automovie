@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { RASTER_LABEL_FONT } from "../raster-processing/RASTER_LABEL_FONT";
 import { planDrawCall } from "./planDrawCall";
 
 describe("planDrawCall", (): void => {
@@ -27,6 +28,13 @@ describe("planDrawCall", (): void => {
       frame: [0, 2],
       scale: 2,
     });
+  });
+
+  test("hands the page the letters of the stamp only where it places labels", (): void => {
+    const lettered = { ...plan, subject: { ...plan.subject, labelFont: RASTER_LABEL_FONT } };
+    assert.equal(planDrawCall(cell("front"), lettered).labelFont, undefined);
+    const labelled = { ...cell("front"), request: { ...request, label: ["**"] } };
+    assert.equal(planDrawCall(labelled, lettered).labelFont, RASTER_LABEL_FONT);
   });
 
   test("frames a following view on the cell's own second alone", (): void => {

@@ -18,6 +18,7 @@ import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 import { portableFileNames } from "../capture-layout/portableFileNames";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
+import { listMissingLabelLetters } from "../raster-processing/listMissingLabelLetters";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { ICaptureStage } from "./ICaptureStage";
 import { captureTimeDigits } from "./captureTimeDigits";
@@ -67,6 +68,9 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * ff0000 / 2 frame spring green ...`. A part's pattern matches a drawable by its path or by one of
  * its `identities`, so a model or part with a display name still matches the
  * id a lineage names it by.
+ *
+ * A letter of the names that the label font lacks is told in a warning that lists
+ * each of them; the stamp spells it by its code points.
  *
  * It reports, before anything is drawn and naming what it refuses: a subject
  * without a name or with a raster that is not a positive whole number of
@@ -302,9 +306,31 @@ export function planRenderCapture(
       captions: cells.map(
         (cell: IAutoMovieCaptureCell): string => `${cell.caption} not drawn`,
       ),
+      ...(subject.labelFont === undefined ? {} : { labelFont: subject.labelFont }),
   });
   if (!layout.success) return layout;
   warnings.push(...(layout.warnings ?? []));
+  const missing: readonly string[] = listMissingLabelLetters(
+    [
+      ...cells.map(({ caption }): string => caption),
+      ...(cells.some((cell): boolean => cell.request.label.length !== 0)
+        ? subject.drawables.map(({ path }): string => path)
+        : []),
+    ],
+    subject.labelFont,
+  );
+  if (missing.length !== 0)
+    warnings.push({
+      domain: "inspection",
+      kind: "capture-admission",
+      severity: "warning",
+      type: "source",
+      path: "subject.labelFont",
+      value: missing,
+      expected: "A label font that has every letter of the names.",
+      reason: `The labels spell ${missing.length} letters by their code points, because their font lacks them: ${missing.join(" ")}`,
+      fix: "Supply a label font that has these letters.",
+    });
   const value: IAutoMovieCapturePlan = {
     subject,
     request,

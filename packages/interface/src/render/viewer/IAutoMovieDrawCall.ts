@@ -1,6 +1,7 @@
 import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
+import type { IAutoMovieRasterLabelFont } from "../scene/IAutoMovieRasterLabelFont";
 
 /**
  * One picture a host asks a draw page for: the second, the view, the inspection
@@ -50,6 +51,9 @@ export interface IAutoMovieDrawCall {
    * label placement uses to keep labels apart.
    */
   scale: number;
+
+  /** The font the host stamps the labels in. Absent, the built-in set of ASCII letters. */
+  labelFont?: IAutoMovieRasterLabelFont;
 
   /**
    * An ordered delivery sample. The page still reports diagnostics and leaves

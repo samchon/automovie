@@ -199,6 +199,9 @@ export interface IAutoMovieRenderFilmProduction {
    */
   markKinds?: readonly string[];
 
+  /** The font of the labels stamped on its captures, as `IAutoMovieRenderDrawScene.labelFont`. */
+  labelFont?: IAutoMovieRenderDrawScene["labelFont"];
+
   /**
    * Optional named review cameras that the Viewer's `view` parameter selects,
    * such as a side-on view, one behind each subject or a high 45° view; each

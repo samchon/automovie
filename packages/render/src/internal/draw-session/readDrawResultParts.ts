@@ -72,6 +72,7 @@ export async function readDrawResultParts(
       call.width,
       call.height,
       call.scale,
+      call.labelFont,
     );
     const labels: IAutoMovieInspectionLabel[] = placement.labels;
     const metadata: IAutoMovieDrawResult = {

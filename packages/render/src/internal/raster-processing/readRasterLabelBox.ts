@@ -1,10 +1,10 @@
 import type {
   IAutoMovieRasterImage,
+  IAutoMovieRasterLabelFont,
   IAutoMovieRasterPoint,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import type { IRasterLabelFont } from "./IRasterLabelFont";
 import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
 import { spellRasterLabel } from "./spellRasterLabel";
@@ -19,11 +19,11 @@ export function readRasterLabelBox(
   text: string,
   scale: number,
   at: IAutoMovieRasterPoint,
-  font: IRasterLabelFont = RASTER_LABEL_FONT,
+  font: IAutoMovieRasterLabelFont = RASTER_LABEL_FONT,
 ): AutoMovieRenderPicture.ILabelBox {
   if (scale <= 0) throw new Error("Label scale must be a positive integer");
   const extent: ReturnType<typeof measureRasterLabel> = measureRasterLabel(
-    spellRasterLabel(text, font).length,
+    spellRasterLabel(text, font),
     font,
   );
   const width: number = Math.min(raster.width, scale * extent.columns);

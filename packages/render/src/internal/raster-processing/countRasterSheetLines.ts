@@ -1,3 +1,5 @@
+import type { IAutoMovieRasterLabelFont } from "@automovie/interface";
+
 import { wrapRasterSheetCaption } from "./wrapRasterSheetCaption";
 
 /**
@@ -8,12 +10,13 @@ export function countRasterSheetLines(
   captions: readonly string[],
   cellWidth: number,
   cellHeight: number,
+  font?: IAutoMovieRasterLabelFont,
 ): number {
   let most: number = 1;
   for (const caption of captions)
     most = Math.max(
       most,
-      wrapRasterSheetCaption(caption, cellWidth, cellHeight).length,
+      wrapRasterSheetCaption(caption, cellWidth, cellHeight, font).length,
     );
   return most;
 }

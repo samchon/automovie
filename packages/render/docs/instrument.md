@@ -26,6 +26,8 @@ A film marks the bodies of a staged play from its compiled motion, in the same w
 
 Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
 
+`labelFont` of a draw scene or a film production names the decoded font that its labels, legends and captions are stamped in. No font is shipped. Without one, a built-in set of dots draws ASCII and any other letter is spelled as its code points, such as `[d55c]`. The capture plan names each letter that the font lacks. Letters stand from left to right and are not joined, so Arabic and other joined writing is not shaped.
+
 The authoring inspector plays the mounted film and shows its findings at the displayed film sample. A host reviewing a standalone take can pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Located errors draw in red and warnings in amber, over every mark. Confirmed route and motion errors have translucent red fills. A placed packet supplies the displayed film second. A standalone take can pass `filmTime` for timed points and use `holdMotionWitnesses: true` to keep route and motion errors visible through playback. Untimed world points appear on every picture.
 
 ### Views and passes

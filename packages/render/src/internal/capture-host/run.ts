@@ -232,6 +232,7 @@ export async function run(
         layout.cell.height,
         layout.reduction,
         layout.lines,
+        subject.labelFont,
       );
 
       // A proven still stands in for its draw. Writing its own bytes back
@@ -319,7 +320,7 @@ export async function run(
       }
       const picture: IAutoMovieRasterImage = drawing.picture;
       for (const label of drawing.labels)
-        stampRasterLabel(picture, label.text, labelScale, label);
+        stampRasterLabel(picture, label.text, labelScale, label, subject.labelFont);
       // A deeper file is the still itself, or stays beside the view made of it.
       const file: string = `${cell.name}.png`;
       const { source } = drawing;
@@ -436,6 +437,7 @@ export async function run(
           tolerance: request.tolerance,
           budget: request.budget,
           raster: { width: subject.width, height: subject.height },
+          ...(subject.labelFont === undefined ? {} : { labelFont: subject.labelFont }),
           ...(diagnostics === undefined ? {} : { diagnostics }),
         });
   // A complete folder holds what an unjournaled capture writes, nothing more.

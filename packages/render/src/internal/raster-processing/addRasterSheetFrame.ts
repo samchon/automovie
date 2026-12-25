@@ -1,7 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import type { IRasterSheet } from "./IRasterSheet";
-import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
 import { readRasterSheetScale } from "./readRasterSheetScale";
 import { stampRasterLabel } from "./stampRasterLabel";
@@ -127,10 +126,10 @@ export function addRasterSheetFrame(
     strip.pixels[offset + 2] = 16;
     strip.pixels[offset + 3] = 255;
   }
-  const scale: number = readRasterSheetScale(cellHeight);
+  const scale: number = readRasterSheetScale(cellHeight, sheet.font);
   const row: number = cellWidth * 4;
-  const { padding, glyphHeight, spacing } = RASTER_LABEL_FONT;
-  const bandHeight: number = measureRasterLabel(0).rows * scale;
+  const { padding, glyphHeight, spacing } = sheet.font;
+  const bandHeight: number = measureRasterLabel(0, sheet.font).rows * scale;
   const band: IAutoMovieRasterImage = {
     width: cellWidth,
     height: bandHeight,
@@ -140,6 +139,7 @@ export function addRasterSheetFrame(
     caption,
     cellWidth,
     cellHeight,
+    sheet.font,
   );
   const lineLimit: number = Math.min(wrapped.length, sheet.lines);
   for (let index: number = 0; index < lineLimit; ++index) {
@@ -149,7 +149,7 @@ export function addRasterSheetFrame(
       band.pixels[offset + 2] = 16;
       band.pixels[offset + 3] = 255;
     }
-    stampRasterLabel(band, wrapped[index]!, scale);
+    stampRasterLabel(band, wrapped[index]!, scale, undefined, sheet.font);
     strip.pixels.set(
       band.pixels.subarray(
         padding * scale * row,

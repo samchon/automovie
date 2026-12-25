@@ -1,6 +1,6 @@
-/** A bitmap font of a stamped label, with every size in font pixels. */
-export interface IRasterLabelFont {
-  /** Columns of one glyph. */
+/** The dots of the letters stamped on a picture, with every size in font dots. */
+export interface IAutoMovieRasterLabelFont {
+  /** Columns of a glyph that `widths` does not list. */
   readonly glyphWidth: number;
 
   /** Rows of one glyph. */
@@ -11,6 +11,9 @@ export interface IRasterLabelFont {
 
   /** Rows and columns of ground around the text. */
   readonly padding: number;
+
+  /** Columns of each character that is wider or narrower than `glyphWidth`, at most 31. */
+  readonly widths?: Readonly<Record<string, number>>;
 
   /**
    * Rows of each character from the top, each row's leftmost column in its

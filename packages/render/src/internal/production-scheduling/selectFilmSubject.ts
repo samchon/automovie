@@ -211,6 +211,9 @@ export function selectFilmSubject(
           ...(bodies === undefined ? [] : STAGED_MARKS),
         ],
         ...(production.views === undefined ? {} : { views: production.views }),
+        ...(production.labelFont === undefined
+          ? {}
+          : { labelFont: production.labelFont }),
         ...(production.passes === undefined
           ? {}
           : { passes: production.passes }),

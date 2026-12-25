@@ -75,6 +75,7 @@ export function placeInspectionLabels(
       label.text,
       props.scale,
       label,
+      props.font,
     );
     const area: [number, number, number, number] = [
       paint.left,

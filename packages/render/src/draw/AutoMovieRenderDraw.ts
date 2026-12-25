@@ -71,7 +71,7 @@ export namespace AutoMovieRenderDraw {
   /** The capture-plan fields needed to plan one draw page call. */
   export interface IPlanCallProps {
     /** The width and height of the capture subject. */
-    subject: Pick<IAutoMovieCaptureSubject, "width" | "height">;
+    subject: Pick<IAutoMovieCaptureSubject, "width" | "height" | "labelFont">;
     /** The times covered by the capture plan, in seconds. */
     times: readonly Pick<IAutoMovieCaptureTime, "seconds">[];
     /** The planned raster layout of the capture cell. */

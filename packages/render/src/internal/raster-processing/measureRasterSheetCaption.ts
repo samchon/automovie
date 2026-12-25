@@ -1,3 +1,5 @@
+import type { IAutoMovieRasterLabelFont } from "@automovie/interface";
+
 import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
 import { readRasterSheetScale } from "./readRasterSheetScale";
@@ -10,11 +12,11 @@ import { readRasterSheetScale } from "./readRasterSheetScale";
 export function measureRasterSheetCaption(
   cellHeight: number,
   lines: number,
+  font: IAutoMovieRasterLabelFont = RASTER_LABEL_FONT,
 ): number {
-  const pitch: number =
-    RASTER_LABEL_FONT.glyphHeight + RASTER_LABEL_FONT.spacing;
+  const pitch: number = font.glyphHeight + font.spacing;
   return (
-    (measureRasterLabel(0).rows + (lines - 1) * pitch) *
-    readRasterSheetScale(cellHeight)
+    (measureRasterLabel(0, font).rows + (lines - 1) * pitch) *
+    readRasterSheetScale(cellHeight, font)
   );
 }

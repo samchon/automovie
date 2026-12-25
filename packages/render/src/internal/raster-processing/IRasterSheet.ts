@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCaptureBudget,
   IAutoMovieRasterImage,
+  IAutoMovieRasterLabelFont,
 } from "@automovie/interface";
 
 /**
@@ -34,6 +35,9 @@ export interface IRasterSheet {
 
   /** Lines of caption the strip holds. */
   readonly lines: number;
+
+  /** The font of the captions. */
+  readonly font: IAutoMovieRasterLabelFont;
 
   /** How a picture is reduced into its cell. */
   readonly reduction: IAutoMovieCaptureBudget["reduction"];

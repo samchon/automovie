@@ -6,6 +6,7 @@ import type {
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
   IAutoMovieMeshDefect,
+  IAutoMovieRasterLabelFont,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -752,6 +753,7 @@ export function applyRenderInspection(
         width: number,
         height: number,
         scale: number,
+        font?: IAutoMovieRasterLabelFont,
       ): IAutoMovieInspectionLabelPlacement =>
         placeInspectionLabels({
           boxes: measureInspectionPaths({
@@ -766,6 +768,7 @@ export function applyRenderInspection(
           width,
           height,
           scale,
+          ...(font === undefined ? {} : { font }),
         }),
       resize: (width: number, height: number): void => {
         if (width <= 0 || height <= 0)

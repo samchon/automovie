@@ -3,6 +3,7 @@ import type {
   IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
+  IAutoMovieRasterLabelFont,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -69,13 +70,15 @@ export interface IAutoMovieRenderInspectionHandle {
    * anchored at the centre of its drawn box, a label that would overlap one
    * placed before it listed in `dropped`. A host stamps `labels` on its still,
    * and a page places them as elements, so both show the same labels at the
-   * same places.
+   * same places. `font` is the one the host stamps in, the built-in set of ASCII
+   * letters without it.
    */
   labels: (
     camera: THREE.Camera,
     width: number,
     height: number,
     scale: number,
+    font?: IAutoMovieRasterLabelFont,
   ) => IAutoMovieInspectionLabelPlacement;
 
   /**

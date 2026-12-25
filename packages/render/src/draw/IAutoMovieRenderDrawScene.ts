@@ -7,6 +7,7 @@ import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
+  IAutoMovieFont,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
@@ -97,6 +98,15 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   views?: Readonly<
     Record<string, (seconds: number) => IAutoMovieRenderDrawView>
   >;
+
+  /**
+   * The font of the labels, legends and captions stamped on its captures, decoded
+   * by `AutoMovieExchange` or `AutoMovieRenderTypography.decodeFontSources`.
+   *
+   * No font is shipped. Omission stamps ASCII from a built-in set of dots, and a
+   * capture names each letter that its font lacks.
+   */
+  labelFont?: IAutoMovieFont;
 
   /** Named times included in captions and capture records. */
   instants?: readonly IAutoMovieCaptureInstant[];
