@@ -116,9 +116,13 @@ export function prepareEnds(
         const own: ILooseEnd | null = readEnd(
           statement,
           "end" in member ? member.end : member.frame,
-          rule.axes === "all"
-            ? framed || x !== 0 || y !== 0 || z !== 0
-            : rule.axes === "first" && index === 0,
+          rule.axes === "always"
+            ? true
+            : rule.axes === "all"
+              ? framed || x !== 0 || y !== 0 || z !== 0
+              : rule.axes === "second"
+                ? index === 1 && (framed || x !== 0 || y !== 0 || z !== 0)
+                : rule.axes === "first" && index === 0,
         );
         if (!own) return null;
         members.push({ end: own, weight: member.weight });

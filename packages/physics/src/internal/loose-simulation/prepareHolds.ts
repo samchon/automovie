@@ -42,6 +42,10 @@ export function prepareHolds(
     if (!made) return mover < 0;
     if (made.rule.axes === "all")
       return made.members.some(({ end, weight }) => weight > 0 && isTurned(end));
+    if (made.rule.axes === "always")
+      return made.members.some(({ end }) => isTurned(end));
+    if (made.rule.axes === "second")
+      return made.members[1] !== undefined && isTurned(made.members[1].end);
     return made.rule.axes === "first" &&
       leavesOf(end, true).some(({ mover }) => mover < 0);
   }

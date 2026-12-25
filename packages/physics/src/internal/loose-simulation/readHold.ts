@@ -26,7 +26,8 @@ export function readHold(
   /** Whether a rule turns an end by where something lies, or a mean of such ends. */
   function isAimed({ made }: ILooseEnd): boolean {
     return made !== undefined && (made.rule.axes === "first" ||
-      (made.rule.axes === "all" && made.members.some(({ end }) => isAimed(end))));
+      ((made.rule.axes === "all" || made.rule.axes === "always") && made.members.some(({ end }) => isAimed(end))) ||
+      (made.rule.axes === "second" && made.members[1] !== undefined && isAimed(made.members[1].end)));
   }
   const line: ILooseEndReading["line"] = bare ? (near.line ?? far.line) : null;
   return {

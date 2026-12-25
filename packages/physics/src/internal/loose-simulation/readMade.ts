@@ -61,7 +61,8 @@ export function readMade(
     ({ frame }, member) =>
       frame !== null ||
       rule.axes === "none" ||
-      (rule.axes === "first" && member > 0),
+      (rule.axes === "first" && member > 0) ||
+      (rule.axes === "second" && member !== 1),
   );
   /** How far the others lie from it that tell where it points. */
   const far: number = rule.axes === "first"

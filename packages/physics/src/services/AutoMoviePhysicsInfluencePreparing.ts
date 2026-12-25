@@ -130,7 +130,7 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     }
 
     /** A rule other than the mean. */
-    export type Rule = IMass | IAimed | IProjected;
+    export type Rule = IMass | IAimed | IProjected | ICarried | IAligned;
 
     /**
      * The common centre of masses, with world axes. Each member is the centre of one
@@ -179,6 +179,25 @@ export namespace AutoMoviePhysicsInfluencePreparing {
        * link. One that has no surface is left out.
        */
       readonly onto: readonly IAutoMovieRigSolid[];
+    }
+
+    /**
+     * The first member (`frame`), carried rigidly as a carrier moves from the second
+     * member (`from`) to the third (`to`): `to * inverse(from) * frame`. The third
+     * member carries it whole.
+     */
+    export interface ICarried {
+      /** The variant. */
+      readonly type: "carried";
+    }
+
+    /**
+     * The origin of the first member (`place`) with the attitude of the second member
+     * (`attitude`). The first member carries it whole.
+     */
+    export interface IAligned {
+      /** The variant. */
+      readonly type: "aligned";
     }
   }
 
