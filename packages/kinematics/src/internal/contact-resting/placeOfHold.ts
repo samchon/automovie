@@ -12,10 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { keptDirections } from "../frame-moving/keptDirections";
 import { placeLink } from "../frame-moving/placeLink";
 import { readPose } from "../frame-moving/readPose";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassState } from "../mass-leading/IMassState";
 import { massAt } from "../mass-leading/massAt";
@@ -25,8 +28,8 @@ import { holdOf } from "./holdOf";
  * Compute the world centre of mass of `body` when `relation` holds its translation against a
  * bearer at `second`, keeping the body's current orientation from `beforeSecond`.
  *
- * Returns `null` when any translation direction is non-constant (`kept` or keyed) or either side
- * cannot be read yet.
+ * Resolves `kept` translations from their referenced moments when those poses exist, and returns
+ * `null` when any translation direction is keyed or cannot be read yet.
  */
 export function placeOfHold(
   timed: ITimed,
@@ -47,10 +50,45 @@ export function placeOfHold(
   if (own.body !== body) return { success: true, value: null };
 
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
+  const hasKept: boolean = (["x", "y", "z"] as const).some(
+    (name) => hold[name]?.type === "kept",
+  );
+  let keptSix: Float64Array | null = null;
+  if (hasKept) {
+    const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+    const neededBodies: readonly number[] = frames.flatMap(bodiesOfFrame);
+    for (const { moment } of timed.reads.statements[relation]!.values) {
+      const at: number = timed.schedule.seconds[moment]!;
+      const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+        passes,
+        staging,
+        pieces,
+        bodies: neededBodies,
+        second: at,
+        side: at === timed.schedule.seconds[0] ? "right" : "left",
+      });
+      if (!pose.success) return pose;
+      kept.push({ moment, pose: pose.value });
+    }
+    const had: IAutoMovieStagingResult<Float64Array | null> = keptDirections({
+      passes,
+      staging,
+      reads: timed.reads,
+      relation,
+      kept,
+    });
+    if (!had.success) return had;
+    if (had.value === null) return { success: true, value: null };
+    keptSix = had.value;
+  }
   const shift: [number, number, number] = [0, 0, 0];
   for (const [axis, name] of (["x", "y", "z"] as const).entries()) {
     const direction: (typeof hold)[typeof name] = hold[name];
     if (direction === undefined) continue;
+    if (direction.type === "kept" && keptSix !== null) {
+      shift[axis] = keptSix[axis]!;
+      continue;
+    }
     if (direction.type !== "held" || typeof direction.value !== "number")
       return { success: true, value: null };
     shift[axis] = direction.value;

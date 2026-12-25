@@ -181,14 +181,17 @@ export function carryRoots(
         : undefined;
     let root: IRootCurves;
     let told: IMadeMovement.ISection["told"];
+    let isResumedSection: boolean = false;
     if (keptPiece !== undefined) {
       root = {
         place: cutCurve(keptPiece.place!, start, end),
         attitude: cutCurve(keptPiece.attitude!, start, end),
       };
       told = [];
+      isResumedSection = true;
     } else if (isKept) {
       ({ root, told } = old!);
+      isResumedSection = old!.resumed === true;
       told.forEach((one) => passes.tell(...one));
     } else {
       const heard: Parameters<IPasses["tell"]>[] = [];
@@ -218,7 +221,7 @@ export function carryRoots(
           ...compareRoots(old?.root ?? null, root, section.interval),
         ]);
     }
-    found.push({ section, root, told });
+    found.push({ section, root, told, resumed: isResumedSection });
     done.push({
       ...cutPieces(entry, section.interval),
       holder: section.holder,

@@ -70,6 +70,9 @@ export namespace IMadeMovement {
 
     /** What was told while they were found. */
     readonly told: readonly Parameters<IPasses["tell"]>[];
+
+    /** Whether these root curves were restored verbatim from resumed post-correction pieces. */
+    readonly resumed?: boolean;
   }
 
   /** A movement in which a body has one place where its holder changes. */

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -12,6 +13,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import { keepLocks } from "../joint-keeping/keepLocks";
 import { keepRanges } from "../joint-keeping/keepRanges";
 import { layJoints } from "../loose-running/layJoints";
+import { cutPieces } from "../piece-joining/cutPieces";
 import { isSameList } from "../piece-joining/isSameList";
 import { layRuns } from "../piece-joining/layRuns";
 import { standParted } from "../piece-joining/standParted";
@@ -121,14 +123,18 @@ export function playMovement(
     movement.resumed,
   );
   if (!carried.success) return carried;
+  const outerForRooted: readonly IAutoMovieResolvedPieces[] = stripResumedOuter(
+    outer,
+    carried.value.sections,
+  );
   const rooted: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
-    listInputs(carried.value.pieces, outer, free),
+    listInputs(carried.value.pieces, outerForRooted, free),
     made?.rooted,
     (bodies) => {
       const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
         passes,
         only(carried.value.pieces, bodies),
-        only(outer, bodies),
+        only(outerForRooted, bodies),
         tolerance,
       );
       return folded.success
@@ -223,6 +229,66 @@ function only(
   bodies: ReadonlySet<number>,
 ): readonly IAutoMovieResolvedPieces[] {
   return pieces.filter(({ body }) => bodies.has(body));
+}
+
+/**
+ * Drop or trim root corrections over intervals already restored verbatim from `resumed`
+ * post-correction pieces, so a resumed leg never folds prior root corrections twice.
+ */
+function stripResumedOuter(
+  outer: readonly IAutoMovieResolvedPieces[],
+  sections: readonly IMadeMovement.ISection[],
+): readonly IAutoMovieResolvedPieces[] {
+  if (outer.length === 0) return outer;
+  const resumedByBody: Map<number, IAutoMovieMotionInterval[]> = new Map();
+  for (let i: number = 0; i < sections.length; ++i) {
+    const entry: IMadeMovement.ISection = sections[i]!;
+    if (entry.resumed !== true) continue;
+    const { body, interval } = entry.section;
+    let list: IAutoMovieMotionInterval[] | undefined = resumedByBody.get(body);
+    if (list === undefined) {
+      list = [];
+      resumedByBody.set(body, list);
+    }
+    list.push(interval);
+  }
+  if (resumedByBody.size === 0) return outer;
+  const result: IAutoMovieResolvedPieces[] = [];
+  for (let i: number = 0; i < outer.length; ++i) {
+    const piece: IAutoMovieResolvedPieces = outer[i]!;
+    const covered: readonly IAutoMovieMotionInterval[] | undefined =
+      resumedByBody.get(piece.body);
+    if (covered === undefined) {
+      result.push(piece);
+      continue;
+    }
+    let remaining: IAutoMovieMotionInterval[] = [piece.interval];
+    for (let j: number = 0; j < covered.length && remaining.length > 0; ++j) {
+      const cut: IAutoMovieMotionInterval = covered[j]!;
+      const next: IAutoMovieMotionInterval[] = [];
+      for (let k: number = 0; k < remaining.length; ++k) {
+        const span: IAutoMovieMotionInterval = remaining[k]!;
+        if (cut.end <= span.start || span.end <= cut.start) next.push(span);
+        else {
+          if (span.start < cut.start)
+            next.push({ start: span.start, end: cut.start });
+          if (cut.end < span.end)
+            next.push({ start: cut.end, end: span.end });
+        }
+      }
+      remaining = next;
+    }
+    if (
+      remaining.length === 1 &&
+      remaining[0]!.start === piece.interval.start &&
+      remaining[0]!.end === piece.interval.end
+    )
+      result.push(piece);
+    else
+      for (let k: number = 0; k < remaining.length; ++k)
+        result.push(cutPieces(piece, remaining[k]!));
+  }
+  return result;
 }
 
 /**

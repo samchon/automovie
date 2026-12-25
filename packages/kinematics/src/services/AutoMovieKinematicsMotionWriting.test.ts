@@ -680,4 +680,82 @@ describe("The written motion", (): void => {
     assert.deepEqual(tell(unkeyed).map((one) => [one.kind, one.segments]), [["missing", ["statements", 0, "lead", "keys"]]]);
     assert.deepEqual(evaluateStagedCurve(unkeyed.value.curves[unkeyed.value.relations[0]!.lead], 2), [0]);
   });
+
+  test("a zero-ramp coordinate addition excuses only its own coordinate, and a declared impact requires knots on moving joints", (): void => {
+    const related: relateBodies.IRelated = relateBodies({
+      end: 2,
+      bodies: [{ rig: EXCAVATOR_RIG }],
+      relations: [],
+      instants: { at: 1 },
+    });
+    const additionStatement = {
+      address: { path: ["abrupt"], passes: [] },
+      location: undefined,
+      from: 2,
+      to: 1,
+      cuts: new Int32Array(),
+      bodies: Int32Array.of(0),
+      frames: [],
+      sets: [],
+      statements: new Int32Array(),
+      moments: new Int32Array(),
+      coordinates: [{ body: 0, coordinates: Int32Array.of(0), shares: Float64Array.of(1) }],
+      rank: null,
+      statement: {
+        type: "addition" as const,
+        id: "abrupt",
+        ramp: 0,
+        during: { type: "interval" as const, from: { type: "instant" as const, id: "at" }, to: null },
+        law: { type: "wave" as const, period: 1, sines: [{ amplitude: 1, phase: 0 }] },
+        on: [{ type: "coordinate" as const, coordinate: { body: "body-0", of: "swing", axis: "swing" }, factor: 5 }],
+      },
+    };
+    const withAddition: relateBodies.IRelated = {
+      ...related,
+      staging: {
+        ...related.staging,
+        statements: [...related.staging.statements, additionStatement],
+      },
+    };
+    const [base] = standBodies(withAddition, [still]);
+    const jumpCurve: IAutoMovieStagedCurve = curveOf("scalar", [0, 1, 2], [[[0, 0, 0, 0]], [[5, 0, 0, 0]]]);
+    const smoothMove: IAutoMovieStagedCurve = curveOf("scalar", [0, 2], [[[0, 10, 0, 0]]]);
+    // Coordinate 0 jumps at 1 s where the zero-ramp addition on coordinate 0 begins: allowed.
+    acceptStaged(write(withAddition, [{ ...base!, coordinates: [jumpCurve, null, null, null] }]));
+    // Simultaneous jump on unrelated coordinate 1 is NOT excused by the addition on coordinate 0.
+    const unrelated = tell(write(withAddition, [{ ...base!, coordinates: [jumpCurve, jumpCurve, null, null] }]));
+    assert.equal(unrelated.length, 1);
+    assert.equal(unrelated[0]!.kind, "conflict");
+    assert.ok(unrelated[0]!.reason.includes("boom"));
+
+    // Declared impact (non-empty statement path) with a coincident root knot STILL requires a knot on moving coordinate 0.
+    const rootWithKnot: IAutoMovieStagedCurve = curveOf("place", [0, 1, 2], [
+      [[0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+      [[1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+    ]);
+    const declaredImpact: IAutoMovieStagedEvent = {
+      second: 1,
+      statement: { path: ["strike"], passes: [] },
+      kind: "impact",
+      bodies: Int32Array.of(0),
+      relation: -1,
+      normal: { x: 0, y: 1, z: 0 },
+      point: { x: 0, y: 0, z: 0 },
+      impulse: { x: 0, y: 1, z: 0 },
+      speed: 1,
+    };
+    const declaredFaults = tell(
+      write(related, [{ ...base!, place: rootWithKnot, coordinates: [smoothMove, null, null, null] }], [declaredImpact]),
+    );
+    assert.ok(declaredFaults.some((one) => one.kind === "conflict" && one.reason.includes("lies inside a piece")));
+
+    // Unplanned loose rigid-body impact (empty statement path, relation -1) with root rate jump excuses smooth kinematic joint.
+    const looseImpact: IAutoMovieStagedEvent = {
+      ...declaredImpact,
+      statement: { path: [], passes: [] },
+    };
+    acceptStaged(
+      write(related, [{ ...base!, place: rootWithKnot, coordinates: [smoothMove, null, null, null] }], [looseImpact]),
+    );
+  });
 });

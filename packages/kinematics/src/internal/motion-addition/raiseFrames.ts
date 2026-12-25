@@ -1,17 +1,25 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { holderLink } from "../frame-owners/holderLink";
 import { poseBody } from "../least-work/poseBody";
+import { readsMass } from "../least-work/readsMass";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { frameBodies } from "../solve-order/frameBodies";
@@ -43,17 +51,39 @@ export function raiseFrames(
       const holders: Int32Array = new Int32Array(props.staging.bodies.length).fill(-1);
       for (const { body } of unknowns)
         holders[body] = findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
-      const fadeStart: boolean = one.ramp > 0 && run.start === one.interval.start;
-      const fadeEnd: boolean = one.ramp > 0 && run.end === one.interval.end;
+      const near = (
+        second: number,
+        side: AutoMovieCompilerSide,
+      ): INear | null => readNear(props, one, holders, second, side, told);
+      const startNear: INear | null =
+        one.ramp > 0 && run.start === one.interval.start
+          ? near(run.start, "right")
+          : null;
+      const endNear: INear | null =
+        one.ramp > 0 && run.end === one.interval.end
+          ? near(run.end, "left")
+          : null;
+      const fadeStart: boolean =
+        startNear !== null && isRested(props, startNear);
+      const fadeEnd: boolean = endNear !== null && isRested(props, endNear);
       const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
       for (const second of raisingSeconds(run, one.keys, held, one.ramp)) {
-        if ((fadeStart && second === run.start) || (fadeEnd && second === run.end))
+        if (
+          (fadeStart && second === run.start) ||
+          (fadeEnd && second === run.end)
+        )
           continue;
-        const near = (side: AutoMovieCompilerSide): INear | null =>
-          readNear(props, one, holders, second, side, told);
         const [before, after] = [
-          second > run.start ? near("left") : null,
-          second < run.end ? near("right") : null,
+          second > run.start
+            ? second === run.end && endNear !== null
+              ? endNear
+              : near(second, "left")
+            : null,
+          second < run.end
+            ? second === run.start && startNear !== null
+              ? startNear
+              : near(second, "right")
+            : null,
         ];
         const passes: boolean = before !== null && after !== null && isAlike(before.pose, after.pose);
         const solve = (
@@ -212,6 +242,74 @@ function solveKey(
       (one) => pose.bodies.find((other) => other.body === one.body) ?? one,
     ),
   };
+}
+
+/** Whether every addition target at a boundary already matches the movement below with zero shift. */
+function isRested(
+  { staging }: AutoMovieKinematicsMotionAddition.IRaising,
+  { pose, wanted }: INear,
+): boolean {
+  if (wanted.length === 0) return true;
+  const frames: readonly IAutoMovieResolvedFrame[] = wanted.map(
+    ({ statement, target }) => staging.statements[statement]!.frames[target]!,
+  );
+  const weighs: boolean = frames.some(readsMass);
+  if (weighs) return false;
+  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map(
+    () => null,
+  );
+  for (let i: number = 0; i < pose.bodies.length; ++i) {
+    const one: IAutoMovieResolvedPose.IBody = pose.bodies[i]!;
+    const swept = AutoMovieKinematicsTreeSweep.sweep({
+      rig: staging.bodies[one.body]!.rig,
+      pose: one,
+      want: {
+        velocities: one.velocity !== null && one.rates !== null,
+        mass: false,
+      },
+    });
+    if (!swept.success) return false;
+    links[one.body] = swept.value;
+  }
+  const placed = AutoMovieKinematicsFrameReading.place({
+    bodies: staging.bodies,
+    relations: [],
+    loose: [],
+    frames,
+    links,
+    bases: null,
+    kept: [],
+    tolerance: staging.staging.tolerance.distance,
+  });
+  if (!placed.success) return false;
+  for (let i: number = 0; i < wanted.length; ++i) {
+    const { at, velocity, shift, turn } = wanted[i]!;
+    const current = placed.value[i]!;
+    if (shift) {
+      if (AutoMovieGeometryVector3.distance(current.at.position, at.position) > ALIKE)
+        return false;
+      if (
+        current.velocity !== null &&
+        velocity !== null &&
+        AutoMovieGeometryVector3.distance(current.velocity.linear, velocity.linear) > ALIKE
+      )
+        return false;
+    }
+    if (turn) {
+      if (
+        Math.abs(AutoMovieGeometryQuaternion.dot(current.at.rotation, at.rotation)) <
+        1 - ALIKE * ALIKE
+      )
+        return false;
+      if (
+        current.velocity !== null &&
+        velocity !== null &&
+        AutoMovieGeometryVector3.distance(current.velocity.angular, velocity.angular) > ALIKE
+      )
+        return false;
+    }
+  }
+  return true;
 }
 
 /** Whether a movement passes a second without a bend. */

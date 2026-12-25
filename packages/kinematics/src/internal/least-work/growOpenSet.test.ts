@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { growOpenSet } from "./growOpenSet";
+import { placedUnknowns } from "./placedUnknowns";
 
 const frame = (link: number): IAutoMovieResolvedFrame =>
   ({ type: "fixed", body: 0, link, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
@@ -65,5 +75,58 @@ describe("What joins an open set", (): void => {
     );
     assert.deepEqual([...open.unknowns].sort(), [1]);
     assert.deepEqual([...open.statements].sort(), [0, 1]);
+  });
+
+  test("placedUnknowns marks a carried root placed only when its holding relation fixes all six directions", (): void => {
+    const check = (openTurns: boolean): boolean => {
+      let isPlaced: boolean = false;
+      withTimed(
+        {
+          ...TRIAL_SETTING,
+          id: openTurns ? "open-hold" : "whole-hold",
+          end: atMoment("end"),
+          bodies: [
+            placeBody("holder", createBlockRig({ id: "holder", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] }), {}, true),
+            placeBody("held", createBlockRig({ id: "held", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.5, sites: [] })),
+          ],
+          statements: [
+            momentAt("begin", 0),
+            momentAt("end", 2),
+            {
+              type: "relation",
+              id: "grip",
+              during: spanOf(atMoment("begin"), atMoment("end")),
+              a: onBody("holder"),
+              b: onBody("held"),
+              meet: "frames",
+              ...(openTurns ? { hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } } : {}),
+            },
+          ],
+        },
+        (timed) => {
+          const roots: Int32Array = numberUnknowns(timed.staging);
+          const found = placedUnknowns(
+            {
+              staging: timed.staging,
+              schedule: timed.schedule,
+              reads: timed.reads,
+              masses: [],
+              pieces: [],
+              wanted: [],
+              outside: [],
+              touches: [],
+              rolled: [],
+              rates: [],
+            } as unknown as AutoMovieKinematicsBaseChecking.IProps,
+            roots,
+          );
+          assert.ok(found.success);
+          isPlaced = found.value.some((one) => one.unknown === roots[1]! && one.holder !== undefined);
+        },
+      );
+      return isPlaced;
+    };
+    assert.equal(check(false), true);
+    assert.equal(check(true), false);
   });
 });
