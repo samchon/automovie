@@ -7,14 +7,12 @@ import { listPhotoMeshEdges } from "./listPhotoMeshEdges";
 import { measurePhotoOutline } from "./measurePhotoOutline";
 import { projectPhotoSubject } from "./projectPhotoSubject";
 
-/** Reference brute-force linear scan for exact parity verification. */
+/** Scan the known perimeter of the counterclockwise fan, excluding its spokes. */
 function referenceMeasureOutline(
   camera: IPhotoSubjectView.ICamera,
   positions: Float32Array,
-  indices: Uint32Array,
   points: readonly Readonly<AutoMovieVector2Tuple>[],
 ): number[] {
-  const edges = listPhotoMeshEdges(indices);
   const vertexCount: number = positions.length / 3;
   const projected: AutoMovieVector2Tuple[] = [];
   for (let v: number = 0; v < vertexCount; v++) {
@@ -26,39 +24,16 @@ function referenceMeasureOutline(
     assert.ok(p !== null);
     projected.push(p);
   }
-  const sides: number[] = [];
-  for (let t: number = 0; t < indices.length; t += 3) {
-    const a = projected[indices[t]!]!;
-    const b = projected[indices[t + 1]!]!;
-    const c = projected[indices[t + 2]!]!;
-    sides.push(
-      (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]),
-    );
-  }
   const rims: {
     ax: number;
     ay: number;
     dx: number;
     dy: number;
     len: number;
-    sign: number;
   }[] = [];
-  for (const edge of edges) {
-    let sign: number = 0;
-    let mixed: boolean = false;
-    for (const face of edge.faces) {
-      const s: number = sides[face]!;
-      if (s === 0) continue;
-      const cur: number = s > 0 ? 1 : -1;
-      if (sign === 0) sign = cur;
-      else if (sign !== cur) {
-        mixed = true;
-        break;
-      }
-    }
-    if (mixed || sign === 0) continue;
-    const a = projected[edge.from]!;
-    const b = projected[edge.to]!;
+  for (let v: number = 1; v < vertexCount; v++) {
+    const a = projected[v]!;
+    const b = projected[v + 1 === vertexCount ? 1 : v + 1]!;
     const len: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (len === 0) continue;
     rims.push({
@@ -67,7 +42,6 @@ function referenceMeasureOutline(
       dx: (b[0] - a[0]) / len,
       dy: (b[1] - a[1]) / len,
       len,
-      sign,
     });
   }
   assert.ok(rims.length > 24, `expected >24 rim edges, got ${rims.length}`);
@@ -84,7 +58,7 @@ function referenceMeasureOutline(
       const dist: number = across * across + beyond * beyond;
       if (dist < nearest) {
         nearest = dist;
-        signed = rim.sign * across;
+        signed = across;
       }
     }
     return signed;
@@ -143,7 +117,6 @@ describe("measurePhotoOutline", (): void => {
     const expected: number[] = referenceMeasureOutline(
       camera,
       posArr,
-      idxArr,
       queries,
     );
     const actual: number[] | null = measurePhotoOutline(
