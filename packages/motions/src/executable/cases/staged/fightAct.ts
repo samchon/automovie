@@ -1,13 +1,12 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieBodySet, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieBodySet, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { fistRaised } from "../../../internal/fight/fistRaised";
+import { strikingEnd } from "../../../internal/fight/strikingEnd";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/statement/onPart";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -16,7 +15,6 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
@@ -27,13 +25,13 @@ import { limbs } from "./limbs";
 /** Blows and guards of persons. Directions are those of the world, in which the person `a` faces +Z and has the left at +X. */
 export namespace fightAct {
   /** The knuckles of a fist. Their `+Y` runs the way the fist goes. */
-  export function knuckles(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameOffset {
-    return shifted(onPart(person, `${side}Palm`), limbs.metres({ y: -0.01, z: 0.05 }, person), turnedBy("x", 90));
+  export function knuckles(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameReference {
+    return strikingEnd(person, side, "Knuckles");
   }
 
   /** The little finger's side of a fist. */
-  export function bottomOf(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameOffset {
-    return shifted(onPart(person, `${side}Palm`), limbs.metres({ x: -0.045 * outOf(side), y: -0.01 }, person));
+  export function bottomOf(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameReference {
+    return strikingEnd(person, side, "FistBottom");
   }
 
   /** The place of a part, with the axes of the world, whatever the attitude of the part is. */
@@ -105,21 +103,8 @@ export namespace fightAct {
   }
 
   /** Where the fist of a guard is, before the chest of its own person. */
-  export function raised(side: AutoMovieBodySide, { person = "a", out = 0.11, up = 0.27, ahead = 0.3, arrives = 0.35 }: IRaised = {}): AutoMovieMotionReach.IThrough.IPlace {
-    const sign: number = outOf(side);
-    return {
-      end: onPart(person, `${side}Palm`), arrives, stance: UNSTATED,
-      target: shifted(onPart(person, "chest"), limbs.metres({ x: sign * out, y: up, z: ahead }, person), bodyWish.turnTo({ x: -sign, y: 0, z: -0.3 }, { x: 0, y: 1, z: 0.35 })),
-    };
-  }
-  export interface IRaised {
-    readonly person?: string;
-
-    /** To the own side of the hand, up and ahead of the joint of the chest, in metres as `limbs.metres` counts them. */
-    readonly out?: number;
-    readonly up?: number;
-    readonly ahead?: number;
-    readonly arrives?: number;
+  export function raised(side: AutoMovieBodySide, { person = "a" }: { readonly person?: string } = {}): AutoMovieMotionReach.IThrough.IPlace {
+    return fistRaised(person, side);
   }
 
   /** Raise fists before the jaw and keep them there: `arrival`. */

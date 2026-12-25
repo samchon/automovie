@@ -1,0 +1,60 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { FINGERS } from "../whole-body/FINGERS";
+
+/**
+ * One blow of a fighter whose left foot is ahead, at a partner who stands ahead and faces back.
+ *
+ * All lengths are shares of the leg of the fighter: to the left, up and ahead. Whoever has the right
+ * foot ahead does its mirror image.
+ */
+export interface IBlow {
+  /** Whether the end of the side ahead strikes or that of the side behind. */
+  readonly own: "lead" | "rear";
+
+  /** What strikes. */
+  readonly end: IBlow.End;
+
+  /** Part of the partner that is met, on the side from which the blow comes. */
+  readonly on: string;
+
+  /** From the fighter to the partner, as both stand before. */
+  readonly distance: number;
+
+  /** Where the end turns, counted from the place it meets. */
+  readonly back: IAutoMovieVector3;
+
+  /** The way it comes, of any length, and metres per second. */
+  readonly along: IAutoMovieVector3;
+  readonly speed: number;
+
+  /** Seconds from the turning point to the contact. */
+  readonly drives: number;
+
+  /** Degrees by which the chest is turned to the left at the turning point and at the contact. Absent, the hand stays in the guard and another end strikes. */
+  readonly chest?: readonly [winds: number, drives: number];
+
+  /** Degrees by which the elbow is bent at the contact. */
+  readonly elbow?: number;
+
+  /** Shape of both hands. A fist when absent. */
+  readonly shape?: keyof typeof FINGERS;
+
+  /** Whether the foot of that side leaves the ground, and whether the feet change their places in a hop before. */
+  readonly kicks?: boolean;
+  readonly switches?: boolean;
+
+  /**
+   * Degrees by which the hips are turned to the left at both moments. More than half a turn goes all
+   * the way round. Two fifths of the chest when absent.
+   */
+  readonly faces?: readonly [winds: number, drives: number];
+
+  /** By how much the hips go ahead with the blow, and sink before it. */
+  readonly push?: number;
+  readonly sinks?: number;
+}
+export namespace IBlow {
+  /** What strikes: a part of a fist, a palm, the forehead, or a site of an arm or a leg. */
+  export type End = "Knuckles" | "FistBottom" | "Palm" | "HandBack" | "Elbow" | "forehead" | "Knee" | "Shin" | "Heel" | "Sole" | "ToePads";
+}

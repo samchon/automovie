@@ -8,7 +8,9 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { AutoMovieMotionFight } from "../../../templates/activity/striking/AutoMovieMotionFight";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -23,7 +25,7 @@ import { stanceWay } from "./stanceWay";
 /** A fighting stance with both fists before the jaw, and steps that keep it. */
 export function guardCases(): readonly IStagedCase[] {
   return [
-    going("strike-guard", { steps: 0, along: "forward", metres: 0 }),
+    ...SIDES.map(guarded),
     going("strike-step-one", { steps: 1, along: "forward", metres: 0.3 }), going("strike-step-two", { steps: 2, along: "forward", metres: 0.3 }),
     ...SIDES.flatMap((lead) => WAYS.map((along) => going(`strike-fighting-step-${lead}-${along}`, { lead, steps: 1, along, metres: 0.24 }))),
     // The feet of a fencer, whose hands are not up.
@@ -42,6 +44,28 @@ interface ISteps {
 
   /** Whether both fists are up. They are when absent. */
   readonly hands?: boolean;
+}
+
+/** The stance alone, with the one foot ahead or the other. */
+function guarded(lead: AutoMovieBodySide): IStagedCase {
+  return companyCase(`strike-guard-${lead}`, {
+    seconds: 1.8, persons: [{ id: "a", moves: true }],
+    does: () => [
+      AutoMovieMotionFight.guard({ id: "guards", location: here(), from: STAGE_START, body: "a", lead, ground: GROUND_TOP }), ...stands(lead, "guards/arrival"), ...raised("guards/arrival", "guards/arrival"),
+    ],
+  });
+}
+
+/** One foot is ahead of the other one. */
+function stands(lead: AutoMovieBodySide, when: string) {
+  return [seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, AXES.ahead, when, { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) })];
+}
+
+/** Both fists are before the jaw at a moment, and up until another one. */
+function raised(when: string, until: string) {
+  return SIDES.flatMap((side) => [
+    seen.past(`${side}Palm`, `${side}Jaw`, AXES.ahead, when, { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, AXES.up, when === until ? when : [when, until], { least: limbs.arm(0.087) }),
+  ]);
 }
 
 function going(name: string, { lead = "left", steps, along, metres, hands = true }: ISteps): IStagedCase {
@@ -63,7 +87,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
     seconds: 1.8 + 1.2 * steps, persons: [{ id: "a", moves: true }],
     does: () => [
       AutoMovieMotionPassage.course({
-        id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: steps === 0 ? "guard" : `lands${steps}`, to: null }],
+        id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: `lands${steps}`, to: null }],
         beats: [
           beat("still", 0.3), beat("loads", 0.3, { root: setCase.hipsAt(limbs.metres({ x: 0.06 * out, y: -0.02 })), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, limbs.metres({ y: 0.05, z: STANCE / 2 }))] }), beat("guard", 0.18, { root: root(0) }),
           ...each.flatMap((n) => [
@@ -80,11 +104,8 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
         ],
       }),
       ...(hands ? fightAct.guards({ arrives: at("goes/guard") }) : []),
-      seen.past(`${lead}Sole`, `${rear}Sole`, AXES.ahead, "goes/guard", { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) }),
-      ...(steps === 0 ? [] : SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: limbs.metre(steps * metres - 0.03), most: limbs.metre(steps * metres + 0.03) }, { x: way.x, y: 0, z: way.z }))),
-      ...(hands ? SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, `${side}Jaw`, AXES.ahead, "goes/guard", { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, AXES.up, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: limbs.arm(0.087) }),
-      ]) : []),
+      ...stands(lead, "goes/guard"), ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: limbs.metre(steps * metres - 0.03), most: limbs.metre(steps * metres + 0.03) }, { x: way.x, y: 0, z: way.z })),
+      ...(hands ? raised("goes/guard", `goes/lands${steps}`) : []),
     ],
   });
 }
