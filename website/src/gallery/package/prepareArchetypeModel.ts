@@ -20,12 +20,14 @@ import type {
  */
 export function prepareArchetypeModel(
   declaration: IAutoMovieModelDeclaration,
+  shared?: AutoMovieCompiler,
 ): IAutoMovieResult<
   prepareArchetypeModel.IModel,
   IAutoMovieError,
   prepareArchetypeModel.IModel | null
 > {
-  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const owned: boolean = shared === undefined;
+  const session: AutoMovieCompiler = shared ?? new AutoMovieCompiler();
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
   function read<Value, Fallback>(
@@ -61,7 +63,7 @@ export function prepareArchetypeModel(
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };
   } finally {
-    session.close();
+    if (owned) session.close();
   }
 }
 

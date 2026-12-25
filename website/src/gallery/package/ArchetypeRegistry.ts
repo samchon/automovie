@@ -1,4 +1,5 @@
 import * as archetypes from "@automovie/archetypes";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieError,
@@ -173,10 +174,11 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
+    session?: AutoMovieCompiler,
   ): IAutoMovieResult<Model, IAutoMovieError, Model | null> {
     const declared = declareFrom(producer, params, seed);
     if (!declared.success) return declared;
-    return prepareArchetypeModel(declared.value);
+    return prepareArchetypeModel(declared.value, session);
   }
 
   /** Build the declaration for one installed producer without compiling it. */

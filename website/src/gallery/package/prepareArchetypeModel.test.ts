@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -41,6 +42,20 @@ describe("prepareArchetypeModel.pose", (): void => {
       const posed = prepareArchetypeModel.pose(model, state);
       assert.ok(!posed.success && posed.errors.length > 0);
       assert.deepEqual(posed.value.parts, closed.value.parts);
+    }
+  });
+
+  test("reuses a supplied compiler session without closing it", (): void => {
+    const session: AutoMovieCompiler = new AutoMovieCompiler();
+    const closeSpy = vi.spyOn(session, "close");
+    try {
+      const first = ArchetypeRegistry.construct(chopsticks, { id: "sticks-a" }, undefined, session);
+      const second = ArchetypeRegistry.construct(chopsticks, { id: "sticks-b" }, undefined, session);
+      assert.ok(first.success && second.success);
+      assert.equal(closeSpy.mock.calls.length, 0);
+    } finally {
+      closeSpy.mockRestore();
+      session.close();
     }
   });
 });
