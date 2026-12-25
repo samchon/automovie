@@ -164,7 +164,9 @@ test("a stream falls along its way between banks, and one that climbs is laid an
   const sample = environmentGround(state.patches, new Set([spaceId]));
   assert.equal(sample({ spaceId, x: 15, z: 3 }), null);
   // The water stands 0.3 m below the relief half way, and its bank climbs one in one from its border.
-  assert.ok(near(sample({ spaceId, x: 15, z: 3.6 })!.height, 0.8));
+  const bank = sample({ spaceId, x: 15, z: 3.6 })!;
+  // The longitudinal grade already contributes 0.1 to the unit gradient.
+  assert.ok(near(bank.height, 0.7 + 0.1 * Math.sqrt(1 - 0.1 ** 2)));
   assert.equal(sample({ spaceId, x: 15, z: 5 })?.height, 1);
   const { parts } = terrainDrawing(state.terrain[0]!).model;
   assert.deepEqual(parts.map(({ id }) => id), ["streams/brook", "ground"]);
@@ -275,8 +277,10 @@ function crates(...owners: readonly string[]): {
   const parts = [{ id: "box", name: null, material: null, attachedBone: null,
     geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
     transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
-  const affordances = [{ id: "deck", extent: null, width: 1, depth: 0.8,
-    frame: { translation: { x: 0, y: 1, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
+  const deck = { id: "deck", extent: null, width: 1, depth: 0.8,
+    frame: { translation: { x: 0, y: 1, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } };
+  const affordances = [deck, { ...deck, id: "side", frame: { ...deck.frame,
+    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } } }];
   const models: IEnvironmentInput["models"] = { next: new Map() };
   // The layout reads no more of a publication and its scene than this.
   for (const owner of owners)
@@ -313,15 +317,25 @@ test("a carrier links its neighbouring stops on any way, level or not", (): void
     { direction: { x: 3, y: 4, z: 0 } },
     { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 20, y: 0, z: 0 }] },
   ] as const) {
+    const site: string = "direction" in way ? "side" : "deck";
     const { state, faults } = laid([{ type: "place", id: "ferry", content: { type: "carrier", way, level: true,
       cars: [{ id: "deck", model, rest: "far" }],
-      stops: [{ id: "far", at: 15, site: "deck", gap: 0.2, landing }, { id: "near", at: 5, site: "deck", gap: 0.2, landing }] } }], models);
-    assert.deepEqual(faults.map(({ message }) => message), []);
-    assert.deepEqual(state.links.map(({ from, to }) => [from, to]), [["yard/ferry/stops/near/opening", "yard/ferry/stops/far/opening"]]);
+      stops: [{ id: "far", at: 15, site, gap: 0.2, landing }, { id: "near", at: 5, site, gap: 0.2, landing }] } }], models);
+    assert.deepEqual(faults.map(({ message }) => message), [], JSON.stringify({ way, faults }));
+    assert.deepEqual(state.links.map(({ from, to }) => [from, to]), [
+      ["yard/ferry/stops/near/opening", "yard/ferry/stops/far/opening"],
+      ["yard/ferry/stops/far/opening", "yard/ferry/stops/near/opening"],
+    ]);
     assert.ok(near(state.links[0]!.length, 10), String(state.links[0]!.length));
     const { stops } = state.fixtures.next.get("ferry")!.value!;
     assert.deepEqual(stops?.map(({ id, occupied, open }) => [id, occupied, open]), [["far", true, true], ["near", false, false]]);
   }
+  // A forward landing at the first stop blocks the way to the second.
+  const { faults } = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: { direction: { x: 1, y: 0, z: 0 } }, level: true, cars: [{ id: "deck", model, rest: "far" }],
+    stops: [{ id: "far", at: 15, site: "deck", gap: 0.2, landing }, { id: "near", at: 5, site: "deck", gap: 0.2, landing }] } }], models);
+  assert.deepEqual(faults.map(({ segments }) => segments.slice(-3)), [["stops", "near", "landing"]]);
+  assert.match(faults[0]!.message, /in the way of the car/);
 });
 
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {
