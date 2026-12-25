@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IStore } from "./IStore";
 
@@ -7,7 +9,7 @@ import type { IStore } from "./IStore";
  * request that runs, during which nothing is dropped, and for what the caller holds.
  * It decides how often an answer is made again, and never what it is.
  */
-const CAPACITY: number = 2 ** 30;
+const CAPACITY: number = AutoMovieGeometryMath.pow(2, 30);
 
 /** Make the empty store of a session. */
 export function createStore(props: AutoMovieCompiler.IProps): IStore {
